@@ -89,6 +89,18 @@ def driver_row(host: str, started: str, kind: str | None = None) -> DriverRow:
         if not ticks or ticks[0] != started or (started == "take <cr>" and kind not in ticks[1:]):
             continue
         role = cells[0].strip("`")
+        if host == "t3code":
+            found = next((r for r in load_roles() if r.name == role), None)
+            if found is not None and found.first is not None:
+                return DriverRow(
+                    role,
+                    found.card,
+                    cells[3].strip("`").lower() != "none",
+                    cells[4].strip("`").lower() != "none",
+                    cells[5].strip("`").lower(),
+                    found.first,
+                    "",
+                )
         pattern = re.compile(rf"Prompt starts with: `(chantier {re.escape(role)} for [^`]*)`")
         for p in _agent_files(host)[1]:
             text = p.read_text(encoding="utf-8")
