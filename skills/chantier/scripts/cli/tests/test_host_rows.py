@@ -16,7 +16,7 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 from chantier.host_rows import FILES, UNTESTED, load_rows, row_lines
 from chantier.plugin_files import HOSTS, plugin_roles
 
-CARDS = {"claude": "claude-code", "copilot": "copilot"}
+CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
 EXTRA_ROLES = {"chief-of-staff", "foreman", "griller"}
 HISTORY = re.compile(
     r"\d{4}-\d{2}-\d{2}|batch-\d+|CR-\d+|PR \d+|#\d+"

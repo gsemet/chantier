@@ -265,6 +265,12 @@ copilot plugin marketplace add https://github.com/gsemet/chantier.git
 copilot plugin install chantier@chantier
 ```
 
+On T3 Code (from a local checkout, symlinking the four skills into `~/.agents/skills/`):
+
+```bash
+just install-t3code-skills
+```
+
 New to chantier? Follow the [step-by-step tutorial for Claude Code](docs/tutorial-claude-code.md),
 then browse the [use cases](docs/use-cases.md), with one page per configuration:
 [Foreman mode](docs/use-cases-foreman.md) and [direct mode](docs/use-cases-direct.md). To plan

@@ -28,17 +28,17 @@ ROLE_KEYS = ("agent", "model", "escalation", "skills", "tools")
 PRICE_NAMES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 
 
-HOST_FILES = {"claude": "claude-code", "copilot": "copilot"}
+HOST_FILES = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
 
 
 ROLES_MOVED = (
-    '"roles" goes under a host: hosts: claude: roles: or hosts: copilot: roles: '
-    "(every role setting is per host)"
+    '"roles" goes under a host: hosts: claude: roles:, hosts: copilot: roles: or '
+    "hosts: t3code: roles: (every role setting is per host)"
 )
 
 
 def default_agent(host: str, role: str) -> str:
-    return f"chantier:{role}" if host == "claude" else f"chantier-{role}"
+    return {"claude": f"chantier:{role}", "copilot": f"chantier-{role}"}.get(host, role)
 
 
 def read_tree(path: Path, display: str) -> tuple[Node | None, list[str]]:

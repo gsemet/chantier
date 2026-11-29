@@ -88,6 +88,12 @@ def _layer_names(resolved: dict[str, Any], key: str) -> str:
     return ", ".join(n for n in names if n) or FILE  # a record from before the layers: the file
 
 
+_PRICE_NOTES = {
+    "copilot": "prices: not used on Copilot, whose records carry the price",
+    "t3code": "prices: not used on T3 Code yet",
+}
+
+
 def playbook_lines(
     resolved: dict[str, Any] | None,
     host: str,
@@ -124,8 +130,8 @@ def playbook_lines(
     if resolved and resolved.get("prices"):
         names = _layer_names(resolved, "prices")
         lines.append(f"prices: {', '.join(resolved['prices'])} ({names}, above the built-in table)")
-        if host == "copilot":
-            lines.append("prices: not used on Copilot, whose records carry the price")
+        if note := _PRICE_NOTES.get(host):
+            lines.append(note)
     lines += ci_lines(resolved)
     lines += [
         f"needs: {role}: "

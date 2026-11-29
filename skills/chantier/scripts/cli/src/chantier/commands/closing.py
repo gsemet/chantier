@@ -199,7 +199,7 @@ def _kept(repo: Repo, d: BatchRecord) -> list[str]:
 def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
     """On Claude Code the transcripts judge what runs; a live lease is shown beside them, never a
     cause."""
-    if d.host == "copilot":
+    if d.host in ("copilot", "t3code"):
         return []
     units = [(c.id, c.lease) for c in d.crs] + [(o.id, o.lease) for o in d.orders]
     units.append(("stack", d.stack_lease))

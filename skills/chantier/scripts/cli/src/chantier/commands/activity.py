@@ -38,7 +38,7 @@ def stopped_agents(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> set
     """Claude: the recorded agents of the batch (a working CR's Driver, the stack driver, a open QA
     order's agent) the host reports stopped (`agents_stopped`), one backward pass for all. An agent
     with no `agent` event is not asked. Nothing is written."""
-    if d.host == "copilot":
+    if d.host in ("copilot", "t3code"):
         return set()
     asked = {c.agent for c in d.crs if c.status in ("working", "ready") and c.agent}
     asked |= {a for a in (d.stack_agent, *(o.agent for o in d.orders if not o.done)) if a}
@@ -119,13 +119,13 @@ def activity(repo: Repo, d: BatchRecord) -> list[str]:
         sessions = foreman_uuid(d)
     except ChantierError:
         sessions = []
-    copilot = d.host == "copilot"
+    claude = d.host not in ("copilot", "t3code")
     session_min: float | None = None
     records: dict[str, tuple[str | None, float | None]] = {}
-    if copilot:
+    if d.host == "copilot":
         ages = [a for _, a in idle_seconds(repo.session_root, "copilot", sessions) if a is not None]
         session_min = min(ages) / 60 if ages else None
-    else:
+    elif claude:
         records = agent_records(repo.session_root, sessions)
     out: list[str] = []
     for key, label, agent in targets:
@@ -134,10 +134,10 @@ def activity(repo: Repo, d: BatchRecord) -> list[str]:
         mine = [last[key]] if key in last else []
         if state := gate_state(repo, key):
             out.append(f"{word} {state}")
-        elif not copilot:
+        elif claude:
             out.append(_record_line(word, key, mine, records, owner))
         elif session_min is None:
-            out.append(f"{word} not measured")
+            out.append(f"{word} {min(mine):.0f} min" if mine else f"{word} not measured")
         else:
             out.append(f"{word} {min([*mine, session_min]):.0f} min (session-level)")
         if agent in stopped:

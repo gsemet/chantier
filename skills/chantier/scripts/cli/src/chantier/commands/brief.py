@@ -360,7 +360,7 @@ def brief(args: argparse.Namespace) -> list[str]:
 
 
 def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:
-    wrapper = role.hosts[host].wrapper is not None
+    wrapper = role.hosts[host].wrapper is not None if host in role.hosts else role.first is not None
     template = first_line_template(host, role.name) if wrapper else None
     out: list[str] = []
     if template:

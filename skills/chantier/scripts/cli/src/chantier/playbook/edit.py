@@ -197,6 +197,7 @@ def _host(
     return {
         "name": models.HOST_NAMES[host],
         "named_agent_model_at_start": models.NAMED_AGENT_MODEL_AT_START[host],
+        "open_models": host in models.OPEN_MODEL_HOSTS,
         "catalog": _catalog(host),
         "roles": [
             {**_row(host, r, user, defaults, judged), "description": descriptions.get(r)}

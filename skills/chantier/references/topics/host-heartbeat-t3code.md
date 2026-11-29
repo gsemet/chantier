@@ -1,0 +1,11 @@
+# T3 Code: the heartbeat
+
+The steering session arms its heartbeat with the T3 Code `schedule_task` (or native cron `schedule`)
+tool when available, running `chantier status --refresh --batch <batch> --epoch <n>` at the
+configured `steering_wake` interval (`15m` by default, read from `timing: T3 Code session:`).
+
+At every pause, the automatic one included, delete the scheduled task (`delete_scheduled_task` or
+`manage_task` `kill`) and record the stop with `chantier status --stop-heartbeat --batch <batch>
+--epoch <n>` (`pause` already records it).
+
+[Trials](../../../../docs/proofs/t3code.md#heartbeat)

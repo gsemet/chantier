@@ -135,6 +135,7 @@ def repo(repo_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         "CHANTIER_ROOT",
         "CHANTIER_BATCH",
         "CHANTIER_HOST",
+        "T3CODE_THREAD_ID",
         "CLAUDE_CODE_ENTRYPOINT",
         "CLAUDE_CODE_SESSION_ID",
         "COPILOT_CLI",

@@ -245,15 +245,15 @@ def round_(args: argparse.Namespace) -> list[str]:
 
 
 def context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
-    """The context size of an agent (a CR's Driver, or the stack driver): the last call's prompt,
-    read from the end of its transcript. Not an error when it cannot be measured."""
+    """Context size of an agent, read from its transcript (not an error when unmeasured)."""
     from chantier.commands.cost.sessions import foreman_uuid  # noqa: PLC0415 - slow import
     from chantier.costs.sessions import agent_context  # noqa: PLC0415 - slow import
 
     if not agent:
         return "context: not measured (no agent recorded)"
-    if d.host == "copilot":
-        return "context: not measured (Copilot gives no per-agent record)"
+    if d.host in ("copilot", "t3code"):
+        who = "Copilot" if d.host == "copilot" else "T3 Code"
+        return f"context: not measured ({who} gives no per-agent record)"
     try:
         sessions = foreman_uuid(d)
     except ChantierError:

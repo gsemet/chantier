@@ -31,6 +31,7 @@ CLEARED_ENV = (
     "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_SSE_PORT",
     "CLAUDE_PROJECT_DIR",
+    "T3CODE_THREAD_ID",
     "CHANTIER_BATCH",
 )
 
@@ -38,10 +39,14 @@ CLEARED_ENV = (
 NOT_PROVED_COPILOT = (
     "the board's Griller is not proved on Copilot yet: grill in a session with the Griller skill"
 )
+NOT_PROVED_T3CODE = (
+    "the board's Griller is not proved on T3 Code yet: grill in a T3 Code thread with the Griller "
+    "skill"
+)
 NOT_PROVED = "the board's Griller's limits are not proved on this host"
 NO_HOST = (
-    "the board was started outside a Claude Code or Copilot session, so it cannot tell which CLI "
-    "to run: start it from a session, or set CHANTIER_HOST before `chantier board`"
+    "the board was started outside a Claude Code, Copilot or T3 Code session, so it cannot tell "
+    "which CLI to run: start it from a session, or set CHANTIER_HOST before `chantier board`"
 )
 
 
@@ -200,7 +205,8 @@ def availability(project: Project) -> dict[str, Any]:
         return out | {"reason": NO_HOST}
     out["host"] = host
     if host not in HEADLESS:
-        return out | {"reason": NOT_PROVED_COPILOT if host == "copilot" else NOT_PROVED}
+        reason = {"copilot": NOT_PROVED_COPILOT, "t3code": NOT_PROVED_T3CODE}.get(host, NOT_PROVED)
+        return out | {"reason": reason}
     out["cli"] = HEADLESS[host].cli
     rows = edit.config_view(project.repo)["hosts"][host]["roles"]
     row = next((r for r in rows if r["role"] == ROLE), None)

@@ -8,6 +8,7 @@ For Foreman mode:
 | --- | --- | --- |
 | Claude Desktop | `start_session`, left linked | the configured steering wake (55 minutes by default) |
 | Copilot SDK host | `create_session` + `send_message` | the configured steering wake (4 minutes by default, `/every`) |
+| T3 Code | `t3_thread_launch` + `t3_thread_send` | the configured steering wake (15 minutes by default, `schedule_task`) |
 
 The heartbeat stops on the first wake that sees no Driver run for 30 minutes or more, whatever the
 wake's interval. On Claude Code the Foreman also runs a watcher of its own, which wakes it on a merge, a red CI or a met wait, so the wake is the safety net. The settings are `hosts.<host>.timing` ([your agents and models](agents-and-models.md)).
@@ -17,7 +18,8 @@ batches are direct mode there, and a forced `foreman` is refused with the reason
 fallback.
 
 Direct mode runs on any Claude Code entry point (the Desktop app, the terminal, VS Code, a
-Remote Control session) and in a Copilot agent session, checked by `chantier preflight --direct`.
+Remote Control session), in a Copilot agent session and in a T3 Code thread, checked by
+`chantier preflight --direct`.
 With no argument it is the mode under Remote Control and on a host that cannot start a Foreman;
 a forced `foreman` under Remote Control starts the Foreman in the Chief of Staff's folder;
 `direct` forces it anywhere. The heartbeat is the same, run in the Chief of Staff's own
@@ -34,6 +36,16 @@ On Copilot, until `copilot-close-end-event` lands, `close` tells that a Driver, 
 QA driver still runs by its live lease (10 minutes, renewed by its commands), and the Foreman by a
 heartbeat younger than 10 minutes; it no longer sees a Driver's leftover background work after its
 hand-back. On Claude Code it reads the transcripts, the lease only shown beside them.
+
+On T3 Code (`t3code`), chantier detects the host automatically from `T3CODE_THREAD_ID` (ahead of
+Claude and Copilot environment variables so threads running Claude or Copilot inside T3 Code use T3
+Code's MCP orchestration; `CHANTIER_HOST` overrides it). Roles run through `delegate_task` with
+their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory; all roles default to
+`model: inherit` in `config/chantier.defaults.yml` and accept `<model>` or `<provider>/<model>`
+under `hosts.t3code.roles` in `chantier.yaml`. Expose the four skills in `~/.agents/skills/` with
+`just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by
+leases (like Copilot); multi-provider transcript cost pricing and the headless board Griller are not
+implemented on T3 Code yet.
 
 **Recommended on Claude Desktop:** turn on "Connect new sessions to Remote Control" in the app's
 settings, so the Foreman's session can be reached from your phone. A host classifier may refuse
@@ -59,5 +71,6 @@ write it for it. `chantier cancel` ends a CR's processes at once, with no grace 
 finds stray ones by their command line only, since Windows does not expose another process's
 current directory.
 
-The trials behind each host row's mark are in [Claude Code](proofs/claude-code.md) and
-[Copilot](proofs/copilot.md); `chantier host <capability>` prints a row.
+The trials behind each host row's mark are in [Claude Code](proofs/claude-code.md),
+[Copilot](proofs/copilot.md) and [T3 Code](proofs/t3code.md); `chantier host <capability>` prints a
+row.
