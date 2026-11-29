@@ -2250,7 +2250,8 @@
       "readings": [
         {
           "claude": "topics/host-configuration.md",
-          "copilot": "topics/host-configuration-copilot.md"
+          "copilot": "topics/host-configuration-copilot.md",
+          "t3code": "topics/host-configuration-t3code.md"
         }
       ],
       "roles": [
@@ -2262,7 +2263,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-rules.md",
-          "copilot": "topics/host-allow-rules-copilot.md"
+          "copilot": "topics/host-allow-rules-copilot.md",
+          "t3code": "topics/host-allow-rules-t3code.md"
         }
       ],
       "roles": [
@@ -2274,7 +2276,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-broad.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2286,7 +2289,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-extra.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2298,7 +2302,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-add.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2310,7 +2315,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-add-lines.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2322,7 +2328,8 @@
       "readings": [
         {
           "claude": "topics/host-allow-not-add.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2334,7 +2341,8 @@
       "readings": [
         {
           "claude": "topics/host-refused.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2347,7 +2355,8 @@
       "readings": [
         {
           "claude": "topics/host-auto-mode.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2363,7 +2372,8 @@
       "readings": [
         {
           "claude": "topics/host-auto-mode-steering.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2376,7 +2386,8 @@
       "readings": [
         {
           "claude": "topics/host-auto-mode-trials.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2389,7 +2400,8 @@
       "readings": [
         {
           "claude": "topics/host-compact.md",
-          "copilot": "topics/host-compact-copilot.md"
+          "copilot": "topics/host-compact-copilot.md",
+          "t3code": "topics/host-compact-t3code.md"
         }
       ],
       "roles": [
@@ -2403,7 +2415,8 @@
       "readings": [
         {
           "claude": "topics/host-write-guard.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2419,7 +2432,8 @@
       "readings": [
         {
           "claude": "topics/host-write-guard-shell.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2435,7 +2449,8 @@
       "readings": [
         {
           "claude": "topics/host-sessions.md",
-          "copilot": "topics/host-sessions-copilot.md"
+          "copilot": "topics/host-sessions-copilot.md",
+          "t3code": "topics/host-sessions-t3code.md"
         }
       ],
       "roles": [
@@ -2447,7 +2462,8 @@
       "readings": [
         {
           "claude": "topics/host-sessions-more.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2460,7 +2476,8 @@
       "readings": [
         {
           "claude": "topics/host-remote.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2473,7 +2490,8 @@
       "readings": [
         {
           "claude": "topics/host-surfaces.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2486,7 +2504,8 @@
       "readings": [
         {
           "claude": "topics/host-subagent-signs.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2502,7 +2521,8 @@
       "readings": [
         {
           "claude": "topics/host-foreman-worktree.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2516,7 +2536,8 @@
       "readings": [
         {
           "claude": "topics/host-reuse-foreman.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2529,7 +2550,8 @@
       "readings": [
         {
           "claude": "topics/host-for-you.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2542,7 +2564,8 @@
       "readings": [
         {
           "claude": "topics/host-for-you-sessions.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2555,7 +2578,8 @@
       "readings": [
         {
           "claude": "topics/host-auto-fix.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2569,7 +2593,8 @@
       "readings": [
         {
           "claude": "topics/host-turn-end.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2582,7 +2607,8 @@
       "readings": [
         {
           "claude": "topics/host-driver-silence.md",
-          "copilot": "topics/host-claude-only.md"
+          "copilot": "topics/host-claude-only.md",
+          "t3code": "topics/host-claude-only.md"
         }
       ],
       "roles": [
@@ -2595,7 +2621,8 @@
       "readings": [
         {
           "claude": "topics/host-heartbeat.md",
-          "copilot": "topics/host-heartbeat-copilot.md"
+          "copilot": "topics/host-heartbeat-copilot.md",
+          "t3code": "topics/host-heartbeat-t3code.md"
         }
       ],
       "roles": [

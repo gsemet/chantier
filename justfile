@@ -87,6 +87,10 @@ tools:
     uvx {{ruff}} --version
     uvx --from {{node}} npx --yes {{biome}} --version
 
+# Expose chantier's four skills in ~/.agents/skills/ for T3 Code (pass --uninstall or --dry-run)
+install-t3code-skills *args:
+    {{run-cli}} scripts/install_t3code_skills.py {{args}}
+
 # Everything a change must pass
 check: lint test release-notes
 

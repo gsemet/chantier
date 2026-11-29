@@ -30,7 +30,7 @@ def _steering(d: BatchRecord) -> str:
 def _driver_live(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> bool:
     """The CR's Driver is shown live: an agent is recorded, the host reports it neither stopped
     nor ended. Copilot cannot read either, so no Driver is shown live there."""
-    if not c.agent or d.host == "copilot" or c.agent in stopped:
+    if not c.agent or d.host in ("copilot", "t3code") or c.agent in stopped:
         return False
     return not ended_unrecorded(repo, d, c.agent)
 

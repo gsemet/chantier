@@ -331,7 +331,7 @@ def orchestration(
     """The ratio of orchestration: the steering session (its own subagents with it) and the
     Drivers, from the shares printed on the lines, so the figures add up as printed."""
     head = "Orchestration (steering + Drivers):"
-    if d.host == "copilot":  # a Driver cannot be told from a worker there
+    if d.host in ("copilot", "t3code"):  # a Driver cannot be told from a worker there
         return f"{head} not measured (no parent link on this host)"
     if un:
         return f"{head} not measured (calls not priced)"

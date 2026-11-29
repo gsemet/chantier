@@ -19,11 +19,17 @@ from chantier.launch import (
     sync_line,
 )
 from chantier.playbook import escalation, events, layers, limits, timing
+from chantier.skill_roles import chief_lines, role_descriptions, role_names
 
 if TYPE_CHECKING:
     from chantier.core.records import CrEntry
 
-HOSTS = ("claude", "copilot")
+HOSTS = ("claude", "copilot", "t3code")
+TRANSCRIPT_VARS = {
+    "claude": "CLAUDE_CODE_SESSION_ID",
+    "copilot": "COPILOT_AGENT_SESSION_ID",
+    "t3code": "T3CODE_THREAD_ID",
+}
 AGENT_VERSION = re.compile(r"^# chantier-agent: (\S+)$", re.M)
 INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md")
 CHANTIER_SECTION = re.compile(r"^## chantier[ \t]*$(.*?)(?=^##? |\Z)", re.M | re.S)
@@ -108,12 +114,8 @@ def sync_check_command(repo: Repo | None = None) -> str | None:
 
 def own_transcript(host: str) -> str | None:
     """This session's transcript id, from the host's environment; None when unknown."""
-    return (
-        os.environ.get(
-            "COPILOT_AGENT_SESSION_ID" if host == "copilot" else "CLAUDE_CODE_SESSION_ID"
-        )
-        or None
-    )
+    var = TRANSCRIPT_VARS.get(host, "CLAUDE_CODE_SESSION_ID")
+    return os.environ.get(var) or None
 
 
 def detect_host(explicit: str | None = None) -> str:
@@ -123,6 +125,8 @@ def detect_host(explicit: str | None = None) -> str:
         if host not in HOSTS:
             raise ChantierError(f"unknown host `{host}`: one of {', '.join(HOSTS)}", EXIT_USAGE)
         return host
+    if os.environ.get("T3CODE_THREAD_ID"):
+        return "t3code"
     if os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
         return "claude"
     if (
@@ -131,7 +135,9 @@ def detect_host(explicit: str | None = None) -> str:
         or os.environ.get("AI_AGENT", "").startswith("github_copilot")
     ):
         return "copilot"
-    raise ChantierError("cannot tell the host (Claude or Copilot): set CHANTIER_HOST", EXIT_USAGE)
+    raise ChantierError(
+        "cannot tell the host (Claude, Copilot or T3 Code): set CHANTIER_HOST", EXIT_USAGE
+    )
 
 
 def project_instructions(repo: Repo) -> Path | None:
@@ -190,15 +196,16 @@ def skill_version() -> str | None:
 def _agent_files(host: str) -> tuple[Path | None, list[Path]]:
     """The plugin's folder for this host and the agent files it installs."""
     root = plugin_root()
-    if not root:
-        return None, []
+    if not root or host == "t3code":
+        return (root if host == "t3code" else None), []
     folder = root / "agents" if host == "claude" else root / "com.github.copilot" / "agents"
     return folder, sorted(folder.glob("*.md")) if folder.is_dir() else []
 
 
 def plugin_roles(host: str) -> list[str]:
-    """The roles of the plugin's agents for this host, from the installed files, in their order:
-    the CLI reads roles only as data (here the agent files; `roles.yaml` for `brief` and `help`)."""
+    """The roles of the plugin's agents for this host, in their order."""
+    if host == "t3code":
+        return role_names(skill_dir(), plugin_root())
     return [
         p.name.removesuffix(".md").removesuffix(".agent").removeprefix("chantier-")
         if host == "copilot"
@@ -208,9 +215,9 @@ def plugin_roles(host: str) -> list[str]:
 
 
 def plugin_role_descriptions(host: str) -> dict[str, str]:
-    """Each role of the plugin's agents for this host mapped to its agent file's `description`
-    (frontmatter), cut before its `Prompt starts with:` sentence. A file with no frontmatter, no
-    description or one that does not parse gives no entry."""
+    """Each role of the plugin's agents for this host mapped to its description."""
+    if host == "t3code":
+        return role_descriptions(skill_dir(), plugin_root())
     from ruamel.yaml import YAML
     from ruamel.yaml.error import YAMLError
 
@@ -277,6 +284,8 @@ def chief_prompt_lines(
     with `started_by`, only the agents whose description says that parent starts them. A role the
     playbook `resolved` starts generic, or that escalates as a generic agent (`resolved` or the
     escalation map `escalated`), gets its contract lines after its first line."""
+    if host == "t3code":
+        return chief_lines(skill_dir(), root, started_by)
     lines = []
     for p in _agent_files(host)[1]:
         text = p.read_text(encoding="utf-8")
@@ -367,8 +376,12 @@ user_files = layers.user_files
 
 
 def agent_problems(host: str) -> list[str]:
-    """The plugin's agents for this host, all at this version; the CLI reads roles only as data
-    (the agent files here), and checks only that the files the plugin installs match it."""
+    """The plugin's agents for this host, all at this version."""
+    if host == "t3code":
+        skill = skill_dir()
+        if not (skill / "references" / "hosts" / "t3code.json").is_file():
+            return ["t3code host reference is missing from the skill folder"]
+        return [] if role_names(skill) else ["no roles found in roles.yaml"]
     folder, files = _agent_files(host)
     if folder is None:
         return [

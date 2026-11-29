@@ -201,7 +201,7 @@ def chief_read(repo: Repo, d: BatchRecord) -> _Chief | str:
     """The Chief of Staff's sessions of the batch, summed, read once; the cause (a string) when
     nothing can be measured."""
     chiefs = chief_sessions(d)
-    if d.host == "copilot":
+    if d.host in ("copilot", "t3code"):
         return "not measured on this host"
     if not chiefs:
         return "no Chief of Staff transcript recorded"
@@ -271,6 +271,9 @@ def cost_rows(repo: Repo, d: BatchRecord, host: str, uuids: list[str]) -> list[d
         for e in read_events(repo.store, repo.batch_dir(d.id))
         if e.kind == "agent" and e.agent
     }
+    if host == "t3code":
+        msg = "cost pricing is not yet implemented for T3 Code (multi-provider transcripts)"
+        raise ChantierError(msg, EXIT_PRECONDITION)
     for uuid in uuids:
         steering = uuid in chiefs  # a Chief of Staff's own steering window
         if host == "copilot":

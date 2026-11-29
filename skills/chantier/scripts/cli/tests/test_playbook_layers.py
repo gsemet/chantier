@@ -19,7 +19,7 @@ from chantier.core.repo import Repo
 from chantier.playbook import config, layers
 from chantier.playbook.long_gate import load_long_gate
 from chantier.playbook.yaml_subset import is_reset
-from chantier.plugin_files import plugin_roles, read_playbook
+from chantier.plugin_files import HOSTS, plugin_roles, read_playbook
 
 COPILOT_CODER = "hosts:\n  copilot:\n    roles:\n      coder:\n"
 RESET_LINE = (
@@ -51,7 +51,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     found: list[tuple[int, str]] = []
-    roles_by_host = {h: plugin_roles(h) for h in ("claude", "copilot")}
+    roles_by_host = {h: plugin_roles(h) for h in HOSTS}
     config.check(tree, roles_by_host, lambda n, m: found.append((n, m)))
     assert not found and set(tree.value) == {
         "hosts",
@@ -59,7 +59,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
         "batch",
         "events",
     }  # valid, and nothing else
-    assert set(tree.value["hosts"][1].value) == {"claude", "copilot"}
+    assert set(tree.value["hosts"][1].value) == set(HOSTS)
     held = tree.value["hosts"][1].value[host_name][1].value
     assert set(held) == {"roles", "timing"}
     roles = held["roles"][1].value

@@ -140,6 +140,8 @@ def known_roles() -> list[str]:
 
 def shipped_models() -> dict[str, str | None]:
     """The shipped defaults' model of each role on Claude (None for a role that has none)."""
+    from chantier.skill_roles import role_names
+
     folders = {"claude": ROOT / "agents", "copilot": ROOT / "com.github.copilot" / "agents"}
     roles_by_host = {
         host: [
@@ -148,6 +150,7 @@ def shipped_models() -> dict[str, str | None]:
         ]
         for host, folder in folders.items()
     }
+    roles_by_host["t3code"] = role_names(ROOT / "skills" / "chantier", ROOT)
     tree, problems = layers.read_defaults(DEFAULTS, roles_by_host)
     if tree is None or problems:
         raise Stop(f"the shipped defaults do not read: {'; '.join(problems) or 'none'}", EXTERNAL)

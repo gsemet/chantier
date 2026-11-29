@@ -17,6 +17,6 @@ def register(sub: Subparsers) -> None:
     s.add_argument("--for", dest="role", help="list the topics that serve this role")
     s.add_argument(
         "--host",
-        choices=["claude", "copilot"],
+        choices=["claude", "copilot", "t3code"],
         help="the host whose readings to print (default: the detected host)",
     )

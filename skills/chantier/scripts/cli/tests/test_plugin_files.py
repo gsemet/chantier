@@ -338,7 +338,7 @@ def test_every_role_has_its_own_card() -> None:
 def test_each_host_has_its_reference_and_the_cards_hold_no_host_tool() -> None:
     """The host's tools are named in its rows (`hosts/`) and the host topics alone."""
     references = SKILL / "references"
-    for name in ("claude-code.md", "claude-code.json", "copilot.json"):
+    for name in ("claude-code.md", "claude-code.json", "copilot.json", "t3code.json"):
         assert (references / "hosts" / name).is_file(), name
     pages = [*references.glob("*.md"), *(references / "topics").glob("*.md")]
     for page in (p for p in pages if not p.name.startswith("host-")):

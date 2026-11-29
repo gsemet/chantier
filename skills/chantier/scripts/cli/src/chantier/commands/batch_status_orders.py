@@ -15,7 +15,7 @@ def ended_unrecorded(repo: Repo, d: BatchRecord, agent: str | None) -> bool:
     """Claude: the Driver's last tool call is the host's hand-back, yet the CR is still working."""
     from chantier.costs.sessions import agent_handed_back  # noqa: PLC0415 - slow import
 
-    if not agent or d.host == "copilot":
+    if not agent or d.host in ("copilot", "t3code"):
         return False
     try:
         sessions = foreman_uuid(d)

@@ -1,0 +1,269 @@
+# T3 Code host proofs
+
+Each heading matches a capability row in `skills/chantier/references/hosts/t3code.json`.
+Capabilities marked `proved` were exercised directly in a live T3 Code session on macOS
+(Antigravity provider, `gemini-4-neon`, 2026-11-29); every other row stays `untested` until a
+real trial covers it.
+
+## start-foreman
+
+Untested. Intended path: `t3_thread_launch` with `workspaceStrategy: {"type": "root"}` and
+`title` / `message`.
+
+## own-session-id
+
+Proved (2026-11-29, macOS, T3 Code on Antigravity):
+
+- Shell check `printf 'T3CODE_THREAD_ID=%s\n' "$T3CODE_THREAD_ID"` printed
+  `9433a14b-f369-423f-a727-accadbcb2335`.
+- `t3_thread_configure` returned the exact same `threadId` together with `modelSelection`
+  (`instanceId: "antigravity"`, `model: "gemini-4-neon"`), `runtimeMode: "full-access"` and
+  `interactionMode: "default"`.
+- `t3_thread_read` (`limit: 1`) returned `thread.title`, `thread.link`, `thread.branch`,
+  `thread.providerInstanceId` and `thread.model`.
+
+## set-own-title
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `t3_thread_update(action="rename", title="[Rslmac] 💬 Chantier · t3code host")` succeeded and
+  returned the updated `title` immediately.
+
+## skills
+
+Untested end-to-end across all providers in a fresh T3 Code restart. The session prompt shows
+global skills loaded from `~/.agents/skills/` (`paseo`, `plannotator`). `scripts/install_t3code_skills.py`
+symlinks `skills/chantier`, `skills/chief-of-staff`, `skills/griller` and `skills/status` there.
+
+## load-skill
+
+Untested in an automated router handoff. Reading `skills/chief-of-staff/SKILL.md` directly and
+running `$CHANTIER brief chief-of-staff` worked in the session.
+
+## list-sessions
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `t3_thread_list(limit=3)` returned `projectId`, `currentThreadId`, and `threads[]` entries
+  carrying `threadId`, `title`, `link`, `status` (`"running"`), `providerInstanceId`, `model`,
+  `settled`, `archived`, and `parentThreadId`.
+
+## message-session
+
+Untested. Intended path: `t3_thread_send(threadId=..., message=..., mode="auto")`.
+
+## session-link
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- Both `t3_thread_list` and `t3_thread_read` returned `link` as a Markdown link of the form
+  `[<title>](t3-thread://v2/<env>/<threadId>)`.
+
+## start-driver
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `delegate_task(mode="wait", role="research", title="T3 delegate_task trial", task=...)`
+  launched a child thread, executed the shell check inside it (`$T3CODE_THREAD_ID` equalled its
+  `childThreadId`), and returned `taskId`, `childThreadId`, `link`, `status: "completed"`,
+  `workState: "result_available"`, `providerInstanceId`, `model` and `summary`.
+
+## model-at-start
+
+Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`
+on enabled providers (`antigravity`, `claudeAgent`, `acpRegistry_github_copilot`), while disabled
+providers (`codex`, `cursor`, `grok`, `opencode`, `fx`, `kiro`, `muse`, `pi`) report
+`canRunChildTask: false`. Cross-provider `delegate_task` `target` override not yet trialled.
+
+## start-generic-agent
+
+Untested beyond the `start-driver` trial (`delegate_task` uses no separate `.agent.md` wrapper).
+
+## model-ran-on
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- The `delegate_task` result and `t3_thread_read` `recentRuns[]` both returned
+  `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, and `executedModel: null`
+  (provider-dependent).
+
+## start-spec-writer
+
+Untested. Intended path: `delegate_task(role="design", mode="async", isolation="shared", ...)`.
+
+## start-spec-critic
+
+Untested. Intended path: `delegate_task(role="review", mode="async", isolation="shared", ...)`.
+
+## start-retro-critic
+
+Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="shared", ...)`.
+
+## message-driver
+
+Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")`.
+
+## message-chief
+
+Untested. Intended path: `t3_thread_send(threadId=<chiefThreadId>, message=..., mode="auto")`.
+
+## driver-hand-back
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- The `delegate_task` trial returned the child's final reply verbatim in `summary` with
+  `status: "completed"` and `workState: "result_available"`.
+
+## driver-messages-steering-direct
+
+Untested end-to-end with a running watcher.
+
+## stop-driver
+
+Untested. Intended path: `task_cancel(taskId=..., reason=...)`.
+
+## stop-woken-driver
+
+Untested.
+
+## driver-start-folder
+
+Untested with a CR worktree handoff.
+
+## stop-own-background-task
+
+Untested in a Driver session.
+
+## name-env-holders
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- Shell inspection (`ps` / `lsof`) ran cleanly from the T3 Code session shell without error.
+
+## stop-session
+
+Untested. Intended path: `t3_thread_interrupt(threadId=..., stop=True)` on a top-level thread.
+
+## agent-ids
+
+Untested in a batch run; T3 Code uses `roles.yaml` directly without wrapper files.
+
+## models
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `orchestrator_capabilities` returned `parentThreadId`, `inheritedProviderInstanceId`,
+  `inheritedModel`, `runtimeMode`, `interactionMode`, all configured providers with enabled/disabled
+  state, model ids, labels and per-model options, plus `features`.
+
+## session-skills-tools
+
+Untested in a full `playbook` skill-check run.
+
+## preflight-p2
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `orchestrator_capabilities` returned `features: {"appOwnedSubagents": true, "asyncPolling": true, "cancellation": true, "batchThreadCreation": true, "threadManagement": true, "incrementalThreadRead": true, "scheduledTasks": true, "maxBatchThreads": 20}`.
+
+## ask-questions
+
+Proved (2026-11-29, macOS, T3 Code):
+
+- `send_to_user` showed the full Markdown text first (observed hard limit: 4,000 characters;
+  longer payloads fail validation with `maxLength: ... want 4,000`).
+- `ask_question` presented a 5-question multiple-choice card and returned both selected options
+  and a free-text "Other" answer cleanly, as well as a single-question card.
+
+## run-board
+
+Untested in a live T3 Code session.
+
+## board-griller
+
+Untested. Headless runs are not implemented on T3 Code yet; `board/griller_host.py` refuses
+cleanly with a one-line message pointing to the Griller skill in a T3 Code thread.
+
+## workspace-trust
+
+Untested for paths outside the attached workspace folders.
+
+## move-session
+
+Untested. `t3_worktree_handoff` is exposed by the T3 MCP server for moving into a new git worktree.
+
+## prompt-cache-ttl
+
+Untested. Varies by underlying provider; shipped default is `5m`.
+
+## steering-wake-bound
+
+Untested. Shipped default is `15m`.
+
+## heartbeat
+
+Untested. Intended path: `schedule_task` / `delete_scheduled_task` (or native `schedule`).
+
+## run-watcher
+
+Untested in a live T3 Code session.
+
+## watcher-session-end
+
+Untested in a live watcher run. (Observed during the session: a server restart posted a system
+notice that all subagents and background tasks were stopped.)
+
+## board-session-end
+
+Untested.
+
+## message-limit
+
+Untested for `t3_thread_send`. Observed on `send_to_user`: 4,000-character hard validation cap.
+
+## end-turn-background
+
+Untested.
+
+## subagent-stops
+
+Untested for async `delegate_task` reactive wakeup.
+
+## subagent-stopped-outside
+
+Untested for a running Driver; server restart notice observed on the parent thread.
+
+## resume-subagent
+
+Untested.
+
+## compact
+
+Untested.
+
+## reload-after-compact
+
+Untested. Chantier ships no compaction hook for T3 Code; manual "chantier reload" applies.
+
+## write-guard
+
+Untested. Chantier ships no PreToolUse write-guard hook for T3 Code.
+
+## griller-in-worktree
+
+Untested.
+
+## surface-session-writes
+
+Untested in a live Driver run. Both the project checkout (`chantier`) and its tracked planning
+surface (`gsemet-foss-planning-surface`) were writable in the same T3 Code thread during this
+session.
+
+## Other: configuration
+
+- Observed 2026-11-29 on macOS T3 Code (Antigravity): `T3CODE_THREAD_ID`, `T3CODE_CLI_PATH`,
+  `T3CODE_DESKTOP_HOST_SCOPE`, `T3_ACP_MCP_ENDPOINT` and `T3_ACP_MCP_NODE` are set in the shell
+  environment. `CLAUDE_AGENT_SDK_VERSION` may also be present even on non-Claude providers, while
+  `CLAUDE_CODE_ENTRYPOINT` is only set when Claude Code itself is active.
+- Checking `T3CODE_THREAD_ID` ahead of Claude and Copilot environment variables ensures threads
+  running inside T3 Code resolve to `t3code` unless `CHANTIER_HOST` explicitly overrides it.

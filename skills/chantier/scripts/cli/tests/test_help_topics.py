@@ -155,12 +155,16 @@ def test_prepared_topics_are_refused(
 
 
 def test_prepared_host_map_reading_is_resolved_per_host(tmp_path: Path) -> None:
-    path = _topics_file(tmp_path, {"claude": "a.md#One", "copilot": "b.md"}, review_by="0.16.0")
+    path = _topics_file(
+        tmp_path, {"claude": "a.md#One", "copilot": "b.md", "t3code": "b.md"}, review_by="0.16.0"
+    )
     assert load_topics(path)["t"].review_by == "0.16.0"
     from chantier.commands import help as help_command  # noqa: PLC0415
 
     topic = load_topics(path)["t"]
     claude = help_command._print_topic(topic, "claude", tmp_path)
     copilot = help_command._print_topic(topic, "copilot", tmp_path)
+    t3code = help_command._print_topic(topic, "t3code", tmp_path)
     assert claude[1] == "--- references/a.md#One ---" and "text" in claude
     assert copilot[1] == "--- references/b.md ---" and "other" in copilot
+    assert t3code[1] == "--- references/b.md ---" and "other" in t3code

@@ -1,0 +1,681 @@
+{
+  "host": "t3code",
+  "rows": [
+    {
+      "capability": "start-foreman",
+      "name": "Start the Foreman's session",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_thread_launch` with `title: \"<title>\"`, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree), and optional `modelSelection`.",
+        "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "own-session-id",
+      "name": "Own session id and title",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "`$T3CODE_THREAD_ID`, which matches `t3_thread_configure`'s `threadId`.",
+        "`t3_thread_read` with that `threadId` (`limit: 1`) returns `thread.title`, `thread.link`, `thread.providerInstanceId` and `thread.model`."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "set-own-title",
+      "name": "Set a session's own title",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "`t3_thread_update` with `action: \"rename\"` and `title: \"<title>\"` (omit `threadId` for the current thread).",
+        "Pass the same title to `seat take --title` and update the seat whenever the role or batch changes."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "skills",
+      "name": "The skills",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "The same four skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/griller`, `skills/status`.",
+        "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "load-skill",
+      "name": "Load another skill (the router)",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "Read the target skill's `SKILL.md` directly (e.g. `skills/chief-of-staff/SKILL.md` or `skills/griller/SKILL.md`) and follow its `$CHANTIER brief` line.",
+        "No separate host skill-loader tool is required once the skill path is known."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "list-sessions",
+      "name": "List the sessions and their state",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_thread_list` returns `currentThreadId` and each project thread's `threadId`, `title`, `link`, `status` (`running`, `idle`, `completed`, ...).",
+        "Check the seat's `threadId` with `t3_thread_list` or `t3_thread_read`; a thread in `running`, `waiting`, `queued` or `starting` is alive."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "message-session",
+      "name": "Message another session of the user",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "`t3_thread_send` with `threadId`, `message` and `mode: \"auto\"` (starts an idle thread, steers a running turn or queues).",
+        "In replies to the user, mention any thread by its verbatim `link`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "session-link",
+      "name": "A session's link (for the seat)",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "`t3_thread_read` (`limit: 1`) and `t3_thread_list` return `link` as `[<title>](t3-thread://v2/<env>/<threadId>)`.",
+        "Pass that `link` to `seat take --link` so other sessions can reference this thread."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "start-driver",
+      "name": "Start a Driver or a worker",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "`delegate_task` with `task: <prompt>`, `mode: \"async\"` (or `\"wait\"` for a short synchronous worker), `isolation: \"shared\"`, `title`, `role`.",
+        "Pass `target: {providerInstanceId, model}` when the role sets a non-`inherit` model; omit `target` to inherit the parent thread's provider and model.",
+        "Keep the returned `taskId` and `childThreadId`; every role receives its contract through `$CHANTIER brief <role>`."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "model-at-start",
+      "name": "Models at an agent's start",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "Call `orchestrator_capabilities` once per thread before the first `delegate_task` to read enabled `providerInstanceId` and `model` identifiers.",
+        "`inherit` omits `target` to inherit the parent; `<model>` sets `target.model`; `<provider>/<model>` sets `providerInstanceId` and `model`.",
+        "If the requested provider or model is disabled or absent, stop and report it with its exact text."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "start-generic-agent",
+      "name": "Start a generic agent",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "`delegate_task` starts every child directly from its `task` prompt with no wrapper agent file (see `start-driver`).",
+        "Its tools follow the target provider and the thread's `runtimeMode`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "model-ran-on",
+      "name": "The model a role ran on",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`delegate_task`, `task_status` and `t3_thread_read` return `providerInstanceId`, `model` and `executedModel` (when reported by the provider).",
+        "When an explicit model was requested and differs from the returned `model` or `executedModel`, stop and report both."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "start-spec-writer",
+      "name": "Start the Spec-writer",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`delegate_task` with `role: \"design\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-writer`.",
+        "Pass `target` when `hosts.t3code.roles.spec-writer.model` is not `inherit`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "start-spec-critic",
+      "name": "Start the Spec critic",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "`delegate_task` with `role: \"review\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-critic`.",
+        "Pass `target` when `hosts.t3code.roles.spec-critic.model` is not `inherit`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "start-retro-critic",
+      "name": "Start the Retro critic",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief retro-critic`.",
+        "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "message-driver",
+      "name": "Message a Driver",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_thread_send` to the Driver's `childThreadId` with `mode: \"auto\"` for mid-run updates.",
+        "To stop or replace a Driver, use `task_cancel` on its `taskId`, never `t3_thread_interrupt` on `childThreadId`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "message-chief",
+      "name": "Message the Chief of Staff",
+      "roles": [
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "`t3_thread_send` to the Chief of Staff's `threadId` (from `seat`) with `mode: \"auto\"`.",
+        "The Foreman's lines and a Griller's `ready` line travel the same way."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "driver-hand-back",
+      "name": "A Driver's final report to a Foreman's Desktop session",
+      "roles": [
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "The Driver's final reply is returned as `summary` from `delegate_task` (or `task_status` once woken by completion).",
+        "Both Foreman and direct mode receive the delegated child's final reply the same way."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "driver-messages-steering-direct",
+      "name": "A Driver messages its steering session in direct mode",
+      "roles": [
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "The Driver writes its state with `$CHANTIER msg steering` and returns its final hand-back as its `delegate_task` reply.",
+        "Mid-run steering notifications reach the steering session through the watcher on `msg@1` events."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "stop-driver",
+      "name": "Stop a Driver",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`task_cancel` with the Driver's `taskId` and `reason`.",
+        "Never call `t3_thread_interrupt` on a delegated `childThreadId`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "stop-woken-driver",
+      "name": "Stop an ended Driver that wakes again",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`task_cancel` stops running and queued turns, child delegates and later runs in that child thread.",
+        "Confirm state with `task_status` only after completion or cancellation."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "driver-start-folder",
+      "name": "A CR Driver's start folder",
+      "roles": [
+        "cr-driver"
+      ],
+      "means": [
+        "With `isolation: \"shared\"`, a Driver starts in the parent checkout; it creates and works in the CR's git worktree as its card directs.",
+        "No write-guard hook moves its start folder (see `write-guard`)."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "stop-own-background-task",
+      "name": "Stop a background task of one's own",
+      "roles": [
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "Use the provider's own background-task stop tool (e.g. `manage_task` `kill` on Antigravity) to stop a background shell.",
+        "A Driver stops its CI watch before its hand-back."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "name-env-holders",
+      "name": "Name the holders of the checkout's environment",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "On Windows, `Get-CimInstance Win32_Process` under `<plugin root>\\.venv\\` through the shell tool.",
+        "On macOS and Linux, `ps -eo pid,ppid,args | grep -F \"<plugin root>/.venv/\"`, excluding the grep line itself.",
+        "Read-only: never stop or kill a holder."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "stop-session",
+      "name": "Stop another session",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_thread_interrupt` with `threadId` and `stop: true` interrupts a top-level thread (such as a Foreman).",
+        "Never use `t3_thread_interrupt` on a delegated child thread (`task_cancel` handles delegates)."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "agent-ids",
+      "name": "Agent ids of the project",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "T3 Code launches roles through `delegate_task` with no wrapper `.agent.md` directory.",
+        "Role names in `hosts.t3code.roles` come from `skills/chantier/roles.yaml`; each role's default agent label is its role name."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "models",
+      "name": "Models",
+      "roles": [
+        "chief-of-staff",
+        "foreman"
+      ],
+      "means": [
+        "`orchestrator_capabilities` lists enabled providers (`providerInstanceId`), their `models` and `options`, plus the inherited provider and model.",
+        "`config/chantier.defaults.yml` sets `model: inherit` for all `t3code` roles so zero-configuration inherits the active thread.",
+        "In `chantier.yaml`, `hosts.t3code.roles.<role>.model` and `escalation` accept `inherit`, `<model>` or `<provider>/<model>`."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "session-skills-tools",
+      "name": "Skills and tools of a session",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "Compare a role's required skills and tools with the skills listed in the session prompt and the MCP tools available in the thread.",
+        "`orchestrator_capabilities` reports T3 orchestration features (`appOwnedSubagents`, `threadManagement`, `scheduledTasks`)."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "preflight-p2",
+      "name": "Preflight P2",
+      "roles": [
+        "chief-of-staff",
+        "foreman"
+      ],
+      "means": [
+        "`orchestrator_capabilities` reports `threadManagement: true` and `appOwnedSubagents: true`, and `t3_thread_launch`, `t3_thread_send`, `delegate_task` load.",
+        "Preflight P2 passes when those T3 MCP tools are available to the session."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "ask-questions",
+      "name": "Ask the user a series of questions",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "Send the full question text first with `send_to_user` (4,000-character limit per call), then call `ask_question` with up to 5 questions and 4 options each.",
+        "The UI adds numbering and an \"Other\" free-text option automatically; prefix the recommended option with `(Recommended)`."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "run-board",
+      "name": "Run the board",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "Start `$CHANTIER serve --seat <id>` (or `serve --restart --seat <id>`) in a background shell command (`IsDaemon: true` when supported).",
+        "Add `--forge-always` when no watcher runs; read the first lines for the URL and stop with the host's task stop tool on the user's word."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "board-griller",
+      "name": "The board's Griller",
+      "roles": [
+        "board-griller",
+        "griller"
+      ],
+      "means": [
+        "Headless board Griller runs are not implemented on T3 Code yet.",
+        "The Grill action refuses on T3 Code with one line: grill in a T3 Code thread with the Griller skill."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "workspace-trust",
+      "name": "Trust of a workspace inside a trusted folder",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "T3 Code attaches the project root and any tracked folders (such as a planning surface) to the thread workspace.",
+        "A refused read or write outside the attached workspace is reported with its exact text."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "move-session",
+      "name": "Move a started session to another folder",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_worktree_handoff` moves a thread into a new git worktree; moving to an arbitrary folder is not offered.",
+        "Start a new thread on the target checkout when a session is in the wrong repository."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "prompt-cache-ttl",
+      "name": "Prompt cache TTL",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Prompt cache TTL depends on the underlying provider chosen for the thread.",
+        "The `cache_ttl` default for `t3code` is `5m`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "steering-wake-bound",
+      "name": "Steering wake bound (60 minutes)",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "T3 Code schedules accept cron expressions (`schedule_task` or `schedule`), with no 60-minute cap enforced by the CLI.",
+        "The shipped `steering_wake` default for `t3code` is `15m`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "heartbeat",
+      "name": "Heartbeat",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Arm a recurring schedule (`schedule_task` or `schedule`) running `$CHANTIER status --refresh --batch <batch> --epoch <n>` at the session wake.",
+        "At every pause, delete the schedule (`delete_scheduled_task` or `manage_task` `kill`) and record `chantier status --stop-heartbeat --batch <batch> --epoch <n>`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "run-watcher",
+      "name": "Run the watcher",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Run the printed `watch --after ...` command verbatim in a background shell (no `--stream`: it exits after each event block so completion wakes the session).",
+        "Until reactive wake is confirmed on the active provider, also run the printed `watch --once` command at each user message."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "watcher-session-end",
+      "name": "The watcher when the session ends",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Background shells tied to a T3 Code thread end when the provider session restarts or shuts down.",
+        "Any orphaned watcher exits on its own once the project's seat moves to another session."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "board-session-end",
+      "name": "The board when the session ends",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "A board started by the watcher runs detached and stops when the seat leaves or 30 minutes after its last subscribed client.",
+        "A board started directly as a daemon task stops when its task is killed or on `server.stop`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "message-limit",
+      "name": "Limit on messages",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller"
+      ],
+      "means": [
+        "`send_to_user` enforces a 4,000-character maximum per call; `t3_thread_read` caps `maxCharsPerItem` at 20,000.",
+        "A refused send is reported with its exact text, never worked around."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "end-turn-background",
+      "name": "End a subagent's turn with nothing running in the background",
+      "roles": [
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A delegated child stops its own background tasks before returning its final answer to `delegate_task`.",
+        "Follow `delegate_task`'s completion notice instead of polling with `task_status`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "subagent-stops",
+      "name": "A background subagent stops",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "An async `delegate_task` wakes the parent when it finishes; `task_status` then returns `workState: \"result_available\"` and `summary`.",
+        "Never poll `task_status` in a loop before completion wakes the parent."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "subagent-stopped-outside",
+      "name": "A background subagent is stopped from outside",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "When the server restarts or a child is cancelled, T3 Code posts a system notice and `task_status` / `t3_thread_read` shows `cancelled` or `failed`.",
+        "Follow the lost-Driver rule (`foreman-lost-driver.md`) from the recorded state."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "resume-subagent",
+      "name": "Resume a stopped subagent",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Sending to a finished child thread with `t3_thread_send` starts a fresh task on that thread and returns its new `taskId`.",
+        "For a fresh review or restart, prefer a new `delegate_task` with the recorded state."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "compact",
+      "name": "Compacting",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "Name no compacting command or setting to the user.",
+        "The manual reload (\"chantier reload\") is the only reload after a compaction."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "reload-after-compact",
+      "name": "Reload after a compaction",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "Not automatic on T3 Code: chantier has no compaction hook on this host.",
+        "The manual reload (\"chantier reload\", then `$CHANTIER brief <role>`) is the only one."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "write-guard",
+      "name": "The write guard",
+      "roles": [
+        "cr-driver",
+        "coder",
+        "conflict-resolver",
+        "debugger",
+        "inspector",
+        "investigator",
+        "verifier"
+      ],
+      "means": [
+        "T3 Code has no chantier PreToolUse hook: no guard refuses a write outside the `writes:` folders.",
+        "The `writes:` line is advisory there; the card's rule alone covers a worker's writes."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "griller-in-worktree",
+      "name": "A Griller in a worktree",
+      "roles": [
+        "griller",
+        "chief-of-staff"
+      ],
+      "means": [
+        "A Griller in a worktree sends its files to the seat's thread by `t3_thread_send`, naming the absolute paths.",
+        "Pass the Chief of Staff's `threadId` from `$CHANTIER seat` (see `message-session`)."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "surface-session-writes",
+      "name": "A session in a planning surface writing in the project's clone",
+      "roles": [
+        "chief-of-staff",
+        "foreman",
+        "griller",
+        "cr-driver"
+      ],
+      "means": [
+        "In T3 Code, attach the planning surface as a tracked workspace folder (or open the surface with the project clone tracked) so both repositories are writable.",
+        "Run Git commands inside each repository separately with `git -C`."
+      ],
+      "mark": "untested"
+    }
+  ]
+}

@@ -38,6 +38,10 @@ def copilot_catalog() -> list[dict[str, Any]]:
 # Copilot CLI reference's "Supported models", never edited by hand. An identifier with
 # `in_cli_reference: false` there is derived by the rule, unproved until the runtime's
 # `listModels()`.
+INHERIT_MODEL = Model("inherit", "Inherit parent thread", "inherit")
+OPEN_MODEL_HOSTS = frozenset({"t3code"})
+_OPEN_SEGMENT = re.compile(r"^[A-Za-z0-9._:@-]+$")
+
 MODELS = {
     "claude": (
         Model("claude-opus-5-5", "Claude Opus 5.5", "opus"),
@@ -45,6 +49,7 @@ MODELS = {
         Model("claude-haiku-5-5", "Claude Haiku 5.5", "haiku"),
     ),
     "copilot": tuple(Model(m["id"], m["name"], m["id"]) for m in copilot_catalog()),
+    "t3code": (INHERIT_MODEL,),
 }
 
 
@@ -54,15 +59,36 @@ MODELS = {
 # declares its own value. Copilot's turns True once the eval's probe (evals/copilot/RUNBOOK.md,
 # "Models") shows a named agent ran the requested model, together with the removal of
 # `model-policy: required` from the agent files the proof covers. It is the one switch.
-NAMED_AGENT_MODEL_AT_START = {"claude": True, "copilot": False}
+NAMED_AGENT_MODEL_AT_START = {"claude": True, "copilot": False, "t3code": True}
 
 
 def _shown(models: Iterable[Model]) -> str:
     return ", ".join(f"{m.id} ({m.name})" for m in models)
 
 
+def _resolve_open(host: str, name: str) -> tuple[Model | None, str | None]:
+    """Open model identifier on a multi-provider host: inherit, <model> or <provider>/<model>."""
+    bad = (
+        f'model "{name}" is not valid on {HOST_NAMES[host]}: '
+        "expected inherit, <model> or <provider>/<model>"
+    )
+    cleaned = name.strip()
+    if not cleaned or any(ch.isspace() for ch in cleaned):
+        return None, bad
+    if cleaned.lower() == "inherit":
+        return INHERIT_MODEL, None
+    parts = cleaned.split("/")
+    if len(parts) > 2 or not all(_OPEN_SEGMENT.fullmatch(p) for p in parts):  # noqa: PLR2004
+        return None, bad
+    if not re.search("[A-Za-z]", parts[-1]):
+        return None, f'model "{name}": name the model, not only its version'
+    return Model(cleaned, cleaned, cleaned), None
+
+
 def resolve(host: str, name: str) -> tuple[Model | None, str | None]:
     """One model of the host's table, or the reason there is none."""
+    if host in OPEN_MODEL_HOSTS:
+        return _resolve_open(host, name)
     wanted = normalise(name)
     models = MODELS[host]
     if not re.search("[a-z]", wanted):
@@ -83,4 +109,4 @@ def _contains(parts: list[str], run: list[str]) -> bool:
     return any(parts[i : i + len(run)] == run for i in range(len(parts) - len(run) + 1))
 
 
-HOST_NAMES = {"claude": "Claude Code", "copilot": "Copilot"}
+HOST_NAMES = {"claude": "Claude Code", "copilot": "Copilot", "t3code": "T3 Code"}

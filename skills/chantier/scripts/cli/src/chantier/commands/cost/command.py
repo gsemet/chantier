@@ -135,7 +135,10 @@ def batch_rows(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
     """The batch's spend rows, read from the steering session's transcripts on the batch's host;
     refused when no steering transcript is recorded (`cost` and `retro draft` read them)."""
     if not (d.foreman_transcripts or d.foreman_transcript):
-        var = "$COPILOT_AGENT_SESSION_ID" if d.host == "copilot" else "$CLAUDE_CODE_SESSION_ID"
+        var = {
+            "copilot": "$COPILOT_AGENT_SESSION_ID",
+            "t3code": "$T3CODE_THREAD_ID",
+        }.get(d.host, "$CLAUDE_CODE_SESSION_ID")
         who = "Chief of Staff" if d.steering == "direct" else "Foreman"
         what = "steering" if d.steering == "direct" else "Foreman"
         raise ChantierError(

@@ -48,7 +48,14 @@ class _Report:
 
 def _check_host(r: _Report, host: str | None, direct: bool) -> None:
     entry = os.environ.get("CLAUDE_CODE_ENTRYPOINT", "")
-    if host == "copilot":
+    if host == "t3code":
+        r.check(
+            "P1",
+            bool(os.environ.get("T3CODE_THREAD_ID")),
+            "host is a T3 Code thread",
+            "host is T3 Code but T3CODE_THREAD_ID is empty: not a T3 Code session",
+        )
+    elif host == "copilot":
         r.check(
             "P1",
             bool(os.environ.get("COPILOT_AGENT_SESSION_ID")),
@@ -60,16 +67,16 @@ def _check_host(r: _Report, host: str | None, direct: bool) -> None:
             "P1",
             bool(entry),
             f"host is Claude Code ({entry})",
-            "host is unknown (CLAUDE_CODE_ENTRYPOINT is empty), not a Claude Code or a "
-            "Copilot agent session",
+            "host is unknown (CLAUDE_CODE_ENTRYPOINT is empty), not a Claude Code, Copilot or "
+            "T3 Code session",
         )
     else:
         r.check(
             "P1",
             entry == "claude-desktop",
             "host is Claude Desktop",
-            f"host is {entry or 'unknown'} (CLAUDE_CODE_ENTRYPOINT), not claude-desktop "
-            "or a Copilot agent session",
+            f"host is {entry or 'unknown'} (CLAUDE_CODE_ENTRYPOINT), not claude-desktop, "
+            "Copilot or T3 Code",
         )
 
 

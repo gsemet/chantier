@@ -18,7 +18,7 @@ def price_table(repo: Repo, host: str) -> dict[str, Any] | None:
     """The project's prices (`prices:` of `chantier.yaml`), read at each pricing and not frozen
     at `open`, so a price added mid-batch prices the next refresh. Not used on Copilot, whose
     records carry the price. A file that is not valid refuses, never silently ignored."""
-    if host == "copilot":
+    if host in ("copilot", "t3code"):
         return None
     resolved, problems = read_playbook(repo, host)
     if problems:

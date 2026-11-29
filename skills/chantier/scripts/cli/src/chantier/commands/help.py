@@ -14,7 +14,7 @@ from typing import Any, NamedTuple
 from chantier import plugin_files, roles_data
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 
-HOSTS = ("claude", "copilot")
+HOSTS = ("claude", "copilot", "t3code")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 
 

@@ -107,6 +107,10 @@ def idle_seconds(
             return None
 
     for session in sessions:
+        if host == "t3code":
+            if session not in own:
+                found.append((f"T3 Code thread {session}", None))
+            continue
         if host == "copilot":
             path = copilot_home() / "session-state" / session / "events.jsonl"
             if session not in own:

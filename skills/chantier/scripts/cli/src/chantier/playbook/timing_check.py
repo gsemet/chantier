@@ -11,13 +11,19 @@ from chantier.playbook.yaml_subset import Node, is_reset
 Bad = Callable[[int, str], None]
 
 TIMING_SETTINGS = ("steering_wake", "cache_ttl", "ci_reruns")
-TIMING_COLUMNS = {"claude": ("subagent", "session"), "copilot": ("claude", "gpt")}
+TIMING_COLUMNS = {
+    "claude": ("subagent", "session"),
+    "copilot": ("claude", "gpt"),
+    "t3code": ("subagent", "session"),
+}
 # what each column reads: a setting under a column that does not read it is refused
 TIMING_READS = {
     ("claude", "session"): ("steering_wake", "cache_ttl"),
     ("claude", "subagent"): ("cache_ttl", "ci_reruns"),
     ("copilot", "claude"): TIMING_SETTINGS,
     ("copilot", "gpt"): TIMING_SETTINGS,
+    ("t3code", "session"): ("steering_wake", "cache_ttl"),
+    ("t3code", "subagent"): ("cache_ttl", "ci_reruns"),
 }
 MAX_STEERING_WAKE_CLAUDE = 3600  # seconds: unproved above (the host row `steering-wake-bound`)
 _DURATION = re.compile(r"([0-9]+)(s|m|h)")

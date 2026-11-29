@@ -50,7 +50,7 @@ def running(repo: Repo, d: BatchRecord) -> tuple[list[str], list[Ending], list[E
     from chantier.costs.endings import transcript_endings  # noqa: PLC0415 - slow
 
     sessions = d.foreman_transcripts or ([d.foreman_transcript] if d.foreman_transcript else [])
-    if d.host == "copilot":
+    if d.host in ("copilot", "t3code"):
         causes += _copilot_causes(repo, d)
         return causes, [], []
     stack = {d.stack_agent} if d.stack_agent else set()

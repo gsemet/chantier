@@ -11,7 +11,7 @@ from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.plugin_files import skill_dir
 
 UNTESTED = "This path was never tried for real here."
-FILES = {"claude": "claude-code.json", "copilot": "copilot.json"}
+FILES = {"claude": "claude-code.json", "copilot": "copilot.json", "t3code": "t3code.json"}
 MARKS = ("proved", "untested")
 
 

@@ -94,6 +94,9 @@ function inherited(row, key) {
 
 function modelCell(host, row, writable, key = 'model') {
   const value = mine(row, key) ?? '';
+  if (host.open_models) {
+    return html`<input type="text" data-field data-key="${key}" value="${value}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />`;
+  }
   const choices = options(host, row, key);
   const items = [
     html`<option value=""${value === '' ? ' selected' : ''}>${t('config.inherited')}</option>`,
