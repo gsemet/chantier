@@ -127,6 +127,34 @@ def test_t3code_brief_host_and_help(
     assert any("t3_thread_launch" in line for line in out)
 
 
+def test_t3code_open_take_and_driver_brief(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clear_host_env(monkeypatch)
+    monkeypatch.setenv("T3CODE_THREAD_ID", "thread-abc")
+    code, _, err = chantier("init")
+    assert code == 0, err
+    code, _, err = chantier("file", "Delete an item", "--slug", "delete-item")
+    assert code == 0, err
+    code, _, err = chantier("triage", "1-inbox/delete-item", "--ready")
+    assert code == 0, err
+    code, out, err = chantier(
+        "open", "3-ready/delete-item", "--direct", "--slots", "1", "--default-branch", "main"
+    )
+    assert code == 0, (out, err)
+    assert "opened batch-01 on t3code" in out[0]
+    code, _, err = chantier("foreman", "set", "thread-abc", "--epoch", "1")
+    assert code == 0, err
+    code, out, err = chantier("take", "CR-101", "--epoch", "1")
+    assert code == 0, (out, err)
+    assert any("brief cr-driver CR-101" in line for line in out)
+    code, out, err = chantier("brief", "cr-driver", "CR-101", "--lease", "1")
+    assert code == 0, (out, err)
+    assert any("chantier cr-driver for CR-101" in line for line in out)
+    brief_path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+    assert "=== host rows: t3code" in brief_path.read_text(encoding="utf-8")
+
+
 def test_t3code_costs_and_board_griller_refuse_cleanly(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
