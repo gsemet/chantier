@@ -53,7 +53,7 @@
         "The same four skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/griller`, `skills/status`.",
         "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "load-skill",

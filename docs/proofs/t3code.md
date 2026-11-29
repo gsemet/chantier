@@ -31,9 +31,12 @@ Proved (2026-11-29, macOS, T3 Code):
 
 ## skills
 
-Untested end-to-end across all providers in a fresh T3 Code restart. The session prompt shows
-global skills loaded from `~/.agents/skills/` (`paseo`, `plannotator`). `scripts/install_t3code_skills.py`
-symlinks `skills/chantier`, `skills/chief-of-staff`, `skills/griller` and `skills/status` there.
+Proved (2026-11-29, macOS, T3 Code on Antigravity):
+
+- `just install-t3code-skills` symlinked `skills/chantier`, `skills/chief-of-staff`,
+  `skills/griller` and `skills/status` into `~/.agents/skills/`.
+- A freshly delegated T3 Code child thread immediately listed all four skills (`chantier`,
+  `chief-of-staff`, `griller`, `status`) in its Available skills without restarting T3 Code.
 
 ## load-skill
 
