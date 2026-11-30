@@ -4,6 +4,7 @@ costs, board Griller refusal, and skill installation."""
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,28 @@ def test_t3code_open_take_and_driver_brief(
     assert any("chantier cr-driver for CR-101" in line for line in out)
     brief_path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
     assert "=== host rows: t3code" in brief_path.read_text(encoding="utf-8")
+    # pause and close work cleanly on t3code without a false $0.00
+    code, _, err = chantier("order", "drop", "CR-101", "--note", "trash")
+    assert code == 0, err
+    code, _, err = chantier("cancel", "CR-101", "--epoch", "1")
+    assert code == 0, err
+    code, _, err = chantier("order", "done", "O-1", "--epoch", "1")
+    assert code == 0, err
+    code, _, err = chantier("pause", "--epoch", "1")
+    assert code == 0, err
+    code, out, err = chantier("close")
+    assert code == 0, (out, err)
+    assert any("Spent: not measured on T3 Code yet" in line for line in out)
+    code, out, err = chantier("close", "--yes")
+    assert code == 0, (out, err)
+    assert out[0].startswith("closed batch-01:")
+    closed = json.loads(
+        (repo / ".agents" / "changes" / "5-archives" / "batches" / "batch-01.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert closed["cost_usd"] is None
+    assert closed["cost_cause"] == "not measured on T3 Code yet"
 
 
 def test_t3code_costs_and_board_griller_refuse_cleanly(

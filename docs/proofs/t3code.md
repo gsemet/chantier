@@ -131,7 +131,11 @@ Untested.
 
 ## driver-start-folder
 
-Untested with a CR worktree handoff.
+Proved (2026-11-30, macOS, T3 Code direct-mode eval `delete-item` on `gsemet/chantier-eval-sandbox`):
+
+- Delegated with `isolation: "shared"`, the CR-101 Driver started in the parent workspace, created
+  the CR git worktree `t3code-2026-11-29.worktrees/batch-01-CR-101`, delegated Investigator, Coder,
+  Inspector and Verifier, passed the long gate, opened PR #24 (CI green), and handed back ready.
 
 ## stop-own-background-task
 
@@ -230,11 +234,19 @@ Untested.
 
 ## subagent-stops
 
-Untested for async `delegate_task` reactive wakeup.
+Proved (2026-11-30, macOS, T3 Code direct-mode eval `delete-item`):
+
+- Async `delegate_task` completion woke both the CR-101 Driver (after its delegated Investigator
+  finished) and the steering session (delivering the Driver's `[driver CR-101→foreman] hand-back
+  ready to merge` message verbatim).
 
 ## subagent-stopped-outside
 
-Untested for a running Driver; server restart notice observed on the parent thread.
+Proved (2026-11-30, macOS, T3 Code direct-mode eval `delete-item`):
+
+- When the first CR-101 Driver failed on quota and across a server restart, T3 Code delivered the
+  failure/restart notice to the parent thread and `t3_thread_read` reported `status: "failed"`,
+  allowing a clean reclaim (`take --reclaim`) and restart on lease 2.
 
 ## resume-subagent
 

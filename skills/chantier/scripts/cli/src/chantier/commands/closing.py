@@ -211,6 +211,19 @@ def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
     return [f"live leases, beside the transcripts: {'; '.join(lines)}"] if lines else []
 
 
+def _close_cost(repo: Repo, batch: str, d: BatchRecord) -> tuple[list[Rec], list[str], Rec | None]:
+    """Final cost rows, summary lines and receipt for `close`; T3 Code leaves spend unmeasured."""
+    rows = final_rows(repo, batch, d)
+    if d.host == "t3code":
+        return rows, ["Spent: not measured on T3 Code yet"], None
+    by_driver = cost_groups(repo, batch, rows, "driver")
+    chief = chief_read(repo, d)  # the Chief of Staff's transcripts, read once
+    summary = cost_summary(
+        d, rows, cost_groups(repo, batch, rows, "cr"), by_driver, chief_line(repo, d, chief)
+    )
+    return rows, summary, cost_receipt(d, rows, by_driver, chief)
+
+
 def _closing(
     repo: Repo,
     batch: str,
@@ -228,12 +241,7 @@ def _closing(
     ]
     dropped = _to_remove(repo, d)
     check_closable(repo, number_of(batch))
-    rows = final_rows(repo, batch, d)
-    by_driver = cost_groups(repo, batch, rows, "driver")
-    chief = chief_read(repo, d)  # the Chief of Staff's transcripts, read once
-    summary = cost_summary(
-        d, rows, cost_groups(repo, batch, rows, "cr"), by_driver, chief_line(repo, d, chief)
-    )
+    rows, summary, receipt = _close_cost(repo, batch, d)
     k = Closing(
         repo,
         batch,
@@ -245,7 +253,7 @@ def _closing(
         read_retro(repo.store, folder),
         summary,
         stopped,
-        cost_receipt(d, rows, by_driver, chief),
+        receipt,
     )
     tail = [
         "the trashed CRs and the merged CRs' leftovers, to remove on the same word where they "
