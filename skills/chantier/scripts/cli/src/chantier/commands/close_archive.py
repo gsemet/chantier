@@ -94,8 +94,8 @@ def final_rows(repo: Repo, batch: str, d: BatchRecord) -> list[Rec]:
     do not refuse the close: they are counted apart and the cost is a floor. It is refused (exit 2)
     with its cause when nothing can be priced (no Foreman transcript recorded, no priced call in
     the whole batch), never closed on a false $0.00."""
-    if never_steered(d):
-        return []  # nothing steered it: nothing to price, and the cost reads `none`
+    if never_steered(d) or d.host == "t3code":
+        return []  # nothing to price: cost stays None (never a false $0.00)
     try:
         return cost_rows(repo, d, d.host, foreman_uuid(d))
     except ChantierError as e:
@@ -139,7 +139,7 @@ def _close_files(k: Closing, record: BatchRecord) -> tuple[Rec, str]:
         **close_record(
             titled,
             closed,
-            None if never_steered(k.d) else sum(r["usd"] for r in k.rows),
+            None if never_steered(k.d) or k.d.host == "t3code" else sum(r["usd"] for r in k.rows),
             sum_unpriced(k.rows),
             by_cr,
             read_events(k.repo.store, k.folder),

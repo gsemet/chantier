@@ -9,7 +9,7 @@ from chantier.core.batch_records import Rec, open_record
 from chantier.core.cr_times import ended
 from chantier.core.records import TRASH, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
-from chantier.core.steering import NO_SESSION
+from chantier.core.steering import NO_SESSION, never_steered
 from chantier.rails import usd_text
 from chantier.status.words import forge_word, shape_word, steering_word
 
@@ -77,12 +77,15 @@ def close_record(  # noqa: PLR0913, PLR0917 - the batch's figures, then its even
     """`d` is the batch as it is at `close`, its CRs' `path` already the archives'. A `total` of
     None is a batch no session steered: `cost_usd` is null, with `cost_cause` beside it."""
     crs = sorted(d.crs, key=lambda c: c.order)
+    cause = (
+        "not measured on T3 Code yet" if d.host == "t3code" and not never_steered(d) else NO_SESSION
+    )
     return {
         **open_record(d),
         "state": "closed",
         "closed": closed,
         "cost_usd": None if total is None else round(total, 4),
-        **({"cost_cause": NO_SESSION} if total is None else {}),
+        **({"cost_cause": cause} if total is None else {}),
         "cost_unpriced": unpriced,
         "crs": [cr_entry(c, by_cr, events) for c in crs],
         "report": f"{d.id}.md",

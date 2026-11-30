@@ -304,7 +304,7 @@
         "With `isolation: \"shared\"`, a Driver starts in the parent checkout; it creates and works in the CR's git worktree as its card directs.",
         "No write-guard hook moves its start folder (see `write-guard`)."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "stop-own-background-task",
@@ -577,7 +577,7 @@
         "An async `delegate_task` wakes the parent when it finishes; `task_status` then returns `workState: \"result_available\"` and `summary`.",
         "Never poll `task_status` in a loop before completion wakes the parent."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "subagent-stopped-outside",
@@ -590,7 +590,7 @@
         "When the server restarts or a child is cancelled, T3 Code posts a system notice and `task_status` / `t3_thread_read` shows `cancelled` or `failed`.",
         "Follow the lost-Driver rule (`foreman-lost-driver.md`) from the recorded state."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "resume-subagent",
