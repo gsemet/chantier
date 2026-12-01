@@ -250,19 +250,21 @@ def _surface_rules(repo: Repo) -> str:
 
 
 def _check_writer(r: _Report, repo: Repo) -> None:
-    """P13: the surface's writer, external mode only. Read-only, warn-only; two more warn lines
-    while the surface's rules still name its autosync tool or a hand pull or push."""
+    """P13: the surface's writer, external mode only, read-only. A writer that fails (`blocked`,
+    `stopped`) fails the report, so no batch starts on it; `offline`, `conflict` and no writer
+    warn; two more warn lines while the surface's rules still name its autosync tool or a hand
+    pull or push."""
     if not repo.external:
         return
     entry = writer_entry(repo)
     line = writer_line(repo)
-    running = entry.get("state") in lines.LIVE_STATES
+    kind = entry.get("state")
     r.check(
         "P13",
-        running,
+        kind in lines.LIVE_STATES,
         f"the surface's writer runs: {line.removeprefix('writer: ')}",
         line,
-        warn=True,
+        warn=kind not in lines.FAILING_STATES,
     )
     rules = _surface_rules(repo)
     if GUIDELINES in rules:

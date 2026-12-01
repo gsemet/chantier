@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.files import read_text, rel_in
 from chantier.core.git import git
+from chantier.core.git import run as git_run
 from chantier.core.ids import normalize_batch
 from chantier.core.planning_readings import other_readings
 from chantier.store import FolderStore, PlanStore, SurfaceStore
@@ -155,12 +156,17 @@ class Repo:
         folder = folder.resolve()
         if not folder.is_dir():  # direct: no store yet
             raise ChantierError(f"no project folder {folder} in a planning surface", EXIT_USAGE)
-        top = git("rev-parse", "--show-toplevel", cwd=folder, check=False)
-        common = git(
-            "rev-parse", "--path-format=absolute", "--git-common-dir", cwd=folder, check=False
-        )
+        common_args = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+        _, top, top_err = git_run("rev-parse", "--show-toplevel", cwd=folder)
+        top = top.strip()
+        common = git(*common_args, cwd=folder, check=False)
         if not top or not common:
-            raise ChantierError(f"{folder} is not inside a git repository (the surface)")
+            why = top_err if not top else git_run(*common_args, cwd=folder)[2]
+            said = " ".join(why.split())
+            raise ChantierError(
+                f"{folder} is not inside a git repository (the surface)"
+                + (f": git said: {said}" if said else "")
+            )
         spec = read_keyed(folder / "checkout.yml")
 
         def resolve(v: str) -> Path:
