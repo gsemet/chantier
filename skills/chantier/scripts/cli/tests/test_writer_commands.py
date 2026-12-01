@@ -18,10 +18,11 @@ from chantier.board import key as keys
 from chantier.board.context import Context
 from chantier.board.projects import Projects
 from chantier.board.seats import Seats
+from chantier.commands import preflight
 from chantier.core import clock
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
-from chantier.hub import journal, lock, state
+from chantier.hub import journal, lock, state, sync_text
 
 AT = "2026-11-20T10:30:00Z"
 HHMM = clock.local_hhmm(AT)
@@ -152,22 +153,44 @@ def test_status_has_the_writer_line_and_tells_an_episode_only_while_it_lasts(
     assert not any("writer saw a conflict" in x for x in shown)
 
 
+def test_sync_status_and_seat_print_a_failing_writer_since_when(
+    surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "claude")
+    text = "x is not inside a git repository (the surface)"
+    failure = {"step": 1, "text": text, "cycles": 38, "since": AT}
+    put(surface, "blocked", reason="git-error", text=text, failure=failure)
+    line = f"writer: blocked (git-error) since {HHMM}, 38 cycles: {text}; for the Chief of Staff: "
+    assert chantier("sync")[1][0].startswith(line)
+    assert any(x.startswith(line) for x in chantier("seat")[1])
+    host(monkeypatch)
+    assert chantier("open", *FROM_AGENTS_MD, "--mode", "stack")[0] == 0
+    assert chantier("status")[1][2].startswith(line)  # right after the two batch lines
+
+
 @pytest.mark.parametrize(
-    ("kind", "good"),
+    ("kind", "reason", "word"),
     [
-        ("synced", True), ("pending", True), ("syncing", True),
-        ("offline", False), ("blocked", False), ("conflict", False), (None, False),
+        ("synced", "", "ok"), ("pending", "", "ok"), ("syncing", "", "ok"),
+        *[("blocked", reason, "FAIL") for reason in sync_text.WAY_OUT],
+        ("stopped", "writer-stopped", "FAIL"),
+        ("offline", "", "warn"), ("conflict", "", "warn"), (None, "", "warn"),
     ],
 )  # fmt: skip
-def test_p13_is_the_writer_check_and_never_fails_the_report(
-    surface: Surface, chantier: Chantier, kind: str | None, good: bool
+def test_p13_fails_the_report_while_the_writer_fails_and_warns_otherwise(
+    surface: Surface, chantier: Chantier, kind: str | None, reason: str, word: str
 ) -> None:
-    put(surface, kind, reason="staged", text="x.md")
+    put(surface, kind, reason=reason, text="x.md")
     out = chantier("preflight", "--direct")[1]
     p13 = [x for x in out if x.startswith("P13")]
     assert len(p13) == 1
-    assert p13[0].startswith("P13 ok   the surface's writer runs: ") == good
-    assert good or p13[0].startswith("P13 warn writer: ")
+    if word == "ok":
+        assert p13[0].startswith("P13 ok   the surface's writer runs: ")
+    else:
+        assert p13[0].startswith(f"P13 {word} writer: ")
+    report = preflight._Report()  # the test's host fails P1 itself: P13's part, alone
+    preflight._check_writer(report, Repo.find(project="demo", readonly=True))
+    assert report.ok == (word != "FAIL")
 
 
 def test_p13_warns_on_a_surface_rule_that_names_the_old_tool_or_a_hand_push(

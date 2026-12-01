@@ -62,6 +62,35 @@ def test_the_writer_line_of_each_state(record: dict[str, Any], expected: str) ->
     assert line.startswith(expected) and "\n" not in line
 
 
+FAILING = {"step": 1, "text": "boom", "cycles": 38, "since": AT}
+
+
+@pytest.mark.parametrize(
+    ("reason", "failure", "head"),
+    [
+        ("git-error", FAILING, f"writer: blocked (git-error) since {HHMM}, 38 cycles: boom; "),
+        (
+            "path-too-long",
+            {**FAILING, "cycles": 1},
+            f"writer: blocked (path-too-long) since {HHMM}, 1 cycle: boom; ",
+        ),
+        (
+            "git-error",
+            {"step": 0, "text": "boom", "cycles": 3},
+            "writer: blocked (git-error): boom; ",
+        ),
+        ("git-error", None, "writer: blocked (git-error): boom; "),
+        ("staged", FAILING, "writer: blocked (staged): boom; "),
+    ],
+    ids=["git-error", "path-too-long-singular", "no-since", "no-failure", "other-reason"],
+)
+def test_a_failed_step_says_since_when_and_how_many_cycles(
+    reason: str, failure: dict[str, Any] | None, head: str
+) -> None:
+    line = lines.state_line(entry("blocked", reason=reason, text="boom", failure=failure))
+    assert line.startswith(head) and "; for the Chief of Staff: " in line
+
+
 def test_the_not_pushed_note_is_for_the_states_that_hold_a_commit_back() -> None:
     assert lines.note(entry("pending")) == "writer: pending: not pushed yet (2 commits)"
     blocked = lines.note(entry("blocked", reason="staged"))

@@ -18,7 +18,8 @@ START = (
     "command), or, on a host that cannot run the watcher, $CHANTIER serve --seat <session id> "
     "--forge-always"
 )
-LIVE_STATES = ("synced", "pending", "syncing")  # P13's `ok`
+LIVE_STATES = ("synced", "pending", "syncing")  # the writer publishes: P13 is `ok`
+FAILING_STATES = ("blocked", "stopped")  # P13 `FAIL`s; offline, conflict and off `warn`
 
 
 def older_board(git_dir: Path) -> dict[str, Any] | None:
@@ -107,10 +108,21 @@ def _conflict(entry: dict[str, Any]) -> str:
     )
 
 
+COUNTED = ("git-error", "path-too-long")  # the failed steps: since when and how many cycles
+
+
 def _blocked(entry: dict[str, Any]) -> str:
+    """`blocked (<reason>): <text>`; a failed step whose `failure` holds `since` and `cycles` says
+    since when it fails and for how many cycles: `blocked (git-error) since 09:10, 38 cycles`."""
     reason = str(entry.get("reason") or "")
     way = WAY_OUT.get(reason, "read the text")
-    return f"writer: blocked ({reason}): {entry.get('text')}; for the Chief of Staff: {way}"
+    failure = entry.get("failure") or {}
+    cycles = _count(failure.get("cycles"))
+    head = f"writer: blocked ({reason})"
+    if reason in COUNTED and failure.get("since") and cycles:
+        unit = "cycle" if cycles == 1 else "cycles"
+        head += f" since {clock.local_hhmm(failure['since'])}, {cycles} {unit}"
+    return f"{head}: {entry.get('text')}; for the Chief of Staff: {way}"
 
 
 def state_line(entry: dict[str, Any], older: dict[str, Any] | None = None) -> str:

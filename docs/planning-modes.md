@@ -119,8 +119,11 @@ equivalent of Vercel Board). It runs in the surface server, as long as the serve
 - **writes nothing with no server running:** every command that writes in the surface is
   refused, with the way to start the board.
 
-Preflight P13 warns when the surface's `AGENTS.md` still tells the sessions to pull or push by
-hand, or an autosync of the surface's own is running.
+Preflight P13 fails, so no batch starts, while the writer is `blocked` or `stopped`: a writer
+whose cycles fail says so on its `writer:` line, with since when, how many cycles and the last
+error (`writer: blocked (git-error) since 09:10, 38 cycles: …`), never `synced`. P13 warns while
+the writer is `offline`, in `conflict` or not running, when the surface's `AGENTS.md` still tells
+the sessions to pull or push by hand, or an autosync of the surface's own is running.
 
 ## With no agent
 

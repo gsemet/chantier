@@ -21,20 +21,23 @@ from chantier.writer import paths as wpaths
 from chantier.writer import record as rec
 from chantier.writer import times
 from chantier.writer.blocking import Look, blocking, foreign_autosync
+from chantier.writer.failing import (
+    CYCLES_TO_BLOCK,
+    FAILED_STEPS,
+    PATH_TOO_LONG,
+    READ_STEPS_DONE,
+    Failing,
+    since,
+)
 from chantier.writer.git_ops import Failed, Git, network_failure, refused, too_long_path
 from chantier.writer.late import Late
 from chantier.writer.pulled import Pulled
 
 PUSH_TRIES = 3
 NAMED = 3  # paths named in a blocked text
-GIT_ERROR = "git-error"
-PATH_TOO_LONG = "path-too-long"
-FAILED_STEPS = (GIT_ERROR, PATH_TOO_LONG)
-PATH_SHOWN = 150
-CYCLES_TO_BLOCK = 2
 
 
-class Writer(Late, Pulled):
+class Writer(Failing, Late, Pulled):
     """What the process that holds `writer.lock` does: its cycle and its `writer` entry."""
 
     def __init__(self, repo: Repo, version: str = __version__) -> None:
@@ -77,10 +80,17 @@ class Writer(Late, Pulled):
             state.remove_entry(self.git_dir, state.WRITER, self.record["pid"])
 
     def note_error(self, e: Exception) -> None:
-        """A cycle that raised, a fault: told as a failed git step of step 0."""
+        """A cycle that raised outside `Failed`: a failed cycle of the step it came from. Before
+        the reads (steps 1 and 2: the project list, `_look`, `_preconditions`) the writer cannot
+        say what waits, so it is `blocked` (`git-error`) at once; past them it is a failed git
+        step (`pending`, then `blocked` at the second cycle in a row). Its `sync-blocked@1` is
+        queued now and written at the next cycle's end (`_flush`)."""
         text = rec.cut(" ".join(str(e).split()) or type(e).__name__)
-        self.step = 0
         self._remember_failure(text)
+        if self.step < READ_STEPS_DONE:
+            self._block_git_error(self.record["failure"])
+        else:
+            self._finish(failed=True)
         self.publish()
 
     def due(self, now: float) -> bool:
@@ -182,9 +192,8 @@ class Writer(Late, Pulled):
         foreign = foreign_autosync(self.git_dir)
         found = blocking(g, look, default, seen, foreign)
         if found is None:
-            if self.episode is not None:
+            if self.episode is not None:  # a failed step's episode (`told`) goes on: `_finish`
                 self.episode = None
-                self.told = None
                 if (
                     self.record["state"] == rec.BLOCKED
                     and self.record["reason"] not in FAILED_STEPS
@@ -329,16 +338,6 @@ class Writer(Late, Pulled):
         self._tell(event, holders or None)
 
     # step 8 and the failures
-    def _remember_failure(self, text: str, reason: str = GIT_ERROR, path: str = "") -> None:
-        r = self.record
-        f = r["failure"]
-        if f and f["step"] == self.step and f["text"] == text:
-            f["cycles"] += 1
-        else:
-            r["failure"] = {"step": self.step, "text": text, "cycles": 1}
-            if reason != GIT_ERROR:
-                r["failure"].update(reason=reason, path=path)
-
     def _failed(self, e: Failed) -> None:
         """A git command failed: a network failure is `offline`; any other is a failed step,
         retried at every cycle (`blocked` at the second in a row)."""
@@ -353,12 +352,6 @@ class Writer(Late, Pulled):
         else:
             self._remember_failure(rec.cut(e.text))
         self._finish(failed=True)
-
-    def _long_text(self, path: str) -> str:
-        """`<n> characters: <path>`: n is the absolute path's length, the path as git names it
-        (relative to the surface), whole up to PATH_SHOWN characters, else its start and `...`."""
-        shown = path if len(path) <= PATH_SHOWN else path[:PATH_SHOWN] + "..."
-        return rec.cut(f"{len(str(self.root / path))} characters: {shown}")
 
     def _finish(self, offline: bool = False, failed: bool = False) -> None:
         """Step 8: the state, the episodes that end, `sync-late@1`."""
@@ -375,7 +368,12 @@ class Writer(Late, Pulled):
                 self.offline_since = None
                 self._tell({"type": "sync-resumed@1", "after": "offline"})
         if self.stash_text is not None and not offline:
-            r["failure"] = {"step": 6, "text": rec.cut(self.stash_text), "cycles": 1}
+            r["failure"] = {
+                "step": 6,
+                "text": rec.cut(self.stash_text),
+                "cycles": 1,
+                "since": since(r["failure"]),
+            }
             self._block_git_error(r["failure"])
         elif offline:
             self._set(rec.OFFLINE)
@@ -384,16 +382,3 @@ class Writer(Late, Pulled):
         else:
             self._set(rec.SYNCED if not r["pending"] and not r["ahead"] else rec.PENDING)
         self._late()
-
-    def _block_git_error(self, failure: dict[str, Any]) -> None:
-        reason = failure.get("reason", GIT_ERROR)
-        self._set(rec.BLOCKED, reason, failure["text"])
-        key = (failure["step"], failure["text"])
-        if self.told != key:
-            self.told = key
-            audience = (
-                (self._holding([failure["path"]]) or None) if reason == PATH_TOO_LONG else None
-            )
-            self._tell(
-                {"type": "sync-blocked@1", "reason": reason, "text": failure["text"]}, audience
-            )
