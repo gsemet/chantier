@@ -220,8 +220,13 @@ def test_a_link_out_in_a_done_crs_scratch_never_stops_the_state(
     target = tmp_path / "node_modules"
     (target / "pkg").mkdir(parents=True)
     (target / "pkg" / "index.js").write_text("x", encoding="utf-8")
+    # A lock the fingerprint leaves out holds the link's place: on macOS (APFS) a folder's own
+    # size follows its entry count, so `before` counts as many entries as with the link.
+    placeholder = scratch / ".long-gate.x"
+    placeholder.write_text("", encoding="utf-8")
     stamp = scratch.stat().st_mtime_ns
     before = fingerprint.fingerprint(repo.store, root)
+    placeholder.unlink()
     link_of(kind, scratch / "node_modules", target)
     if dangling:
         shutil.rmtree(target)
