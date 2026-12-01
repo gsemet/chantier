@@ -5,8 +5,9 @@ rule of Claude Code's `run-watcher` row (CR-526), and for eleven briefs by the h
 that replaced the dead help pages and the longer help triggers (CR-517); CR-520 cut the seven
 steering and Driver briefs, which name their host rows on one line instead of printing them (the
 Chief of Staff's and the Foreman's at most 9,000), and for the Chief of Staff by its card's
-mini-status line (CR-533). The paths of the run are counted as one byte each, so the figures hold
-on every machine."""
+mini-status line (CR-533), and for the Griller by its session title line, start steps and
+`set-own-title` row (CR-536; the machine's code counts at most 6 characters). The paths of the run
+are counted as one byte each, so the figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ BRIEF_BYTES: dict[str, int] = {
     "retro-critic": 2_800,
     "demo-explorer": 2_900,
     "chief-of-staff": 8_900,
-    "griller": 5_100,
+    "griller": 5_700,
     "foreman": 6_700,
 }
 
