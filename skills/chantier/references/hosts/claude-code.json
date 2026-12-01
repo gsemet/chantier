@@ -9,7 +9,9 @@
       ],
       "means": [
         "`mcp__ccd_session__start_session` with `initiation: \"user_asked\"`, `title: \"<title>\"`, `context: \"fresh\"`, no `cwd`, no `preset`, `use_worktree: false`.",
-        "`model: \"claude-sonnet-5-5\"`, `effort: \"medium\"`, the user's permission mode; leave the session linked."
+        "`model: \"claude-sonnet-5-5\"`, `effort: \"medium\"`, the user's permission mode; leave the session linked.",
+        "A stopped last Foreman may be reused at epoch 1: first tell the user its old context has a cost, and recommend `/compact` (never `/clear`).",
+        "Never tell the user that a message wakes a closed session."
       ],
       "mark": "untested"
     },
@@ -690,6 +692,49 @@
       "means": [
         "A session in a planning surface writes the planning folder by absolute paths, and the project's clone and worktrees outside its own folder.",
         "The host must allow those folders: add the clone and its worktrees folder as working directories (`/add-dir <path>`, or `additionalDirectories`)."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "allow-rules",
+      "name": "How an allow rule matches",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "A rule matches as the host's permissions page says: https://code.claude.com/docs/en/permissions",
+        "The recommended rules, and why: `references/hosts/claude-code.md`, \"Allow rules\", which P10 checks."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "auto-mode",
+      "name": "A command in auto mode",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "One command per call: a chain, a loop or a script matches no rule and is judged alone.",
+        "Report a refusal with its exact text, the classifier's label included; a refused force push climbs `help refused-push`."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "windows-powershell-args",
+      "name": "A forge argument on Windows PowerShell 5.1",
+      "roles": [
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A forge CLI argument with spaces or double quotes (`--jq`) can arrive split (`accepts 1 arg(s), received 3`).",
+        "Print `--json <fields>` alone and read it, or write the argument with no space and no double quote."
       ],
       "mark": "untested"
     }

@@ -12,4 +12,4 @@ Never: commit, push or open a PR; decide what the answers leave open; keep a dra
 
 Reply: the path of the specification and the open questions; with spec-critic fixes, those applied and not, with why.
 
-Rare cases: `$CHANTIER help session-shell` (a shell call that changes folder or waits); `$CHANTIER help spec-writer-extras` (a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check).
+Rare cases: `$CHANTIER help session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's); `$CHANTIER help spec-writer-extras` (a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check).

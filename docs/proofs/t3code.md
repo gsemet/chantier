@@ -303,6 +303,30 @@ Untested in a live Driver run. Both the project checkout (`chantier`) and its tr
 surface (`gsemet-foss-planning-surface`) were writable in the same T3 Code thread during this
 session.
 
+## allow-rules
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: How an allow rule matches.
+
+## auto-mode
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: A command in auto mode.
+
+## windows-powershell-args
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: A forge argument on Windows PowerShell 5.1.
+
 ## Other: configuration
 
 - Observed 2026-11-29 on macOS T3 Code (Antigravity): `T3CODE_THREAD_ID`, `T3CODE_CLI_PATH`,

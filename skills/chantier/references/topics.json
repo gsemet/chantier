@@ -2,22 +2,6 @@
   "version": 1,
   "paths": "relative to this folder (references/); a reading: file, file#heading (a level-2 heading of that file), or {\"claude\": ..., \"copilot\": ...} (that host only)",
   "topics": {
-    "worker-shell": {
-      "readings": [
-        "topics/worker-shell.md"
-      ],
-      "roles": [
-        "coder",
-        "conflict-resolver",
-        "debugger",
-        "investigator",
-        "verifier",
-        "demo-explorer",
-        "inspector"
-      ],
-      "trigger": "a shell call that chains, assigns or waits; a file write",
-      "review_by": "0.16.0"
-    },
     "session-shell": {
       "readings": [
         "topics/session-shell-p1.md",
@@ -33,9 +17,16 @@
         "griller",
         "spec-writer",
         "spec-critic",
-        "retro-critic"
+        "retro-critic",
+        "coder",
+        "conflict-resolver",
+        "debugger",
+        "investigator",
+        "verifier",
+        "demo-explorer",
+        "inspector"
       ],
-      "trigger": "a shell call that waits, backgrounds or changes folder; a text for the forge",
+      "trigger": "a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's",
       "review_by": "0.16.0"
     },
     "verifier-scratch": {
@@ -86,16 +77,6 @@
         "verifier"
       ],
       "trigger": "a before and after to capture",
-      "review_by": "0.16.0"
-    },
-    "verifier-images": {
-      "readings": [
-        "topics/verifier-images.md"
-      ],
-      "roles": [
-        "verifier"
-      ],
-      "trigger": "a screenshot or video to check",
       "review_by": "0.16.0"
     },
     "inspector-audit": {
@@ -173,17 +154,6 @@
         "release-driver"
       ],
       "trigger": "a `take` note `resume:`, `rebase:` or `context:`"
-    },
-    "checkpoints": {
-      "readings": [
-        "topics/checkpoints.md"
-      ],
-      "roles": [
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "a checkpoint commit"
     },
     "steering-messages": {
       "readings": [
@@ -366,15 +336,15 @@
     "pr-extras": {
       "readings": [
         "topics/pr-extras.md",
-        "topics/pr-images.md",
-        "topics/pr-gitlab.md"
+        "topics/pr-images.md"
       ],
       "roles": [
         "cr-driver",
         "stack-driver",
-        "release-driver"
+        "release-driver",
+        "verifier"
       ],
-      "trigger": "`archive: in the PR at <path>`, images, GitLab forms"
+      "trigger": "`archive: in the PR at <path>`, images"
     },
     "pr-images": {
       "readings": [
@@ -387,18 +357,6 @@
         "release-driver"
       ],
       "trigger": "an image to keep or upload"
-    },
-    "pr-gitlab": {
-      "readings": [
-        "topics/pr-gitlab.md"
-      ],
-      "roles": [
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "a GitLab project",
-      "review_by": "0.16.0"
     },
     "retake": {
       "readings": [
@@ -429,16 +387,6 @@
       ],
       "trigger": "a note `unhold:`, `rebase: <cr> dropped`, `rebase: mode`, `folded:`"
     },
-    "matrix": {
-      "readings": [
-        "topics/matrix.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "a matrix probe, the board's write paths",
-      "review_by": "0.16.0"
-    },
     "cr-workers": {
       "readings": [
         "topics/cr-workers.md",
@@ -456,7 +404,7 @@
       "roles": [
         "cr-driver"
       ],
-      "trigger": "a round, an `APPROVE`, a `FIX-REQUIRED`"
+      "trigger": "a round, a matrix, the board's write paths, an `APPROVE`, a `FIX-REQUIRED`"
     },
     "cr-review-step": {
       "readings": [
@@ -469,13 +417,14 @@
     },
     "cr-ship": {
       "readings": [
-        "topics/cr-ship.md",
-        "topics/cr-proof.md"
+        "topics/cr-ship.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
       ],
-      "trigger": "the commit, the checks before the first push, the PR, `ship`, the `verifier`"
+      "trigger": "the commit, the checks before the first push, a matrix probe, the PR, `ship`, the `verifier`"
     },
     "cr-handback": {
       "readings": [
@@ -577,15 +526,6 @@
         "qa-driver"
       ],
       "trigger": "the result file, a screenshot, the worktree"
-    },
-    "cr-proof": {
-      "readings": [
-        "topics/cr-proof.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "a `verifier` at the pushed head, a gap, the evidence"
     },
     "cr-prompt": {
       "readings": [
@@ -951,7 +891,6 @@
     },
     "stack-run": {
       "readings": [
-        "topics/stack-run.md",
         "topics/stack-asks.md",
         "topics/stack-ends.md",
         "topics/stack-drop.md"
@@ -1770,7 +1709,6 @@
         "topics/merge-series-stack-p2.md",
         "topics/merge-stack-ready-p1.md",
         "topics/merge-stack-ready-p2.md",
-        "topics/merge-stack-gitlab.md",
         "topics/stack-changes-chief-p1.md",
         "topics/stack-changes-chief-p2.md"
       ],
@@ -1827,15 +1765,6 @@
         "chief-of-staff"
       ],
       "trigger": "`stack-ready-to-merge`, a refused `forge-stack rebuild`"
-    },
-    "merge-stack-gitlab": {
-      "readings": [
-        "topics/merge-stack-gitlab.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a stack of MRs on GitLab"
     },
     "stack-changes-chief": {
       "readings": [
@@ -1923,11 +1852,8 @@
     },
     "direct": {
       "readings": [
-        "topics/direct-mode-p1.md",
         "topics/direct-mode-p2.md",
-        "topics/direct-mode-p3.md",
         "topics/direct-mode-epoch-p1.md",
-        "topics/direct-mode-epoch-p2.md",
         "topics/direct-mode-accept-p1.md",
         "topics/direct-mode-accept-p2.md",
         "topics/direct-mode-switch-p1.md",
@@ -1943,9 +1869,7 @@
     },
     "direct-mode": {
       "readings": [
-        "topics/direct-mode-p1.md",
         "topics/direct-mode-p2.md",
-        "topics/direct-mode-p3.md",
         "topics/direct-mode-switch-p1.md",
         "topics/direct-mode-switch-p2.md",
         "topics/direct-mode-switch-p3.md",
@@ -1972,8 +1896,7 @@
     },
     "direct-mode-epoch": {
       "readings": [
-        "topics/direct-mode-epoch-p1.md",
-        "topics/direct-mode-epoch-p2.md"
+        "topics/direct-mode-epoch-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -2066,32 +1989,6 @@
       "trigger": "the last PR of a stack ready to merge, 'demo'",
       "review_by": "0.16.0"
     },
-    "host-configuration": {
-      "readings": [
-        {
-          "claude": "topics/host-configuration.md",
-          "copilot": "topics/host-configuration-copilot.md",
-          "t3code": "topics/host-configuration-t3code.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a question on the host settings the user sets"
-    },
-    "host-allow-rules": {
-      "readings": [
-        {
-          "claude": "topics/host-allow-rules.md",
-          "copilot": "topics/host-allow-rules-copilot.md",
-          "t3code": "topics/host-allow-rules-t3code.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "how an allow rule matches"
-    },
     "host-allow-broad": {
       "readings": [
         {
@@ -2103,20 +2000,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "a broad rule, a moved path, a rule the base set leaves out"
-    },
-    "host-allow-extra": {
-      "readings": [
-        {
-          "claude": "topics/host-allow-extra.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a release or a grant that needs rules the base set lacks"
+      "trigger": "a broad rule, a moved path"
     },
     "host-allow-add": {
       "readings": [
@@ -2144,19 +2028,6 @@
       ],
       "trigger": "the command lines to give for the allow rules"
     },
-    "host-allow-not-add": {
-      "readings": [
-        {
-          "claude": "topics/host-allow-not-add.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a rule auto mode drops, a rule not to propose"
-    },
     "host-refused": {
       "readings": [
         {
@@ -2170,51 +2041,6 @@
         "chief-of-staff"
       ],
       "trigger": "a command the host refuses whatever the rules"
-    },
-    "host-auto-mode": {
-      "readings": [
-        {
-          "claude": "topics/host-auto-mode.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff",
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "auto mode, a classifier refusal"
-    },
-    "host-auto-mode-steering": {
-      "readings": [
-        {
-          "claude": "topics/host-auto-mode-steering.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "the steering session's push in auto mode"
-    },
-    "host-auto-mode-trials": {
-      "readings": [
-        {
-          "claude": "topics/host-auto-mode-trials.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a trial before the go",
-      "review_by": "0.16.0"
     },
     "host-compact": {
       "readings": [
@@ -2231,40 +2057,6 @@
       ],
       "trigger": "a compaction, a compacting setting"
     },
-    "host-write-guard": {
-      "readings": [
-        {
-          "claude": "topics/host-write-guard.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff",
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "a write refused by the plugin, a `writes:` line"
-    },
-    "host-write-guard-shell": {
-      "readings": [
-        {
-          "claude": "topics/host-write-guard-shell.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff",
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "a shell write refused by the plugin"
-    },
     "host-sessions": {
       "readings": [
         {
@@ -2277,20 +2069,6 @@
         "chief-of-staff"
       ],
       "trigger": "a session to start, a session's class"
-    },
-    "host-sessions-more": {
-      "readings": [
-        {
-          "claude": "topics/host-sessions-more.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "two sessions of one repository",
-      "review_by": "0.16.0"
     },
     "host-remote": {
       "readings": [
@@ -2305,20 +2083,6 @@
       ],
       "trigger": "a session to start from Remote Control",
       "review_by": "0.16.0"
-    },
-    "host-surfaces": {
-      "readings": [
-        {
-          "claude": "topics/host-surfaces.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff",
-        "griller"
-      ],
-      "trigger": "where the user is, the options that fit"
     },
     "host-subagent-signs": {
       "readings": [
@@ -2336,63 +2100,6 @@
         "release-driver"
       ],
       "trigger": "what the host says of a subagent"
-    },
-    "host-foreman-worktree": {
-      "readings": [
-        {
-          "claude": "topics/host-foreman-worktree.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "a Foreman started in a worktree",
-      "review_by": "0.16.0"
-    },
-    "host-reuse-foreman": {
-      "readings": [
-        {
-          "claude": "topics/host-reuse-foreman.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a last Foreman session still there at a new batch",
-      "review_by": "0.16.0"
-    },
-    "host-for-you": {
-      "readings": [
-        {
-          "claude": "topics/host-for-you.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff",
-        "griller"
-      ],
-      "trigger": "a step that is the user's"
-    },
-    "host-for-you-sessions": {
-      "readings": [
-        {
-          "claude": "topics/host-for-you-sessions.md",
-          "copilot": "topics/host-claude-only.md",
-          "t3code": "topics/host-claude-only.md"
-        }
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a \"For you\" block for a reused Foreman or a new session",
-      "review_by": "0.16.0"
     },
     "host-auto-fix": {
       "readings": [
@@ -2473,13 +2180,12 @@
     },
     "release-evidence": {
       "readings": [
-        "topics/release-evidence.md",
-        "topics/release-thread.md"
+        "topics/release-evidence.md"
       ],
       "roles": [
         "release-driver"
       ],
-      "trigger": "the pictures of the notes, the announcement thread"
+      "trigger": "the pictures of the notes"
     },
     "status-notes": {
       "readings": [

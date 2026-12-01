@@ -326,6 +326,30 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: A session in a planning surface writing in the project's clone and worktrees (outside its folder); the session's folder may be the surface's main checkout or the project's clone (P6 and P7 accept both), still unproved on this host: the host must allow those folders (unproved); the remote finding is Claude Code's: not tried on Copilot
 
+## allow-rules
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: How an allow rule matches.
+
+## auto-mode
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: A command in auto mode.
+
+## windows-powershell-args
+
+Mark: untested
+
+No trial recorded on this host.
+
+Card row: A forge argument on Windows PowerShell 5.1.
+
 ## Other: Startup core
 
 The host provides the role's named startup prompt and its declared tools.

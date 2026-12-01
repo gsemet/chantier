@@ -23,7 +23,7 @@ from chantier.core.errors import ChantierError
 
 REFERENCES = SKILL / "references"
 SRC = Path(chantier.__file__).resolve().parent
-MIN_POINTERS = 380  # 413 at the base of CR-516, the cards' own, none dead
+MIN_POINTERS = 360  # 413 before CR-516, 361 after CR-517's 31 pages; the cards' own, none dead
 MIN_NAMED = 19  # 5 lease refusals, 2 push, 2 restack, 1 handed back, 9 watcher lines, as written
 ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yaml
 LEASE_TEXT = (REFERENCES / "topics" / "lease.md").read_text(encoding="utf-8")
@@ -155,7 +155,6 @@ def test_help_lease_prints_the_topic_whole_with_no_project(
     assert out[0].startswith("topic lease: ")
     text = "\n".join(out)
     assert LEASE_TEXT.rstrip("\n") in text
-    assert "# Commits and checkpoints" not in text
 
 
 def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:

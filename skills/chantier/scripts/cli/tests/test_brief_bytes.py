@@ -1,8 +1,9 @@
 """A role's start reading is its brief: the card `roles.yaml` names for it first, and its bytes at
 or below the figure measured on the swapped cards (CR-510), raised for the Drivers and the Foreman
 by the rules CR-511 restored, and for the Chief of Staff and the Foreman by the `Monitor` expiry
-rule of Claude Code's `run-watcher` row (CR-526). The paths of the run are counted as one byte
-each, so the figures hold on every machine."""
+rule of Claude Code's `run-watcher` row (CR-526), and for eleven briefs by the host rows and lines
+that replaced the dead help pages and the longer help triggers (CR-517), until CR-520 lowers
+them. The paths of the run are counted as one byte each, so the figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -14,24 +15,24 @@ from test_brief import NAMES, ROLES, _run, _world
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 11_100,
-    "release-driver": 10_500,
-    "stack-driver": 10_300,
+    "cr-driver": 11_200,
+    "release-driver": 10_600,
+    "stack-driver": 10_400,
     "qa-driver": 6_300,
-    "coder": 4_000,
-    "conflict-resolver": 3_900,
+    "coder": 4_100,
+    "conflict-resolver": 4_000,
     "debugger": 3_700,
-    "inspector": 4_400,
-    "investigator": 3_900,
+    "inspector": 4_500,
+    "investigator": 4_000,
     "verifier": 5_500,
-    "spec-writer": 3_000,
+    "spec-writer": 3_100,
     "spec-critic": 2_900,
     "board-griller": 2_900,
     "retro-critic": 2_800,
-    "demo-explorer": 2_800,
-    "chief-of-staff": 24_500,
+    "demo-explorer": 2_900,
+    "chief-of-staff": 26_000,
     "griller": 6_500,
-    "foreman": 22_700,
+    "foreman": 23_900,
 }
 
 

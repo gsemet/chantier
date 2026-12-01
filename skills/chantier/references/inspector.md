@@ -19,4 +19,4 @@ Reply with JSON only, no prose, no code fence, exactly these keys:
 
 `verdict` is `APPROVE` or `FIX-REQUIRED`, nothing else. `head` is the full 40-character `git rev-parse HEAD` of the worktree, always present. `blocking` and `minor` are string lists (empty when nothing); `confidence` is 0 to 1. An item is one sentence of at most 300 characters, starting `file:line:` or `pr-body.md: <section>:`, stating a defect. `minor` holds at most five (the fifth: `and <n> more of the same kind`). Reply under 3,000 characters.
 
-Rare cases: `$CHANTIER help inspector-audit` (a CR's round: `pr-body.md`, a matrix, a carry); `$CHANTIER help worker-shell` (a shell call, a file write).
+Rare cases: `$CHANTIER help inspector-audit` (a CR's round: `pr-body.md`, a matrix, a carry); `$CHANTIER help session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's).

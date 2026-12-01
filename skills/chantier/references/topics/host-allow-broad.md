@@ -1,4 +1,4 @@
-# Claude Code: broad rules, moved paths, what the base set leaves out
+# Claude Code: broad rules and moved paths
 
 - A broad chantier rule, a `*` where the path belongs (`uvx --from * chantier *`,
   `uv run --no-sync --project * chantier *`, `uv sync *`, `uv sync --locked --project *`, the older
@@ -16,6 +16,4 @@
 - There is no `gh api` rule (it would allow any API write): the stack on the forge changes only by
   `$CHANTIER forge-stack` or the `gh stack` extension.
 
-The base set and two unchecked rules: `help host-allow-extra`.
-
-[Trials](../../../../docs/proofs/claude-code.md#allow-rules)
+[Trials](../../../../docs/proofs/claude-code.md#allow-rules-1)

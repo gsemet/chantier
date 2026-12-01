@@ -682,6 +682,50 @@
         "The host must allow those folders; the remote finding is Claude Code's and was not run on Copilot."
       ],
       "mark": "untested"
+    },
+    {
+      "capability": "allow-rules",
+      "name": "How an allow rule matches",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "No allow rule or permission setting is recorded on this host: recommend none.",
+        "P10 does not run here; the user answers the host's prompt."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "auto-mode",
+      "name": "A command in auto mode",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "No auto mode is recorded on this host.",
+        "A refusal is reported with its exact text; a refused force push climbs `help refused-push`.",
+        "A CR's branches must stay force-pushable; an unwatched session may stop on a prompt, which halts the batch."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "windows-powershell-args",
+      "name": "A forge argument on Windows PowerShell 5.1",
+      "roles": [
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A forge CLI argument with spaces or double quotes (`--jq`) can arrive split (`accepts 1 arg(s), received 3`).",
+        "Print `--json <fields>` alone and read it, or write the argument with no space and no double quote."
+      ],
+      "mark": "untested"
     }
   ]
 }
