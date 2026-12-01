@@ -224,8 +224,7 @@ def test_a_cr_seen_merged_is_no_start_base(
 
 
 def test_a_series_predecessor_and_the_release_top_skip_a_cr_seen_merged() -> None:
-    top = CrEntry(id="CR-9", status="working", order=9, branch="b-9", kind="release")
-    crs = [cr(1), cr(2), top]
+    crs = [cr(1), cr(2), _release()]
     seen = frozenset({"CR-2"})
     series = BatchRecord(id="batch-01", mode="series", crs=crs)
     assert start_base(series, crs[1], REPO, seen) == "b-1"
@@ -330,7 +329,7 @@ def test_seen_merged_counts_a_listed_line_of_this_batch_cr_and_pr(tmp_path: Path
 
 
 def _release() -> CrEntry:
-    return cr(9, pr=None, kind="release")
+    return cr(9, pr=None, kind="release", after=["CR-1", "CR-2"])
 
 
 LINES = [

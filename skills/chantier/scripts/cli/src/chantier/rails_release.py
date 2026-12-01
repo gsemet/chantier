@@ -9,9 +9,12 @@ from chantier.core.batch import Batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
-from chantier.core.records import AskRecord, BatchRecord, CrEntry, ReleaseGrant
+from chantier.core.records import AskRecord, BatchRecord, CrEntry
+from chantier.core.release_records import ReleaseGrant
+from chantier.core.releases import grant_of, over_amount, release_of, waited_open
 from chantier.lifecycle.stages import done_cr
-from chantier.rails import ENDED, check_budget, over_budget, pending_fixes
+from chantier.rails import check_amount, check_budget, over_budget, pending_fixes
+from chantier.stack_parts import grant_told
 from chantier.stack_shape import next_step, shape_blockers
 from chantier.stacks import chain
 
@@ -31,6 +34,7 @@ def release_merged(b: Batch, c: CrEntry) -> None:
     """The release PR is merged: that merge is the go for the rest of the procedure (the field
     `merged_pr`), which goes on with a new Driver; the next attempt opens a PR of its own."""
     c.append("notes", f"merged: {c.pr}")
+    c.append("release_actions", f"merged: {c.pr or 'the release PR'}")
     b.touch(
         c,
         status="queued",
@@ -42,36 +46,44 @@ def release_merged(b: Batch, c: CrEntry) -> None:
     )
 
 
+def _unmerged(d: BatchRecord, c: CrEntry, open_: list[CrEntry]) -> str:
+    """Why a release waits: the earlier releases not finished, the CRs not merged."""
+    held = [x.id for x in open_ if x.kind == "release"]
+    crs = [x.id for x in open_ if x.kind != "release"]
+    why = [f"{x} is not finished: releases run one at a time" for x in held] + (
+        [f"{' '.join(crs)} not merged: every irreversible step waits for their merge"]
+        if crs
+        else []
+    )
+    told = grant_told(d, c) if crs else None
+    return "; ".join([*why, *([told] if told else [])])
+
+
 def release_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
-    """Spend what allows one irreversible action: `go` and why, `budget`, `fix` (a fix of this
-    release is not merged), `merge` (the other CRs of the batch are not all merged or cancelled,
-    which nothing lifts, or the release PR is recorded and not merged, which only the grant
-    lifts: the steering session's merge), or `ask`. While the release PR is recorded and not
-    merged, the answer depends on the grant alone: with none, `merge`; with one, `go` on the
-    grant's why, and no approval is read or spent. After the merge, the release PR's merge (or
-    the user's word to run a procedure with no release PR) is the go; a `go` is for that
-    action, in that Driver: the log keeps it, the CR does not."""
-    grant = b.record.release or ReleaseGrant()
+    """Spend what allows one irreversible action: `go` and why, `budget` (the batch's, or the
+    release's own amount), `fix` (a fix of this release is not merged), `merge` (the CRs this
+    release waits for have not all ended, which nothing lifts, or the release PR is recorded and
+    not merged, which only the grant lifts: the steering session's merge), or `ask`. While the
+    release PR is recorded and not merged, the answer depends on the grant alone: with none,
+    `merge`; with one, `go` on the grant's why, and no approval is read or spent. After the merge,
+    the release PR's merge (or the user's word to run a procedure with no release PR) is the go; a
+    `go` is for that action, in that Driver: the log and the entry's recorded actions keep it."""
+    grant = grant_of(b.record, c) or ReleaseGrant()
     granted = grant.autonomous > grant.published
     granted_why = (
         f"the user allowed {grant.autonomous} releases without asking; {grant.published} published"
     )
-    if over_budget(b.record):
+    if over_budget(b.record) or over_amount(b.record, c):
         b.log("release-go", c.id, action=action, result="budget")
         return "budget", ""
     fixes = pending_fixes(b.record.crs, c)
     if fixes:
         b.log("release-go", c.id, action=action, result="fix", fixes=fixes)
         return "fix", " ".join(fixes)
-    open_ = [
-        x.id for x in b.record.crs if x.id != c.id and x.kind != "fix" and x.status not in ENDED
-    ]
+    open_ = waited_open(b.record.crs, c)
     if open_:
-        b.log("release-go", c.id, action=action, result="merge", open=open_)
-        return (
-            "merge",
-            f"{' '.join(open_)} not merged: every irreversible step waits for their merge",
-        )
+        b.log("release-go", c.id, action=action, result="merge", open=[x.id for x in open_])
+        return "merge", _unmerged(b.record, c, open_)
     if c.pr and not granted:
         b.log("release-go", c.id, action=action, result="merge", pr=c.pr)
         return "merge", f"the release PR {c.pr} is the user's to merge"
@@ -89,30 +101,35 @@ def release_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
     else:
         b.log("release-go", c.id, action=action, result="ask")
         return "ask", ""
+    c.append("release_actions", f"go: {action}")
     b.touch(c)
     b.log("release-go", c.id, action=action, result="go", why=why)
     return "go", why
 
 
 def fix_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
-    """The Foreman merges a ready fix of the release under the user's grant, within the budget:
-    `go`, `budget`, or `ask` (the user merges it)."""
+    """The Foreman merges a ready fix of a release under that release's grant, within the budget
+    and the release's own amount: `go`, `budget`, or `ask` (the user merges it)."""
     if c.status != "ready":
         raise ChantierError(f"{c.id} is {c.status}: only a ready fix merges")
-    fixes = (b.record.release or ReleaseGrant()).fixes
-    result = "budget" if over_budget(b.record) else "go" if fixes else "ask"
+    rel = release_of(b.record.crs, c)
+    grant = grant_of(b.record, rel) if rel is not None else None
+    over = over_budget(b.record) or over_amount(b.record, c) is not None
+    result = "budget" if over else "go" if grant is not None and grant.fixes else "ask"
     b.log("release-go", c.id, action=action, result=result)
     return result, "the user granted the release's fixes"
 
 
 def check_granted_fix(b: Batch, c: CrEntry) -> None:
-    """The Foreman starts a fix of release `c` only under the user's grant, within the budget,
-    and up to MAX_GRANTED_FIXES; past that, a fix is the user's go."""
-    if not (b.record.release or ReleaseGrant()).fixes:
+    """The Foreman starts a fix of release `c` only under its grant, within the budget and its
+    own amount, and up to MAX_GRANTED_FIXES; past that, a fix is the user's go."""
+    grant = grant_of(b.record, c)
+    if grant is None or not grant.fixes:
         raise ChantierError(
             "no grant for the release's fixes: the user's go comes as `order add --fix-for`"
         )
     check_budget(b.record)
+    check_amount(b.record, c)
     if sum(x.fix_for == c.id for x in b.record.crs) >= MAX_GRANTED_FIXES:
         raise ChantierError(
             f"{MAX_GRANTED_FIXES} fixes under the grant: another one is the user's go "
@@ -150,11 +167,13 @@ def parse_grant(text: str) -> dict[str, Any]:
     return grant
 
 
-def check_grant(release: ReleaseGrant, budget: float | None) -> None:
-    """Autonomy is always bounded by a budget."""
-    if (release.autonomous or release.fixes) and not budget:
+def check_grant(grant: ReleaseGrant, budget: float | None) -> None:
+    """Autonomy is always bounded by a budget: the release's own amount, or the batch's."""
+    if (grant.autonomous or grant.fixes) and not (grant.budget_usd or budget):
         raise ChantierError(
-            "a release grant needs a batch budget: `budget=<usd>` (or `open --budget`)", EXIT_USAGE
+            "a release grant needs a budget: its own amount (`order grant <release-cr> --note "
+            '"budget=<usd>"`) or the batch budget (`open --budget`, `order budget`)',
+            EXIT_USAGE,
         )
 
 

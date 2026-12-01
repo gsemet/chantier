@@ -64,7 +64,7 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         return notify(repo, d, c, pr)
     return {
         "Queued": (
-            f"Waits for {', '.join(waiting)}." if waiting else no_start(d),
+            f"Waits for {', '.join(waiting)}." if waiting else no_start(d, c),
             "A Driver starts it.",
         ),
         "Round": ("A coder and its reviews are working.", "The long gate, then the ship."),
@@ -75,4 +75,5 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         "Release": ("The Release driver follows the project's procedure.", "The next step of it."),
         "Merged": (f"Merged: {pr}.", "Nothing."),
         "Dropped": ("Dropped on the user's word.", "Nothing."),
+        "Abandoned": ("Abandoned on the user's word: what it did stands.", "Nothing."),
     }[step(c)]

@@ -11,10 +11,11 @@ from chantier.core.records import CrEntry, EventRecord
 
 END = "end"
 STATE_KINDS = {"take", "round", "handback", "pr-draft", "cancel"}
+ENDING_ORDERS = {"merged", "drop", "abandon"}
 
 
 def _moves(e: EventRecord) -> bool:
-    return e.kind in STATE_KINDS or (e.kind == "order" and e.order_kind in {"merged", "drop"})
+    return e.kind in STATE_KINDS or (e.kind == "order" and e.order_kind in ENDING_ORDERS)
 
 
 def _state_after(e: EventRecord) -> str | None:
@@ -25,7 +26,7 @@ def _state_after(e: EventRecord) -> str | None:
         return {"blocked": "blocked", "ready": "draft", "merged": END}.get(e.result or "")
     if e.kind == "pr-draft":
         return "draft" if e.draft is not False else "ready"
-    if e.kind == "cancel" or (e.kind == "order" and e.order_kind in {"merged", "drop"}):
+    if e.kind == "cancel" or (e.kind == "order" and e.order_kind in ENDING_ORDERS):
         return END
     return None
 

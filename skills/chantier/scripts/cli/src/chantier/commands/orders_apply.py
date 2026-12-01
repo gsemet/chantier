@@ -9,6 +9,7 @@ from chantier.commands.crs import filed_fix, fix_folder, grant_line
 from chantier.commands.gate_run import stop_gate, stopped_line
 from chantier.commands.joining import add_cr, check_joins, join_cr, join_paths
 from chantier.commands.opening import declare_dependencies
+from chantier.commands.orders_abandon import abandon
 from chantier.commands.orders_after import after
 from chantier.commands.orders_drop import drop
 from chantier.commands.orders_hold import hold, unhold
@@ -17,18 +18,19 @@ from chantier.commands.orders_merged import (
     check_merged,
     open_ids,
 )
-from chantier.commands.orders_release import (
-    add_release,
-    check_release_open,
-    join_release,
-    refused,
-    release_cr,
-)
+from chantier.commands.orders_release import add_release, refused, release_cr
 from chantier.commands.orders_reorder import release_holds, reorder
-from chantier.commands.orders_waive import USAGE, stack_waiver, waive_cr, waive_stack
+from chantier.commands.orders_waive import (
+    USAGE,
+    join_waiver,
+    waive_cr,
+    waive_stack,
+)
 from chantier.commands.orders_word import Word, target
+from chantier.commands.release_waits import arrive, leave_waits
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.releases import own_grant
 from chantier.gate_slots import slot_of
 from chantier.rails import ENDED
 from chantier.rails_release import (
@@ -38,9 +40,21 @@ from chantier.rails_release import (
     parse_grant,
     release_merged,
 )
+from chantier.stack_parts import grant_told
 from chantier.status.due import restack_line
 
-CR_ORDERS = {"after", "drop", "merged", "rounds", "approve", "grant", "confirm", "hold", "unhold"}
+CR_ORDERS = {
+    "abandon",
+    "after",
+    "drop",
+    "merged",
+    "rounds",
+    "approve",
+    "grant",
+    "confirm",
+    "hold",
+    "unhold",
+}
 
 
 def _need_note(w: Word, usage: str) -> str:
@@ -52,37 +66,39 @@ def _need_note(w: Word, usage: str) -> str:
 def _add(w: Word) -> list[str]:
     b = w.b
     if w.fix_for:
-        release_cr(b, "add --fix-for", w.fix_for)
-        rel = b.cr(w.fix_for)
-        if w.own:
-            check_granted_fix(b, rel)
-        if (folder := fix_folder(b, rel, w.note)) is None:
-            check_joins(b.repo, [w.note])
-        else:  # the filing and the join, before the first change
-            made = [folder, folder / "intake" / "request.md", folder / "03-change-spec.md"]
-            b.repo.check_publish([*made, *join_paths(b.repo, [folder])])
-        fix = add_cr(b, filed_fix(b, rel, w.note), kind="fix")
-        fix.fix_for = w.fix_for
-        rel.append(
-            "notes",
-            f"fix: {fix.id} must merge first; then the procedure starts again from its first step",
-        )
-        b.touch(rel)
-        return [f"added {fix.id} (fix for {w.fix_for}), queued"]
+        return _add_fix(w, w.fix_for)
     if w.release:
         return add_release(b, w.note)
-    check_release_open(b)
-    check_joins(b.repo, [w.note])
+    check_joins(b.repo, [w.note], kinds=["change"])
     added, joined = join_cr(b, w.note)
+    leave_waits(b, added.id)
     declare_dependencies(b, [added])
-    join_release(b, added)
+    told = arrive(b, added)
     waits = f", after {', '.join(added.after)}" if added.after else ""
-    out = [f"added {added.id}, queued{waits}", *([joined] if joined else [])]
-    standing = stack_waiver(b)
-    if standing is not None and added.kind not in {"release", "fix"}:
-        added.gate_waiver = standing.model_copy()
-        out.append(f"{added.id} joins the stack waiver {standing.order}: the top's gate validates")
-    return out
+    out = [f"added {added.id}, queued{waits}", *([joined] if joined else []), *told]
+    return out + join_waiver(b, added)
+
+
+def _add_fix(w: Word, release: str) -> list[str]:
+    """`order add --fix-for <release>`: a fix the release found it needs, which merges first."""
+    b = w.b
+    rel = release_cr(b, "add --fix-for", release)
+    if w.own:
+        check_granted_fix(b, rel)
+    if (folder := fix_folder(b, rel, w.note)) is None:
+        check_joins(b.repo, [w.note], kinds=["fix"])
+    else:  # the filing and the join, before the first change
+        made = [folder, folder / "intake" / "request.md", folder / "03-change-spec.md"]
+        b.repo.check_publish([*made, *join_paths(b.repo, [folder])])
+    fix = add_cr(b, filed_fix(b, rel, w.note), kind="fix")
+    leave_waits(b, fix.id)
+    fix.fix_for = rel.id
+    rel.append(
+        "notes",
+        f"fix: {fix.id} must merge first; then the procedure starts again from its first step",
+    )
+    b.touch(rel)
+    return [f"added {fix.id} (fix for {rel.id}), queued"]
 
 
 def _waive(w: Word) -> list[str]:
@@ -118,14 +134,18 @@ def _merged(w: Word) -> list[str]:
     # a merged head needs no gate: it was stopped and waited for before the locks (`w.stopped`),
     # or a stale lock is stopped now, while the CR's folder and its log are in place
     stopped = w.stopped or _stop_gate(b, cr_id)
+    above = chain_above(b.record, c)  # read before the CR is marked merged
     if c.kind != "release":
-        above = chain_above(b.record, c)  # read before the CR is marked merged
         c.unset("held")  # merged on the default branch: no longer held
         lines = merge_done(b, c)
         w.ended = True  # `end_of_batch` pauses the batch, or says what keeps it open
         return [lines[0], *restack_line(b.record, cr_id, above), *stopped]
     release_merged(b, c)
-    return [f"merged {cr_id}: the procedure goes on with a new Release driver", *stopped]
+    return [
+        f"merged {cr_id}: the procedure goes on with a new Release driver",
+        *restack_line(b.record, cr_id, above),
+        *stopped,
+    ]
 
 
 def _stop_gate(b: Batch, cr_id: str) -> list[str]:
@@ -161,9 +181,8 @@ def _budget(w: Word) -> list[str]:
 
 
 def _approve(w: Word) -> list[str]:
-    release_cr(w.b, w.kind, w.cr_id)
+    c = release_cr(w.b, w.kind, w.cr_id)
     note = _need_note(w, 'order approve <release-cr> --note "<the action the user approved>"')
-    c = target(w)
     c.append("approvals", note)
     c.append("notes", f"approved: {note}")
     w.b.touch(c)
@@ -172,22 +191,21 @@ def _approve(w: Word) -> list[str]:
 
 def _grant(w: Word) -> list[str]:
     b = w.b
-    release = release_cr(b, w.kind, w.cr_id)
-    grant = parse_grant(w.note)
-    if "budget_usd" in grant:
-        b.record.budget_usd = grant.pop("budget_usd")
-    for key, value in grant.items():
-        setattr(release, key, value)
-    check_grant(release, b.record.budget_usd)
-    c = target(w)
+    c = release_cr(b, w.kind, w.cr_id)
+    parsed = parse_grant(w.note)
+    grant = own_grant(b.record, c)
+    for key, value in parsed.items():
+        setattr(grant, key, value)
+    check_grant(grant, b.record.budget_usd)
     c.append("notes", f"grant: {w.note.strip()}")
     b.touch(c)
-    return [f"granted: {grant_line(release)}"]
+    told = grant_told(b.record, c)
+    return [f"granted: {grant_line(grant)}", *([told] if told else [])]
 
 
 def _confirm(w: Word) -> list[str]:
-    b, c, cr_id = w.b, target(w), w.cr_id
-    release_cr(b, w.kind, cr_id)
+    b, cr_id = w.b, w.cr_id
+    c = release_cr(b, w.kind, cr_id)
     note = _need_note(
         w,
         'order confirm <release-cr> --note "<the user\'s word to run the release procedure>"',
@@ -195,6 +213,8 @@ def _confirm(w: Word) -> list[str]:
     if c.status in ENDED:
         raise ChantierError(f"order confirm: {cr_id} is {c.status}")
     open_ = open_ids(b, cr_id)
+    if held := [x for x in open_ if b.cr(x).kind == "release"]:
+        raise ChantierError(f"order confirm: {held[0]} is not finished: releases run one at a time")
     if open_:
         raise ChantierError(
             f"order confirm: {', '.join(open_)} not merged yet: the word to "
@@ -262,6 +282,7 @@ def _qa(w: Word) -> list[str]:
 
 
 HANDLERS: dict[str, Callable[[Word], list[str]]] = {
+    "abandon": abandon,
     "add": _add,
     "after": after,
     "drop": drop,

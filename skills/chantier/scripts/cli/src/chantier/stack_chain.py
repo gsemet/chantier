@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.releases import fix_apart
 from chantier.core.repo import Repo
 from chantier.rails import ENDED, apart
 from chantier.stacks import _live_start, stack_base, start_base
@@ -13,13 +14,14 @@ def chain_below(
     d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str] = frozenset()
 ) -> CrEntry | None:
     """Read-only: the CR below `c` that the record places `c` on, when `c` is one of the CRs
-    whose branch must hold that CR's recorded head; None otherwise. Checked: the release CR of a
-    stack or series batch (its CR below is the top CR); in a stack batch a CR placed by `stack`,
-    or taken onto another CR's branch and not placed yet with a live `start_on`; in a series
-    batch every CR that is not the release. Not checked: a fix, a held (apart) CR, an ended CR,
-    a CR of `landed`, and a CR whose base is the default branch or a branch no open CR owns. The
-    base comes from `stack_base` / `start_base`, never from a copy of their rules."""
-    if d.mode not in {"stack", "series"} or c.kind == "fix":
+    whose branch must hold that CR's recorded head; None otherwise. Checked: a release CR of a
+    stack or series batch (its CR below is the highest open CR under it); in a stack batch a CR
+    placed by `stack`, or taken onto another CR's branch and not placed yet with a live
+    `start_on`; in a series batch every change CR. Not checked: a fix of a release that stays, a
+    held (apart) CR, an ended CR, a CR of `landed`, and a CR whose base is the default branch or a
+    branch no open CR owns. The base comes from `stack_base` / `start_base`, never from a copy of
+    their rules."""
+    if d.mode not in {"stack", "series"} or fix_apart(d.crs, c):
         return None
     if c.status in ENDED or c.id in landed or apart(c):
         return None

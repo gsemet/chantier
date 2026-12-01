@@ -11,7 +11,7 @@ from conftest import Chantier
 
 from chantier.core.errors import EXIT_USAGE
 from chantier.core.records import BatchRecord
-from chantier.stacks import stack_top, validated_ids, validating_cr, waived_gate
+from chantier.stack_parts import stack_top, validated_ids, validating_cr, waived_gate
 
 
 def cr_of(repo: Path, cr: str) -> dict[str, Any]:

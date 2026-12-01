@@ -6,36 +6,37 @@ import argparse
 
 from chantier.commands.gate_run import stop_and_wait, stopped_line
 from chantier.core.batch import Batch, check_epoch, resolve_batch
+from chantier.core.ended import ABANDONED
 from chantier.core.errors import ChantierError
 from chantier.core.files import LOCK_TIMEOUT_S
 from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.releases import find, fix_apart, waited_open
 from chantier.core.repo import Repo
 from chantier.gate_slots import slot_of
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
-from chantier.rails import ENDED
 from chantier.stacks import chain
 
 STOP_WAIT_S: float = LOCK_TIMEOUT_S  # how long the order waits for a stopped gate to end
 
 
 def open_ids(b: Batch, cr_id: str) -> list[str]:
-    """The CRs, other than this one and its fixes, neither merged nor cancelled."""
-    return [
-        x.id for x in b.record.crs if x.id != cr_id and x.kind != "fix" and x.status not in ENDED
-    ]
+    """The CRs a release waits for that have not ended."""
+    release = find(b.record.crs, cr_id)
+    return [x.id for x in waited_open(b.record.crs, release)] if release else []
 
 
 def check_merged(b: Batch, c: CrEntry) -> bool:
     """The refusals of `order merged`, changing nothing; True when the CR is already merged."""
     if c.status == "merged":
         return True
-    if c.status == "cancelled":
-        raise ChantierError(f"cannot mark cancelled {c.id} merged")
+    if c.status in ("cancelled", ABANDONED):
+        raise ChantierError(f"cannot mark {c.status} {c.id} merged")
     open_ = open_ids(b, c.id) if c.kind == "release" else []
     if open_:
         raise ChantierError(
-            f"order merged: {', '.join(open_)} not merged or cancelled: the release PR merges last"
+            f"order merged: {', '.join(open_)} not merged or cancelled: the release PR merges "
+            "after every CR it waits for"
         )
     return False
 
@@ -64,9 +65,9 @@ def stop_before_merge(repo: Repo, args: argparse.Namespace, actor: str) -> list[
 
 def chain_above(d: BatchRecord, c: CrEntry) -> list[str]:
     """Before `order merged <c>`, in a stack batch: the ids of the open CRs above `c` in the chain
-    that have a PR, bottom first; [] for a release, a fix, a CR outside the chain or any other
-    mode. The CRs that stood on its branch, which a restack owes."""
-    if d.mode != "stack" or c.kind in {"release", "fix"}:
+    that have a PR, bottom first; [] for a fix of a release that stays, a CR outside the chain or
+    any other mode. The CRs that stood on its branch, which a restack owes."""
+    if d.mode != "stack" or fix_apart(d.crs, c):
         return []
     order = chain(d)
     ids = [x.id for x in order]

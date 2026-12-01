@@ -47,13 +47,21 @@ const lastPart = (path) =>
     .pop()
     .replace(/^\d{6}-\d{4}-/, '');
 
+// The state a closed record's CR reads as: merged, abandoned (a release that did what cannot be
+// undone) by its own word, any other dropped one as cancelled.
+export const recordState = (result) =>
+  result === 'merged' || result === 'abandoned' ? result : 'cancelled';
+
+export const abandonedOf = (record) =>
+  (record.crs ?? []).filter((c) => c.result === 'abandoned').length;
+
 // A closed record's CRs as the rows the batch graph reads, by `order` when recorded.
 export function recordRows(record) {
   const rows = (record.crs ?? []).map((c, i) => ({
     cr: c.cr,
     title: c.title,
     folder: lastPart(c.archive),
-    state: c.result === 'merged' ? 'merged' : 'cancelled',
+    state: recordState(c.result),
     round: c.rounds,
     cost_usd: c.cost_usd,
     pr: c.pr,

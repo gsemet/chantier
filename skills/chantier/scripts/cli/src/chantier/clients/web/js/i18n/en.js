@@ -120,11 +120,11 @@ export default {
   'mode.switch_to': 'To switch, ask the Chief of Staff to "change the batch to {mode}"',
   'mode.current': "This batch's mode.",
   'mode.stack.text':
-    'each PR sits on the previous one, the release on top; once the stack is verified on the forge, you merge it in one action from its top PR.',
+    'each PR sits on the one below it, each release above the CRs it waits for; once the stack is verified on the forge, you merge it in one action from its top PR, or from the PR under a release.',
   'mode.series.text':
-    "one CR after the other: the next starts from the previous one's branch, its PR stays a draft until the previous one merges; the release last.",
+    "one CR after the other: the next starts from the previous one's branch, its PR stays a draft until the previous one merges; each release comes after the CRs it waits for.",
   'mode.parallel.text':
-    'each PR starts from the default branch, or from its open dependency: you merge them in the order they were handed back, the release after the others.',
+    'each PR starts from the default branch, or from its open dependency: you merge them in the order they were handed back, each release after the CRs it waits for.',
   'steering.direct': 'direct',
   'steering.foreman': 'Foreman',
   'home.review': 'To review',
@@ -223,7 +223,7 @@ export default {
     'The stack is not ready to merge yet: PRs in draft, nothing to merge. The numbers are places in the stack.',
   'prs.hint_series': 'From bottom to top: the first, then the next once rebased on {branch}.',
   'prs.hint_parallel':
-    'Each merges on its own, in the order they were handed back; the release after the others.',
+    'Each merges on its own, in the order they were handed back; each release after the CRs it waits for.',
   'prs.top': 'top · {n}',
   'prs.place': 'place in the stack, 1 = the bottom; not a merge order',
   'prs.order': 'recommended merge order',

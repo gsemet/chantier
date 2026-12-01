@@ -16,10 +16,13 @@ from chantier.commands.opening_record import (
     open_settings,
     release_grant,
 )
+from chantier.commands.release_waits import check_cycles, new_waits
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import read_text
-from chantier.core.records import CrEntry, ReleaseGrant
+from chantier.core.records import CrEntry
+from chantier.core.release_records import ReleaseGrant
+from chantier.core.releases import allows_merge, is_change, releases
 from chantier.core.repo import Repo
 from chantier.hub.autostart import not_running_line
 from chantier.lifecycle.filing import shown, slugify
@@ -40,7 +43,7 @@ from chantier.plugin_files import (
     read_playbook,
     read_timing,
 )
-from chantier.rails import ENDED, alone, check_no_open_batch, is_release
+from chantier.rails import alone, check_no_open_batch, is_release
 
 
 def read_depends(folder: Path) -> list[str]:
@@ -110,11 +113,10 @@ def _dependency(b: Batch, c: CrEntry, slug: str) -> str | None:
             f"{c.id}: depends.json names {slug!r}, which is in "
             "neither the batch nor the archives as merged"
         )
-    if is_release(dep) and dep.id != c.id:
+    if is_release(dep) and not is_release(c):
         raise ChantierError(
-            f"{c.id}: depends.json names {slug!r}, the batch's release "
-            f"CR {dep.id}, which waits for every other CR: a cycle. "
-            "Remove it from depends.json"
+            f"{c.id}: depends.json names {slug!r}, the release CR {dep.id}: a CR does not "
+            "wait for a release. Remove it from depends.json"
         )
     return None if dep.status == "merged" else dep.id  # archived: met, so not recorded
 
@@ -123,7 +125,7 @@ def check_series_order(b: Batch) -> None:
     """A series runs in the order given: a CR cannot come before one it depends on."""
     place = {x.id: x.order for x in b.record.crs}
     for c in b.record.crs:
-        if c.kind in {"release", "fix"}:
+        if not is_change(b.record.crs, c):
             continue
         for dep in c.after:
             if place.get(dep, 0) > c.order:
@@ -135,48 +137,15 @@ def check_series_order(b: Batch) -> None:
 def _release_tag(b: Batch, c: CrEntry) -> str:
     if alone(b.record.crs, c):
         return " (release, alone in its batch: it starts when taken)"
-    return (
-        " (release: starts once every other CR is handed back ready (stack, series) or merged "
-        "(parallel); its PR is the user's to merge)"
+    merge = (
+        "the steering session's to merge under its grant"
+        if allows_merge(b.record, c)
+        else "the user's to merge"
     )
-
-
-def release_waits_for_all(b: Batch) -> None:
-    """The release CR's `after` holds every other CR of the batch that has not ended, fix CRs
-    excepted (`pending_fixes` rules those); the CLI keeps the list, and an entry that ends stays
-    as history."""
-    for rel in b.record.crs:
-        if not is_release(rel) or rel.status in ENDED:
-            continue
-        after = list(rel.after)
-        after += [
-            x.id
-            for x in b.record.crs
-            if x.id != rel.id and x.kind != "fix" and x.status not in ENDED and x.id not in after
-        ]
-        if after:
-            rel.after = after
-        else:
-            rel.unset("after")
-    check_cycles(b)
-
-
-def check_cycles(b: Batch) -> None:
-    graph = {x.id: x.after for x in b.record.crs}
-    done: set[str] = set()
-
-    def visit(node: str, path: list[str]) -> None:
-        if node in path:
-            cycle = [*path[path.index(node) :], node]
-            raise ChantierError(f"dependency cycle: {' → '.join(cycle)}")
-        if node in done:
-            return
-        for nxt in graph.get(node, []):
-            visit(nxt, [*path, node])
-        done.add(node)
-
-    for node in graph:
-        visit(node, [])
+    return (
+        " (release: starts once the CRs it waits for are handed back ready (stack, series) or "
+        f"merged (parallel); its PR is {merge})"
+    )
 
 
 def _cr_line(b: Batch, c: CrEntry) -> str:
@@ -217,15 +186,17 @@ def _brief_text(b: Batch, args: argparse.Namespace, host: str, release: ReleaseG
 def _open_crs(b: Batch, args: argparse.Namespace, release: ReleaseGrant | None) -> dict[str, str]:
     """Add each CR; the join lines of those that came back, by id."""
     told: dict[str, str] = {}
-    check_joins(b.repo, args.items)  # every move, before the first
-    for i, item in enumerate(args.items, 1):
-        c, line = join_cr(b, item, kind="release" if i == args.release else "change")
+    kinds = ["release" if i == args.release else "change" for i in range(1, len(args.items) + 1)]
+    check_joins(b.repo, args.items, kinds=kinds)  # every move, before the first
+    for item, kind in zip(args.items, kinds, strict=True):
+        c, line = join_cr(b, item, kind=kind)
         if line:
             told[c.id] = line
-        if release and c.kind == "release":
-            release.cr = c.id
+        if release and kind == "release":
+            c.grant = release
     declare_dependencies(b, list(b.record.crs))
-    release_waits_for_all(b)
+    for r in releases(b.record.crs):
+        new_waits(b, r)
     if args.mode == "series":
         check_series_order(b)
     return told
@@ -314,7 +285,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
     selected = [prepared_cr(repo, item, paths).directory for item in args.items]
     if len(set(selected)) != len(selected):
         raise ChantierError("the same CR was selected more than once", EXIT_USAGE)
-    data = new_record(args, host, settings, release, chief)
+    data = new_record(args, host, settings, chief)
     _freeze_rules(data, team, escalation, timing)
     with changes_lock(repo):
         check_no_open_batch(repo)

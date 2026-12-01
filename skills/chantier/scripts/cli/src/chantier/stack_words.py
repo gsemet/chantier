@@ -5,6 +5,7 @@ its PR's base on the forge as `ship` last read it."""
 from __future__ import annotations
 
 from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.releases import allows_merge, holding, marked
 from chantier.core.repo import Repo
 from chantier.rails import ENDED, apart_owner, is_held, out_of_order
 from chantier.stack_apart import parked_text, waits_with
@@ -13,6 +14,26 @@ from chantier.stacks import chain, held_text, stack_base
 READY_LOCALLY = "ready locally"
 PR_IN_DRAFT = "PR in draft"
 READY_TO_MERGE = "ready to merge"
+
+
+def held_for_grant(d: BatchRecord, c: CrEntry) -> bool:
+    """A release PR of a stack that its grant lets the steering session merge: kept a draft, so
+    that no merge of the stack by the user takes it."""
+    open_ = c.status not in ENDED
+    return d.mode == "stack" and c.kind == "release" and open_ and allows_merge(d, c)
+
+
+def held_reason(d: BatchRecord, c: CrEntry) -> str | None:
+    """Why a ready CR is not to be merged, whatever its PR's state: it carries the changes of a
+    release that left or was abandoned, a running release does not wait for it, or it is a release
+    PR its grant keeps a draft. None for any other CR."""
+    if c.status != "ready":
+        return None
+    if marks := marked(c):
+        return f"carries {', '.join(marks)}'s changes"
+    if held := holding(d.crs, c):
+        return f"waits for {', '.join(r.id for r in held)}"
+    return "held for its grant" if held_for_grant(d, c) else None
 
 
 def _out_of_draft(c: CrEntry) -> bool:
@@ -53,7 +74,7 @@ def _ready_word(d: BatchRecord, c: CrEntry, repo: Repo, seen: frozenset[str]) ->
         return None
     if not c.pr:
         return READY_LOCALLY
-    if c.pr_draft is not False or out_of_order(d.crs, c, d.mode):
+    if c.pr_draft is not False or out_of_order(d.crs, c, d.mode) or held_reason(d, c):
         return PR_IN_DRAFT
     return _out_of_draft_word(d, c, repo, seen)
 
@@ -67,7 +88,8 @@ def _out_of_draft_word(d: BatchRecord, c: CrEntry, repo: Repo, seen: frozenset[s
         default: str = repo.config["default_branch"]
         return READY_TO_MERGE if pr_base_of(d, c, repo) == default else PR_IN_DRAFT
     under = place[: ids.index(c.id)]
-    by_order = READY_TO_MERGE if all(_out_of_draft(x) for x in under) else PR_IN_DRAFT
+    free = all(_out_of_draft(x) and not held_reason(d, x) for x in under)
+    by_order = READY_TO_MERGE if free else PR_IN_DRAFT
     if not _by_forge_base(d, c):
         return by_order
     kind, owner = _forge_case(d, c, repo)
@@ -164,8 +186,10 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
         state = f"of unknown draft state (draft not read: ship {c.id} {c.pr})"
     else:
         state = "a draft on the forge" if c.pr_draft else "out of draft on the forge"
-    waited = draft_waited(d, c, repo)
     own = f"the release PR {c.pr} is" if prepared else f"its PR {c.pr} is"
+    if reason := held_reason(d, c):
+        return f"{own} {state}; it {held_words(reason)}"
+    waited = draft_waited(d, c, repo)
     if out_of_order(d.crs, c, d.mode):
         return f"{own} {state}; it waits: {waited}"
     if waited is None:
@@ -178,11 +202,28 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
 
 
 def draft_waits(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
-    """The same answer as a word for the views: the CR's id, the branch, or its own turn."""
+    """The same answer as a word for the views: the CR's id, the branch, or its own turn; for a
+    CR held from its merge, the releases that hold it, or its grant."""
+    if marks := marked(c):
+        return ", ".join(marks)
+    if held := holding(d.crs, c):
+        return ", ".join(r.id for r in held)
+    if held_for_grant(d, c):
+        return "its grant"
     waited = draft_waited(d, c, repo)
     if waited is None:
         return "its turn out of draft"
     return waited if isinstance(waited, str) else waited.id
+
+
+def held_words(reason: str) -> str:
+    """`held_reason` as what follows "it"."""
+    return "is held for its grant" if reason == "held for its grant" else reason
+
+
+def do_not_merge(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
+    """What follows `do not merge:` on the line of a CR whose PR reads in draft."""
+    return held_reason(d, c) or f"waits for {draft_waits(d, c, repo)}"
 
 
 def state_word(d: BatchRecord, c: CrEntry, repo: Repo) -> str:

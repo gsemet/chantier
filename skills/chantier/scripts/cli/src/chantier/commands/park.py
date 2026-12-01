@@ -15,6 +15,7 @@ from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import CrEntry
+from chantier.core.releases import fix_apart, open_releases
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm, open_counted, what
 from chantier.lifecycle.session import RenderedBatch
@@ -23,7 +24,7 @@ from chantier.rails import is_held, is_parked
 from chantier.stack_apart import dependents, leave_stack_starts
 
 
-def _refuse(c: CrEntry, has_wait: bool) -> None:
+def _refuse(crs: list[CrEntry], c: CrEntry, has_wait: bool) -> None:
     """The five refusals, in the spec's order, the first raised: held, status, release or fix,
     already parked, no outside wait."""
     cr = c.id
@@ -35,7 +36,7 @@ def _refuse(c: CrEntry, has_wait: bool) -> None:
         raise ChantierError(
             f"park: {cr} is {c.status}: only a working or blocked CR is parked", EXIT_PRECONDITION
         )
-    if c.kind in {"release", "fix"}:
+    if c.kind == "release" or fix_apart(crs, c):
         what_ = "the release CR" if c.kind == "release" else "a fix CR"
         raise ChantierError(f"park: {cr} is {what_}: it is not parked", EXIT_PRECONDITION)
     if is_parked(c):
@@ -59,7 +60,7 @@ def park(args: argparse.Namespace) -> list[str]:
     with changes_lock(repo), RenderedBatch(repo, batch, actor="foreman") as b:
         check_epoch(b, args.epoch)
         d, c = b.record, b.cr(args.cr)
-        _refuse(c, bool(specs or open_counted(c)))
+        _refuse(d.crs, c, bool(specs or open_counted(c)))
         note = " ".join((args.note or "").split())
         _, outside = add_to_cr(repo, d, c, specs, note or "parked") if specs else ([], [])
         mine = open_counted(c)
@@ -121,8 +122,9 @@ def place_on_top(b: Batch, c: CrEntry, deps: list[CrEntry]) -> str:
             b.touch(x, order=x.order + len(seq))
     for i, x in enumerate(seq):
         b.touch(x, order=place + i)
+    under = next((r.id for r in open_releases(d.crs) if c.id in r.after), None)
     tail = {
-        "stack": "; back on top of the stack",
+        "stack": f"; back in the stack, under {under}" if under else "; back on top of the stack",
         "series": "; back in the series after its started CRs",
     }.get(d.mode or "", "")
     above = f"; its dependents above it: {', '.join(x.id for x in seq[1:])}" if deps else ""

@@ -2,8 +2,9 @@
 // count, and the empty place the editor will fill.
 import { html } from '../core/dom.js';
 import { isMergeRequest, prNumber, safeUrl, title, usd } from '../core/format.js';
+import { gateLink, gateWords } from '../model/gate.js';
 import { stageWord } from '../model/grill.js';
-import { gateLink, gateWords, roundText } from '../model/semantics.js';
+import { roundText } from '../model/semantics.js';
 import { t, tn } from '../model/words.js';
 import { icon } from '../ui/icons.js';
 import { stateTag, tag } from '../ui/parts.js';

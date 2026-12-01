@@ -7,10 +7,12 @@ from __future__ import annotations
 from chantier.commands import wait_view
 from chantier.commands.activity import stopped_text
 from chantier.commands.batch_status_orders import ended_unrecorded
+from chantier.commands.leftover import ended_words
 from chantier.commands.writer_line import entry as writer_entry
 from chantier.core import leases
 from chantier.core.clock import age_minutes
 from chantier.core.endblockers import end_blockers
+from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.repo import Repo
 from chantier.hub import journal
@@ -97,7 +99,7 @@ def _seen_lines(repo: Repo, d: BatchRecord) -> list[str]:
         f"{journal.FILE}: line {n} is of type {t}, unknown to this chantier: update it"
         for n, t in unknown
     ]
-    open_crs = {c.id for c in d.crs if c.status not in ("merged", "cancelled")}
+    open_crs = {c.id for c in d.crs if c.status not in ENDED}
     lines += journal.lines(entries, d.id, open_crs, d.orders, wait_view.open_keys(d))
     if repo.external:
         lines += journal.writer_lines(entries, writer_entry(repo))
@@ -120,11 +122,11 @@ def _batch_line(d: BatchRecord, hb_text: str) -> str:
 
 
 def _unpaused_line(d: BatchRecord) -> list[str]:
-    """A running batch whose CRs are all merged or cancelled: the automatic pause was blocked."""
+    """A running batch whose CRs have all ended: the automatic pause was blocked."""
     if d.status != "running" or not d.crs or not all_merged(d):
         return []
     causes = end_blockers(d)
     return [
-        "every CR is merged or cancelled, not paused: "
+        f"every CR is {ended_words(d)}, not paused: "
         f"{'; '.join(causes) or 'nothing'}; `chantier pause --epoch <n>`"
     ]

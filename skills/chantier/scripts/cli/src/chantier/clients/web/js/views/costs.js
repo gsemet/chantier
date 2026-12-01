@@ -7,6 +7,7 @@
 import { delegate, html } from '../core/dom.js';
 import { age } from '../core/format.js';
 import { href } from '../core/router.js';
+import { recordState } from '../model/history.js';
 import { money, receiptOf } from '../model/receipt.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
@@ -91,7 +92,7 @@ function rowsOf(state, r) {
   const crs = record.crs.map((c) => ({
     cr: c.cr,
     title: c.title,
-    state: c.result === 'merged' ? 'merged' : 'cancelled',
+    state: recordState(c.result),
     round: c.rounds,
     cost_usd: c.cost_usd,
   }));

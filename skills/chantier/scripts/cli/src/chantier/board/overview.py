@@ -10,9 +10,10 @@ from typing import Any
 from chantier.board import history_page, reads
 from chantier.board.context import Context
 from chantier.board.projects import Project
+from chantier.core.ended import ENDED
 
 FEED_ROWS = 20
-CLOSED = ("merged", "cancelled")
+CLOSED = ENDED  # a CR that has ended has no open PR here
 
 
 def _red(ctx: Context, project: Project, batch: str, rows: list[dict[str, Any]]) -> set[str]:
@@ -32,7 +33,7 @@ def _red(ctx: Context, project: Project, batch: str, rows: list[dict[str, Any]])
 
 def open_prs(ctx: Context, project: Project, state: dict[str, Any]) -> list[dict[str, Any]]:
     """The batch's open PRs, as the record holds them (a PR recorded, not merged, on a CR that is
-    not merged or cancelled): the CRs ready to merge first, in the merge order, then the others.
+    that has not ended): the CRs ready to merge first, in the merge order, then the others.
     `state` is `ready` (ready to merge), `red` (ready to merge and a red CI journaled) or
     `working`."""
     batch = state["batch"]

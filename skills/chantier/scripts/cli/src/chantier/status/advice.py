@@ -16,7 +16,7 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.playbook.long_gate import load_long_gate
-from chantier.stacks import waived_gate
+from chantier.stack_parts import waived_gate
 from chantier.status.due import due
 from chantier.status.now_next import now_next
 from chantier.status.words import waits

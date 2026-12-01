@@ -78,7 +78,7 @@ export default {
     "Dépendances tirées des dossiers archivés des CRs seulement : celles posées pendant le batch n'ont pas été gardées.",
   'batch.rec_merged': 'Mergés',
   'batch.rec_merged_sub': 'sur {n} CRs',
-  'batch.rec_dropped': 'Abandonnés',
+  'batch.rec_dropped': 'Retirés',
   'batch.rec_rounds': 'Rounds',
   'batch.rec_rounds_sub': 'tous les CRs ensemble',
   'batch.deps_none': 'Dépendances non enregistrées pour ce batch : aucune flèche.',
@@ -120,11 +120,11 @@ export default {
   'mode.switch_to': 'Pour changer, demande au Chief of Staff : « passe le batch en {mode} »',
   'mode.current': 'Le mode de ce batch.',
   'mode.stack.text':
-    'chaque PR repose sur la précédente, la release en haut ; une fois la stack vérifiée sur le forge, tu la merges en une action depuis sa PR du haut.',
+    "chaque PR repose sur celle du dessous, chaque release au-dessus des CR qu'elle attend ; stack vérifiée sur le forge, tu la merges en une action depuis sa PR du haut, ou depuis la PR sous une release.",
   'mode.series.text':
-    "un CR après l'autre : le suivant part de la branche du précédent, sa PR reste brouillon jusqu'au merge du précédent ; la release en dernier.",
+    "un CR après l'autre : le suivant part de la branche du précédent, sa PR reste brouillon jusqu'au merge du précédent ; chaque release après les CR qu'elle attend.",
   'mode.parallel.text':
-    "chaque PR part de la branche par défaut, ou de sa dépendance ouverte : tu merges dans l'ordre où elles sont prêtes, la release après les autres.",
+    "chaque PR part de la branche par défaut, ou de sa dépendance ouverte : tu merges dans l'ordre où elles sont prêtes, chaque release après les CR qu'elle attend.",
   'steering.direct': 'direct',
   'steering.foreman': 'Foreman',
   'home.review': 'À revoir',
@@ -224,7 +224,7 @@ export default {
   'prs.hint_series':
     'De bas en haut : la première, puis la suivante une fois rebasée sur {branch}.',
   'prs.hint_parallel':
-    "Chacune se merge seule, dans l'ordre où elles ont été rendues ; la release après les autres.",
+    "Chacune se merge seule, dans l'ordre où elles ont été rendues ; chaque release après les CR qu'elle attend.",
   'prs.top': 'haut · {n}',
   'prs.place': 'place dans la stack, 1 = le bas ; pas un ordre de merge',
   'prs.order': 'ordre de merge recommandé',

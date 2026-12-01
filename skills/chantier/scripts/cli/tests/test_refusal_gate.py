@@ -31,7 +31,7 @@ MAX_ALLOWED = 6  # a growth of the allow-list is a visible edit of this number
 # (module, enclosing function, a fragment of the static text of at most 40 characters): reason
 ALLOW = {
     ("rails", "check_take", "nothing for a Driver to do"): "stop now: the CR has ended",
-    ("rails", "check_take", "it starts once each is"): "stop now: it starts by itself once met",
+    ("rails", "_refuse_unmet", "it starts once each is"): "stop now: it starts by itself once met",
     ("rails", "check_take", "a fix of the release must be merged"): "stop now: the release "
     "starts once its fixes end",
     ("rails_release", "fix_go", "only a ready fix merges"): "stop now: it merges once ready",

@@ -46,6 +46,42 @@ def test_the_graph_draws_one_head_per_cr_and_the_lit_arrows_on_top() -> None:
     )
 
 
+def test_the_web_files_place_each_release_and_show_an_abandoned_one_as_ended() -> None:
+    semantics = _read("js", "model", "semantics.js")
+    assert "const CLOSED = ['merged', 'cancelled', 'abandoned'];" in semantics
+    ordered = semantics[
+        semantics.index("export function chain(") : semantics.index("export const openAfter")
+    ]
+    assert "isApart(c)" in ordered and "rankOf(a) - rankOf(b)" in ordered
+    assert "isRelease" not in ordered  # no ranking of releases last
+    merged = semantics[
+        semantics.index("function byHandBack(") : semantics.index("export function prLists")
+    ]
+    assert "if (batch.mode === 'parallel') return byHandBack(open);" in merged
+    assert "isApart(c)" in merged and "rankOf(a) - rankOf(b)" in merged
+
+    for lang, above, after, last in (
+        (
+            "en",
+            "each release above the CRs it waits for",
+            "each release after the CRs it waits for",
+            ("the release on top", "the release last", "the release after the others"),
+        ),
+        (
+            "fr",
+            "chaque release au-dessus des CR qu",
+            "release après les CR qu",
+            ("la release en haut", "la release en dernier", "la release après les autres"),
+        ),
+    ):
+        for name in (f"{lang}.js", f"{lang}-mr.js"):
+            words = _read("js", "i18n", name)
+            assert above in words and after in words, name
+            assert not any(old in words for old in last), name
+        assert "'state.abandoned':" in _read("js", "i18n", f"{lang}-batch.js"), lang
+        assert "'history.kind.abandoned':" in _read("js", "i18n", f"{lang}-history.js"), lang
+
+
 def test_each_mode_word_of_a_live_batch_has_a_tip_in_both_languages() -> None:
     head = _read("js", "views", "batch-head.js")
     for needle in ('aria-describedby="mstip-', 'id="mstip-', 'role="tooltip"'):

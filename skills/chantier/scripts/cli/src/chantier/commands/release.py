@@ -7,22 +7,25 @@ from pathlib import Path
 
 from chantier import procs
 from chantier.commands.endpause import end_of_batch
+from chantier.commands.orders_drop import check_stays
 from chantier.core import leases
 from chantier.core.batch import check_epoch, find_cr_batch
+from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.records import LIVE, TRASH, CrEntry
+from chantier.core.releases import grant_of, over_amount, own_grant
 from chantier.core.repo import Repo
 from chantier.gate_slots import mtime, slot_of
 from chantier.lifecycle.moveout import check_drop_free, leave_batch, pr_clause
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
-from chantier.rails import spent_text
+from chantier.rails import over_budget, spent_text
 from chantier.rails_release import fix_go, release_go
 
 
 def release(args: argparse.Namespace) -> tuple[list[str], int]:
-    """The release CR's attempts and its irreversible actions: none before every other CR is
-    merged and the release PR is merged (the user's, or the steering session's under the grant);
+    """The release CR's attempts and its irreversible actions: none before every CR it waits for
+    is merged and the release PR is merged (the user's, or the steering session's under the grant);
     then the merge is the go, else each one is approved by the user, or allowed by the grant the
     user gave, within the budget. While the release PR is recorded and not merged, `go` answers
     from the grant alone (`merge` with none) and spends no approval. A fix's merge is an action too:
@@ -38,7 +41,9 @@ def release(args: argparse.Namespace) -> tuple[list[str], int]:
         c = b.cr(args.cr)
         is_fix = c.kind == "fix" and args.action == "go"
         if c.kind != "release" and not is_fix:
-            raise ChantierError(f"{args.cr} is not the batch's release CR", EXIT_USAGE)
+            raise ChantierError(f"{args.cr} is not a release CR of the batch", EXIT_USAGE)
+        if not is_fix:
+            _check_here(c)
         if c.status in LIVE:  # a Driver's command; the Foreman's `go` on a ready fix has none
             what = f"release {args.action} {c.id}"
             leases.claim(b, c.id, args.lease, what=what, required=True)
@@ -52,29 +57,56 @@ def release(args: argparse.Namespace) -> tuple[list[str], int]:
         if not (args.note or "").strip():
             raise ChantierError(f'release {args.action} {args.cr} --note "<…>"', EXIT_USAGE)
         if args.action == "published":
-            grant = b.record.release
-            if grant is None:
-                raise ChantierError("no release grant recorded: `order release` first")
-            grant.published += 1
-            c.append("notes", f"published: {args.note}")
-            b.touch(c)
-            b.log("release-published", args.cr, note=args.note)
-            return [f"release {grant.published} published: {args.note}"], 0
+            return _published(b, c, args.note), 0
         result, why = fix_go(b, c, args.note) if is_fix else release_go(b, c, args.note)
-        words, code = _answer(b, result, why, args.note, is_fix)
+        words, code = _answer(b, c, (result, why), args.note, is_fix)
         return [*words, *fresh], code
 
 
+def _published(b: RenderedBatch, c: CrEntry, note: str) -> list[str]:
+    """A publication counts on the release's grant and among what it did."""
+    if grant_of(b.record, c) is None:
+        raise ChantierError(f"no release grant recorded: `order grant {c.id}` first")
+    grant = own_grant(b.record, c)
+    grant.published += 1
+    c.append("notes", f"published: {note}")
+    c.append("release_actions", f"published: {note}")
+    b.touch(c)
+    b.log("release-published", c.id, note=note)
+    return [f"release {grant.published} published: {note}"]
+
+
+def _check_here(c: CrEntry) -> None:
+    """A release that left the batch, is leaving it or was abandoned does nothing more here."""
+    gone = (
+        "was abandoned"
+        if c.status == ABANDONED
+        else "left the batch"
+        if c.status == "cancelled"
+        else "is leaving the batch"
+        if c.left_to is not None
+        else None
+    )
+    if gone:
+        raise ChantierError(f"release: {c.id} {gone}", EXIT_PRECONDITION)
+
+
+def _budget_text(b: RenderedBatch, c: CrEntry) -> str:
+    """Which budget is spent: the release's own amount, else the batch's."""
+    over = over_amount(b.record, c)
+    if over is not None and not over_budget(b.record):
+        r, spent, amount = over
+        return f"{r.id}'s amount is spent (${spent:.2f} of ${amount:g})"
+    return f"the budget is spent ({spent_text(b.record)} of ${b.record.budget_usd})"
+
+
 def _answer(
-    b: RenderedBatch, result: str, why: str, note: str, is_fix: bool
+    b: RenderedBatch, c: CrEntry, decided: tuple[str, str], note: str, is_fix: bool
 ) -> tuple[list[str], int]:
     """The words and the exit code for what `fix_go` or `release_go` decided."""
+    result, why = decided
     refused = {
-        "budget": (
-            f"no: the budget is spent ({spent_text(b.record)} of "
-            f"${b.record.budget_usd}); only the user raises it",
-            EXIT_BUDGET,
-        ),
+        "budget": (f"no: {_budget_text(b, c)}; only the user raises it", EXIT_BUDGET),
         "fix": (f"no: fix {why} is not merged", EXIT_PRECONDITION),
         "merge": (f"no: {why}", EXIT_PRECONDITION),
         "ask": (
@@ -132,6 +164,8 @@ def cancel(args: argparse.Namespace) -> list[str]:
         c = b.cr(args.cr)
         if c.status == "merged":
             raise ChantierError(f"{args.cr} is merged: nothing to cancel")
+        if c.status == ABANDONED:
+            raise ChantierError(f"{args.cr} is abandoned: nothing to cancel")
         if c.status != "cancelled" and c.left_to is None:
             raise ChantierError(
                 f"cancel {args.cr}: no destination recorded; the Chief of Staff's "
@@ -139,9 +173,10 @@ def cancel(args: argparse.Namespace) -> list[str]:
                 EXIT_PRECONDITION,
             )
         if c.status != "cancelled":
+            check_stays(b, c)
             check_drop_free(b, c, c.left_to or TRASH)
         killed = _stop_processes(repo, c)
-        leave_batch(b, c)  # it ends the CR's lease: its old Driver's next command is `claim lost`
+        lost = leave_batch(b, c)  # it ends the CR's lease: its old Driver then reads `claim lost`
         b.touch(c, status="cancelled", agent=None)
         to = c.left_to or TRASH
         b.log("cancel", args.cr, killed=killed, path=c.path, to=to)
@@ -150,6 +185,7 @@ def cancel(args: argparse.Namespace) -> list[str]:
     here = "" if to == TRASH else f" to {to}"
     return [
         f"cancelled {args.cr}{here}; stopped {len(killed)}: {' '.join(killed) or 'none'}",
+        *lost,
         *([clause.removeprefix("; ")] if clause else []),
         *end_of_batch(repo, batch_id, f"cancel {args.cr}"),
     ]

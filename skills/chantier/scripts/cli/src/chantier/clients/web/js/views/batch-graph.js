@@ -1,6 +1,6 @@
 // The batch graph: the CRs in levels, each CR in its level, ordered within it by a barycentre pass of
-// the drawn arrows (its place changes when a wait changes or, while folded, when a CR merges or is
-// cancelled), with an arrow from a CR to the one that waits for it. Only the transitive reduction of
+// the drawn arrows (its place changes when a wait changes or, while folded, when a CR ends: merged,
+// cancelled or abandoned), with an arrow from a CR to the one that waits for it. Only the transitive reduction of
 // the waits is drawn, and the done CRs are folded behind one chip on a live batch. The arrows are an
 // SVG layer measured from the nodes and redrawn after every paint, on a resize and once the font is
 // loaded. A hover (or a focus) lights a CR, what it waits for and what waits for it, on the graph
@@ -10,8 +10,9 @@
 // cards (`svg.edges.top`), so an arrow that skips a level can be followed end to end.
 import { $, $$, delegate, html, setHtml } from '../core/dom.js';
 import { age, slug, title, usd } from '../core/format.js';
+import { gateWords } from '../model/gate.js';
 import {
-  gateWords,
+  isOpen,
   levels,
   mergedAt,
   orderLevels,
@@ -61,11 +62,11 @@ const recordedNode = (c) =>
 
 // The burst of a CR whose state changed less than ten minutes before the server's instant: computed
 // from the record's own time, so a reload or a tab change neither restarts nor clears it. A
-// cancelled CR has no state colour of its own: it takes the queued one.
+// cancelled or abandoned CR has no state colour of its own: it takes the queued one.
 function spark(c, now) {
   const at = c.times.state_at;
   if (!(Date.parse(now) - Date.parse(at) < BURST_MS)) return '';
-  const tone = c.state === 'cancelled' ? 'queued' : vstate(c);
+  const tone = isOpen(c) || c.state === 'merged' ? vstate(c) : 'queued';
   return html`<span class="spark ${tone}" title="${t('batch.changed_ago', { age: age(at, now) })}">${icon('spark')}</span>`;
 }
 
@@ -88,7 +89,7 @@ const level = (rows, i, draw) => {
   return html`<div class="lvl"><div class="lvlh">${head}</div>${rows.map(draw)}</div>`;
 };
 
-const done = (c) => c.state === 'merged' || c.state === 'cancelled';
+const done = (c) => !isOpen(c);
 
 let unfolded = false; // the done CRs are folded at every page load
 
@@ -98,11 +99,14 @@ export function toggleFold() {
 
 // The bar above the graph: the toggle chip, filled while the done CRs are drawn, outlined while folded.
 const foldBar = (rows) => {
-  const merged = rows.filter((c) => c.state === 'merged').length;
-  const cancelled = rows.filter((c) => c.state === 'cancelled').length;
-  const text =
-    t('batch.fold_merged', { n: merged }) +
-    (cancelled ? ` · ${t('batch.fold_cancelled', { n: cancelled })}` : '');
+  const count = (state) => rows.filter((c) => c.state === state).length;
+  const others = [
+    ['batch.fold_cancelled', count('cancelled')],
+    ['batch.fold_abandoned', count('abandoned')],
+  ].filter(([, n]) => n);
+  const text = [['batch.fold_merged', count('merged')], ...others]
+    .map(([key, n]) => t(key, { n }))
+    .join(' · ');
   const hint = t(unfolded ? 'batch.fold_hide' : 'batch.fold_show');
   return html`<div class="gbar"><button type="button" class="tag st merged${unfolded ? '' : ' off'}" data-fold aria-expanded="${unfolded}" title="${hint}">${text}</button></div>`;
 };

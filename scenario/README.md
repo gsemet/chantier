@@ -238,7 +238,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   characters are digits) (unit: stack);
 - a ready CR held out of a stack (`order hold`, `order unhold`): the stack, `status` and `forge-stack rebuild`
   leave the held PR on the default branch as a draft, `take` and `stack --out-of-draft` refuse it, and
-  `unhold` puts it back on top (unit: stack) (test: test_stack_hold.py::test_hold_leaves_the_cr_apart_and_unhold_puts_it_back_on_top)
+  `unhold` puts it back on top, under a release that waits for it (unit: stack) (test: test_stack_hold.py::test_hold_leaves_the_cr_apart_and_unhold_puts_it_back_on_top)
 - a working CR parked on an outside wait (`park`): it leaves the slots and the stack (`stack`, `status`
   and `forge-stack rebuild` leave it out, with the `parked:` line), `take` refuses it while its wait is
   open, and once the wait is cleared `take` brings it back on top of the stack (unit: stack) (test: test_park.py::test_park_leaves_the_stack_and_take_brings_it_back_on_top)
@@ -639,18 +639,26 @@ does a unit that is not in `UNITS` and a test that does not exist.
   test_triage_moves.py::test_triage_moves_between_the_folders_and_refuses_what_is_not_a_move)
   (test: test_opening_and_restore.py::test_an_opening_that_fails_names_why_and_restores_what_it_moved)
   (test: test_opening_and_restore.py::test_restore_puts_a_trashed_cr_back_whole_and_refuses_a_clash_or_an_archive);
-- a release: added to a running batch (`order add --release`) it waits for each other CR, a
-  later one too, with no confirmation of the version; in a stack or a series it starts on the top
-  CR's branch once every other CR is ready and stacked (refused before, naming the CR and its
-  head), its PR the top of the stack, `ready` and not blocked while it waits for its merge; in a
-  parallel batch it starts once the others are merged; `order add` refused once it has started,
-  `--fix-for` accepted; `order merged` and `order confirm` refused while another CR is open; an
+- releases: added to a running batch (`order add --release`), each waits for the open CRs and
+  the releases before it, a later CR joining the waits of those not started; `order after` changes
+  them before a start only, never dropping an earlier release; no confirmation of the version; two
+  releases run in turn, in the order added; in a stack or a series a release stands above what it
+  waits for, starts on the branch of the open CR under it once those are ready and stacked
+  (refused before, naming the CR and its head), `ready` and not blocked while it waits for its
+  merge, and a CR added after its start sits above it and starts on its branch; in a parallel
+  batch it starts once the CRs it waits for are merged, and a ready CR a running release does not
+  wait for reads `do not merge: waits for <release>`; in a stack, two releases at their places
+  (`stack` refusing a CR on the wrong side), a release that never acted leaving to `3-ready` with
+  `order drop`, and a release PR its grant covers held a draft (`stack --out-of-draft` refused)
+  while the stack under it is merged, then merged alone after `release go`;
+  `--fix-for` accepted; `order merged` and `order confirm` refused while a CR it waits for is open; an
   irreversible action refused until the release PR is merged (an approval never covers it), then
   `go` because of the merge, with no approval; a procedure with no release PR, whose go is the
   user's word (`order confirm`); a change of content under a prepared release; a fix CR that stops every `go` until it merges and a new attempt, and
-  a grant (the Foreman merging the fix and the release PR with the forge's CLI after `release
-  go`, recorded with `order merged --epoch`; a merge the forge refuses; the budget; the number of
-  releases); an approval recorded while the release PR waits for its merge takes no Driver, is
+  a grant, on the release's own entry (the Foreman merging the fix and the release PR with the
+  forge's CLI after `release go`, recorded with `order merged --epoch`; a merge the forge refuses;
+  the release's own amount spent and raised by `order grant <release> --note budget=...`; the
+  number of releases); an approval recorded while the release PR waits for its merge takes no Driver, is
   not spent by a merge under the grant, and the Driver started at the merge sees it (`approvals
   unused:`); a `wait:` note recorded right after the merge leaves the take at the merge reading
   `merged:`; a publication refused by the host and done by the user: the release `blocked

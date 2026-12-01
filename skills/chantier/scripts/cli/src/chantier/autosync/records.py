@@ -10,7 +10,7 @@ from typing import TypeVar
 from pydantic import ValidationError
 
 from chantier.core.files import read_text
-from chantier.core.records import Record
+from chantier.core.record_base import Record
 
 
 class Control(Record):

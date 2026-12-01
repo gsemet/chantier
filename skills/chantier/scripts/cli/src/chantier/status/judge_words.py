@@ -13,8 +13,9 @@ from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
 from chantier.lifecycle.stages import cr_slug
+from chantier.stack_parts import grant_told
 from chantier.stack_shape import shape_blockers
-from chantier.stack_words import PR_IN_DRAFT, draft_waits, pr_base_of, ready_word
+from chantier.stack_words import PR_IN_DRAFT, draft_waits, held_reason, pr_base_of, ready_word
 from chantier.stacks import chain
 from chantier.status.gate import gate_view
 from chantier.status.ready_line import gaps, owed
@@ -93,8 +94,12 @@ def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's 
         return None
     word = word_of(repo, d, c)
     parts = [word, f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip(), c.shown_pr() or ""]
-    if word == "pr-in-draft":
+    if reason := held_reason(d, c):
+        parts.append(f"do not merge: {reason}")
+    elif word == "pr-in-draft":
         parts.append(f"on {pr_base_of(d, c, repo)}: waits for {draft_waits(d, c, repo)}")
+    elif c.kind == "release":
+        parts.append(grant_told(d, c) or "")
     parts.append(_gate_part(repo, d, c, events))
     if found := flat_gaps(events, c):
         parts.append(f"gaps: {found}")

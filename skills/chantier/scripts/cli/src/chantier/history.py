@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from chantier.core.batch_records import Rec, open_record
 from chantier.core.cr_times import ended
+from chantier.core.ended import ABANDONED
 from chantier.core.records import TRASH, BatchRecord, CrEntry, EventRecord
+from chantier.core.releases import releases
 from chantier.core.repo import Repo
 from chantier.core.steering import NO_SESSION, never_steered
 from chantier.rails import usd_text
@@ -25,6 +27,8 @@ def last_closed_text(record: Rec | None) -> str:
         f"{sum(c['result'] == 'merged' for c in crs)} merged, "
         f"{sum(c['result'] == 'dropped' for c in crs)} dropped"
     )
+    if abandoned := sum(c["result"] == ABANDONED for c in crs):
+        counts += f", {abandoned} {ABANDONED}"
     when = f", closed {record['closed'][:10]}" if record.get("closed") else " (no close date)"
     cost = record.get("cost_usd")
     price = "" if cost is None else ", " + usd_text(cost, record.get("cost_unpriced"))
@@ -46,13 +50,13 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
     own = [e for e in events or [] if e.cr == c.id]
     ship = next((e for e in own if e.kind == "ship"), None)
     cost = by_cr.get(c.id)
-    to = {} if c.status == "merged" else {"to": c.left_to or TRASH}  # an older drop: trash
+    result = c.status if c.status in {"merged", ABANDONED} else "dropped"
     return {
         "cr": c.id,
         "title": c.title,
-        "result": "merged" if c.status == "merged" else "dropped",
+        "result": result,
         "archive": archive_of(c),
-        **to,
+        **_fate(c, result),
         "pr": c.shown_pr(),
         "rounds": c.round,
         "cost_usd": round(cost[1], 4) if cost else None,
@@ -64,6 +68,16 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
         "shipped": ship.t if ship else None,
         "version": c.released,
     }
+
+
+def _fate(c: CrEntry, result: str) -> Rec:
+    """What a record adds for a CR not merged: where a dropped one went; the user's words and
+    what an abandoned release did, which stays done."""
+    if result == "dropped":
+        return {"to": c.left_to or TRASH}  # an older drop: trash
+    if result == ABANDONED:
+        return {ABANDONED: {"words": c.abandoned, "actions": list(c.release_actions)}}
+    return {}
 
 
 def close_record(  # noqa: PLR0913, PLR0917 - the batch's figures, then its events
@@ -124,7 +138,18 @@ def table_lines(crs: list[Rec]) -> list[str]:
         lines.append(
             f"| {cr} | {title} | {c['result']} | {c.get('pr') or '-'} | {rounds} | {price} |"
         )
-    return lines
+    return lines + _abandoned_lines(crs)
+
+
+def _abandoned_lines(crs: list[Rec]) -> list[str]:
+    """Under the table, each abandoned release: the user's words and what stays done."""
+    lines = []
+    for c in crs:
+        if left := c.get(ABANDONED):
+            done = "; ".join(str(x) for x in left.get("actions") or []) or "-"
+            words = str(left.get("words") or "-")
+            lines.append(f'- {c["cr"]} abandoned, "{words}". Stays done: {done}')
+    return ["", *lines] if lines else []
 
 
 def head_line(record: Rec) -> str:
@@ -144,12 +169,14 @@ def head_line(record: Rec) -> str:
 
 
 def release_retro_line(repo: Repo, d: BatchRecord) -> str | None:
-    """A release CR's own `work/retro.md`, linked where it is archived, never copied."""
-    for c in d.crs:
+    """One line per release CR with its own `work/retro.md`, linked where it is archived, never
+    copied."""
+    lines = []
+    for c in releases(d.crs):
         archive = archive_of(c)
-        if c.kind == "release" and archive and repo.store.is_file(f"{archive}/work/retro.md"):
-            return f"Release retro: {link_to(archive)}work/retro.md"
-    return None
+        if archive and repo.store.is_file(f"{archive}/work/retro.md"):
+            lines.append(f"Release retro: {link_to(archive)}work/retro.md")
+    return "\n\n".join(lines) or None
 
 
 def close_markdown(record: Rec, summary: list[str], retro: str | None, release: str | None) -> str:

@@ -4,15 +4,24 @@ watcher). Advice: a safety step stays its command's refusal, and a live lease is
 
 from __future__ import annotations
 
+from itertools import takewhile
 from typing import NamedTuple
 
 from chantier.core import leases
-from chantier.core.records import BatchRecord, EventRecord, Lease, OrderRecord
+from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
+from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
 from chantier.rails_release import STACK_READINESS, readiness_key
 from chantier.stack_words import PR_IN_DRAFT, ready_word
 from chantier.stacks import chain, stack_due
+from chantier.status.release_due import (
+    done_releases,
+    freed_since,
+    marked_restacks,
+    moved_restacks,
+    restacks,
+)
 from chantier.status.words import next_to_start
 
 TAKE_STACK = "`take stack --epoch <n>`"
@@ -66,14 +75,6 @@ def _takes(d: BatchRecord) -> list[Due]:
     return out
 
 
-def _handed_back(events: list[EventRecord], crs: set[str]) -> str:
-    """The time of the last ready hand-back of these CRs; empty when none is recorded."""
-    return max(
-        (e.t for e in events if e.kind == "handback" and e.cr in crs and e.result == "ready"),
-        default="",
-    )
-
-
 def _asked(d: BatchRecord, key: tuple[str, str], since: str) -> bool:
     """An ask of this readiness key (read or not) sent at or after `since`."""
     ids = [c.id for c in d.crs]
@@ -82,27 +83,42 @@ def _asked(d: BatchRecord, key: tuple[str, str], since: str) -> bool:
     )
 
 
+def _free(d: BatchRecord, c: CrEntry) -> bool:
+    """No running release holds the CR back, and it carries no release's changes."""
+    return not (marked(c) or holding(d.crs, c))
+
+
+def _stack_pieces(d: BatchRecord) -> list[CrEntry]:
+    """The CRs of the stack's readiness ask, once every CR under its lowest unfinished release
+    (all of them with no release; a release whose PR is merged is not in the chain) is ready:
+    those that may be merged."""
+    under = list(takewhile(lambda c: c.kind != "release", chain(d)))
+    if not all(c.status == "ready" for c in under):
+        return []
+    return [c for c in under if _free(d, c)]
+
+
 def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
-    """Each CR handed back ready with no ask since; in a stack batch the chain as one item."""
-    stack = chain(d)
-    in_chain = {c.id for c in stack}
+    """Each CR handed back ready with no ask since; in a stack batch the chain as one item. A CR
+    held from its merge is not proposed; once freed, it is proposed again."""
+    in_chain = {c.id for c in chain(d)}
     out = []
     for c in sorted(d.crs, key=lambda c: c.order):
-        if c.status != "ready" or c.id in in_chain:
+        if c.status != "ready" or c.id in in_chain or not _free(d, c):
             continue
-        if not _asked(d, ("cr", c.id), _handed_back(events, {c.id})):
+        if not _asked(d, ("cr", c.id), freed_since(d, events, [c])):
             word = (ready_word(d, c, repo) or PR_IN_DRAFT).replace(" ", "-").lower()
             text = f'{c.id} handed back {word}, no ask yet (`asks "{word} {c.id} …"`)'
             out.append(Due("judge", c.id, text))
-    pieces = [c for c in stack if c.kind != "release"]
-    if pieces and all(c.status == "ready" for c in pieces):
-        ids = {c.id for c in pieces}
-        if not _asked(d, ("stack", ""), _handed_back(events, ids)):
-            text = (
-                f"{', '.join(c.id for c in pieces)} handed back {STACK_READINESS}, no ask yet "
-                f'(`asks "{STACK_READINESS} …"`)'
-            )
-            out.append(Due("judge", "stack", text))
+    pieces = _stack_pieces(d)
+    drafts = {c for _, ids in done_releases(d, events) for c in ids}
+    asks = pieces and not drafts & {c.id for c in pieces}  # the held PRs turn ready first
+    if asks and not _asked(d, ("stack", ""), freed_since(d, events, pieces)):
+        text = (
+            f"{', '.join(c.id for c in pieces)} handed back {STACK_READINESS}, no ask yet "
+            f'(`asks "{STACK_READINESS} …"`)'
+        )
+        out.append(Due("judge", "stack", text))
     return out
 
 
@@ -118,24 +134,25 @@ def _orders(d: BatchRecord) -> list[Due]:
 
 
 def _restacks(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
-    """The open CRs of the chain with a PR whose last `ship` came before the last merge of a CR
-    below them: the merge moved their base."""
-    order = {c.id: c.order for c in d.crs}
-    merges = [
-        (i, e.cr)
-        for i, e in enumerate(events)
-        if e.kind == "order" and e.order_kind == "merged" and e.cr in order
-    ]
-    owed: list[str] = []
-    by = ""
-    for c in chain(d):
-        below = [(i, cr) for i, cr in merges if c.kind == "release" or order[cr] < c.order]
-        ships = [i for i, e in enumerate(events) if e.kind == "ship" and e.cr == c.id]
-        shipped = max(ships, default=-1)
-        if c.pr and below and shipped < below[-1][0]:
-            owed.append(c.id)
-            by = max(by, below[-1][1], key=lambda x: order.get(x, -1))
-    return [Due("restack", "stack", x) for x in restack_line(d, by, owed)]
+    """The restacks owed: after a merge under them, after `order after` moved them across a
+    release, and to take the changes of a release that left or was abandoned out of them."""
+    owed, by = restacks(d, events)
+    lines = restack_line(d, by, owed) + moved_restacks(d, events)
+    found = [Due("restack", "stack", x) for x in lines]
+    ranks = [c.id for c in ranked(d.crs)]
+    found += [Due("restack", unit, text) for unit, text in marked_restacks(d, ranks)]
+    for release, ids in done_releases(d, events):
+        how = (
+            f"send the stack driver {d.stack_agent} the note"
+            if d.stack_agent
+            else "`take stack --epoch <n> --note`"
+        )
+        text = (
+            f"release done: {release}: {how} `release done: {release}`; it turns "
+            f"{', '.join(ids)} out of draft bottom up (`stack --out-of-draft`)"
+        )
+        found.append(Due("restack", "stack", text))
+    return found
 
 
 def _reclaims(repo: Repo, d: BatchRecord) -> list[Due]:

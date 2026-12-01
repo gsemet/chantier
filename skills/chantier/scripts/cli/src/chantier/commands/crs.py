@@ -18,9 +18,9 @@ from chantier.core.records import (
     BatchRecord,
     CrEntry,
     EventRecord,
-    ReleaseGrant,
     read_events,
 )
+from chantier.core.release_records import ReleaseGrant
 from chantier.core.repo import Repo
 from chantier.lifecycle.filing import new_request, slugify
 from chantier.lifecycle.stages import cr_directory, stage_layout
@@ -263,19 +263,22 @@ def last_verdict_head(events: list[EventRecord]) -> str | None:
     return j.head if j else None
 
 
-def grant_line(release: ReleaseGrant) -> str:
-    """What the user allowed the release to do without asking, in one line."""
-    n, done = release.autonomous, release.published
-    return "; ".join(
-        [
-            f"up to {n} releases without asking ({done} published)"
-            if n
-            else "every irreversible action waits for the user's approval",
-            f"the Foreman starts and merges up to {MAX_GRANTED_FIXES} fixes"
-            if release.fixes
-            else "the user starts and merges the fixes",
-        ]
-    )
+def grant_line(release: ReleaseGrant | None) -> str:
+    """What the user allowed a release to do without asking, in one line, with its budget amount
+    when it has one."""
+    found = release or ReleaseGrant()
+    n, done = found.autonomous, found.published
+    parts = [
+        f"up to {n} releases without asking ({done} published)"
+        if n
+        else "every irreversible action waits for the user's approval",
+        f"the Foreman starts and merges up to {MAX_GRANTED_FIXES} fixes"
+        if found.fixes
+        else "the user starts and merges the fixes",
+    ]
+    if found.budget_usd:
+        parts.append(f"up to ${found.budget_usd:g} for the release and its fixes")
+    return "; ".join(parts)
 
 
 def fix_folder(b: Batch, rel: CrEntry, item: str) -> Path | None:

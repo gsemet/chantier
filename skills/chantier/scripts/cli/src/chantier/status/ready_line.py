@@ -9,18 +9,21 @@ from pathlib import Path
 from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
+from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
+from chantier.core.releases import grant_of, releases
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import cr_slug
 from chantier.plugin_files import skill_dir
 from chantier.rails import held, spent_text
-from chantier.stack_words import PR_IN_DRAFT, draft_waits, ready_word
+from chantier.stack_parts import grant_told
+from chantier.stack_words import PR_IN_DRAFT, do_not_merge, held_reason, ready_word
 from chantier.status.gate import gate_view
 from chantier.status.words import READY_ICON, shape_word, steering_word
 
 OPEN_GATE = ("none", "queued", "running", "failed")
 GAPS = re.compile(r"\bgaps: (.*)$", re.S)
-GRANT = "; under the grant: the release/fix PR (steering session)"
+GRANT = "; under the grant: the release/fix PR of {} (steering session)"
 
 
 def _steering(d: BatchRecord) -> str:
@@ -89,7 +92,11 @@ def _line(
     name = f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip()
     line = f"handed back: {READY_ICON.get(word, '🟤')} {word} {name} {c.shown_pr() or 'no PR yet'}"
     if word == PR_IN_DRAFT:
-        line += f" | do not merge: waits for {draft_waits(d, c, repo)}"
+        line += f" | do not merge: {do_not_merge(d, c, repo)}"
+    elif reason := held_reason(d, c):
+        line += f" | do not merge: {reason}"
+    elif c.kind == "release" and (told := grant_told(d, c)):
+        line += f" | {told}"
     if found := gaps(events, c):
         line += f" | gaps: {found}"
     if items := owed(repo, d, c, events, stopped):
@@ -114,6 +121,20 @@ def ready_lines(
     return [_line(repo, d, c, events, stopped) for c in ready]
 
 
+def _grant_clause(d: BatchRecord) -> str:
+    """The unfinished releases that carry a grant, and what the user is told about each whose
+    release PR it lets the steering session merge."""
+    found = [
+        (r, g)
+        for r in releases(d.crs)
+        if r.status not in ENDED and (g := grant_of(d, r)) and (g.autonomous > 0 or g.fixes)
+    ]
+    if not found:
+        return ""
+    under = GRANT.format(", ".join(r.id for r, _ in found))
+    return under + "".join(f"; {told}" for r, _ in found if (told := grant_told(d, r)))
+
+
 def batch_line(repo: Repo, d: BatchRecord, events: list[EventRecord], stopped: set[str]) -> str:
     """The `batch:` line: the shape, the slots, who steers, the limits, the budget, who owes the
     long gate and who merges."""
@@ -125,8 +146,7 @@ def batch_line(repo: Repo, d: BatchRecord, events: list[EventRecord], stopped: s
         f"budget {spent} of ${d.budget_usd:g}" if d.budget_usd else f"budget none (spent {spent})"
     )
     owes = [f"{c.id} ({w})" for c in crs if (w := gate_owed(repo, d, c, events, stopped))]
-    grant = d.release
-    under = GRANT if grant and (grant.autonomous > 0 or grant.fixes) else ""
+    under = _grant_clause(d)
     return (
         f"batch: shape {shape_word(d.mode)}; slots {len(held(d))}/{d.slots}; "
         f"steering {steering_word(d.steering)}; {rounds}; {budget}; "

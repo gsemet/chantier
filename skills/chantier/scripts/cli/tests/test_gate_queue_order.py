@@ -85,7 +85,11 @@ def prepare(
     """`changes/4-batch/batch.json` and a queue of tickets named by arrival."""
     batch = root / "4-batch"
     batch.mkdir(parents=True)
-    rows = [{"id": i, "order": o, "status": s, "kind": k} for i, o, s, k in crs]
+    waits = [i for i, _, _, k in crs if k == "change"]  # what a release of these waits for
+    rows = [
+        {"id": i, "order": o, "status": s, "kind": k} | ({"after": waits} if k == "release" else {})
+        for i, o, s, k in crs
+    ]
     (batch / "batch.json").write_text(json.dumps({"mode": mode, "crs": rows}), encoding="utf-8")
     queue = root / ".long-gate.queue"
     queue.mkdir()

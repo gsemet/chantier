@@ -10,8 +10,10 @@
   passes the long gate `scenario` locally (`chantier gate <cr> scenario`) at its head. In a
   parallel or series batch each PR the long gate covers owes this run, since each lands alone on
   main (a docs-only or eval-kit-only PR owes none). In a stack batch only the CR on top of the
-  stack owes it, a docs-only top included, and when a CR joins on top the run moves to it. No
-  Windows run covers the merged result; that is left to the pipeline's ubuntu job.
+  stack owes it, a docs-only top included, and when a CR joins on top the run moves to it; releases
+  cut the stack into parts (under the first, between two, above the last), and then the top of each
+  part owes it, the run moving to a CR that joins on top of its part. No Windows run covers the
+  merged result; that is left to the pipeline's ubuntu job.
 - A change to `hooks/` or `types/` passes `just mod` before its PR; the agent runs it itself, and
   one that cannot stops and says so, with no workaround.
 - `main` is protected: work on a branch, open a PR, merge by rebase when CI is green.
@@ -60,7 +62,7 @@
   that a surface would otherwise keep in its own drifting script). The agents do the work, git and the forge included, but for the forge calls named below; a new
   CLI tool comes from measured token-costly behaviour, never from speculation. Named
   exceptions. The end of a batch's last CR (`order merged`, `handback released`, `cancel`,
-  `order drop`) removes the batch's merged CRs' worktrees and branches whose Driver has ended
+  `order drop`, `order abandon`) removes the batch's merged CRs' worktrees and branches whose Driver has ended
   (`git worktree remove`, `git branch -D`, from the main checkout or the project's clone, with no
   `--force`), then pauses the batch; it does nothing else in git. The surface server, `chantier serve`: the web board's server, for the user on this machine and the local
   network, behind two keys, a private one that reads and acts and a public one that reads only (either in its
@@ -160,7 +162,7 @@
   without a client (the user's answer of 2026-11-21), through the connector of its forge (GitHub with `gh`, GitLab with `glab`), one
   query per project of the surface for which the interest registry holds a PR or MR, and only
   those: today, the PRs of a project's batch that runs, or is paused with open PRs, while one of
-  them is not held merged or cancelled, and the PRs or MRs that the open approval, pipeline and
+  them is not held merged, cancelled or abandoned, and the PRs or MRs that the open approval, pipeline and
   merge waits of that batch's CRs name, in the same query; it appends to that project's
   `forge-journal.jsonl` (planning folder, never published) one line per merge the record does not
   hold, per CI turning red on a PR ready to merge and per wait of that batch's CR that the forge
@@ -178,7 +180,7 @@
   on a host whose reference runs it so) it prints them and runs on, else it ends; it ends when the
   project's seat is another session's (the Foreman's watcher never ends on the seat: it ends when the
   batch no longer records its session as its Foreman or closes), and, while no batch of the project runs and none is paused
-  with a PR the record holds neither merged nor cancelled, 2 h after the latest of its start, its
+  with a PR the record holds neither merged, cancelled nor abandoned, 2 h after the latest of its start, its
   last event for it that wakes and the last moment such a batch ran or was paused so (so a watcher
   an ended session left behind stops once the seat moves, or 2 h after its batch is done); the
   hub records nothing in a batch, runs no git and messages no agent (the server runs no git but its writer's and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never

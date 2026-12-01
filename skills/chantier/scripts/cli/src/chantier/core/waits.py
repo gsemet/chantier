@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from chantier.core.clock import now
+from chantier.core.ended import ENDED
 from chantier.core.files import rel_in
 
 if TYPE_CHECKING:
@@ -29,9 +30,6 @@ PREFIX_SHA = re.compile(r"[0-9a-f]{7,64}")
 FIELDS = ("id", "type", "ref", "link", "since", "note", "cleared_at", "cleared_by")
 TEXTS = ("ref", "since", "note")
 OPTIONAL_TEXTS = ("link", "cleared_at", "cleared_by")
-# A CR the record holds merged, dropped or cancelled: no wait counts. A dropped CR is recorded
-# `cancelled` (`order drop`, `cancel`), so these two statuses name all three.
-ENDED = ("merged", "cancelled")
 
 
 class WaitsInvalid(ValueError):
@@ -102,13 +100,13 @@ def open_of(waits: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def counted(status: str) -> bool:
-    """Whether the waits of a CR in this status count (a merged, dropped or cancelled CR's do
-    not)."""
+    """Whether the waits of a CR in this status count (an ended CR's do not: merged, abandoned,
+    or dropped and cancelled, both recorded `cancelled`)."""
     return status not in ENDED
 
 
 def open_counted(c: CrEntry) -> list[dict[str, Any]]:
-    """The CR's open waits, none for a CR the record holds merged, dropped or cancelled."""
+    """The CR's open waits, none for an ended CR."""
     return open_of(c.waits) if counted(c.status) else []
 
 

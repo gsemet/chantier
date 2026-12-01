@@ -13,11 +13,12 @@ from chantier.core import leases
 from chantier.core import waits as typed_waits
 from chantier.core.files import rel_in, subject
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, round_limit
+from chantier.core.releases import fix_apart, merged_release, ranked, releases
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import STATE_FOLDERS
 from chantier.rails import ENDED, series_predecessor
 from chantier.stack_words import READY_TO_MERGE, ready_word
-from chantier.stacks import chain, stack_base
+from chantier.stacks import chain, stack_base, top_cr
 from chantier.status.gate import gate_view
 from chantier.status.views import shown_title
 from chantier.status.words import next_to_start, phase_text, severity, state_label, waits
@@ -47,20 +48,30 @@ def _on(d: BatchRecord, repo: Repo, branch: str) -> str:
 
 def base_of(d: BatchRecord, c: CrEntry, repo: Repo) -> dict[str, str]:
     """The base of the CR's PR: its place in the stack once stacked (else where `stack` will put
-    it), the previous CR of a series, else its last open dependency, else the default branch."""
+    it), the CR under it in a series, else its last open dependency, else the default branch."""
     default: str = repo.config["default_branch"] or "main"
-    if c.kind != "fix" and d.mode == "stack" and c.id in [x.id for x in chain(d)]:
+    if d.mode == "stack" and c.id in [x.id for x in chain(d)]:
         branch = stack_base(d, c, repo)
         deps = [x.branch for x in _open_after(d, c)]
         why = "stack" if c.stacked else "dependency" if branch in deps else "planned"
         return {"on": _on(d, repo, branch), "why": why}
     if d.mode == "series":
-        pred = series_predecessor(d.crs, c)
-        if pred and pred.status != "merged":
-            return {"on": pred.id, "why": "series"}
-    elif c.kind != "fix" and (open_ := _open_after(d, c)):
+        if under := _series_under(d, c):
+            return {"on": under.id, "why": "series"}
+    elif not fix_apart(d.crs, c) and (open_ := _open_after(d, c)):
         return {"on": open_[-1].id, "why": "dependency"}
     return {"on": default, "why": "default"}
+
+
+def _series_under(d: BatchRecord, c: CrEntry) -> CrEntry | None:
+    """The open CR a series puts under `c`: for a release the highest of the order below it, for
+    any other CR its predecessor, none once that one has ended or its release PR is merged."""
+    if c.kind == "release":
+        outside = c.status in ENDED or merged_release(c)  # a later PR sits on the default
+        return None if outside else top_cr(d, c)
+    pred = series_predecessor(d.crs, c)
+    done = pred is None or pred.status == "merged" or merged_release(pred)
+    return None if done else pred
 
 
 def lease_view(repo: Repo, unit: str, lease: Lease | None) -> dict[str, Any] | None:
@@ -101,6 +112,7 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
     folder = _folder_of(repo, c)
     waiting = waits(d, c)
     place = [x.id for x in chain(d)]
+    ranks = [x.id for x in ranked(d.crs)]
     base = base_of(d, c, repo)
     readiness = ready_word(d, c, repo)
     return {
@@ -124,6 +136,8 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "open_waits": typed_waits.open_of(c.waits) if typed_waits.counted(c.status) else [],
         "kind": c.kind if c.kind in {"fix", "release"} else None,
         "order": c.order,
+        "rank": ranks.index(c.id),  # its place in the order of a stack or a series
+        "apart": fix_apart(d.crs, c) or merged_release(c),  # stands outside that order
         "stacked": c.stacked,
         "after": list(c.after),
         "merged_at": c.merged_at,
@@ -144,14 +158,30 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
 
 
 def merge_order(d: BatchRecord, rows: list[dict[str, Any]]) -> list[str]:
-    """The CRs to review, in the order their PRs are merged: a stack from its top, a series in
-    its order, parallel ones by hand-back."""
+    """The CRs to review, in the order their PRs are merged: a stack from its top (a release PR
+    outside it last), a series in its order (a CR outside it last), parallel ones by hand-back,
+    each release after the CRs it waits for."""
     review = {r["cr"]: r for r in rows if r["to_review"]}
     if d.mode == "stack":
-        return [x.id for x in reversed(chain(d)) if x.id in review]
+        stacked = [x.id for x in reversed(chain(d)) if x.id in review]
+        return stacked + [r.id for r in releases(d.crs) if r.id in review and merged_release(r)]
     if d.mode == "series":
-        return sorted(review, key=lambda i: review[i]["order"])
-    return sorted(review, key=lambda i: review[i]["handed_back_at"] or "")
+        return sorted(review, key=lambda i: (review[i]["apart"], review[i]["rank"]))
+    return _by_hand_back(d, review)
+
+
+def _by_hand_back(d: BatchRecord, review: dict[str, dict[str, Any]]) -> list[str]:
+    """The parallel order: the change CRs by hand-back, then each release, in the order they
+    were added, right after the last CR of the list it waits for (at the front with none)."""
+    waiting = [r for r in releases(d.crs) if r.id in review]
+    held = {r.id for r in waiting}
+    found = sorted(
+        (i for i in review if i not in held), key=lambda i: review[i]["handed_back_at"] or ""
+    )
+    for r in waiting:
+        at = max((found.index(i) + 1 for i in r.after if i in found), default=0)
+        found.insert(at, r.id)
+    return found
 
 
 def cr_rows(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[dict[str, Any]]:

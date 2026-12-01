@@ -57,7 +57,7 @@ def build(repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, batch
 
     crs = stack_of(replace(batch, after=main_on_remote), repo, chantier, monkeypatch)
     base = {PR.format(i + 1): c["branch"] for i, c in enumerate(crs)}
-    state = {PR.format(i + 1): (base[PR.format(i)] if i else "main", True, "") for i in range(3)}
+    state = {u: (base[PR.format(i)] if i else "main", True, "") for i, u in enumerate(base)}
     monkeypatch.setattr(delivery, "read_state", lambda link: state.get(link, ("main", True, "")))
     return World(repo, chantier, crs)
 
@@ -198,7 +198,7 @@ def test_the_release_cr_is_checked_against_the_top_cr(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     w = build(repo, chantier, monkeypatch, Batch("chain-release", ("Cr a", "Cr rel")))
-    w.edit(1, kind="release")
+    w.edit(1, kind="release", after=[w.crs[0]["id"]])
     a_tip = push(w, 0, "a")
     assert w.ship(0)[0] == 0
     push(w, 1, "r")
@@ -262,7 +262,7 @@ def test_a_cr_the_record_does_not_place_on_another_is_not_checked(stack3: World,
         assert w.chantier("stack", w.crs[0]["id"], w.crs[1]["id"])[0] == 0
     if case == "release with no CR under it":
         w.edit(0, status="merged")
-        w.edit(1, kind="release")
+        w.edit(1, kind="release", after=[w.crs[0]["id"]])
     if case == "fix CR":
         w.edit(1, kind="fix")
     if case == "held CR":
@@ -317,7 +317,7 @@ def ready_stack(w: World, broken: bool, release: bool = False) -> list[str]:
     heads = [a, b, c]
     if release:
         heads.append(tree_commit(w, main, "R"))  # the release, off the top CR's head
-        w.edit(3, kind="release")
+        w.edit(3, kind="release", after=[x["id"] for x in w.crs[:3]])
     for i, head in enumerate(heads):
         w.edit(i, status="ready", pr=PR.format(i + 1), pr_draft=True, stacked=True, head=head)
         w.edit(i, order=i + 1)

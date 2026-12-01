@@ -137,7 +137,7 @@ def test_a_blocked_pause_leaves_the_end_recorded_and_cleans_nothing(
     )
 
 
-def test_a_release_crs_order_merged_and_the_drop_of_a_live_cr_pause_nothing(
+def test_a_release_crs_order_merged_pauses_nothing_and_it_stays_in_the_batch(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     first, last = started(repo, chantier, monkeypatch, 2, 2)
@@ -147,11 +147,9 @@ def test_a_release_crs_order_merged_and_the_drop_of_a_live_cr_pause_nothing(
     assert code == 0 and record(repo)["status"] == "running"
     assert cr(repo, last)["status"] == "queued"
     assert not any(line.startswith(("cleanup", "paused")) for line in out)
-    patch(repo, last, status="working")
-    code, out, _ = chantier(
-        "order", "drop", last, "--note", "trash"
-    )  # a live CR: the Foreman stops its Driver
-    assert code == 0 and record(repo)["status"] == "running"
+    code, out, err = chantier("order", "drop", last, "--note", "trash")
+    assert code != 0 and f"order abandon {last}" in err  # it did what cannot be undone
+    assert record(repo)["status"] == "running" and cr(repo, last)["status"] == "queued"
     assert not any(line.startswith(("cleanup", "paused")) for line in out)
 
 
@@ -179,22 +177,21 @@ def test_a_merged_release_crs_pr_stays_in_its_record(
     assert code == 0 and any("go" in x and "was merged" in x for x in out)
 
 
-def test_a_stack_line_marks_a_merged_release_pr_and_not_an_open_one(
+def test_a_release_whose_pr_is_merged_leaves_the_stacks_lines(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     first, last = open_batch(
         repo, chantier, monkeypatch, "Stack a", "Stack b", args=("--mode", "stack")
     )
     patch(repo, first, status="ready", pr="https://example.com/pr/2")
-    patch(repo, last, kind="release", status="queued", merged_pr="https://example.com/pr/1")
+    patch(repo, last, kind="release", status="queued", after=[first])
+    assert any(x.startswith(f"{last} ") for x in chantier("stack")[1])
+    patch(repo, last, merged_pr="https://example.com/pr/1")
     lines = chantier("stack")[1]
     assert any(
         x.startswith(f"{first} ") and " PR https://example.com/pr/2 head" in x for x in lines
     )
-    assert any(
-        x.startswith(f"{last} ") and " PR https://example.com/pr/1 (merged) head" in x
-        for x in lines
-    )
+    assert not any(last in x for x in lines)
 
 
 def test_a_worktree_git_refuses_to_remove_is_kept_with_its_branch(

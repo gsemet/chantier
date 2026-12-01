@@ -44,18 +44,20 @@ def test_a_drop_with_no_known_destination_is_refused_and_records_nothing(
     assert (changes(repo) / "4-batch" / "batch.json").read_bytes() == before
 
 
-@pytest.mark.parametrize(
-    "case", [("release", "P2", 2), ("fix", "ready", 2), ("release", "trash", 0)]
-)
-def test_a_release_or_fix_cr_leaves_the_batch_only_to_the_trash(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[str, str, int]
+@pytest.mark.parametrize("case", [(kind, dest) for kind in ("release", "fix") for dest in FOLDERS])
+def test_a_release_or_fix_cr_leaves_the_batch_for_any_destination(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[str, str]
 ) -> None:
-    kind, note, code = case
+    kind, note = case
     cr_id = one(repo, chantier, monkeypatch, status="ready", kind=kind)
     got, _, err = chantier("order", "drop", cr_id, "--note", note)
-    assert got == code, err
-    if code:
-        assert f"a {kind} CR" in err and cr(repo, cr_id)["status"] == "ready"
+    assert got == 0, err
+    c = cr(repo, cr_id)
+    assert c["status"] == "cancelled" and c["left_to"] == FOLDERS[note]
+    found = list(changes(repo).rglob("formerly.json"))
+    kinds = [json.loads(p.read_text("utf-8"))["kind"] for p in found]
+    # a release keeps what it was, the trash included; a trashed fix keeps nothing, as any CR
+    assert kinds == ([] if (kind, note) == ("fix", "trash") else [kind])
 
 
 def test_cancel_with_no_drop_order_is_refused_and_changes_nothing(

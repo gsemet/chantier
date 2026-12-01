@@ -13,22 +13,22 @@ def _release_options(s: argparse.ArgumentParser) -> None:
         "--release",
         type=int,
         metavar="N",
-        help="the item number of the release CR; it waits for every other CR: prepared on top of a "
-        "stack or a series once they are handed back ready, after the merges in a parallel "
-        "batch; its PR "
-        "is the user's to merge",
+        help="the item number of a release CR; by default it waits for every other CR (`order "
+        "after` changes it until it starts): prepared above them in a stack or a series once they "
+        "are handed back ready, after the merges in a parallel batch; its PR is the user's to "
+        "merge unless its grant allows it",
     )
     s.add_argument(
         "--autonomous-releases",
         type=int,
         default=0,
         metavar="N",
-        help="releases the user allows without asking (needs --budget)",
+        help="publications this release may make without asking (needs --budget)",
     )
     s.add_argument(
         "--grant-fixes",
         action="store_true",
-        help="the Foreman starts and merges the release's fixes (needs --budget)",
+        help="the Foreman starts and merges this release's fixes (needs --budget)",
     )
 
 

@@ -32,7 +32,7 @@ nothing starts without it.
 
 ![The life of a batch: running, paused, closed](batch-lifecycle.svg)
 
-- A batch is **running** from `open` until every CR is merged or cancelled.
+- A batch is **running** from `open` until every CR has ended (merged, cancelled or abandoned).
 - It is then **paused**: the cost to date is shown, `STATUS.md` is its exit report, and you get the
   Completion report. Several CRs can join it; the first start sets it running again, and it pauses again at the end.
 - It is **closed** only on your word ("close the batch"), after a check and the final cost.

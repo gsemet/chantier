@@ -25,7 +25,8 @@ def draft_checks(
     prs: list[dict[str, Any]], rows: list[dict[str, Any]], mark: str = "#", noun: str = "PR"
 ) -> list[str]:
     """Check 4, each PR's draft state read against its CR's status and against the draft state
-    the CLI recorded, bottom first. A draft on top of a CR that is not ready is no failure."""
+    the CLI recorded, bottom first. A draft on top of a CR that is not ready is no failure, nor is
+    the draft of a PR held from its merge, or of one on top of it."""
     cr = {r["number"]: r for r in rows}
     lines = []
     still = []
@@ -41,31 +42,60 @@ def draft_checks(
             )
         if draft and any(not q.get("draft") for q in prs[i + 1 :]):
             lines.append(f"check 4: a draft under a ready {noun} {mark}{n}")
-        elif draft and below_ready and status == "ready":
+        elif draft and below_ready and status == "ready" and not _held(cr, n):
             still.append(f"{mark}{n}")
         elif not draft and n in cr and status != "ready":
             lines.append(f"check 4: not a draft {mark}{n} ({cr[n]['cr']} {cr[n]['word']})")
-        below_ready = below_ready and status == "ready"
+        below_ready = below_ready and status == "ready" and not _held(cr, n)
     return ([f"check 4: still a draft {' '.join(still)}"] if still else []) + lines
 
 
+def _held(cr: dict[int, dict[str, Any]], number: int) -> bool:
+    """The PR's CR is held from its merge (`stack_words.held_reason`)."""
+    return bool(cr.get(number, {}).get("held"))
+
+
 def mergeable(rows: list[dict[str, Any]], drafts: set[int]) -> int:
-    """How many CRs from the bottom are ready with a PR that is not a draft."""
+    """How many CRs from the bottom are ready with a PR that is not a draft and that nothing holds
+    from its merge."""
     merge = 0
     while (
         merge < len(rows)
         and rows[merge]["status"] == "ready"
         and rows[merge]["number"] not in drafts
+        and not rows[merge].get("held")
     ):
         merge += 1
     return merge
+
+
+def release_places(rows: list[dict[str, Any]], have: list[int]) -> list[str]:
+    """Check 5 on GitHub: each release's PR holds its place in the forge's stack, the top row's
+    on top of it, another's over the PRs the chain puts under it and no other of the chain's."""
+    expected = [r["number"] for r in rows]
+    lines = []
+    for i, r in enumerate(rows):
+        if not r["release"]:
+            continue
+        n = r["number"]
+        if i == len(rows) - 1:
+            if not have or have[-1] != n:
+                top = f"#{have[-1]}" if have else "empty"
+                lines.append(f"check 5: the release PR #{n} is not on top (top is {top})")
+            continue
+        under = {x for x in have[: have.index(n)] if x in expected} if n in have else None
+        if under != set(expected[:i]):
+            said = " ".join(f"#{x}" for x in expected[:i]) or "none"
+            lines.append(
+                f"check 5: the release PR #{n} is not at its place in the stack (under it: {said})"
+            )
+    return lines
 
 
 def ready_tail(
     rows: list[dict[str, Any]],
     come: list[dict[str, Any]],
     drafts: set[int],
-    release: dict[str, Any] | None,
     mark: str = "#",
 ) -> tuple[str, list[str]]:
     """The end of the success line (the mergeable part, the drafts on top, the release) and the
@@ -83,6 +113,6 @@ def ready_tail(
         )
     if rows[merge:]:
         part += ", drafts on top " + " ".join(f"{mark}{r['number']}" for r in rows[merge:])
-    if release:
+    if rows and rows[-1]["release"]:
         part += ", the release on top"
     return part, come_line(rows, come, merge)

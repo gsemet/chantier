@@ -3,13 +3,47 @@
 
 from __future__ import annotations
 
+from chantier.commands import carries
 from chantier.commands.orders_word import Word, target
+from chantier.commands.release_waits import release_gone
 from chantier.core import leases
+from chantier.core.batch import Batch
+from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.records import LIVE, TRASH, BatchRecord, CrEntry
+from chantier.core.records import LIVE, TRASH, BatchRecord, CrEntry, read_events
+from chantier.core.releases import done_actions
 from chantier.lifecycle.moveout import check_drop_free, leave_batch, pr_clause
 from chantier.rails import apart, is_parked
 from chantier.stack_apart import dependents
+
+
+def check_stays(b: Batch, c: CrEntry) -> None:
+    """A release that did what cannot be undone stays in its batch: no drop, no cancel."""
+    if done := done_actions(b.record, c, read_events(b.repo.store, b.dir)):
+        raise ChantierError(
+            f"{c.id} of {b.id} did what cannot be undone ({done[0]}): it stays until it is "
+            "released or the user declares it abandoned "
+            f'(`order abandon {c.id} --note "<the user\'s words>"`)',
+            EXIT_PRECONDITION,
+        )
+
+
+def _check_drop(b: Batch, c: CrEntry, to: str) -> None:
+    """What refuses a drop, before anything changes."""
+    if c.status == "merged":
+        raise ChantierError(f"cannot drop {c.id}: it is already merged")
+    if c.status == ABANDONED:
+        raise ChantierError(f"cannot drop {c.id}: it is abandoned", EXIT_PRECONDITION)
+    if c.status == "cancelled":
+        raise ChantierError(f"{c.id} is already dropped: {c.path}", EXIT_PRECONDITION)
+    if c.kind == "release" and c.status in LIVE and c.pr:
+        raise ChantierError(
+            f"{c.id} is working with its release PR {c.pr} open: drop is taken once its Driver "
+            "has handed it back",
+            EXIT_PRECONDITION,
+        )
+    check_stays(b, c)
+    check_drop_free(b, c, to)
 
 
 def _apart_line(d: BatchRecord, c: CrEntry, to: str | None) -> str:
@@ -34,23 +68,17 @@ def drop(w: Word) -> list[str]:
     (`2-backlog/P<n>`) or the next batch (`3-ready`), its work kept; a live CR only records where,
     `cancel` moves it."""
     b, c, cr_id, to = w.b, target(w), w.cr_id, w.note
-    if c.status == "merged":
-        raise ChantierError(f"cannot drop {cr_id}: it is already merged")
-    if c.status == "cancelled":
-        raise ChantierError(f"{cr_id} is already dropped: {c.path}", EXIT_PRECONDITION)
-    if to != TRASH and c.kind in {"release", "fix"}:
-        what = "a release CR" if c.kind == "release" else "a fix CR"
-        raise ChantierError(
-            f"{cr_id} is {what}: it leaves the batch only to the trash (--note trash)",
-            EXIT_PRECONDITION,
-        )
-    check_drop_free(b, c, to)
+    _check_drop(b, c, to)
     out = []
     if apart(c):
         out.append(_apart_line(b.record, c, to))
         c.unset("held")
         c.unset("parked")
+    # read while the release still holds its place and its PR
+    marked = carries.mark(b, c) if c.kind == "release" else []
     c.left_to = to
+    told = release_gone(b, c) if c.kind == "release" else []
+    told += carries.route(b, c, marked, f"to {to}")
     w.clause = pr_clause(b, c)
     if c.status in LIVE:
         leases.end(c.lease)  # its old Driver's next command is `claim lost`
@@ -58,12 +86,13 @@ def drop(w: Word) -> list[str]:
         return [
             f"{cr_id} is live: the Foreman stops its Driver, then `chantier cancel {cr_id}`",
             *out,
+            *told,
         ]
-    leave_batch(b, c)
+    lost = leave_batch(b, c)
     b.touch(c, status="cancelled")
     w.ended = True  # `end_of_batch` pauses the batch, or says what keeps it open
     here = "" if to == TRASH else f" to {to}"
     out.append(f"dropped {cr_id}{here}: {c.path}")
-    if w.clause and b.record.steering == "direct":
+    if w.clause and (b.record.steering == "direct" or marked):
         out.append(w.clause.removeprefix("; "))
-    return out
+    return [*out, *lost, *told]

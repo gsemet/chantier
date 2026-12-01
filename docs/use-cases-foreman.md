@@ -21,7 +21,7 @@ descriptions, your own agents, cost) are on the [common page](use-cases.md).
 
 After the preflight, the plan and your go, the Foreman runs up to three CRs at once. The plan
 names who steers; here, a Foreman. A CR that needs you is parked as blocked with its question; the
-others go on. A CR that waits on something outside the batch (your trial or answer, an approval, an outside pipeline or merge) is parked by the Foreman: its slot is free, it leaves the stack and the series order, the CRs that wait with it (a started series successor included) wait too, and it comes back on top once its wait is cleared. `close` and the release wait for it. Past the budget, nothing new starts until you answer. In the morning:
+others go on. A CR that waits on something outside the batch (your trial or answer, an approval, an outside pipeline or merge) is parked by the Foreman: its slot is free, it leaves the stack and the series order, the CRs that wait with it (a started series successor included) wait too, and it comes back on top once its wait is cleared. `close`, and any release that waits for it, wait for it. Past the budget, nothing new starts until you answer. In the morning:
 
 > "Status?" · "What did it cost, by CR?"
 
@@ -56,7 +56,7 @@ branch.
 The Chief of Staff first puts back to draft every PR that will sit above the new one, so the stack
 cannot be merged while it changes, then adds the CR. Its PR is inserted at the place you named, the
 PRs above are restacked on it, the stack is updated on the forge and read back, and only then do the
-PRs above turn ready to merge again. The release PR stays on top and its notes are redone to name the change.
+PRs above turn ready to merge again. A release PR stays above what it releases, and the notes of one that waits for the change are redone to name it.
 The stack is not mergeable until the Foreman reports it ready to merge again.
 
 ## Build a series of pull requests
@@ -81,6 +81,8 @@ to date.
 | --- | --- |
 | "Add the rate-limit item to tonight's batch." | the CR (already specified) joins the queue |
 | "Drop CR-104 export-csv, we'll do it later." | its Driver stops; its folder goes where you say (`order drop --note`): the trash (`6-trash/`, `status` shows it as `cancelled`), the next batch (`3-ready`) or the backlog (`P1` to `P4`), never the inbox; the Chief of Staff asks once when your word does not say; the CR keeps its work, and its branch and worktree stay until you close the batch and say yes; a second drop of it is refused ("already dropped") |
+| "Drop the release, we'll cut it later." | a release leaves as any CR does, but not while it works with its PR open, nor once it did something that cannot be undone; what you gave it lapses, it comes back only as a release, and CRs stacked on its unmerged changes are not merged until those are out |
+| "Abandon the release, it cannot finish." | on your own words only, for a release that did something irreversible: it ends in the batch as `abandoned`, what it did listed; its open PR is closed, its branch and worktree kept |
 | "Hold CR-105 for now." · "Put CR-105 back." | `order hold` keeps a live CR (working, or ready in a stack) out of the order without leaving the batch, in every mode; its Driver stops, the CRs that wait with it wait too, and the batch stays open while one is held; `order unhold` puts it back on top (one held while working comes back `blocked`, to be taken again) |
 | "CR-103 goes first." | a note on the CR; the Foreman gives it the next free slot |
 | "For CR-102, keep the old API too." | a note on the CR; its Driver decides: next round, restart, or after the PR, and says which |
@@ -88,7 +90,7 @@ to date.
 | (Two ready PRs of a parallel batch conflict.) | the Chief of Staff names the PRs and the files they both change, says each stays ready to merge on its own but merging one makes the other conflict, and offers the switch to a stack; your "Switch to a stack." below is the yes, and a no leaves the batch parallel |
 | "Switch to a stack." (or "to a series") | the batch changes mode at once (`order mode --note stack`, from parallel or series): the open PRs are stacked, the CRs to come join on top, the PRs above the bottom go to draft meanwhile; merged CRs never change |
 | "Switch to parallel." | the batch changes mode at once (`order mode --note parallel`): each open PR is rebased on main, its gate and CI run again, and it leaves draft once ready |
-| "Insert this change into the stack, below the release." | the PRs above it go back to draft at once, the CR joins and is ordered there; the stack is not mergeable until the Foreman reports it ready to merge again, and the release notes name the change |
+| "Insert this change into the stack, below the release." | the PRs above it go back to draft at once, the CR joins and is ordered there; the stack is not mergeable until the Foreman reports it ready to merge again, and the notes of a release that waits for it name the change |
 | "I merged #42." | the CR moves to `3-done`; a PR ready to merge that stops merging goes back to a Driver, which rebases it |
 
 Every order goes to the Foreman with an id, and `status` shows it until it is done; an order read
@@ -100,7 +102,7 @@ the Foreman's: it prices the batch from it.
 
 ## When the batch is paused, and when you close it
 
-When every CR is merged or cancelled, the CLI removes the merged CRs' worktrees and branches
+When every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and branches
 and pauses the batch, and the Foreman writes the retro. You get the Completion report: the cost to date, what the batch did not
 prove, and what is for you. The batch is **paused**: nothing runs, and it stays paused, however
 long, until you say so.
@@ -113,9 +115,9 @@ grown. A paused batch still blocks a new plan: new work joins it. A CR you send 
 > "Close the batch."
 
 Only on your word. The Chief of Staff runs the check: it refuses, naming the cause, while a CR is
-not merged or cancelled, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
+not merged, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
 can be priced. When it passes, you see the final cost and what goes, and you say yes. Then the
-batch's own files are deleted, each merged CR moves to `5-archives`, and the dropped CRs' worktrees and branches are removed. Without your yes,
+batch's own files are deleted, each merged CR (and an abandoned release) moves to `5-archives`, and the dropped CRs' worktrees and branches are removed (an abandoned release keeps its own). Without your yes,
 everything stays.
 
 ## Ask for user testing
@@ -128,10 +130,14 @@ in the inbox: an ordinary item you triage, which holds no CR back. It takes a sl
 
 ## Make a release
 
-Say "release v1.4.0" along with the work, best in a stack batch. The release is a CR of the batch:
-it waits for every other CR, starts once they are all handed back ready, and its PR is the top of the stack.
-You review the work and the release together, and merge the stack in one action from the top PR or one PR at a time from the bottom; the release PR is
-last, and your merge starts your release procedure. In a parallel batch no branch holds all
+Say "release v1.4.0" along with the work, best in a stack batch. A release is a CR of the batch:
+by default it waits for every other CR of the batch, those that join before it starts included (you
+can change that until it starts), starts once they are all handed back ready, and in a stack or a
+series its PR sits above them and below what it does not wait for. A batch may hold several releases:
+they run one at a time, in the order you added them, and while one runs a ready CR it does not wait
+for is not to be merged. You review the work and the release together, and merge the stack in one
+action from the release PR or one PR at a time from the bottom; the release PR comes after what it
+releases, and your merge starts your release procedure. In a parallel batch no branch holds all
 the work before the merges, so the release is prepared after them, and your merge of its PR is the
 go there too. The version is the one you settled when you filed the release; if you left it open,
 the Release driver picks the best one and says why in the release PR. It never asks you.
@@ -144,8 +150,8 @@ one; your answer rules, chantier imposes no gate.
 
 A Release driver follows that procedure and stops before each irreversible action, as your
 procedure names them, until the release PR is merged and, where the procedure asks for a go, you
-approve it. If your procedure has no release PR, the Chief of Staff asks you, once the other CRs
-are merged, whether to run it. Release notes wait in the CR's folder from the start: you get a
+approve it. If your procedure has no release PR, the Chief of Staff asks you, once the CRs it waits
+for are merged, whether to run it. Release notes wait in the CR's folder from the start: you get a
 link and can edit them while the release runs.
 
 When a step finds a defect, the driver does not fix it: a fix CR goes to a CR Driver and, once it
@@ -154,11 +160,13 @@ attempts, you can allow more up front, always within a budget:
 
 | You say | What it allows |
 | --- | --- |
-| "up to 3 releases without asking, budget $20" | the Foreman merges the release PR for you, and the steps your procedure asks a go for go ahead, up to that number of releases |
+| "up to 3 releases without asking, budget $20" | for the release you name: the Foreman merges its PR for you, alone, and the steps your procedure asks a go for go ahead, up to that number of releases, within its own amount or the batch's budget |
 | "merge the fixes yourself" | the Foreman merges a release's fixes ready to merge with `gh` or `glab`, by your project's method, if the forge gives it the rights |
 
-The release's own PR is yours to merge, last. The Foreman merges it only under that grant, once
-every other CR of the batch is merged or cancelled; an approval never lets it.
+The release's own PR is yours to merge, after what it releases. The Foreman merges it only under
+that release's grant, alone, once every CR it waits for has ended and no open PR is below it (in a
+stack it stays a draft until then); an approval never lets it, and no grant lets it merge another
+CR's PR.
 
 At each pause of the batch, and once a release is out, a retrospective lists each problem met with
 its long-term fix, one line each. Each point is tagged for the project or for chantier: a project

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from chantier.core.batch import Batch, move_directory
 from chantier.core.clock import now, stamp
+from chantier.core.ended import ENDED
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import markdown_title, rel_in, subject
 from chantier.core.records import CrEntry, read_batch_json
@@ -194,7 +195,7 @@ def ensure_unclaimed(repo: Repo, directory: Path) -> None:
     for batch_dir in repo.batch_folders():
         batch = read_batch_json(repo.store, batch_dir / "batch.json")
         for cr in batch.crs:
-            if cr.status in {"cancelled", "merged"} or not cr.path:
+            if cr.status in ENDED or not cr.path:
                 continue
             claimed = repo.planning_path(cr.path, "recorded CR path")
             if claimed == directory:
@@ -242,6 +243,18 @@ def done_cr(batch: Batch, cr: CrEntry) -> None:
     folder = cr_directory(batch.repo, cr)
     if batch.repo.external and batch.repo.store.is_dir(rel_in(batch.repo.store.root, folder)):
         _delivery(batch.repo, cr, folder)
+
+
+def abandoned_cr(batch: Batch, cr: CrEntry) -> None:
+    """An abandoned release's folder goes to `3-done`, so `close` archives it: not merged, so it
+    takes no merge time and no delivery note."""
+    if not cr.path:
+        return
+    paths = stage_layout(batch.repo)
+    source = cr_directory(batch.repo, cr)
+    if source.parent not in (paths["done"], paths["archives"], paths["trash"]):
+        batch.repo.check_publish([source, paths["done"] / source.name])
+        relocate(batch, cr, paths["done"] / source.name)
 
 
 def _delivery(repo: Repo, cr: CrEntry, folder: Path) -> None:

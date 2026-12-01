@@ -163,7 +163,14 @@ def test_the_way_back_of_each_kind_and_a_queued_dependent_of_them() -> None:
     )
     (line,) = left_open(d)
     assert line.startswith("batch-01: every other CR is merged or cancelled; CR-2 is parked")
-    assert line.endswith("(`order drop <cr> --note <trash|P1..P4|3-ready>`)")
+    assert line.endswith("(`order drop <cr> --note <trash|P1..P4|3-ready>`)")  # CR-6 never acted
+    d.crs[-1].release_actions = ["published: v1"]
+    (acted,) = left_open(d)
+    assert acted.endswith(
+        "(`order drop <cr> --note <trash|P1..P4|3-ready>`, "
+        'CR-6, which acted: `order abandon CR-6 --note "<the user\'s words>"`)'
+    )
+    d.crs[-1].release_actions = []
     d.crs[3].status = "working"  # a CR still at work: the batch is not left open
     assert left_open(d) == []
 

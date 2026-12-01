@@ -44,12 +44,11 @@ from chantier.plugin_files import archive_path, cli_command, recorded_timing, re
 from chantier.rails import (
     check_budget,
     check_round,
-    check_stray_round,
     held,
     is_held,
     is_parked,
-    worktree_print,
 )
+from chantier.rails_round import check_stray_round, worktree_print
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
 from chantier.stacks import stack_base, start_on_for
 from chantier.status.views import shown_title

@@ -16,13 +16,13 @@ from chantier.core.batch import Batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
+from chantier.stack_parts import stack_top
 from chantier.stack_words import draft_clause, draft_waited, draft_waits
 from chantier.stacks import (
     chain,
     held_lines,
     next_merge,
     stack_base,
-    stack_top,
     start_base,
     start_on_for,
     top_cr,
@@ -56,7 +56,7 @@ def held_stack() -> BatchRecord:
         cr(1, stacked=True),
         cr(2, held="O-1", stacked=False, pr_base="main"),
         cr(3, stacked=True, start_on="b/cr-2", pr_base="b/cr-2"),
-        cr(4, kind="release", pr=None, status="queued"),
+        cr(4, kind="release", pr=None, status="queued", after=["CR-1", "CR-3"]),
     )
 
 
@@ -276,6 +276,7 @@ def test_leaving_a_stack_lets_a_held_cr_go_with_a_unique_order(
 
 def test_a_held_cr_merged_on_the_default_branch_is_recorded_merged_and_the_release_waits() -> None:
     d = held_stack()
+    d.crs[3].after = ["CR-1", "CR-2", "CR-3"]  # the release waits for the held CR too
     batch = cast(Batch, SimpleNamespace(record=d))
     with pytest.raises(ChantierError, match="CR-1, CR-2, CR-3 not merged or cancelled"):
         check_merged(batch, d.crs[3])
