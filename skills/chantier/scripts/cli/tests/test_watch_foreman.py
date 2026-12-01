@@ -112,7 +112,7 @@ def test_the_foremans_watcher_tells_its_batchs_three_kinds_and_runs_on(
     assert first[-2].startswith("state: ")
     assert first[2].startswith("forge saw pipeline met: CR-1 w1")
     assert second[0].startswith("forge saw merged: CR-2") and "still watching" in second[-1]
-    assert second[-1].endswith(f"{watch_command(found, w.cursor)})") and w.cursor > len(first)
+    assert second[-1].endswith(f"{watch_command(found, w.cursor, True)})") and w.cursor > len(first)
 
 
 @pytest.mark.parametrize("case", ["other", "closed", "direct"])
