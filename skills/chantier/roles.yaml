@@ -308,7 +308,7 @@ roles:
     first: null
     description: 'Grills one chantier CR with the user until its specification can be written. Started by the user.'
     unit: none
-    rows: [start-spec-critic, end-turn-background, compact, reload-after-compact]
+    rows: [set-own-title, start-spec-critic, end-turn-background, compact, reload-after-compact]
     commands: [seat, access, rules, file, triage, summary, host, help]
     hosts:
       claude:

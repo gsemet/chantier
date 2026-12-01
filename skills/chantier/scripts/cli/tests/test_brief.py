@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import socket
 from pathlib import Path
 
 import pytest
@@ -275,6 +276,32 @@ def test_a_wrappers_refusal_paragraph_accepts_the_short_prompt_brief_prints(
         assert len(suffixes) == times and refusal.count(f"`{role}.md`") == times
         read = re.fullmatch(r"Read (.+) whole, first\.", out[-1])
         assert read is not None and all(Path(read[1]).name.endswith(s) for s in suffixes)
+
+
+@pytest.mark.parametrize(
+    ("machine", "code"),
+    [
+        ("mac", "Mac"),
+        ("BattleStation", "Battle"),
+        ("gaetans-macbook.local", "Gaetan"),
+        ("studio", "Studio"),
+        ("box.example.org", "Box"),
+    ],
+)
+def test_a_grillers_brief_states_its_session_title_and_its_start_steps(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, machine: str, code: str
+) -> None:
+    host(monkeypatch, "claude")
+    monkeypatch.setattr(socket, "gethostname", lambda: machine)
+    text = _norm(Path(_run(chantier, "griller", None, None)[-1][5:-14]))
+    facts = _part(text, "=== facts", "=== host rows: ")
+    assert f"session title: [{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · Griller" in facts
+    card = text.split("\n\n=== floor\n", 1)[0]
+    assert -1 < card.find("**Seat.**") < card.find("**Title.**") < card.find("**Subject.**")
+    assert "Your seat and title: `help seat`, `help titles`" not in card
+    assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", CLOSING))
+    chief = _norm(Path(_run(chantier, "chief-of-staff", None, None)[-1][5:-14]))
+    assert "session title:" not in chief
 
 
 def test_the_refusals_name_the_word_that_is_wrong(

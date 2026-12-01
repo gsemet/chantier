@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -257,6 +258,18 @@ def _chief_lines(repo: Repo, host: str) -> list[str]:
     ]
 
 
+def _upper_first(word: str) -> str:
+    return word[:1].upper() + word[1:]
+
+
+def griller_title(repo: Repo) -> str:
+    """A Griller's base session title by the rule of `references/topics/titles.md`: the code (the
+    first label of the machine's name, its first 6 characters, first letter uppercase), the icon,
+    the project, ` · Griller`. The Griller adds its subject once known."""
+    code = _upper_first(socket.gethostname().split(".", 1)[0][:6])
+    return f"[{code}] 💬 {_upper_first(project_name(repo))} · Griller"
+
+
 def _facts(
     repo: Repo, role: Role, args: argparse.Namespace
 ) -> tuple[Facts, str | None, str, Path | None]:
@@ -286,7 +299,10 @@ def _facts(
     if role.name == "foreman" and d and batch:
         return Facts(_foreman_lines(repo, batch, d, args.epoch), fill), batch, host, None
     if role.name in ("chief-of-staff", "griller"):
-        return Facts(_chief_lines(repo, host), fill), batch, host, None
+        lines = _chief_lines(repo, host)
+        if role.name == "griller":
+            lines.append(f"session title: {griller_title(repo)}")
+        return Facts(lines, fill), batch, host, None
     lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
     return Facts(lines, fill), batch, host, None
 
