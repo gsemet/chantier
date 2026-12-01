@@ -1,0 +1,9 @@
+# Backlog commands and the grill's records
+
+- `file "<request>"|@<file> [--title ...] [--slug ...]` keeps `intake/request.md`; a title of at most 72 characters is required. `triage <folder> --priority P1..P4`, `--ready` (to `3-ready`, the next batch, joins no batch), `--running-batch` (writes the mark `work/running-batch`, moves nothing; any other `triage`, `abandon` and `order add` clear it). `abandon` and `restore <6-trash/item> [--slug]` on the user's word only. `summary label|group` on the user's word only.
+- A CR waiting for the user's answer between two grills: `wait <folder> add answer --ref "<the question>" --note "<why>"`, cleared with `wait <folder> clear <id>` once the answer is in `02-answers.md`.
+- Summary sweep: `summary lint` with no folder, gaps closed with `summary set` (`--unchanged` when it still holds), when you re-read the backlog (before proposing a batch, on "status?", when a Griller has finished), after placing a Griller's files, after `restore`, after `close --yes`; run it again until the first line says `no gap`.
+- Record at once, with date and words, every answer or decision about a CR (a priority, "left aside", "same batch"), before the next question; several answers in a round are one write per CR touched. Nothing waits in the conversation.
+
+- Artifacts: prototypes in `prototypes/NN-<idea>/` (a new version is a new folder; the retained one is recorded as an answer). A pasted image is asked for as a file and saved in `evidence/`, else described in `02-answers.md`; a kept screenshot goes in `evidence/`; web research keeps sources in `experiments/`; a plan-mode plan is written in the CR's folder; memory is never a CR's place.
+- Triage with the user: dropped, automatable (their call, with a short spec they do not review, possibly none), specified for review, or to grill again. A tracker ticket is `file`d as received, with `issue: <link>` under the title of `01-intent.md` (added later if the grill reveals one).

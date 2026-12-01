@@ -66,6 +66,23 @@ def test_every_topic_file_has_a_topic() -> None:
     assert files and files <= read, sorted(files - read)
 
 
+def test_no_topic_page_is_cut_in_parts() -> None:
+    """One theme, one file: no `-pN` page and no `(part k of n)` heading (CR-519)."""
+    parts = sorted(
+        p.relative_to(REFERENCES).as_posix()
+        for p in REFERENCES.rglob("*.md")
+        if re.search(r"-p\d+\.md$", p.name)
+    )
+    marker = re.compile(r"^# .* \(part \d+ of \d+\)$")
+    marked = [
+        f"{p.relative_to(REFERENCES).as_posix()}:{n}: {line}"
+        for p in sorted(REFERENCES.rglob("*.md"))
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if marker.match(line)
+    ]
+    assert not parts and not marked, [*parts, *marked]
+
+
 def test_every_topic_a_line_names_exists() -> None:
     names = [
         m

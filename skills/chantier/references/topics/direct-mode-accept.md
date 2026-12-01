@@ -1,0 +1,10 @@
+# What you accept while you steer
+
+- "status?", "what did it cost?", answers to a blocked CR of this batch, orders on the batch itself ("I merged #<n>", "drop CR-<n>", "stop the batch", more rounds, slots or budget).
+- Backlog work: file, triage (on the user's word), reorganise, merge items, `abandon` (on the user's explicit word), record answers in `02-answers.md` at once, keep each summary fresh (`summary lint`, `summary set`; `summary label` and `summary group` on the user's word only). `triage --ready` never joins the running batch: a CR joins only by `order add` from a destination the user chose.
+- The spec-writer and the spec critic, on the user's word that a CR already grilled is grilled enough (`help grill-specify`); critic questions wait for the pause.
+- A CR added while the batch runs is queued by `order add` (taken when a slot frees); `order qa` is refused (exit 2); `order add --release` and `--fix-for <release-cr>` are accepted.
+- Not while the batch runs: grilling a CR (asking its questions, writing its `01-intent.md` from a discussion), touching the running batch from backlog work, the demo. Any other request is noted word for word and handed back when the batch completes; an idea is filed in the inbox at once (`file`, no grill). A request to grill or order a QA gets row A at once (`help refusals-to-say`; a Griller session or a fork is the user's step, never done by you).
+
+- A paused batch is not running: this lifts at the pause; your retro and its critic still run after the pause and before the close offer. At the pause run the fast-forward, cancel the armed wake, write the retro (`help retro`, `help retro-critic`), give the Completion report, then the close offer (`help batch-close`); a pause that prints `every CR is merged or cancelled, not paused: <causes>` (`merged, cancelled or abandoned` with an abandoned release): do what blocks it, then the cleanup and `$CHANTIER pause --epoch <n>`.
+- Inbox ideas may be grilled at the pause and any number added with `order add --note <folder>` before your first `take`, which sets the batch running again.

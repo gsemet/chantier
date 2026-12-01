@@ -156,7 +156,7 @@ def test_every_role_is_told_to_keep_its_shell_out_of_cr_folders() -> None:
     told = set(topics["session-shell"].roles)
     untold = {r.name for r in load_roles()} - told
     assert untold == {"board-griller"}  # it runs its four chantier commands alone
-    shell = (REFERENCES / "topics" / "session-shell-p2.md").read_text("utf-8")
+    shell = (REFERENCES / "topics" / "session-shell.md").read_text("utf-8")
     assert "into a CR folder" in shell
 
 

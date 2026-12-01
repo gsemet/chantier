@@ -67,8 +67,8 @@ its card, topic, floor line or refusal, never here.
   stops it once it no longer counts. The CLI waits up to 10 s for a held CR folder, then refuses
   with the likely holders.
 - Where it lives: `chantier help session-shell`
-  ([stopping a task](../skills/chantier/references/topics/session-shell-p1.md),
-  [the folder rule](../skills/chantier/references/topics/session-shell-p2.md)), and the CLI's
+  ([stopping a task](../skills/chantier/references/topics/session-shell.md),
+  [the folder rule](../skills/chantier/references/topics/session-shell.md)), and the CLI's
   refusal of a CR folder move.
 
 ## A second stack driver started on silence (2026-11-20)

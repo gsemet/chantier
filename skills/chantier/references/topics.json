@@ -4,8 +4,7 @@
   "topics": {
     "session-shell": {
       "readings": [
-        "topics/session-shell-p1.md",
-        "topics/session-shell-p2.md"
+        "topics/session-shell.md"
       ],
       "roles": [
         "cr-driver",
@@ -557,8 +556,7 @@
     },
     "main-checkout": {
       "readings": [
-        "topics/main-checkout-p1.md",
-        "topics/main-checkout-p2.md"
+        "topics/main-checkout.md"
       ],
       "roles": [
         "foreman",
@@ -568,8 +566,7 @@
     },
     "sync": {
       "readings": [
-        "topics/main-checkout-p1.md",
-        "topics/main-checkout-p2.md",
+        "topics/main-checkout.md",
         "sync-checkout.md"
       ],
       "roles": [
@@ -728,8 +725,7 @@
     },
     "mode-switch": {
       "readings": [
-        "topics/mode-switch-p1.md",
-        "topics/mode-switch-p2.md"
+        "topics/mode-switch.md"
       ],
       "roles": [
         "foreman",
@@ -794,7 +790,7 @@
     },
     "wakes": {
       "readings": [
-        "topics/wakes-p2.md",
+        "topics/wakes.md",
         "topics/wakes-forge.md"
       ],
       "roles": [
@@ -1092,8 +1088,7 @@
     },
     "grill-backlog": {
       "readings": [
-        "topics/grill-backlog-p1.md",
-        "topics/grill-backlog-p2.md"
+        "topics/grill-backlog.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1113,7 +1108,7 @@
     },
     "grill-specify": {
       "readings": [
-        "topics/grill-specify-p1.md"
+        "topics/grill-specify.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1174,8 +1169,7 @@
     },
     "ticket-summary": {
       "readings": [
-        "topics/ticket-summary-p1.md",
-        "topics/ticket-summary-p2.md"
+        "topics/ticket-summary.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1185,7 +1179,7 @@
     },
     "ticket-summary-post": {
       "readings": [
-        "topics/ticket-summary-post-p2.md"
+        "topics/ticket-summary-post.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1204,7 +1198,7 @@
     },
     "session-start-surface": {
       "readings": [
-        "topics/session-start-surface-p1.md"
+        "topics/session-start-surface.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1214,8 +1208,7 @@
     },
     "seat": {
       "readings": [
-        "topics/seat-p1.md",
-        "topics/seat-p2.md"
+        "topics/seat.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1225,7 +1218,7 @@
     },
     "first-turn": {
       "readings": [
-        "topics/first-turn-p1.md"
+        "topics/first-turn.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1274,7 +1267,7 @@
     },
     "board": {
       "readings": [
-        "topics/board-p1.md"
+        "topics/board.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1301,7 +1294,7 @@
     },
     "watcher-lines": {
       "readings": [
-        "topics/watcher-lines-p2.md"
+        "topics/watcher-lines.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1310,7 +1303,7 @@
     },
     "watcher-events": {
       "readings": [
-        "topics/watcher-events-p1.md"
+        "topics/watcher-events.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1319,7 +1312,7 @@
     },
     "watcher-board": {
       "readings": [
-        "topics/watcher-board-p1.md"
+        "topics/watcher-board.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1356,7 +1349,7 @@
     },
     "allow-rules-more": {
       "readings": [
-        "topics/allow-rules-more-p1.md"
+        "topics/allow-rules-more.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1366,8 +1359,7 @@
     },
     "forge-permissions": {
       "readings": [
-        "topics/forge-permissions-p1.md",
-        "topics/forge-permissions-p2.md"
+        "topics/forge-permissions.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1385,8 +1377,7 @@
     },
     "config": {
       "readings": [
-        "topics/config-p1.md",
-        "topics/config-p3.md"
+        "topics/config.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1395,8 +1386,7 @@
     },
     "project-rules": {
       "readings": [
-        "topics/project-rules-p1.md",
-        "topics/project-rules-p2.md"
+        "topics/project-rules.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1405,8 +1395,7 @@
     },
     "refusals-to-say": {
       "readings": [
-        "topics/refusals-to-say-p1.md",
-        "topics/refusals-to-say-p2.md"
+        "topics/refusals-to-say.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1424,8 +1413,7 @@
     },
     "delivery-time": {
       "readings": [
-        "topics/delivery-time-p1.md",
-        "topics/delivery-time-p2.md"
+        "topics/delivery-time.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1434,8 +1422,7 @@
     },
     "trials": {
       "readings": [
-        "topics/trials-p1.md",
-        "topics/trials-p2.md"
+        "topics/trials.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1453,8 +1440,7 @@
     },
     "batch-plan-show": {
       "readings": [
-        "topics/batch-plan-show-p1.md",
-        "topics/batch-plan-show-p2.md"
+        "topics/batch-plan-show.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1463,9 +1449,7 @@
     },
     "batch-plan-mode": {
       "readings": [
-        "topics/batch-plan-mode-p1.md",
-        "topics/batch-plan-mode-p2.md",
-        "topics/batch-plan-mode-p3.md"
+        "topics/batch-plan-mode.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1474,8 +1458,7 @@
     },
     "batch-plan-cut": {
       "readings": [
-        "topics/batch-plan-cut-p1.md",
-        "topics/batch-plan-cut-p2.md"
+        "topics/batch-plan-cut.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1484,8 +1467,7 @@
     },
     "foreman-start": {
       "readings": [
-        "topics/foreman-start-p1.md",
-        "topics/foreman-start-p2.md"
+        "topics/foreman-start.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1494,8 +1476,7 @@
     },
     "steering-reports": {
       "readings": [
-        "topics/steering-reports-p1.md",
-        "topics/steering-reports-p2.md"
+        "topics/steering-reports.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1504,8 +1485,7 @@
     },
     "refused-push-chief": {
       "readings": [
-        "topics/refused-push-chief-p1.md",
-        "topics/refused-push-chief-p2.md"
+        "topics/refused-push-chief.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1514,7 +1494,7 @@
     },
     "refused-push-chief-more": {
       "readings": [
-        "topics/refused-push-chief-more-p1.md"
+        "topics/refused-push-chief-more.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1542,8 +1522,7 @@
     },
     "order-verbs": {
       "readings": [
-        "topics/order-verbs-p1.md",
-        "topics/order-verbs-p2.md"
+        "topics/order-verbs.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1588,8 +1567,7 @@
     },
     "merge-words": {
       "readings": [
-        "topics/merge-words-p1.md",
-        "topics/merge-words-p2.md"
+        "topics/merge-words.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1598,8 +1576,7 @@
     },
     "merge-gaps": {
       "readings": [
-        "topics/merge-gaps-p1.md",
-        "topics/merge-gaps-p2.md"
+        "topics/merge-gaps.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1617,8 +1594,7 @@
     },
     "merge-series-stack": {
       "readings": [
-        "topics/merge-series-stack-p1.md",
-        "topics/merge-series-stack-p2.md"
+        "topics/merge-series-stack.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1627,8 +1603,7 @@
     },
     "merge-stack-ready": {
       "readings": [
-        "topics/merge-stack-ready-p1.md",
-        "topics/merge-stack-ready-p2.md"
+        "topics/merge-stack-ready.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1637,8 +1612,7 @@
     },
     "stack-changes-chief": {
       "readings": [
-        "topics/stack-changes-chief-p1.md",
-        "topics/stack-changes-chief-p2.md"
+        "topics/stack-changes-chief.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1656,8 +1630,7 @@
     },
     "retro-route": {
       "readings": [
-        "topics/retro-route-p1.md",
-        "topics/retro-route-p2.md"
+        "topics/retro-route.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1666,8 +1639,7 @@
     },
     "retro-route-chantier": {
       "readings": [
-        "topics/retro-route-chantier-p1.md",
-        "topics/retro-route-chantier-p2.md"
+        "topics/retro-route-chantier.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1676,7 +1648,7 @@
     },
     "batch-close": {
       "readings": [
-        "topics/batch-close-p1.md"
+        "topics/batch-close.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1685,7 +1657,7 @@
     },
     "batch-close-stopped": {
       "readings": [
-        "topics/batch-close-stopped-p1.md"
+        "topics/batch-close-stopped.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1705,11 +1677,8 @@
     },
     "direct-mode": {
       "readings": [
-        "topics/direct-mode-p2.md",
-        "topics/direct-mode-switch-p1.md",
-        "topics/direct-mode-switch-p2.md",
-        "topics/direct-mode-switch-p3.md",
-        "topics/direct-mode-switch-p4.md",
+        "topics/direct-mode.md",
+        "topics/direct-mode-switch.md",
         "topics/direct-mode-back.md"
       ],
       "roles": [
@@ -1719,10 +1688,7 @@
     },
     "direct-mode-switch": {
       "readings": [
-        "topics/direct-mode-switch-p1.md",
-        "topics/direct-mode-switch-p2.md",
-        "topics/direct-mode-switch-p3.md",
-        "topics/direct-mode-switch-p4.md",
+        "topics/direct-mode-switch.md",
         "topics/direct-mode-back.md"
       ],
       "roles": [
@@ -1732,7 +1698,7 @@
     },
     "direct-mode-epoch": {
       "readings": [
-        "topics/direct-mode-epoch-p1.md"
+        "topics/direct-mode-epoch.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1741,8 +1707,7 @@
     },
     "direct-mode-accept": {
       "readings": [
-        "topics/direct-mode-accept-p1.md",
-        "topics/direct-mode-accept-p2.md"
+        "topics/direct-mode-accept.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1751,8 +1716,7 @@
     },
     "release-chief": {
       "readings": [
-        "topics/release-chief-p1.md",
-        "topics/release-chief-p2.md"
+        "topics/release-chief.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1761,8 +1725,7 @@
     },
     "release-chief-approve": {
       "readings": [
-        "topics/release-chief-approve-p1.md",
-        "topics/release-chief-approve-p2.md"
+        "topics/release-chief-approve.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1771,8 +1734,7 @@
     },
     "release-chief-auto": {
       "readings": [
-        "topics/release-chief-auto-p1.md",
-        "topics/release-chief-auto-p2.md"
+        "topics/release-chief-auto.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1781,8 +1743,7 @@
     },
     "release-chief-after": {
       "readings": [
-        "topics/release-chief-after-p1.md",
-        "topics/release-chief-after-p2.md"
+        "topics/release-chief-after.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1801,7 +1762,7 @@
     },
     "demo": {
       "readings": [
-        "topics/demo-p1.md"
+        "topics/demo.md"
       ],
       "roles": [
         "chief-of-staff"
