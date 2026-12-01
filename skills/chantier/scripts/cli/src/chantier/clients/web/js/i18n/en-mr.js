@@ -22,11 +22,11 @@ export default {
   'mr.state.draft': 'MR in draft',
   'mr.gate.open': 'open the MR of the CR whose gate validates it',
   'mr.mode.stack.text':
-    'each MR sits on the previous one, the release on top; once the stack is verified on the forge, you merge it in one action from its top MR.',
+    'each MR sits on the one below it, each release above the CRs it waits for; once the stack is verified on the forge, you merge it in one action from its top MR, or from the MR under a release.',
   'mr.mode.series.text':
-    "one CR after the other: the next starts from the previous one's branch, its MR stays a draft until the previous one merges; the release last.",
+    "one CR after the other: the next starts from the previous one's branch, its MR stays a draft until the previous one merges; each release comes after the CRs it waits for.",
   'mr.mode.parallel.text':
-    'each MR starts from the default branch, or from its open dependency: you merge them in the order they were handed back, the release after the others.',
+    'each MR starts from the default branch, or from its open dependency: you merge them in the order they were handed back, each release after the CRs it waits for.',
   'mr.stats.reviews': 'MRs to review',
   'mr.stats.reviews.one': 'MR to review',
   'mr.ev.ship': 'MR {pr} pushed',

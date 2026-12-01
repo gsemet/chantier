@@ -7,7 +7,9 @@ from typing import Any
 
 from chantier.commands.forge_stack_gh import PR_LINK
 from chantier.commands.forge_stack_gitlab import GITLAB_LINK
+from chantier.core.ended import ABANDONED
 from chantier.core.records import BatchRecord
+from chantier.core.releases import fix_apart
 from chantier.rails import apart, is_parked, out_of_order
 from chantier.stack_apart import waits_with
 
@@ -66,12 +68,13 @@ def moved_rows(rows: list[dict[str, Any]], moved: Moved) -> list[dict[str, Any]]
 
 
 def dropped(data: BatchRecord) -> dict[int, str]:
-    """The PR numbers (to their CR ids) of the batch's cancelled CRs that have a PR and went to
-    the trash (or have no recorded destination), a fix CR apart: a dropped CR's PR is named
-    apart from a foreign one."""
+    """The PR numbers (to their CR ids) of the batch's abandoned releases, and of its cancelled
+    CRs that have a PR and went to the trash (or have no recorded destination), a fix of a release
+    that stays apart: a dropped CR's PR is named apart from a foreign one."""
     found = {}
     for c in data.crs:
         link = (PR_LINK.match(c.pr) or GITLAB_LINK.match(c.pr)) if c.pr else None
-        if c.status == "cancelled" and c.kind != "fix" and not c.moved_to() and link:
+        gone = c.status == "cancelled" and not fix_apart(data.crs, c) and not c.moved_to()
+        if (gone or c.status == ABANDONED) and link:
             found[int(link.groups()[-1])] = c.id
     return found

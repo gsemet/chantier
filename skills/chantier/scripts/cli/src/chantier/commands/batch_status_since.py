@@ -13,6 +13,7 @@ from chantier.commands.batch_status_rows import (
     _seen_lines,
     _unpaused_line,
 )
+from chantier.core.ended import ABANDONED, ENDED
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord, EventRecord
 from chantier.core.repo import Repo
@@ -79,17 +80,16 @@ def since_lines(  # noqa: PLR0913, PLR0917 - the record, its events numbered, th
         changes += [_batch_line(d, _heartbeat_text(d, prev)), batch_line(repo, d, events, stopped)]
     rows = sorted((c for c in d.crs if c.id in crs), key=lambda c: c.order)
     changes += [
-        _cr_row(repo, d, c, notes, (events, stopped))
-        for c in rows
-        if c.status not in ("merged", "cancelled")
+        _cr_row(repo, d, c, notes, (events, stopped)) for c in rows if c.status not in ENDED
     ]
     changes += [ready_line(repo, d, c, events, stopped) for c in rows if c.status == "ready"]
     kept = [o for o in d.orders if o.id in orders and not o.done]
     changes += order_lines(d.model_copy(update={"orders": kept}), repo)
     lines += changes
     lines.append(_counts(d, "merged", crs, since))
-    if any(c.status == "cancelled" for c in d.crs):
-        lines.append(_counts(d, "cancelled", crs, since))
+    for ended in ("cancelled", ABANDONED):
+        if any(c.status == ended for c in d.crs):
+            lines.append(_counts(d, ended, crs, since))
     if not changes:
         lines.append(f"no change since {since}")
     lines += _unpaused_line(d)

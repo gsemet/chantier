@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from chantier.core.ended import ABANDONED
 from chantier.core.records import CrEntry, EventRecord
 
 
@@ -14,7 +15,7 @@ def last_event(own: list[EventRecord], kind: str, **where: Any) -> EventRecord |
 
 
 def ended(own: list[EventRecord], c: CrEntry) -> str | None:
-    """When the CR finished: merged, or cancelled; `None` for any other state."""
+    """When the CR finished: merged, cancelled or abandoned; `None` for any other state."""
     if c.status == "merged":
         if c.merged_at:
             return c.merged_at
@@ -27,6 +28,9 @@ def ended(own: list[EventRecord], c: CrEntry) -> str | None:
             if e
         ]
         return max(found) if found else None
+    if c.status == ABANDONED:
+        found_one = last_event(own, "order", order_kind="abandon")
+        return found_one.t if found_one else None
     if c.status == "cancelled":
         found = [
             e.t

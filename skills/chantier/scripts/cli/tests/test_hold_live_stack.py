@@ -134,6 +134,9 @@ def test_no_release_starts_over_a_held_ready_cr_but_a_working_one_resumes(
     data["crs"][2].update(kind="release", order=3)
     write_record(repo, data)
     assert chantier("order", "hold", b)[0] == 0
+    data = record(repo)
+    data["crs"][2]["after"] = [a, b]  # what the release waits for, the held CR included
+    write_record(repo, data)
     path = changes(repo) / "4-batch" / "batch.json"
     before = path.read_bytes()
     code, _, err = chantier("take", rel, "--epoch", 1)

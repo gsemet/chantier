@@ -11,7 +11,7 @@ from chantier.rails import held
 from chantier.status.due import due
 
 STATE = "state: {batch} {status} e{epoch} | {counts} | slots {held}/{slots} | due {due}"
-ORDER = ("working", "ready", "blocked", "queued", "merged", "cancelled")
+ORDER = ("working", "ready", "blocked", "queued", "merged", "cancelled", "abandoned")
 
 
 def counts(d: BatchRecord) -> str:

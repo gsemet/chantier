@@ -20,6 +20,7 @@ export default {
   'history.cost_see': 'see the costs →',
   'history.kind.merged': 'merged',
   'history.kind.dropped': 'dropped',
+  'history.kind.abandoned': 'abandoned',
   'history.kind.opened': 'PR opened',
   'history.kind.release': 'release',
   'history.n_merged': '{n} merged',

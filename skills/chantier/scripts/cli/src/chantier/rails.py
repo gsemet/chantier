@@ -2,26 +2,29 @@
 
 from __future__ import annotations
 
-import contextlib
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from chantier.core import ended
+from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, ChantierError
-from chantier.core.git import git
 from chantier.core.records import (
     LIVE,
     BatchRecord,
     CrEntry,
-    EventRecord,
     OrderRecord,
     round_limit,
 )
+from chantier.core.releases import (
+    fix_apart,
+    is_change,
+    marked,
+    merged_release,
+    over_amount,
+    ranked,
+)
 from chantier.core.repo import Repo
 
-if TYPE_CHECKING:
-    pass
-
-ENDED = {"merged", "cancelled"}
+ENDED = ended.ENDED
 
 
 def check_no_open_batch(repo: Repo) -> None:
@@ -138,43 +141,65 @@ def base_owner(crs: list[CrEntry], c: CrEntry, mode: str | None) -> CrEntry | No
 
 
 def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
-    """In a series, the nearest CR before `c` in the order that is neither a release nor a fix
-    CR, not cancelled and not out of order; a merged one counts, it is met."""
-    if c.kind in {"release", "fix"}:
+    """In a series, the nearest CR below `c` in the order (`releases.ranked`), a release
+    included, that is no fix of a release that stays, not cancelled or abandoned and not out of
+    order; a merged one counts, it is met. None for a release (its waits say what is under it)
+    and for such a fix."""
+    if not is_change(crs, c):
         return None
-    before = [
-        x
-        for x in crs
-        if x.order < c.order
-        and x.kind not in {"release", "fix"}
-        and x.status != "cancelled"
-        and not out_of_order(crs, x, "series")
-    ]
-    return max(before, key=lambda x: x.order, default=None)
+    order = ranked(crs)
+    ids = [x.id for x in order]
+    below = order[: ids.index(c.id)] if c.id in ids else []
+    return next(
+        (
+            x
+            for x in reversed(below)
+            if not fix_apart(crs, x)
+            and x.status not in {"cancelled", ABANDONED}
+            and not out_of_order(crs, x, "series")
+        ),
+        None,
+    )
 
 
 def _unmet_word(c: CrEntry) -> str:
-    """What `waits_for` says of an unmet CR: `parked`, `held`, else its status."""
-    return "parked" if is_parked(c) else "held" if is_held(c) else c.status
+    """What `waits_for` says of an unmet CR: `parked`, `held`, the release whose changes it
+    carries, else its status."""
+    if is_parked(c):
+        return "parked"
+    if is_held(c):
+        return "held"
+    if marks := marked(c):
+        return f"carries {', '.join(marks)}'s changes"
+    return c.status
+
+
+def _met(waiter: CrEntry, c: CrEntry, mode: str | None) -> bool:
+    """`waiter`'s wait for `c` is over (see `waits_for`)."""
+    if is_release(waiter) and is_release(c):
+        return c.status in ENDED
+    if marked(c):
+        return False
+    if is_release(waiter):
+        return c.status in ENDED or (mode in {"stack", "series"} and c.status == "ready")
+    return c.status in {"ready", "merged"} or merged_release(c)
 
 
 def waits_for(crs: list[CrEntry], c: CrEntry, mode: str | None = "parallel") -> list[str]:
     """The CRs not yet met: those of `after`, then, in a series, the predecessor. For a CR, met
-    is ready or merged (a cancelled one stays unmet); for a release, ready, merged or cancelled
-    in an ordered batch (stack or series: it is prepared on top of the others), merged or
-    cancelled in a parallel one (no branch holds all the work until the others are merged). A
-    parked CR reads `<id> parked` and a held one `<id> held`."""
+    is ready or merged, or a release whose PR is merged (a cancelled one stays unmet); for a
+    release, ready or ended in an ordered batch (stack or series: it is prepared on top of
+    them), ended in a parallel one (no branch holds all the work until they are merged), and an
+    earlier release only once it ended, in every mode. A CR that
+    carries the changes of a release that left or was abandoned is met for neither. A parked CR
+    reads `<id> parked` and a held one `<id> held`."""
     found = {x.id: x for x in crs}
-    if is_release(c):
-        met = ENDED | {"ready"} if mode in {"stack", "series"} else ENDED
-    else:
-        met = {"ready", "merged"}
     ids = list(c.after)
     pred = series_predecessor(crs, c) if mode == "series" else None
     if pred and pred.id not in ids:
         ids.append(pred.id)
     return [
-        f"{i} {_unmet_word(found[i])}" for i in ids if i in found and found[i].status not in met
+        f"{i} {_unmet_word(found[i])}" for i in ids if i in found and not _met(c, found[i], mode)
     ]
 
 
@@ -232,6 +257,18 @@ def check_budget(d: BatchRecord) -> None:
         )
 
 
+def check_amount(d: BatchRecord, c: CrEntry) -> None:
+    """Past a release's own budget amount, no Driver starts or runs a round on it or its fixes,
+    and none of them goes; the spend is the recorded cost of the release and of its fixes."""
+    if over := over_amount(d, c):
+        r, spent, amount = over
+        raise ChantierError(
+            f"budget spent: ${spent:.2f} of {r.id}'s ${amount:g} (the release and its fixes); "
+            f'only the user raises it (`order grant {r.id} --note "budget=<usd>"`)',
+            EXIT_BUDGET,
+        )
+
+
 def pending_fixes(crs: list[CrEntry], c: CrEntry) -> list[str]:
     """The fix CRs of a release that have not ended: the release waits for them."""
     return [x.id for x in crs if x.fix_for == c.id and x.status not in ENDED]
@@ -262,6 +299,7 @@ def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
             f"`agents set {c.id} - --epoch <n>` first, once it ended"
         )
     check_budget(d)
+    check_amount(d, c)
     if is_release(c) and c.status != "working":
         _check_no_held(d, c)
     if c.status != "working":
@@ -271,15 +309,7 @@ def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
     if unmet(d, c) and (
         c.status == "queued" or (is_release(c) and c.status in {"ready", "blocked"})
     ):
-        ordered = d.mode in {"stack", "series"}
-        ends = (
-            ("handed back ready or merged" if ordered else "merged or cancelled")
-            if is_release(c)
-            else "handed back ready or merged"
-        )
-        raise ChantierError(
-            f"{c.id} waits for {', '.join(unmet(d, c))}: it starts once each is {ends}"
-        )
+        _refuse_unmet(d, c)
     if is_release(c):
         fixes = pending_fixes(d.crs, c)
         if fixes:
@@ -289,10 +319,22 @@ def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
             )
 
 
+def _refuse_unmet(d: BatchRecord, c: CrEntry) -> None:
+    """The refusal of a CR that waits: what it waits for, and when each is met."""
+    waits = unmet(d, c)
+    ends = "handed back ready or merged"
+    if is_release(c):
+        ends = ends if d.mode in {"stack", "series"} else "merged or cancelled"
+        named = {x.split(" ")[0] for x in waits}
+        if any(x.id in named and is_release(x) for x in d.crs):
+            ends += "; an earlier release once it is released, dropped or abandoned"
+    raise ChantierError(f"{c.id} waits for {', '.join(waits)}: it starts once each is {ends}")
+
+
 def _check_no_held(d: BatchRecord, c: CrEntry) -> None:
-    """No release starts while a CR is held, in any mode: only the user's `order unhold` or
-    `order drop` lets it start."""
-    held_crs = sorted((x for x in d.crs if is_held(x)), key=lambda x: x.order)
+    """No release starts while a CR it waits for is held, in any mode: only the user's
+    `order unhold` or `order drop` lets it start."""
+    held_crs = sorted((x for x in d.crs if is_held(x) and x.id in c.after), key=lambda x: x.order)
     if held_crs:
         names = ", ".join(f"{x.id} held (order {x.held})" for x in held_crs)
         raise ChantierError(
@@ -307,6 +349,7 @@ def check_round(d: BatchRecord, c: CrEntry) -> int:
     user grants more. The budget is checked first: when both are spent, more rounds alone would
     not let the Driver go on."""
     check_budget(d)
+    check_amount(d, c)
     limit = round_limit(d, c)
     if c.round >= limit:
         raise ChantierError(
@@ -315,44 +358,3 @@ def check_round(d: BatchRecord, c: CrEntry) -> int:
             EXIT_BUDGET,
         )
     return limit
-
-
-def worktree_print(wt: Path | None) -> dict[str, Any]:
-    """The worktree's head and a fingerprint of its uncommitted and untracked content, by read-only
-    git commands and file reads. Empty when the worktree is not there."""
-    if wt is None or not wt.is_dir():
-        return {}
-    head = git("rev-parse", "HEAD", cwd=wt, check=False)
-    import hashlib  # noqa: PLC0415 - slow import
-
-    h = hashlib.sha1()
-    h.update(git("status", "--porcelain", "--untracked-files=normal", cwd=wt, check=False).encode())
-    h.update(git("diff", "HEAD", cwd=wt, check=False).encode())
-    for name in sorted(
-        git("ls-files", "--others", "--exclude-standard", "-z", cwd=wt, check=False).split("\0")
-    ):
-        if not name:
-            continue
-        h.update(name.encode())
-        with contextlib.suppress(OSError):
-            h.update((wt / name).read_bytes())
-    return {"wt_head": head, "wt_state": h.hexdigest()[:16]}
-
-
-def check_stray_round(events: list[EventRecord], c: CrEntry, now_print: dict[str, Any]) -> None:
-    """A round on which nothing happened is refused (exit 2): the CR has a round, no event but a
-    round was logged since the last one, and the worktree is the same as when it was counted."""
-    last = next((i for i in range(len(events) - 1, -1, -1) if events[i].kind == "round"), None)
-    if not c.round or last is None:
-        return
-    if any(e.kind != "round" for e in events[last + 1 :]):
-        return
-    before = {k: getattr(events[last], k) for k in ("wt_head", "wt_state")}
-    if before["wt_head"] and now_print and before != {k: now_print.get(k) for k in before}:
-        return
-    raise ChantierError(
-        f"{c.id}: round {c.round} was counted and nothing happened since (no note, the "
-        f"worktree unchanged): start that round's coder; to read the facts, `handoff {c.id}`; "
-        "if a new round is really needed, note why first",
-        EXIT_PRECONDITION,
-    )

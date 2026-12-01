@@ -365,13 +365,25 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
 - The canvas is measured from zero at each draw, so it is as tall as the tallest drawn level.
 - Within a level, cards follow a three-pass barycentre order of the drawn arrows, ties in record
   order, never a state or a time.
-- A card's place changes when a wait changes or, while folded, when a CR merges or is cancelled;
-  the rule that each CR keeps one place for its whole life no longer holds.
-- On a live batch the merged and cancelled CRs are folded behind the "N merged" toggle chip
-  (`.gbar`), unfolded back into today's levels; a closed record has no fold.
+- A card's place changes when a wait changes or, while folded, when a CR ends (merged, cancelled or
+  abandoned); the rule that each CR keeps one place for its whole life no longer holds.
+- On a live batch the ended CRs are folded behind the "N merged" toggle chip (`.gbar`), which counts
+  the cancelled and the abandoned ones beside the merged, unfolded back into today's levels; a closed
+  record has no fold.
 - On a level narrower than 240px the state badge shows its icon only (`graph-level` container,
   `chip.css`).
 - No new colour, size or token.
+
+## Releases and their order
+
+- A batch may hold several releases. The place a release has comes from the row's `rank` and
+  `apart` (`board/crs.py`): in a stack or a series each release stands above the CRs it waits for
+  and below the others; in a parallel batch it merges after the CRs it waits for.
+- A fix of a release that stays in the batch, and a release whose release PR is merged, stand apart
+  from that order.
+- An abandoned release (the user's `order abandon`) is an ended state with its own word,
+  `abandoned`, never merged or dropped; it has no colour of its own and takes the queued one, as a
+  cancelled CR does.
 
 ## Waits on a card
 

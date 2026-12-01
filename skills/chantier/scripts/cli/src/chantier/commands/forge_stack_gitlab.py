@@ -95,7 +95,7 @@ def _check_1(rows: Rows, mrs: list[dict[str, Any]], default: str) -> list[str]:
 def _check_2(
     mrs: list[dict[str, Any]], lefts: dict[int, str], seen: dict[str, list[dict[str, Any]]]
 ) -> list[str]:
-    """No open MR outside the rows on a branch of the stack (the release's branch is check 5's)."""
+    """No open MR outside the rows on a branch of the stack (a release's branch is check 5's)."""
     mine = {m["iid"] for m in mrs}
     others = [(b, x) for b, found in seen.items() for x in found if x["iid"] not in mine]
     lines = []
@@ -116,31 +116,37 @@ def _check_3(rows: Rows, mrs: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def _check_5(release: Any, found: list[dict[str, Any]]) -> list[str]:
-    return [
-        f"check 5: the release MR !{release['number']} is not on top (!{x['iid']} targets it)"
-        for x in found
-    ]
+def _check_5(
+    rows: Rows, come: Rows, mrs: list[dict[str, Any]], seen: dict[str, list[dict[str, Any]]]
+) -> list[str]:
+    """Each release's MR holds its place: only the MR the chain puts next above it may target its
+    branch."""
+    over = [r["number"] for r in rows[1:]]
+    over.append(next((c["number"] for c in come if c["number"] is not None), None))
+    lines = []
+    for r, m, above in zip(rows, mrs, over, strict=True):
+        if not r["release"]:
+            continue
+        said = f"check 5: the release MR !{r['number']} is not "
+        said += "on top" if r is rows[-1] else "at its place in the chain"
+        found = seen.get(m["source_branch"], [])
+        lines += [f"{said} (!{x['iid']} targets it)" for x in found if x["iid"] != above]
+    return lines
 
 
 def _lines(
     rows: Rows, come: Rows, where: Where, default: str, mrs: list[dict[str, Any]]
-) -> tuple[list[str], Any]:
-    """One line per failed check of the chain read back; and the release row, if any."""
-    release = next((r for r in rows if r["release"]), None)
-    rel_branch = next(
-        (m["source_branch"] for r, m in zip(rows, mrs, strict=True) if r is release), ""
-    )
+) -> list[str]:
+    """One line per failed check of the chain read back."""
+    own = {m["source_branch"] for r, m in zip(rows, mrs, strict=True) if r["release"]}
     seen = {b: _on(where, b) for b in dict.fromkeys(m["source_branch"] for m in mrs)}
     lines = _check_1(rows, mrs, default)
-    lines += _check_2(mrs, left(come), {b: v for b, v in seen.items() if b != rel_branch})
+    lines += _check_2(mrs, left(come), {b: v for b, v in seen.items() if b not in own})
     lines += _check_3(rows, mrs)
     opened = [(r, m) for r, m in zip(rows, mrs, strict=True) if m.get("state") == "opened"]
     prs = [{"number": m["iid"], "draft": bool(m.get("draft"))} for _, m in opened]
     lines += draft_checks(prs, [r for r, _ in opened], "!", "MR")
-    if release:
-        lines += _check_5(release, seen.get(rel_branch, []))
-    return lines, release
+    return lines + _check_5(rows, come, mrs, seen)
 
 
 def refuse_stack(args: argparse.Namespace) -> None:
@@ -154,11 +160,11 @@ def show(
     """The five checks read on the chain; the success line when they all hold."""
     default = rows[0]["default"]
     mrs = mrs if mrs is not None else _read(where, rows)
-    lines, release = _lines(rows, come, where, default, mrs)
+    lines = _lines(rows, come, where, default, mrs)
     if lines:
         return lines, EXIT_PRECONDITION
     drafts = {m["iid"] for m in mrs if m.get("draft")}
-    part, tail = ready_tail(rows, come, drafts, release, "!")
+    part, tail = ready_tail(rows, come, drafts, "!")
     top = rows[-1]["link"]
     return [f"chain {top} ready to merge: open, {len(rows)} MRs in order, {part}", *tail], 0
 

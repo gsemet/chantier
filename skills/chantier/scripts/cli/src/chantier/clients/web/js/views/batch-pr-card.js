@@ -2,15 +2,8 @@
 // else a plain box. The folder control opens the CR's folder and leaves the link alone.
 import { delegate, html } from '../core/dom.js';
 import { prNumber, safeUrl, title, usd } from '../core/format.js';
-import {
-  baseOf,
-  draftWhy,
-  gateLink,
-  gateWords,
-  isFix,
-  isRelease,
-  placeOf,
-} from '../model/semantics.js';
+import { gateLink, gateWords } from '../model/gate.js';
+import { baseOf, draftWhy, isFix, isRelease, placeOf } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
 import { t } from '../model/words.js';
 import { card } from '../ui/card.js';

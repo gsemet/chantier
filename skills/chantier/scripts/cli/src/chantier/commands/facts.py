@@ -20,10 +20,13 @@ from chantier.commands.crs import (
     short_head,
 )
 from chantier.commands.forge_base import is_stacked, stacked_read
-from chantier.commands.forge_stack_gitlab import GITLAB_LINK
+from chantier.commands.stack_rows import branch_ref, shown_pr
+from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC0414 - re-exported
+from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
 from chantier.core import leases
 from chantier.core.heads import gate_passed
-from chantier.core.records import BatchRecord, CrEntry, EventRecord, ReleaseGrant, round_limit
+from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
+from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
 from chantier.hub import journal
 from chantier.lifecycle.stages import cr_directory
@@ -37,26 +40,10 @@ from chantier.plugin_files import (
 )
 from chantier.rails import ENDED
 from chantier.roles_data import load_roles
-from chantier.stack_apart import parked_lines
+from chantier.stack_parts import validated_ids, validating_cr, waived_gate
 from chantier.stack_words import state_word
-from chantier.stacks import (
-    chain,
-    held_lines,
-    off_place,
-    stack_base,
-    start_base,
-    validated_ids,
-    validating_cr,
-    waived_gate,
-)
-from chantier.status.gate import pr_number
+from chantier.stacks import stack_base, start_base
 from chantier.status.views import shown_title
-
-
-def _ref(repo: Repo, branch: str) -> str:
-    return (
-        f"{repo.config['remote']}/{branch}" if branch == repo.config["default_branch"] else branch
-    )
 
 
 def _place_base(
@@ -76,14 +63,14 @@ def _base_of(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str]) -> 
     from the forge follows after `; `: nothing when equal, `PR on <ref>` when it differs, `PR base
     ? (not read from <link>: …)` when the read failed."""
     place = _place_base(d, c, repo, landed)
-    line = f"base {_ref(repo, place)}"
+    line = f"base {branch_ref(repo, place)}"
     read = stacked_read(d, c)
     if read is None:
         return line
     branch, unread = read
     if branch is None:
         return f"{line}; PR {unread}"
-    return line if branch == place else f"{line}; PR on {_ref(repo, branch)}"
+    return line if branch == place else f"{line}; PR on {branch_ref(repo, branch)}"
 
 
 def _record_alone(d: BatchRecord, c: CrEntry, landed: frozenset[str]) -> CrEntry:
@@ -113,11 +100,6 @@ def _landed_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str])
         f"base: not {owner.id}'s branch: the forge shows its PR {link_of(owner.pr)} merged, "
         f"not recorded yet (order merged {owner.id})"
     ]
-
-
-def _stack_ref(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
-    """The ref under the CR's PR in the stack, which the stack driver sets."""
-    return _ref(repo, stack_base(d, c, repo, planned=True))
 
 
 def cr_facts(
@@ -183,7 +165,7 @@ def _cr_facts_head(
         + ("" if made else "; not created yet: a Driver creates it first"),
         *_landed_line(d, c, repo, landed),
         *_external_lines(repo, c),
-        f"PR: {_shown_pr(c)}; head {short_head(c.head) or '-'}",
+        f"PR: {shown_pr(c)}; head {short_head(c.head) or '-'}",
         f"rounds: {c.round} of {round_limit(d, c)}",
     ]
     lines += _status_lines(d, c)
@@ -213,19 +195,24 @@ def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:
         lines.append(f"blocked: {c.blocked_reason}")
     if c.kind == "release":
         lines.append(
-            f"grant: {grant_line(d.release or ReleaseGrant())}; attempts {c.attempts}; "
+            f"grant: {grant_line(grant_of(d, c))}; attempts {c.attempts}; "
             f"approvals unused: {'; '.join(c.approvals) or 'none'}"
         )
     if c.after:
         lines.append(
-            f"after: {', '.join(c.after)} (a release starts on the top CR's branch "
-            "in an ordered batch, on the default branch once the others are merged in a "
-            "parallel one)"
+            f"after: {', '.join(c.after)} (in an ordered batch a release starts on the "
+            "branch of the open CR under it; in a parallel one on the default branch once "
+            "these are merged)"
             if c.kind == "release"
             else f"after: {', '.join(c.after)} (the base is the branch of the last one still open)"
         )
-    if c.kind == "fix":
-        lines.append(f"fix for {c.fix_for}: the release starts again once this merges")
+    if c.kind == "fix" and c.fix_for:
+        lines.append(
+            f"fix for {c.fix_for}: the release starts again once this merges"
+            if fix_apart(d.crs, c)
+            else f"fix for {c.fix_for}, which left the batch or was abandoned: an ordinary CR, "
+            "the user merges it"
+        )
     if c.drafts:
         lines.append("drafts: " + "; ".join(c.drafts))
     pending = [o for o in d.orders if not o.done and o.cr == c.id]
@@ -238,7 +225,7 @@ def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:
 
 
 def _waiver_line(d: BatchRecord, c: CrEntry) -> str | None:
-    """The one `gate:` line a waiver sets: covered, or the stack's top that validates."""
+    """The one `gate:` line a waiver sets: covered, or the part's top that validates."""
     w = waived_gate(d, c)
     if w is not None:
         top = validating_cr(d, c)
@@ -340,57 +327,3 @@ def handoff(args: argparse.Namespace) -> list[str]:
     if c.lease is not None:
         lines.append(leases.line(repo, c.id, c.lease))
     return lines
-
-
-def _shown_pr(c: CrEntry) -> str:
-    """The CR's PR for an agent: the link, marked `(merged)` when it is the release PR its merge
-    recorded, else `none`."""
-    shown = c.shown_pr()
-    if not shown:
-        return "none"
-    return shown if c.pr else f"{shown} (merged)"
-
-
-def stack_lines(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
-    """The stack as it stands: the chain line, then one line per CR (what `take stack` and
-    `stack` with no CR print)."""
-    crs = chain(d)
-    return (
-        [f"the stack of batch {batch}: {' → '.join(x.id for x in crs)}"]
-        + [
-            f"{x.id} {stack_label(x)} worktree {x.worktree} branch {x.branch} "
-            f"base {_stack_ref(d, x, repo)} PR {_shown_pr(x)} head {short_head(x.head) or '-'} "
-            f"{_last_restack(x)}{_off_place_tail(d, x, repo)}"
-            for x in crs
-        ]
-        + held_lines(d, repo)
-        + parked_lines(d)
-    )
-
-
-def stack_label(c: CrEntry) -> str:
-    """A stack row's label: the CR's recorded status, then, with a PR, its draft flag as last
-    recorded and its number (`ready, PR draft (#251)`)."""
-    if not c.pr:
-        return c.status
-    flag = "draft not read" if c.pr_draft is None else "draft" if c.pr_draft else "out of draft"
-    gl = GITLAB_LINK.match(c.pr)
-    ref = f"!{gl[3]}" if gl else pr_number(c.pr)
-    return f"{c.status}, PR {flag}" + (f" ({ref})" if ref else "")
-
-
-def _off_place_tail(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
-    """The end of a stack row for a working CR whose PR is not on its place: it is to come."""
-    off = off_place(d, c, repo)
-    if off is None:
-        return ""
-    return (
-        f" not on its place: its PR is on {off[0]}; to come until its Driver rebases "
-        f"(note rebase: stacked on {off[1]})"
-    )
-
-
-def _last_restack(c: CrEntry) -> str:
-    """The CR's last note that starts with `restack:`, whole; `restack: none` with no such note."""
-    found = [n for n in c.notes if n.startswith("restack:")]
-    return found[-1] if found else "restack: none"

@@ -26,17 +26,20 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
+from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
 from chantier.rails import ENDED
-from chantier.stacks import top_cr, validating_cr, waived_gate
+from chantier.stack_parts import validating_cr, waived_gate
+from chantier.stacks import top_cr
 
 
 def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     """A release in an ordered batch with CRs open under it starts only once one branch holds all
-    the work it ships: the top CR's branch holds the recorded head of every other open CR under
-    it. Read only (`git merge-base --is-ancestor`); the CLI changes nothing."""
-    top = top_cr(d)
-    if c.kind != "release" or top is None:
+    the work it ships: the branch of the highest CR under it holds the recorded head of every
+    other open CR it waits for. A release whose PR is merged stands on the default branch. Read
+    only (`git merge-base --is-ancestor`); the CLI changes nothing."""
+    top = None if c.kind != "release" or merged_release(c) else top_cr(d, c)
+    if top is None:
         return
     ref = top.branch
     if not git("rev-parse", "--verify", "--quiet", f"refs/heads/{ref}", cwd=repo.root, check=False):
@@ -44,7 +47,7 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
         if git("rev-parse", "--verify", "--quiet", remote, cwd=repo.root, check=False):
             ref = remote
     for x in sorted(d.crs, key=lambda x: x.order):
-        if x.id in {c.id, top.id} or x.status in ENDED or x.kind in {"release", "fix"}:
+        if x.id == top.id or x.id not in c.after or x.status in ENDED or not is_change(d.crs, x):
             continue
         if not x.head:
             raise ChantierError(
@@ -275,7 +278,7 @@ def handback_refusals(
     repo: Repo, b: Batch, c: CrEntry, no_gate: str | None, prepared: bool
 ) -> GateBasis:
     """A ready CR is shipped at the worktree's head, clean, pushed, gated and verified. A CR
-    whose long gate is waived (`order waive`) and is not the stack's top needs no gate pass. The
+    whose long gate is waived (`order waive`) and is not its part's top needs no gate pass. The
     basis that let it pass, if it is not a pass at its head."""
     events, head = cr_events(repo, b.id, c.id), c.head
     wt = cr_worktree(c)

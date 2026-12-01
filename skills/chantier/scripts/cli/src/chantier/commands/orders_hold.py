@@ -9,6 +9,7 @@ from chantier.core import leases
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import CrEntry
+from chantier.core.releases import fix_apart
 from chantier.rails import ENDED, is_held
 from chantier.stack_apart import dependents, leave_stack_starts
 
@@ -21,12 +22,12 @@ def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
     """The refusals of `order hold`, in order, nothing written: the release or a fix CR, a CR
     already held, the status (a ready CR only in a stack), then a ready CR's dependents."""
     cr_id = c.id
-    if c.kind in {"release", "fix"}:
+    if c.kind == "release" or fix_apart(b.record.crs, c):
         raise _refuse(
             cr_id,
             f"is {'the release CR' if c.kind == 'release' else 'a fix CR'}: "
             + (
-                "the release is the top piece of the stack"
+                "the release stays above the CRs it waits for"
                 if c.kind == "release"
                 else "a fix already sits outside the stack"
             ),

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import Chantier
+from release_world import join
 
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 
@@ -124,3 +125,24 @@ def test_two_crs_sharing_a_slug_are_refused_with_both_ids(
     slug = by_id[world[0]]["path"].rsplit("/", 1)[1].split("-", 1)[1]
     code, _, err = chantier("order", "after", world[1], "--add", slug)
     assert code == EXIT_PRECONDITION and world[0] in err and world[2] in err
+
+
+@pytest.mark.parametrize("through", [False, True], ids=["directly", "through-another"])
+@pytest.mark.parametrize("flag", ["--add", "--note"])
+def test_a_waited_crs_new_dependency_is_one_the_release_waits_for(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, flag: str, through: bool
+) -> None:
+    a, b, c = open_batch(repo, chantier, monkeypatch, "Alpha", "Beta", "Gamma")
+    rel, _ = join(repo, chantier, "Release", "--release")
+    assert chantier("order", "after", rel, "--remove", c)[0] == 0
+    if through:  # B depends on the left-out C: A reaches it through B
+        assert chantier("order", "after", rel, "--remove", b)[0] == 0
+        assert chantier("order", "after", b, "--note", c)[0] == 0
+        assert chantier("order", "after", rel, "--add", f"{b},{c}")[0] == 0
+        assert chantier("order", "after", rel, "--remove", f"{b},{c}")[0] == 0
+    dep = b if through else c
+    before = record(repo)
+    code, _, err = chantier("order", "after", a, flag, dep)
+    assert code == EXIT_PRECONDITION
+    assert f"{rel} waits for {a}, which would depend on {dep if not through else b}" in err
+    assert record(repo) == before

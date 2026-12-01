@@ -3,15 +3,16 @@ batch is paused (the one pause body, `closing.record_pause`)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from chantier.commands.closing import record_pause
-from chantier.commands.leftover import DESTINATIONS, left, way_back
+from chantier.commands.leftover import ended_words, left, way_back, way_out
 from chantier.core.batch import read_batch
 from chantier.core.clock import now
 from chantier.core.endblockers import end_blockers
 from chantier.core.git import branch_exists, refusal
-from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.rails import all_merged
@@ -49,17 +50,17 @@ def _next_line() -> str:
     )
 
 
-def left_open(d: BatchRecord) -> list[str]:
+def left_open(d: BatchRecord, events: Iterable[EventRecord] = ()) -> list[str]:
     """A CR ended and every CR not ended is parked, held or blocked, or queued behind such CRs:
     the batch pauses nothing and cleans nothing; one line says what keeps it open."""
     rest = left(d)
     if not rest:
         return []
     ways = "; ".join(way_back(d, c) for c in rest)
+    out = way_out(d, rest, events)
     return [
-        f"{d.id}: every other CR is merged or cancelled; {ways}: "
-        f"the batch stays open until it comes back or the user sends it out "
-        f"(`order drop <cr> --note <{DESTINATIONS}>`)"
+        f"{d.id}: every other CR is {ended_words(d)}; {ways}: "
+        f"the batch stays open until it comes back or the user sends it out ({out})"
     ]
 
 
@@ -70,11 +71,11 @@ def end_of_batch(repo: Repo, batch: str, trigger: str) -> list[str]:
     if d.status == "paused":
         return []
     if not all_merged(d):
-        return left_open(d)
+        return left_open(d, read_events(repo.store, repo.batch_dir(batch)))
     causes = end_blockers(d)
     if causes:
         return [
-            f"every CR is merged or cancelled, not paused: {'; '.join(causes)}; "
+            f"every CR is {ended_words(d)}, not paused: {'; '.join(causes)}; "
             f"{PAUSE} once they are done"
         ]
     git_lines = [_cleanup(repo, c) for c in d.crs if c.status == "merged"]
@@ -83,7 +84,7 @@ def end_of_batch(repo: Repo, batch: str, trigger: str) -> list[str]:
         if blocked:  # it changed while we cleaned
             return [
                 *[t for t, _ in git_lines],
-                f"every CR is merged or cancelled, not paused: {'; '.join(blocked)}; "
+                f"every CR is {ended_words(b.record)}, not paused: {'; '.join(blocked)}; "
                 f"{PAUSE} once they are done",
             ]
         for o in b.record.orders:
@@ -94,7 +95,7 @@ def end_of_batch(repo: Repo, batch: str, trigger: str) -> list[str]:
     kept = any(left for _, left in git_lines)
     return [
         *[t for t, _ in git_lines],
-        f"paused {batch}: every CR is merged or cancelled; cost to date below",
+        f"paused {batch}: every CR is {ended_words(d)}; cost to date below",
         f"report: {b.dir / 'STATUS.md'}",
         *summary,
         _next_line(),

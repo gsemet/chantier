@@ -21,6 +21,7 @@ from chantier.commands.driver import context_line
 from chantier.commands.facts import stack_lines
 from chantier.commands.forge_base import read_state
 from chantier.commands.merge_check import refuse_merge_commit
+from chantier.commands.release_rail import cleared_marks, refuse_held_draft, refuse_wrong_side
 from chantier.core import leases
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -28,6 +29,7 @@ from chantier.core.files import read_text
 from chantier.core.git import git
 from chantier.core.heads import gate_passed
 from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.releases import merged_release
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.plugin_files import archive_path
@@ -183,9 +185,9 @@ def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
 
 
 def _foreign_crs(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> list[CrEntry]:
-    """The other CRs of the batch whose commits the head carries: not recorded merged, with a PR
-    recorded, whose recorded head or remote branch tip is an ancestor of the head and not of the
-    remote default branch. Read-only git."""
+    """The other CRs of the batch whose commits the head carries: not recorded merged (a release:
+    its PR), with a PR recorded, whose recorded head or remote branch tip is an ancestor of the
+    head and not of the remote default branch. Read-only git."""
     remote = repo.config["remote"]
     main = git(
         "rev-parse", "--verify", "--quiet", f"{remote}/{repo.config['default_branch']}",
@@ -193,7 +195,7 @@ def _foreign_crs(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) ->
     )  # fmt: skip
     found = []
     for o in d.crs:
-        if o.id == c.id or o.status == "merged" or not o.pr:
+        if o.id == c.id or o.status == "merged" or merged_release(o) or not o.pr:
             continue
         refs = [o.head] if o.head else []
         tip = git("rev-parse", "--verify", "--quiet", f"{remote}/{o.branch}", cwd=wt, check=False)
@@ -236,8 +238,9 @@ def ship(args: argparse.Namespace) -> list[str]:
     """Record the PR the Driver pushed at the worktree's head and say what is off (uncommitted
     change, head not pushed, no long gate). Refuse, recording nothing, an out-of-draft PR on
     the default branch whose head carries another CR's commits: draft it first, ship again.
-    Refuse too a CR whose head lacks the recorded head of the CR below it (`chain_check.py`) or
-    holds a merge commit of its own (`merge_check.py`). No flag skips any."""
+    Refuse too a head that lacks the recorded head of the CR below it (`chain_check.py`), holds a
+    merge commit of its own (`merge_check.py`) or the changes of a release that left or was
+    abandoned (`release_rail.py`). No flag skips any."""
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
     leases.require(repo, d, c.id, args.lease, f"ship {c.id}", ended_ok=True)
@@ -262,19 +265,16 @@ def ship(args: argparse.Namespace) -> list[str]:
     if base == repo.config["default_branch"] and draft is False:
         _refuse_foreign(_foreign_crs(repo, d, c, wt, head), c, args.pr, base, head)
     refuse_off_chain(repo, d, c, wt, head)
+    extra: dict[str, object] = {"conflict": True} if conflict else {}
+    if cleared := cleared_marks(repo, d, c, wt, head):
+        extra["cleared"] = cleared
     with RenderedBatch(repo, batch, actor="driver") as b:
         leases.claim(b, c.id, args.lease, what=f"ship {c.id}", required=True, ended_ok=True)
         b.touch(b.cr(c.id), pr=args.pr, pr_base=base, pr_draft=draft, head=head, archive_seen=seen)
-        b.log(
-            "ship",
-            c.id,
-            pr=args.pr,
-            base=base or "",
-            head=head,
-            draft=draft,
-            off=off,
-            **({"conflict": True} if conflict else {}),
-        )
+        if cleared:
+            b.cr(c.id).unset("carries")
+        found = {"pr": args.pr, "base": base or "", "head": head, "draft": draft, "off": off}
+        b.log("ship", c.id, **found, **extra)
         if carry:
             b.log("carry", c.id, **carry)
     state = "draft not read" if draft is None else "draft" if draft else "out of draft"
@@ -310,7 +310,8 @@ def stack(args: argparse.Namespace) -> list[str]:
         place = {cr: i for i, cr in enumerate(args.crs, 1)}
         rest = [x.id for x in chain(b.record) if x.id not in place]
         for cr in args.crs:
-            _check_place(place, rest, cr, b.cr(cr).after)
+            _check_place(place, rest, b.cr(cr))
+        refuse_wrong_side(b.record, args.crs, rest)
         for i, cr in enumerate(args.crs, 1):
             b.touch(b.cr(cr), order=i, stacked=True)
         for i, cr in enumerate(rest, len(args.crs) + 1):  # not placed: above, in their order
@@ -364,6 +365,7 @@ def _check_out_of_draft(d: BatchRecord, crs: list[CrEntry], repo: Repo) -> None:
             raise ChantierError(
                 f"{c.id}: only a CR handed back ready leaves draft", EXIT_PRECONDITION
             )
+        refuse_held_draft(d, c)
         under = place[: ids.index(c.id)] if c.id in ids else []
         drafts = [x.id for x in under if x.pr_draft is not False and x.id not in named]
         if drafts:
@@ -371,8 +373,12 @@ def _check_out_of_draft(d: BatchRecord, crs: list[CrEntry], repo: Repo) -> None:
     check_chain(repo, d, crs)
 
 
-def _check_place(place: dict[str, int], rest: list[str], cr: str, after: list[str]) -> None:
-    """Refuse a CR placed below a dependency, or a dependency left out of the order."""
+def _check_place(place: dict[str, int], rest: list[str], c: CrEntry) -> None:
+    """Refuse a CR placed below a dependency, or a dependency left out of the order. A release's
+    waits are its sides, which `refuse_wrong_side` holds."""
+    if c.kind == "release":
+        return
+    cr, after = c.id, c.after
     below = [a for a in after if place.get(a, 0) > place[cr]]
     if below:
         raise ChantierError(

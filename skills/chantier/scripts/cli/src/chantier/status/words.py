@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from chantier.core import ended
 from chantier.core.records import BatchRecord, CrEntry, round_limit
+from chantier.core.releases import over_amount
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
 from chantier.rails import is_held, over_budget, slot_free, waits_all
@@ -18,7 +20,7 @@ from chantier.stack_words import (
 ASKING = {"question", "approval", "merge", "fix", "infra", "budget", "refused", "rounds", "waits"}
 
 
-ENDED = {"merged", "cancelled"}
+ENDED = ended.ENDED
 
 
 def parked_reason(c: CrEntry) -> bool:
@@ -46,7 +48,7 @@ def step(c: CrEntry) -> str:
     if status == "blocked":
         return _blocked_step(c)
     if status in ENDED:
-        return "Merged" if status != "cancelled" else "Dropped"
+        return {"cancelled": "Dropped", ended.ABANDONED: "Abandoned"}.get(status, "Merged")
     if c.kind == "release":
         return "Release"
     return "CI" if c.pr else "Round"
@@ -65,7 +67,7 @@ def severity(c: CrEntry) -> str:
         return "red"
     if c.status in {"ready", "merged"}:
         return "green"
-    return "grey" if c.status == "cancelled" else "yellow"
+    return "grey" if c.status in ENDED else "yellow"
 
 
 def _round(c: CrEntry) -> int:
@@ -95,10 +97,11 @@ def can_start(d: BatchRecord) -> bool:
 
 def next_to_start(d: BatchRecord) -> str | None:
     """The queued CR that `take` would give a slot first, by order: none when the budget is spent
-    or when every queued CR waits. The Foreman may take another one `take` accepts."""
+    or when every queued CR waits. A CR of a release whose own amount is spent is passed over. The
+    Foreman may take another one `take` accepts."""
     if over_budget(d):
         return None
-    ready = [c for c in d.crs if c.status == "queued" and not waits(d, c)]
+    ready = [c for c in d.crs if c.status == "queued" and not waits(d, c) and not over_amount(d, c)]
     return min(ready, key=lambda c: c.order).id if ready else None
 
 
@@ -154,7 +157,7 @@ def icon(c: CrEntry, waiting: list[str], free: bool, ready: str | None = None) -
         return "🟠" if waits_on(c) else "🔴"
     if status == "ready":
         return READY_ICON.get(ready or PR_IN_DRAFT, "🟤")
-    return {"working": "🟡", "merged": "✅", "cancelled": "⚪"}[status]
+    return {"working": "🟡", "merged": "✅"}.get(status, "⚪")  # dropped or abandoned
 
 
 def label(
@@ -181,7 +184,8 @@ def state_label(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> s
     """The CR's `label` as the record gives it: every table, STATUS file and view copies it."""
     word = ready_word(d, c, repo)
     held = [draft_waits(d, c, repo)] if word == PR_IN_DRAFT else waiting
-    return label(c, round_limit(d, c), held, can_start(d), word)
+    free = can_start(d) and not over_amount(d, c)
+    return label(c, round_limit(d, c), held, free, word)
 
 
 def notify(repo: Repo, d: BatchRecord, c: CrEntry, pr: str) -> tuple[str, str]:
@@ -196,9 +200,10 @@ def notify(repo: Repo, d: BatchRecord, c: CrEntry, pr: str) -> tuple[str, str]:
     return f"PR in draft: {clause}.", f"Ready to merge once what is under it is{out}."
 
 
-def no_start(d: BatchRecord) -> str:
-    """Why a queued CR with nothing to wait for does not start: the budget, else the slots."""
-    spent = over_budget(d)
+def no_start(d: BatchRecord, c: CrEntry) -> str:
+    """Why a queued CR with nothing to wait for does not start: the budget, the batch's or its
+    release's own, else the slots."""
+    spent = over_budget(d) or over_amount(d, c)
     return "Waiting for the budget." if spent else "Waiting for a free slot."
 
 

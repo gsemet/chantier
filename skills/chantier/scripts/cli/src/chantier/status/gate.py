@@ -14,7 +14,7 @@ from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import gate_state
-from chantier.stacks import validated_ids, validating_cr, waived_gate
+from chantier.stack_parts import validated_ids, validating_cr, waived_gate
 
 STATES = ("none", "queued", "running", "passed", "carried", "failed", "waived", "exempt")
 
@@ -90,7 +90,7 @@ def gate_view(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], live: bool = True
 ) -> dict[str, Any]:
     """The `gate` object of one CR: its state, the head it rests on, the waiver's words, the CR
-    whose gate validates it (a covered CR) and the CRs its own validates (a waived stack's top).
+    whose gate validates it (a covered CR) and the CRs its own validates (a part's top).
     `events` are the batch's (or the CR's); `live` reads the gate lock for queued and running."""
     mine = [e for e in events if e.cr == c.id]
     handed = _handback(mine, c) if c.status in {"ready", "merged"} else None

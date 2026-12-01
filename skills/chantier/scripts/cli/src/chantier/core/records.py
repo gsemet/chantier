@@ -13,10 +13,12 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import Field, ValidationError, field_validator
 
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
+from chantier.core.record_base import Record
+from chantier.core.release_records import Carry, ReleaseGrant
 
 if TYPE_CHECKING:
     from chantier.store import PlanStore
@@ -35,29 +37,6 @@ ORIGIN_KINDS = ("verbal", *TRACKERS)
 def _link(url: str | None) -> str | None:
     """A link only for an http(s) URL; anything else is not one."""
     return url if url and re.match(r"https?://", url) else None
-
-
-class Record(BaseModel):
-    """What every record has in common: unknown keys are kept."""
-
-    model_config = ConfigDict(extra="allow", defer_build=True)
-
-    def to_data(self) -> dict[str, Any]:
-        """The record as JSON data: the keys that were set, and no other."""
-        return self.model_dump(mode="json", exclude_unset=True)
-
-    def unset(self, name: str) -> None:
-        """Take a key out of the record: it reads as its default and is no longer written."""
-        field = type(self).model_fields.get(name)
-        if field is not None:
-            self.__dict__[name] = field.get_default(call_default_factory=True)
-            self.model_fields_set.discard(name)
-        elif self.__pydantic_extra__ is not None:
-            self.__pydantic_extra__.pop(name, None)
-
-    def append(self, name: str, value: Any) -> None:
-        """Add to a list key by assigning it, so that the key counts as set and is written."""
-        setattr(self, name, [*getattr(self, name), value])
 
 
 class BatchSettings(Record):
@@ -109,21 +88,21 @@ class CrEntry(Record):
     head: str | None = None
     branch: str = ""
     worktree: str = ""
-    notes: list[str] = []
+    notes: list[str] = Field(default=[])
     updated: str | None = None
-    after: list[str] = []
+    after: list[str] = Field(default=[])
     fix_for: str | None = None
     blocked_reason: str | None = None
     cost_usd: float | None = None
-    cost_unpriced: dict[str, int] = {}
+    cost_unpriced: dict[str, int] = Field(default={})
     released: str | None = None
-    drafts: list[str] = []
+    drafts: list[str] = Field(default=[])
     merged_at: str | None = None
     merged_pr: str | None = None
     archive_stamp: str | None = None
     archive_seen: bool | None = None
     procedure: str | None = None
-    approvals: list[str] = []
+    approvals: list[str] = Field(default=[])
     rounds: int | None = None
     attempts: int = 0
     stacked: bool = False
@@ -150,7 +129,14 @@ class CrEntry(Record):
     phase_at: str | None = None
     lease: Lease | None = None
     # what the CR waits for, as typed facts (`core/waits.py`); local, with the rest of the entry
-    waits: list[dict[str, Any]] = []
+    waits: list[dict[str, Any]] = Field(default=[])
+    # a release CR's own grant, what it did that cannot be undone (each `go`, its merged PR, each
+    # publication), and the user's words when it was abandoned; `carries` marks a CR that stands
+    # on a release abandoned or leaving unmerged (`core/releases.py`)
+    grant: ReleaseGrant | None = None
+    release_actions: list[str] = Field(default=[])
+    abandoned: str | None = None
+    carries: list[Carry] = Field(default=[])
 
     def moved_to(self) -> str | None:
         """The folder a dropped CR went to when it is the backlog or the next batch
@@ -168,15 +154,6 @@ class CrEntry(Record):
         """No step: a new Driver starts, or the CR is handed back."""
         for name in ("phase", "phase_detail", "phase_at"):
             self.unset(name)
-
-
-class ReleaseGrant(Record):
-    """What the user allowed the batch's release CR to do without asking."""
-
-    autonomous: int = 0
-    fixes: bool = False
-    published: int = 0
-    cr: str | None = None
 
 
 class OrderRecord(Record):
@@ -226,29 +203,29 @@ class BatchRecord(Record):
     budget_usd: float | None = None
     spent_usd: float | None = None
     spent_at: str | None = None  # UTC time of the last write of spent_usd
-    unpriced: dict[str, int] = {}
+    unpriced: dict[str, int] = Field(default={})
     foreman: str | None = None
     foreman_epoch: int = 0
     foreman_transcript: str | None = None
-    foreman_transcripts: list[str] = []
-    foreman_claims: list[ClaimRecord] = []
+    foreman_transcripts: list[str] = Field(default=[])
+    foreman_claims: list[ClaimRecord] = Field(default=[])
     steering: str | None = None
     chief_transcript: str | None = None
-    chief_transcripts: list[str] = []
+    chief_transcripts: list[str] = Field(default=[])
     stack_agent: str | None = None
     stack_lease: Lease | None = None
     heartbeat: str | None = None
     heartbeat_stopped: str | None = None
     settings: BatchSettings | None = None
-    orders: list[OrderRecord] = []
-    asks: list[AskRecord] = []
-    crs: list[CrEntry] = []
+    orders: list[OrderRecord] = Field(default=[])
+    asks: list[AskRecord] = Field(default=[])
+    crs: list[CrEntry] = Field(default=[])
     release: ReleaseGrant | None = None
     playbook: dict[str, Any] | None = None
     timing: dict[str, Any] | None = None
     escalation: dict[str, Any] | None = None
     paused: str | None = None
-    summary: list[str] = []
+    summary: list[str] = Field(default=[])
     closing: bool = False
 
 
@@ -328,9 +305,9 @@ class CrSummary(Record):
     title: str | None = None
     summary: str | None = None
     origin: Origin | None = None
-    labels: list[str] = []
+    labels: list[str] = Field(default=[])
     group: str | None = None
-    sources: dict[str, str] = {}
+    sources: dict[str, str] = Field(default={})
     summarized: str | None = None
 
     def to_data(self) -> dict[str, Any]:

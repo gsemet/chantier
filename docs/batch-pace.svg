@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 556" width="1240" height="556" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Batches set the pace</title>
-  <desc>Three batches along main, which is the time axis. Under the red line, 3 lanes are the slots: at most 3 Drivers run at once. Above it, CRs wait. batch-06 is a stack: the release CR is a CR of the batch, it waits for every other CR, runs in a slot once they are handed back ready, and its PR is the top of the stack, which is one native stack on the forge; you merge the whole stack in one action from the top PR or one PR at a time from the bottom, the release last, and the project's release procedure then runs. batch-07 is parallel: each CR is merged by you as it ends, CRs wait for each other, one is added during the run, one is pushed to the next batch; the release CR waits for every one of them, runs in a slot after the merges, and you merge its PR last, after which the release procedure runs. batch-08 runs a QA in one slot: it reads the head of main, changes nothing, merges nothing, and its findings become new CRs.</desc>
+  <desc>Three batches along main, which is the time axis. Under the red line, 3 lanes are the slots: at most 3 Drivers run at once. Above it, CRs wait. batch-06 is a stack: the release CR is a CR of the batch that here waits for every other CR, runs in a slot once they are handed back ready, and its PR sits above them in the stack, which is one native stack on the forge; you merge the whole stack in one action from the top PR or one PR at a time from the bottom, here the release PR last, and the project's release procedure then runs. batch-07 is parallel: each CR is merged by you as it ends, CRs wait for each other, one is added during the run, one is pushed to the next batch; the release CR here waits for every one of them, runs in a slot after the merges, and you merge its PR last, after which the release procedure runs. batch-08 runs a QA in one slot: it reads the head of main, changes nothing, merges nothing, and its findings become new CRs.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
     <marker id="arrow-small" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
@@ -165,10 +165,10 @@
   <text x="76" y="475" font-size="13" fill="#334155" text-anchor="end" font-weight="700" font-family="ui-monospace, Menlo, monospace">main</text>
   <path d="M96,486 V494 H446 V486" fill="none" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
   <text x="271.0" y="516" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">📦 batch-06</text>
-  <text x="271.0" y="536" font-size="13" fill="#475569" text-anchor="middle">a stack: merged whole or by PR, release on top</text>
+  <text x="271.0" y="536" font-size="13" fill="#475569" text-anchor="middle">a stack: merged whole or by PR, release above its CRs</text>
   <path d="M462,486 V494 H936 V486" fill="none" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
   <text x="699.0" y="516" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">📦 batch-07</text>
-  <text x="699.0" y="536" font-size="13" fill="#475569" text-anchor="middle">parallel: merged one by one, the release last</text>
+  <text x="699.0" y="536" font-size="13" fill="#475569" text-anchor="middle">parallel: merged one by one, release after its CRs</text>
   <path d="M952,486 V494 H1202 V486" fill="none" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
   <text x="1077.0" y="516" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">📦 batch-08</text>
   <text x="1077.0" y="536" font-size="13" fill="#475569" text-anchor="middle">with a QA: it changes nothing</text>

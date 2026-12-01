@@ -4,11 +4,32 @@ once (`endpause` re-exports `way_back`)."""
 
 from __future__ import annotations
 
-from chantier.core.records import BatchRecord, CrEntry
+from collections.abc import Iterable
+
+from chantier.core.ended import ABANDONED
+from chantier.core.records import BatchRecord, CrEntry, EventRecord
+from chantier.core.releases import done_actions
 from chantier.core.waits import open_counted, what
 from chantier.rails import ENDED, is_held, is_parked, unmet
 
 DESTINATIONS = "trash|P1..P4|3-ready"
+
+
+def way_out(d: BatchRecord, rest: list[CrEntry], events: Iterable[EventRecord]) -> str:
+    """How the user sends out the CRs that keep a batch open: a drop; a release that did what
+    cannot be undone is named with its abandonment instead."""
+    acted = [c.id for c in rest if done_actions(d, c, events)]
+    ways = [f"`order drop <cr> --note <{DESTINATIONS}>`"] if len(acted) < len(rest) else []
+    ways += [
+        f'{cr}, which acted: `order abandon {cr} --note "<the user\'s words>"`' for cr in acted
+    ]
+    return ", ".join(ways)
+
+
+def ended_words(d: BatchRecord) -> str:
+    """How an ended CR of this batch may have ended."""
+    gone = any(c.status == ABANDONED for c in d.crs)
+    return "merged, cancelled or abandoned" if gone else "merged or cancelled"
 
 
 def _kind(c: CrEntry) -> str:

@@ -136,7 +136,8 @@ const prLink = (e) => {
 
 function event(e, state) {
   const variant = VARIANT[e.kind] ?? 'queued';
-  const chip = tag(`st ${variant}`, html`${stateIcon(variant)}${t(`history.kind.${e.kind}`)}`);
+  const word = e.to === 'abandoned' ? e.to : e.kind; // an abandoned release says its own word
+  const chip = tag(`st ${variant}`, html`${stateIcon(variant)}${t(`history.kind.${word}`)}`);
   const ended = e.kind !== 'opened';
   const rounds = ended && e.rounds != null ? fact(tn('history.rounds', e.rounds)) : '';
   const cost = ended ? fact(money(e.cost_usd, e.cost_unpriced)) : '';

@@ -4,10 +4,17 @@ a CR that came back to its own batch, reopened)."""
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from chantier.commands.came_back import came_back, came_back_line, holds, reopen
+from chantier.commands.came_back import (
+    came_back,
+    came_back_line,
+    check_former,
+    holds,
+    reopen,
+)
 from chantier.core import waits
 from chantier.core.batch import Batch, next_cr_number
 from chantier.core.clock import now
@@ -61,9 +68,18 @@ def join_paths(repo: Repo, directories: list[Path]) -> list[Path]:
     return touched
 
 
-def check_joins(repo: Repo, items: list[str], extra: tuple[Path, ...] = ()) -> None:
-    """`check_publish` on every path joining these items touches, before the first move."""
+def check_joins(
+    repo: Repo,
+    items: list[str],
+    extra: tuple[Path, ...] = (),
+    kinds: Sequence[str] = (),
+) -> None:
+    """`check_publish` on every path joining these items touches, before the first move; with the
+    kind each joins as, a former release that does not come back as one is refused first."""
     directories = [prepared_cr(repo, item, stage_layout(repo)).directory for item in items]
+    for directory, kind in zip(directories, kinds, strict=False):
+        if came := came_back(directory):
+            check_former(repo.rel(directory), came, kind)
     repo.check_publish([*extra, *join_paths(repo, directories)])
 
 
@@ -90,6 +106,7 @@ def join_cr(b: Batch, item: str, kind: str = "change") -> tuple[CrEntry, str | N
     came = came_back(prepared.directory)
     held = holds(b, came, prepared.directory) if came else None
     if came:
+        check_former(repo.rel(prepared.directory), came, kind, held)
         cr_id, number = came.cr, int(came.cr[3:])
     else:
         number = next_cr_number(

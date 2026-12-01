@@ -1,10 +1,9 @@
 // What chantier's words mean, in one place. Pure: no DOM, no fetch. Every view reads the meanings
 // here and nowhere else (02-answers, "Semantics fixed"). A `batch` is the record's batch, its
 // `crs` the rows of the batch; a `c` is one row.
-import { prNumber, safeUrl } from '../core/format.js';
 import { t } from './words.js';
 
-const CLOSED = ['merged', 'cancelled'];
+const CLOSED = ['merged', 'cancelled', 'abandoned'];
 export const STATE_ORDER = [
   'blocked',
   'working',
@@ -25,6 +24,8 @@ export const isOpen = (c) => Boolean(c) && !CLOSED.includes(c.state);
 export const openPr = (c) => Boolean(c.pr) && !c.pr_merged && isOpen(c);
 export const isFix = (c) => c.kind === 'fix';
 export const isRelease = (c) => c.kind === 'release';
+// Outside the order of a stack or a series: a fix of a release that stays, a merged release.
+export const isApart = (c) => c.apart ?? isFix(c);
 export const crsOf = (batch) => batch?.crs ?? [];
 export const byState = (batch, state) => crsOf(batch).filter((c) => c.state === state);
 
@@ -51,15 +52,17 @@ export function roundText(c, batch) {
 // The time a CR counts as merged: `merged_at` when the record has it, else `updated`.
 export const mergedAt = (c) => c.merged_at || c.updated || null;
 
-// The stack or the series, bottom first: the open CRs but a fix, by order, the release on top.
+// A CR's place in that order: each release above the CRs it waits for and below the others.
+const rankOf = (c) => c.rank ?? c.order ?? 0;
+
+// The stack or the series, bottom first: the open CRs that stand in its order.
 export function chain(batch) {
-  const rank = (c) => Number(isRelease(c));
   return crsOf(batch)
-    .filter((c) => isOpen(c) && !isFix(c))
-    .sort((a, b) => rank(a) - rank(b) || (a.order ?? 0) - (b.order ?? 0));
+    .filter((c) => isOpen(c) && !isApart(c))
+    .sort((a, b) => rankOf(a) - rankOf(b));
 }
 
-// A CR's open dependencies: the CRs of its fter that are not merged or cancelled.
+// A CR's open dependencies: the CRs of its `after` that have not ended.
 export const openAfter = (c, batch) => {
   const rows = crsOf(batch);
   return (c.after ?? []).map((id) => rows.find((x) => x.cr === id)).filter(isOpen);
@@ -67,10 +70,13 @@ export const openAfter = (c, batch) => {
 
 const lastOpenDependency = (c, batch) => openAfter(c, batch).at(-1) ?? null;
 
+// A CR outside the order says so; in a parallel batch, which has no stack, only a fix does.
+const saysOutside = (c, batch) => isApart(c) && (isFix(c) || batch.mode !== 'parallel');
+
 // Where a CR's PR sits: `{ on, text }`, the branch or CR it is based on and the words for it.
 export function baseOf(c, batch) {
   const def = defaultBranch(batch);
-  if (isFix(c)) return { on: def, text: t('base.fix', { branch: def }) };
+  if (saysOutside(c, batch)) return { on: def, text: t('base.fix', { branch: def }) };
   const list = chain(batch);
   const place = list.findIndex((x) => x.cr === c.cr);
   const under = place > 0 ? list[place - 1].cr : null;
@@ -92,19 +98,26 @@ export function baseOf(c, batch) {
 // everything under it is ready to merge too).
 export const toReview = (c) => vstate(c) === 'ready';
 
-// The open CRs with a PR, in the order their PRs are merged. A stack or a series: the chain, a
-// fix apart. A parallel batch: the order the CRs were handed back, the release last.
+// A parallel batch: the order the CRs were handed back, then each release, in the order they were
+// added, right after the last CR of the list it waits for (at the front with none).
+function byHandBack(open) {
+  const when = (c) => c.handed_back_at || c.updated || '';
+  const found = open.filter((c) => !isRelease(c)).sort((a, b) => when(a).localeCompare(when(b)));
+  for (const r of open.filter(isRelease).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {
+    const waited = new Set(r.after ?? []);
+    const at = found.reduce((n, c, i) => (waited.has(c.cr) ? i + 1 : n), 0);
+    found.splice(at, 0, r);
+  }
+  return found;
+}
+
+// The open CRs with a PR, in the order their PRs are merged. A stack or a series: the chain, then
+// what stands apart from it.
 export function mergeOrder(batch) {
   const open = crsOf(batch).filter(openPr);
-  const rank = (c) => Number(isRelease(c));
-  if (batch.mode === 'parallel') {
-    const when = (c) => c.handed_back_at || c.updated || '';
-    return open.sort((a, b) => rank(a) - rank(b) || when(a).localeCompare(when(b)));
-  }
-  const apart = (c) => Number(isFix(c));
-  return open.sort(
-    (a, b) => apart(a) - apart(b) || rank(a) - rank(b) || (a.order ?? 0) - (b.order ?? 0),
-  );
+  if (batch.mode === 'parallel') return byHandBack(open);
+  const apart = (c) => Number(isApart(c));
+  return open.sort((a, b) => apart(a) - apart(b) || rankOf(a) - rankOf(b));
 }
 
 // The two PR lists, each in the order the page reads it (a stack reads from its top PR).
@@ -119,7 +132,7 @@ export function prLists(batch) {
 
 // A PR's place: its number in the stack ("top" on the highest), or its place in the merge order.
 export function placeOf(c, batch, index) {
-  if (batch.mode === 'stack' && !isFix(c)) {
+  if (batch.mode === 'stack' && !isApart(c)) {
     const list = chain(batch);
     const k = list.findIndex((x) => x.cr === c.cr);
     return k < 0 ? null : { n: k + 1, top: k === list.length - 1, kind: 'stack' };
@@ -129,36 +142,6 @@ export function placeOf(c, batch, index) {
 
 // Why a PR is not to review yet.
 export const draftWhy = (c) => (vstate(c) === 'draft' ? t('pr.draft') : t(`state.${vstate(c)}`));
-
-// The long gate's words, from the row's `gate` object: the words `chantier status` uses. Empty for
-// a CR with no gate to say (none, and no stack to validate).
-function waivedWords(g) {
-  const by = g.validated_by;
-  if (by) {
-    const number = prNumber(by.pr);
-    return t('gate.waived_by', { target: number ? `${by.cr} (${number})` : by.cr });
-  }
-  return g.follow_up ? t('gate.waived_follow', { folder: g.follow_up }) : t('gate.waived');
-}
-
-export function gateWords(c) {
-  const g = c.gate;
-  if (!g) return '';
-  const own = {
-    queued: t('gate.queued'),
-    running: t('gate.running'),
-    passed: t('gate.passed', { head: g.head }),
-    carried: t('gate.carried', { head: g.head }),
-    failed: t('gate.failed', { head: g.head }),
-    exempt: t('gate.exempt', { rule: g.waiver }),
-    waived: waivedWords(g),
-  }[g.state];
-  const validates = g.validates?.length ? t('gate.validates', { crs: g.validates.join(', ') }) : '';
-  return [own, validates].filter(Boolean).join('; ');
-}
-
-// The PR of the CR whose gate validates a covered CR, when it has a web address.
-export const gateLink = (c) => safeUrl(c.gate?.validated_by?.pr);
 
 // The CRs in levels: a CR is one level above the highest of its dependencies in the batch; a
 // cycle counts as level 0.

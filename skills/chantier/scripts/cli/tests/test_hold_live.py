@@ -94,7 +94,7 @@ def test_a_release_does_not_start_while_a_cr_is_held_and_names_it(
     ids = open_batch(repo, chantier, monkeypatch, "A", "B", args=("--mode", "parallel"))
     data = record(repo)
     data["crs"][0].update(status="blocked", held="O-1")
-    data["crs"][1].update(status="queued", kind="release")
+    data["crs"][1].update(status="queued", kind="release", after=[ids[0]])
     write_record(repo, data)
     code, _, err = chantier("take", ids[1], "--epoch", "1")
     assert code != 0

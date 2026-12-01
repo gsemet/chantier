@@ -15,6 +15,7 @@ from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.rails_release import record_ask
+from chantier.stack_parts import part_tops
 from chantier.stacks import chain
 from chantier.status.judge_words import (
     ask_text,
@@ -56,8 +57,8 @@ def _no_ask(
         f'stack\'s: `forge-stack show`, then `asks "stack-ready-to-merge …"`'
     )
     out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events)}"]
-    if local_gate:
-        out.append(local_gate_clause(chain(d)[-1], events))
+    if local_gate:  # one per part of the stack: each part's top runs it
+        out += [local_gate_clause(x, events) for x in part_tops(d) or chain(d)[-1:]]
     return "in the stack", out
 
 

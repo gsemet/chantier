@@ -16,8 +16,8 @@ from chantier.core.records import (
     CrEntry,
     EventRecord,
     OrderRecord,
-    ReleaseGrant,
 )
+from chantier.core.release_records import ReleaseGrant
 from chantier.status import ready_line
 from chantier.status.ready_line import batch_line, ready_lines
 from chantier.status.words import state_label
@@ -220,8 +220,9 @@ def test_the_batch_line_gives_each_limit_and_the_budget() -> None:
 def test_the_merge_is_the_users_and_a_grant_is_said(
     grant: ReleaseGrant | None, under: bool
 ) -> None:
-    line = _line(_batch(_cr(), release=grant))
-    assert ("; under the grant: the release/fix PR (steering session)" in line) is under
+    queued = _cr(2, kind="release", status="queued", pr=None)
+    line = _line(_batch(_cr(), queued, release=grant))
+    assert ("; under the grant: the release/fix PR of CR-2 (steering session)" in line) is under
     assert "merges: the user" in line
 
 

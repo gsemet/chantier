@@ -22,11 +22,11 @@ export default {
   'mr.state.draft': 'MR en draft',
   'mr.gate.open': 'ouvrir la MR du CR qui valide la gate',
   'mr.mode.stack.text':
-    'chaque MR repose sur la précédente, la release en haut ; une fois la stack vérifiée sur le forge, tu la merges en une action depuis sa MR du haut.',
+    "chaque MR repose sur celle du dessous, chaque release au-dessus des CR qu'elle attend ; stack vérifiée sur le forge, tu la merges en une action depuis sa MR du haut, ou depuis la MR sous une release.",
   'mr.mode.series.text':
-    "un CR après l'autre : le suivant part de la branche du précédent, sa MR reste brouillon jusqu'au merge du précédent ; la release en dernier.",
+    "un CR après l'autre : le suivant part de la branche du précédent, sa MR reste brouillon jusqu'au merge du précédent ; chaque release après les CR qu'elle attend.",
   'mr.mode.parallel.text':
-    "chaque MR part de la branche par défaut, ou de sa dépendance ouverte : tu merges dans l'ordre où elles sont prêtes, la release après les autres.",
+    "chaque MR part de la branche par défaut, ou de sa dépendance ouverte : tu merges dans l'ordre où elles sont prêtes, chaque release après les CR qu'elle attend.",
   'mr.stats.reviews': 'MR à revoir',
   'mr.stats.reviews.one': 'MR à revoir',
   'mr.ev.ship': 'MR {pr} poussée',

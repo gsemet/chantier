@@ -11,7 +11,8 @@ from chantier import __version__
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import default_branch, git
-from chantier.core.records import BatchRecord, BatchSettings, ReleaseGrant
+from chantier.core.records import BatchRecord, BatchSettings
+from chantier.core.release_records import ReleaseGrant
 from chantier.core.repo import Repo
 from chantier.plugin_files import INSTRUCTIONS
 from chantier.rails_release import check_grant
@@ -64,7 +65,6 @@ def new_record(
     args: argparse.Namespace,
     host: str,
     settings: dict[str, Any],
-    release: ReleaseGrant | None,
     chief: str | None,
 ) -> BatchRecord:
     """The record of a batch that has no CR yet."""
@@ -92,7 +92,6 @@ def new_record(
         orders=[],
         asks=[],
         crs=[],
-        release=release,
     )
 
 

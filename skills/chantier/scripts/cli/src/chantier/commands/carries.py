@@ -1,0 +1,101 @@
+"""The mark a release leaves on the CRs stacked above it when it is abandoned, or leaves the batch,
+with its PR not merged: they carry its changes until a head without them is shipped, and the route
+that takes them out. Written from the record alone; no git read can block it."""
+
+from __future__ import annotations
+
+from chantier.core.batch import Batch
+from chantier.core.ended import ENDED
+from chantier.core.records import BatchRecord, CrEntry, read_events
+from chantier.core.release_records import Carry
+from chantier.core.releases import fix_apart, has_started, ranked
+from chantier.stacks import stacked_on
+
+ORDERED = frozenset({"stack", "series"})
+HEAD_EVENTS = frozenset({"ship", "push"})
+
+
+def recorded_heads(b: Batch, r: CrEntry) -> list[str]:
+    """Every head the record ever held for the release: its entry's, and those it shipped and
+    pushed."""
+    found = [
+        e.head
+        for e in read_events(b.repo.store, b.dir)
+        if e.cr == r.id and e.kind in HEAD_EVENTS and e.head
+    ]
+    return list(dict.fromkeys([*found, *([r.head] if r.head else [])]))
+
+
+def above(d: BatchRecord, r: CrEntry) -> list[CrEntry]:
+    """The open CRs that have started and stand on the release: higher in the stack's or series'
+    order, or started on its branch."""
+    order = ranked(d.crs)
+    at = next(i for i, x in enumerate(order) if x.id == r.id)
+    return [
+        x
+        for i, x in enumerate(order)
+        if x.id != r.id
+        and x.status not in ENDED
+        and has_started(x)
+        and not fix_apart(d.crs, x)
+        and (i > at or x.start_on == r.branch)
+    ]
+
+
+def mark(b: Batch, r: CrEntry) -> list[CrEntry]:
+    """Record on each CR above the release that it carries the release's changes; the CRs marked.
+    Nothing in a parallel batch, for a release whose PR was merged (its changes are on the default
+    branch) or with no recorded head. Read before the release leaves its place."""
+    d = b.record
+    if d.mode not in ORDERED or r.merged_pr or not (heads := recorded_heads(b, r)):
+        return []
+    found = above(d, r)
+    for c in found:
+        c.carries = [*[x for x in c.carries if x.release != r.id], Carry(release=r.id, heads=heads)]
+        b.touch(c)
+    return found
+
+
+def _stack_route(d: BatchRecord, r: CrEntry, marked_: list[CrEntry], why: str) -> list[str]:
+    note = f"drop: {r.id} {why}"
+    out = [
+        f'stack: `take stack --note "{note}"`, or `[foreman→stack] note {note}` to the running '
+        "stack driver; then the drop steps (help stack-changes)"
+    ]
+    out += [
+        f"[foreman→driver {c.id}] note rebase: stacked on {stacked_on(d, c, [r.id])}, "
+        f"without {r.id}"
+        for c in marked_
+        if c.status == "working"
+    ]
+    return out
+
+
+def _series_route(r: CrEntry, marked_: list[CrEntry], why: str) -> list[str]:
+    word = "abandoned" if why == "abandoned" else "dropped"
+    note = f"rebase: {r.id} {word}"
+    out = []
+    for c in marked_:
+        if c.status == "working":
+            out.append(f"[foreman→driver {c.id}] note {note}")
+        elif c.status in {"ready", "blocked"} and c.held is None and c.parked is None:
+            out.append(f'series, bottom up: `take {c.id} --note "{note}"`')
+    return out
+
+
+def route(b: Batch, r: CrEntry, marked_: list[CrEntry], why: str) -> list[str]:
+    """What takes the release's changes out of the marked CRs, `why` being `abandoned` or
+    `to <destination>`; nothing when none was marked."""
+    if not marked_:
+        return []
+    d = b.record
+    drafts = [
+        f"turn the PR of {c.id} back to draft first: {c.pr}"
+        for c in marked_
+        if c.pr and c.pr_draft is not True
+    ]
+    ids = ", ".join(c.id for c in marked_)
+    steps = (
+        _stack_route(d, r, marked_, why) if d.mode == "stack" else _series_route(r, marked_, why)
+    )
+    return [f"{ids} carry {r.id}'s changes: do not merge them until it is out", *drafts, *steps]

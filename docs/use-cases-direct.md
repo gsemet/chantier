@@ -53,7 +53,7 @@ them with `order add`; it is taken when a slot frees), or wait for the next batc
 After the preflight, the plan and your go, the Chief of Staff opens the batch in direct mode and
 starts the Drivers itself, several in parallel on the free slots. A CR that needs you is parked
 as blocked with its question, and the Chief of Staff tells you at once, in the shape of a
-progress report; the others go on. A CR that waits on something outside the batch (your trial or answer, an approval, an outside pipeline or merge) is parked by the Chief of Staff: its slot is free, it leaves the stack and the series order, the CRs that wait with it (a started series successor included) wait too, and it comes back on top once its wait is cleared. `close` and the release wait for it. Past the budget, nothing new starts until you answer. Parallel
+progress report; the others go on. A CR that waits on something outside the batch (your trial or answer, an approval, an outside pipeline or merge) is parked by the Chief of Staff: its slot is free, it leaves the stack and the series order, the CRs that wait with it (a started series successor included) wait too, and it comes back on top once its wait is cleared. `close`, and any release that waits for it, wait for it. Past the budget, nothing new starts until you answer. Parallel
 (`open`'s default; the Chief of Staff asks for the shape and recommends one), series and stacked pull requests work as in Foreman mode: parallel CRs are all based
 on the default branch and rebased after each merge, a series goes one CR after the other, each on
 the previous one's branch, and a stack driver makes one native stack afterwards, which you merge in one action from the top PR or one PR at a time from the bottom, as you choose; a change inserted into a stack ready to merge sends the PRs above it back to draft until the stack is verified again.
@@ -64,7 +64,7 @@ gives a number back), and holding one CR out of the order (`order hold`, then `o
 
 ## When the batch is paused, and when you close it
 
-When every CR is merged or cancelled, the CLI removes the merged CRs' worktrees and
+When every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and
 branches and pauses the batch, and the Chief of Staff gives you the Completion report: the cost to date, what the
 batch did not prove, the inbox ideas ready for a grill. Now it can grill, with you, in this
 session.
@@ -116,9 +116,9 @@ batch can switch back to direct mode on your word; see "Switch to direct mode" i
 ## Make a release
 
 A release works as in [Foreman mode](use-cases-foreman.md#make-a-release), with two differences.
-A release CR joins a running direct batch, as does a fix of it. The release's own PR is yours to merge, last; the steering session, the
-Chief of Staff here, merges it only under your grant, once every other CR of the batch is merged
-or cancelled. An approval never lets it.
+A release CR joins a running direct batch, as does a fix of it. The release's own PR is yours to merge, after what it releases; the steering session, the
+Chief of Staff here, merges it only under that release's grant, alone, once every CR it waits for
+has ended and no open PR is below it. An approval never lets it.
 
 ## On GitHub Copilot
 

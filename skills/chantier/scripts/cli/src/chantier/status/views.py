@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from chantier.core.clock import age_minutes, now
+from chantier.core.ended import ABANDONED
 from chantier.core.files import rel_in, subject, title_source
 from chantier.core.records import (
     LIVE,
@@ -273,12 +274,16 @@ def _past(store: PlanStore, stage: Path, start: Path) -> tuple[list[dict[str, An
         if store.is_dir(stage_rel)
         else []
     )
-    out = []
+    out: list[dict[str, Any]] = []
+    gone = 0  # abandoned releases archived with a batch: never read as merged
     for folder in folders[:PAST_LIMIT]:
         try:
             s = json.loads(store.read_text(rel_in(store.root, folder / "STATUS.json")))
         except (OSError, ValueError):
             s = {}
+        if s.get("state") == ABANDONED:
+            gone += 1
+            continue
         pr = s.get("pr")
         out.append(
             {
@@ -292,7 +297,7 @@ def _past(store: PlanStore, stage: Path, start: Path) -> tuple[list[dict[str, An
                 "path": _link(folder, start),
             }
         )
-    return out, len(folders)
+    return out, len(folders) - gone
 
 
 def _merged_row(
@@ -322,7 +327,7 @@ def _done_rows(repo: Repo, start: Path) -> list[dict[str, Any]]:
         d = read_batch_json(repo.store, folder / "batch.json")
         for c in d.crs:
             where = repo.planning_path(c.path) if c.path else None
-            if where is None or where.parent != folder / "3-done":
+            if where is None or where.parent != folder / "3-done" or c.status == ABANDONED:
                 continue
             out.append(_merged_row(repo, d, c, where, start))
     return _newest_first(out)

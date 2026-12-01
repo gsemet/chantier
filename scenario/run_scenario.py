@@ -69,7 +69,7 @@ BODY = ("## Summary\n\n{title}.\n\n## Deliverables\n\nNone.\n\n## Blast radius\n
         "## Changes\n\nNone.\n\n## Impacts\n\nNone.\n\n## Test plan\n\nNone.\n\n"
         "## Internal references\n\n{cr}\n\n</details>\n")
 LIVE = {"working"}
-ENDED = {"merged", "cancelled"}
+ENDED = {"merged", "cancelled", "abandoned"}
 BACK_NOTES = ("rebase:", "merged:")
 OPENED: dict[str, str] = {}  # the PR the scripted Driver opened for a CR
 
@@ -678,6 +678,12 @@ def land(w: World, branch: str, extra: tuple[str, str] | None = None) -> str:
     return w.sh("git", "rev-parse", "HEAD", cwd=scratch)
 
 
+def granted(c: dict) -> bool:
+    """The release's own grant still covers its release PR's merge."""
+    grant = c.get("grant") or {}
+    return grant.get("autonomous", 0) > grant.get("published", 0)
+
+
 class Foreman:
     """Does what foreman.md leaves it, from `batch.json` (a real one reads `chantier status`):
     the pending orders, the asks, the merges the user allowed, the free slots, the QA drivers,
@@ -818,6 +824,8 @@ class Foreman:
             if code:
                 self.ask_once((cr, "approval", c["pr"]), f"blocked {cr} approval: {action}")
                 return
+        if c.get("kind") == "release" and c.get("pr_draft"):
+            forge_draft(self.w, c["pr"], False)  # held for its grant: ready only after the go
         code, err = merge_pr(self.w, c["pr"])
         if code:
             self.ask_once((cr, "refused", err), f"refused {cr} {err}")
@@ -909,14 +917,15 @@ class Foreman:
                     continue
                 self.ask_once((c["id"], "blocked", reason), f"blocked {c['id']} {reason}")
             elif c["status"] == "ready":
-                grant = d.get("release") or {}
-                if (c.get("kind") == "release" and c.get("pr")
-                        and grant.get("autonomous", 0) > grant.get("published", 0)):
-                    self.merge(c)  # the release PR's merge, only under the grant
-                    continue
+                if c.get("kind") == "release" and c.get("pr") and granted(c):
+                    if all(x["status"] in ENDED for x in d["crs"] if x["id"] in c.get("after", [])):
+                        self.merge(c)  # the release PR's merge, only under its own grant
+                    continue  # a granted release waits for the CRs it waits for: no ask
                 if (c["id"], "ready", c.get("pr")) in self.told:
                     continue
-                if c.get("kind") == "fix" and (d.get("release") or {}).get("fixes"):
+                if c.get("kind") == "fix" and any(
+                        (x.get("grant") or {}).get("fixes")
+                        for x in d["crs"] if x["id"] == c.get("fix_for")):
                     self.told.add((c["id"], "ready", c.get("pr")))
                     self.merge(c)
                 else:
@@ -8331,7 +8340,7 @@ def stack_start_base(w: World) -> None:
     def link(cr: str) -> str:
         return PR_LINK[ARGS.forge] + str(300 + int(cr.removeprefix("CR-")))
 
-    edit(g, kind="release")
+    edit(g, kind="release", after=[a, b, c, d, f])  # a release stands above what it waits for
     edit(e, kind="fix")
     edit(f, after=[b])
     edit(d, pr=link(d), status="queued")  # a later CR with a PR: it counts for nobody before it
@@ -9024,7 +9033,7 @@ def forge_stack_cli(w: World) -> None:
         record(**{b: links[b]})
 
     _, joined = prepare_cr(w, "Forge inserted")
-    record({r: "queued"})  # a ready release refuses `order add`: it is added before it started
+    record({r: "queued"})  # a CR added joins the waits of a release that has not started only
     w.chantier("order", "add", "--note", str(joined))
     record({r: "ready"})
     ins = w.batch()["crs"][-1]["id"]
@@ -9619,17 +9628,20 @@ def release(w: World) -> None:
     check("each new attempt is counted", out[0].startswith("attempt 2"), str(out))
     state = w.folder() / "batch.json"
     data = w.batch()
-    state.write_text(json.dumps({**data, "spent_usd": 6}))
+    crs = [{**x, "cost_usd": 6} if x["id"] == rel else x for x in data["crs"]]
+    state.write_text(json.dumps({**data, "crs": crs}))
     code, out = w.chantier("release", "go", rel, "--note", "publish v1.1.0", expect=5)
-    check("past the budget, a grant opens nothing", code == 5 and "budget" in out[0], str(out))
+    check("past the release's own amount, a grant opens nothing",
+          code == 5 and "amount is spent" in out[0], str(out))
     w.chantier("handback", rel, "blocked", "budget: publish v1.1.0")
     fm.turn()
-    _, out = w.chantier("order", "budget", "--note", "20")
-    check("a wider budget is recorded; the CR blocked on it waits for the Foreman",
-          out[-1] == "budget $20" and w.cr(rel)["status"] == "blocked", str(out))
+    w.chantier("order", "grant", rel, "--note", "budget=20")
+    check("a wider amount is recorded on the release; blocked on it, it waits for the Foreman",
+          w.cr(rel)["grant"]["budget_usd"] == 20 and w.cr(rel)["status"] == "blocked",
+          str(w.cr(rel)))
     fm.turn()
-    check("the Foreman sends the blocked release on, with the budget's note",
-          fm.started[-1].startswith(f"{rel} budget:") and w.cr(rel)["status"] == "working"
+    check("the Foreman sends the blocked release on, with the grant's note",
+          fm.started[-1].startswith(f"{rel} grant:") and w.cr(rel)["status"] == "working"
           and all(o["done"] for o in w.batch()["orders"]), str(fm.started))
     code, out = w.chantier("release", "go", rel, "--note", "publish v1.1.0")
     check("the grant opens the action without asking", code == 0 and "without asking" in out[0])
@@ -9772,12 +9784,13 @@ def granted_fixes(w: World) -> None:
 
 
 def release_last(w: World) -> None:
-    note("\n## 14c. A release added to a running batch waits for every other CR, then for the user")
+    note("\n## 14c. Releases added to a running batch: each waits for its CRs, then they run in turn")
     _, first = prepare_cr(w, "First change")
     _, second = prepare_cr(w, "Second change")
     _, third = prepare_cr(w, "Third change")
     _, version = prepare_cr(w, "Release v1.5.0")
     _, other = prepare_cr(w, "Release v1.6.0")
+    _, after_start = prepare_cr(w, "After the start")
     _, fix_one = prepare_cr(w, "Fix one")
     _, fix_two = prepare_cr(w, "Fix two")
     w.reset()
@@ -9790,10 +9803,10 @@ def release_last(w: World) -> None:
     check("--release goes with no --fix-for", w.last_stderr.count("--release") >= 1, w.last_stderr)
     w.chantier("order", "add", "--release", "--note", str(version))
     rel = w.batch()["crs"][-1]["id"]
-    check("order add --release adds the batch's release CR, with the default grant, after the CR",
+    check("order add --release adds a release CR, with its own default grant, after the CR",
           w.cr(rel)["kind"] == "release" and w.cr(rel)["after"] == [work]
-          and w.batch()["release"] == {"autonomous": 0, "fixes": False, "published": 0, "cr": rel},
-          str(w.cr(rel)))
+          and w.cr(rel)["grant"] == {"autonomous": 0, "fixes": False, "published": 0}
+          and not w.batch().get("release"), str(w.cr(rel)))
     w.chantier("order", "add", "--note", str(second))
     late = w.batch()["crs"][-1]["id"]
     check("a CR added later is waited for too", w.cr(rel)["after"] == [work, late])
@@ -9801,16 +9814,23 @@ def release_last(w: World) -> None:
     check("status shows the release waiting for each CR",
           any(ln.startswith(rel) and f"waits for {work} queued, {late} queued" in ln for ln in out),
           str(out))
-    w.chantier("order", "add", "--release", "--note", str(other), expect=2)
-    check("a second release is refused, the next batch named", "next batch" in w.last_stderr,
-          w.last_stderr)
-    w.chantier("order", "after", rel, "--note", work, expect=2)
-    check("order after is refused on the release", "release CR" in w.last_stderr, w.last_stderr)
+    w.chantier("order", "add", "--release", "--note", str(other))
+    rel_two = w.batch()["crs"][-1]["id"]
+    check("a second release is added: it waits for the first release and every open CR",
+          set(w.cr(rel_two)["after"]) == {rel, work, late}
+          and w.cr(rel)["after"] == [work, late], str(w.cr(rel_two)))
+    w.chantier("order", "after", rel_two, "--remove", rel, expect=2)
+    check("an earlier release stays in a release's waits",
+          "one at a time" in w.last_stderr and rel in w.last_stderr, w.last_stderr)
+    w.chantier("order", "after", rel_two, "--remove", late)
+    check("the user removes a CR from what a release waits for, before it starts",
+          set(w.cr(rel_two)["after"]) == {rel, work}, str(w.cr(rel_two)))
     w.chantier("order", "after", late, "--note", rel, expect=2)
-    check("a CR that waits for the release is a cycle, the release named",
-          "cycle" in w.last_stderr and rel in w.last_stderr, w.last_stderr)
+    check("a CR does not wait for a release",
+          "does not wait for a release" in w.last_stderr and rel in w.last_stderr, w.last_stderr)
     w.chantier("order", "confirm", work, "--note", "v1.5.0", expect=1)
-    check("only a release is confirmed", rel in w.last_stderr, w.last_stderr)
+    check("only a release is confirmed",
+          rel in w.last_stderr and rel_two in w.last_stderr, w.last_stderr)
     w.chantier("order", "confirm", rel, "--note", "v1.5.0", expect=2)
     check("the user's word is refused while CRs are open: they are named",
           "not merged yet" in w.last_stderr and work in w.last_stderr and late in w.last_stderr,
@@ -9827,7 +9847,7 @@ def release_last(w: World) -> None:
     check("a merged CR and a dropped one are met",
           w.cr(work)["status"] == "merged" and w.cr(late)["status"] == "cancelled")
     _, out = w.chantier("status")
-    check("status shows no confirmation for the release: the others ended, it waits for nothing",
+    check("status shows no confirmation for the release: its CRs ended, it waits for nothing",
           not any("confirmation" in ln for ln in out)
           and not any(ln.startswith(rel) and "waits for" in ln for ln in out), str(out))
     w.chantier("order", "confirm", rel, "--note", "v1.5.0, the notes settled")
@@ -9837,20 +9857,30 @@ def release_last(w: World) -> None:
           and any(n.startswith("procedure:") for n in w.cr(rel)["notes"]))
     w.chantier("order", "add", "--note", str(third))
     added = w.batch()["crs"][-1]["id"]
-    check("a CR added then voids the word, which the log and a note explain",
+    check("a CR added then joins both releases and voids the word, which the log and a note "
+          "explain; a CR the user removed stays out",
           "procedure" not in w.cr(rel) and w.cr(rel)["after"][-1] == added
+          and added in w.cr(rel_two)["after"] and late not in w.cr(rel_two)["after"]
           and any("voided" in n for n in w.cr(rel)["notes"])
           and any(e["kind"] == "confirm-void" for e in map(json.loads, (w.folder() / "events.jsonl").read_text().splitlines())))
     w.chantier("order", "drop", added, "--note", "trash")
     w.chantier("order", "confirm", rel, "--note", "v1.5.0, with the third change dropped")
     check("the release starts with no confirmation asked", fm.take(rel) == 0)
+    code, _ = w.chantier("take", rel_two, "--epoch", 1, expect=2)
+    check("the second release is refused while the first runs, which it names",
+          code == 2 and rel in w.last_stderr, w.last_stderr)
 
-    w.chantier("order", "add", "--note", str(second), expect=2)
-    check("order add is refused once the release has started, with its two ways out",
-          "--fix-for" in w.last_stderr and "next batch" in w.last_stderr
-          and "ships the work under it" in w.last_stderr, w.last_stderr)
+    w.chantier("order", "add", "--note", str(after_start))
+    x = w.batch()["crs"][-1]["id"]
+    check("a CR added after a release started is accepted: the later release waits for it, "
+          "the started one does not, and keeps its word",
+          x in w.cr(rel_two)["after"] and x not in w.cr(rel)["after"]
+          and w.cr(rel)["procedure"] == "v1.5.0, with the third change dropped", str(w.cr(rel)))
+    w.chantier("order", "after", rel, "--note", work, expect=2)
+    check("what a release waits for is changed only before it starts",
+          "has started" in w.last_stderr, w.last_stderr)
     w.chantier("order", "confirm", rel, "--note", "again")
-    check("the user's word is accepted once the release has started, the others being merged",
+    check("the user's word is accepted once the release has started, its CRs being merged",
           w.cr(rel)["procedure"] == "again", str(w.cr(rel)))
     w.chantier("order", "add", "--note", str(fix_one), "--fix-for", rel)
     check("a fix of the release is still added",
@@ -9859,18 +9889,35 @@ def release_last(w: World) -> None:
     w.chantier("order", "merged", rel)
     check("a merged release PR puts the release back to queued, attempts kept",
           w.cr(rel)["status"] == "queued" and w.cr(rel)["attempts"] == 1)
-    w.chantier("order", "add", "--note", str(second), expect=2)
-    check("order add is refused again, whatever the state, since attempts says so",
-          "has started" in w.last_stderr, w.last_stderr)
     w.chantier("order", "add", "--note", str(fix_two), "--fix-for", rel)
     check("order add --fix-for still works", w.batch()["crs"][-1]["fix_for"] == rel)
-    fixes = [x["id"] for x in w.batch()["crs"] if x.get("fix_for") == rel]
+    fixes = [c["id"] for c in w.batch()["crs"] if c.get("fix_for") == rel]
     own = icon_is(w, rel, "🟠", "a queued release with an open fix (`take` refuses it)")
     check("the open fixes are in the release's `waits`",
           all(any(wt.startswith(f"{i} ") for wt in own["waits"]) for i in fixes)
           and f"waits for {fixes[0]}" in own["label"], str(own))
     for i in fixes:
         w.chantier("order", "drop", i, "--note", "trash")
+
+    check("a CR the running release does not wait for starts", fm.take(x) == 0)
+    driver_round(w, x, "after_start.py", "AFTER = True\n")
+    w.ready(x, w.cr(x)["pr"])
+    _, out = w.chantier("status")
+    check("ready while the release runs, it is not to be merged: it waits for that release",
+          any(ln.startswith("handed back:") and x in ln and "PR in draft" in ln
+              and f"do not merge: waits for {rel}" in ln for ln in out), str(out))
+    publish = "publish v1.5.0"
+    check("the first release goes on after its merge", fm.take(rel) == 0)
+    w.chantier("order", "approve", rel, "--note", publish)
+    w.chantier("release", "go", rel, "--note", publish)
+    w.chantier("release", "published", rel, "--note", "v1.5.0 https://forge.example/v1.5.0")
+    w.chantier("handback", rel, "ready", "https://forge.example/v1.5.0")
+    code, _ = w.chantier("take", rel_two, "--epoch", 1, expect=2)
+    check("the first release finished, the second still waits for the CR added after its start",
+          code == 2 and f"{x} ready" in w.last_stderr, w.last_stderr)
+    w.chantier("order", "merged", x)
+    check("two releases in turn: the second starts once the first finished and its own CRs "
+          "merged", w.cr(rel)["status"] == "merged" and fm.take(rel_two) == 0, w.last_stderr)
 
     w.reset()
     _, alone = prepare_cr(w, "Release v1.7.0")
@@ -9965,7 +10012,8 @@ def release_on_stack(w: World) -> None:
           and a in w.last_stderr, w.last_stderr)
     code, _ = w.chantier("stack", r, a, b, expect=None)
     check("4. `stack` refuses an order that puts a CR above the release",
-          code != 0 and "cannot sit below" in w.last_stderr and r in w.last_stderr, w.last_stderr)
+          code != 0 and "cannot sit above" in w.last_stderr
+          and f"{r} waits for it" in w.last_stderr, w.last_stderr)
     w.chantier("stack", a, b, r)
     restack(w, b, a)
     _, listed = w.chantier("take", "stack", "--epoch", 1)
@@ -10012,16 +10060,22 @@ def release_on_stack(w: World) -> None:
           and not any("🔴" in lb for lb in drawn(w, r)[0]), str(out))
     extra = prepare_cr(w, "Late piece")[1]
     fixed = prepare_cr(w, "Urgent fix")[1]
-    w.chantier("order", "add", "--note", str(extra), expect=2)
-    check("7. `order add` is refused once the release has started",
-          "has started" in w.last_stderr and "--fix-for" in w.last_stderr, w.last_stderr)
+    w.chantier("order", "add", "--note", str(extra))
+    above = w.batch()["crs"][-1]["id"]
+    check("7. `order add` is accepted once the release has started: the CR sits above it, and "
+          "the release does not wait for it",
+          above not in w.cr(r)["after"] and w.cr(above)["order"] > w.cr(r)["order"],
+          str(w.cr(above)))
+    w.chantier("order", "drop", above, "--note", "trash")
     w.chantier("order", "add", "--note", str(fixed), "--fix-for", r)
     fix = w.batch()["crs"][-1]["id"]
     check("7. `order add --fix-for` is accepted", w.cr(fix)["kind"] == "fix" and w.cr(fix)["fix_for"] == r)
     w.chantier("order", "drop", fix, "--note", "trash")
     w.chantier("order", "merged", r, expect=2)
-    check("8. `order merged` on the release is refused while a CR is open: it merges last",
-          a in w.last_stderr and "merges last" in w.last_stderr, w.last_stderr)
+    check("8. `order merged` on the release is refused while a CR it waits for is open: it "
+          "merges after them",
+          a in w.last_stderr and "merges after every CR it waits for" in w.last_stderr,
+          w.last_stderr)
     w.chantier("order", "confirm", r, "--note", "go", expect=2)
     check("8. the user's word is refused while the CRs are open",
           a in w.last_stderr and "not merged yet" in w.last_stderr, w.last_stderr)
@@ -10180,8 +10234,156 @@ def release_on_stack(w: World) -> None:
     check("13. in a series, the release waits for the CRs, then starts on the second CR's branch",
           refused and fm.take(r) == 0
           and any(f"base {w.cr(two)['branch']}" in ln for ln in fm.facts), str(fm.facts))
+    series_above_release(w, fm, two, r)
+    w.reset()
+    stack_two_releases(w)
     w.reset()
     w.env.pop("CHANTIER_BATCH", None)
+
+
+def release_pr(w: World, cr_id: str, base: str, version: str, draft: bool = False) -> str:
+    """The Release driver's attempt up to its PR: the release commit on its branch, the gate, the
+    push, the PR on `base` (kept a draft on the forge when `draft`), then `ship`."""
+    w.chantier("release", "start", cr_id)
+    commit(w, cr_id, "VERSION", f"{version}\n", f"release: v{version}")
+    w.chantier("gate", cr_id, GATE)
+    c = w.cr(cr_id)
+    w.sh("git", "push", "--quiet", "--force-with-lease", "-u", "origin", c["branch"],
+         cwd=Path(c["worktree"]))
+    body = w.at(c["path"]) / "work" / "pr-body.md"
+    body.parent.mkdir(exist_ok=True)
+    body.write_text(BODY.format(title=c["title"], cr=cr_id))
+    OPENED[cr_id] = pr = open_pr(w, cr_id, f"release: v{version}", base=base)
+    if draft:
+        forge_draft(w, pr, True)
+    w.chantier("ship", cr_id, pr)
+    return pr
+
+
+def series_above_release(w: World, fm: Foreman, under: str, r: str) -> None:
+    """A CR added to a series once its release has started: the release is its predecessor."""
+    item = prepare_cr(w, "Series late")[1]
+    w.chantier("order", "add", "--note", str(item))
+    late = w.batch()["crs"][-1]["id"]
+    code, _ = w.chantier("take", late, "--epoch", 1, expect=2)
+    held = code == 2 and r in w.last_stderr
+    pr = release_pr(w, r, w.cr(under)["branch"], "2.0.0")
+    w.chantier("handback", r, "ready", f"{pr} on {w.cr(under)['branch']}: waits for the merge")
+    top = w.cr(r)["branch"]
+    on_branch(w, late, w.cr(under)["branch"])  # off the chain: it lacks the release's commit
+    code = fm.take(late)
+    check("13. a CR added after a release started sits above it and starts once it is handed "
+          "back ready, on its branch",
+          held and r not in w.cr(late).get("after", []) and w.cr(late)["order"] > w.cr(r)["order"]
+          and code == 0 and any(f"base {top}" in ln for ln in fm.facts), str(fm.facts))
+    commit(w, late, "series_late.py", "S = 3\n")
+    w.chantier("gate", late, GATE)
+    wt = Path(w.cr(late)["worktree"])
+    w.sh("git", "push", "--quiet", "--force-with-lease", "-u", "origin", w.cr(late)["branch"],
+         cwd=wt)
+    body = w.at(w.cr(late)["path"]) / "work" / "pr-body.md"
+    body.parent.mkdir(exist_ok=True)
+    body.write_text(BODY.format(title=w.cr(late)["title"], cr=late))
+    OPENED[late] = link = open_pr(w, late, "feat: series late", base=top)
+    w.chantier("ship", late, link, expect=2)
+    off = f"branch not based on {r}'s head" in w.last_stderr
+    rebase_onto(w, late, r)
+    code, _ = w.chantier("ship", late, link)
+    check("13. the chain check holds it to the release's head", off and code == 0, w.last_stderr)
+    for c in w.batch()["crs"][:2]:  # the two CRs under the release
+        w.chantier("order", "merged", c["id"])
+    sys.path.insert(0, str(SKILL / "scripts" / "cli" / "src"))
+    from chantier.core.records import BatchRecord
+    from chantier.stacks import next_merge
+
+    nxt = next_merge(BatchRecord.model_validate(w.batch()))
+    check("13. once the CRs under it are merged, the release is the next merge",
+          nxt is not None and nxt.id == r, str(nxt))
+
+
+def stack_two_releases(w: World) -> None:
+    """Two releases at their places in a stack: one that never acted leaves to `3-ready`; the
+    granted one stays a draft while the stack under it is merged, then merges alone."""
+    items = [prepare_cr(w, t)[1] for t in ("Stack one", "Release v2.1.0")]
+    second = prepare_cr(w, "Stack two")[1]
+    version = prepare_cr(w, "Release v2.2.0")[1]
+    w.start(*map(str, items), "--mode", "stack", "--release", 2, "--slots", 3, *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "local_foreman15", "--epoch", 1)
+    fm = Foreman(w, epoch=1)
+    a, one = (x["id"] for x in w.batch()["crs"])
+    w.chantier("order", "add", "--note", str(second))
+    b = w.batch()["crs"][-1]["id"]
+    w.chantier("order", "after", one, "--remove", b)
+    w.chantier("order", "add", "--release", "--note", str(version))
+    two = w.batch()["crs"][-1]["id"]
+    check("15. each release of a stack waits for its own CRs, the later one for the earlier one",
+          w.cr(one)["after"] == [a] and {a, one, b} <= set(w.cr(two)["after"]),
+          f"{w.cr(one)['after']} {w.cr(two)['after']}")
+    fm.turn()
+    for i, cr in enumerate((a, b)):
+        driver_round(w, cr, f"two_releases{i}.py", f"N = {i}\n")
+        w.ready(cr, w.cr(cr)["pr"])
+    w.chantier("stack", a, b, one, two, expect=2)
+    refused = f"{b} cannot sit under {one}" in w.last_stderr
+    w.chantier("stack", a, one, b, two)
+    restack(w, b, a)
+    check("15. `stack` places each release above the CRs it waits for, and under the others",
+          refused and fm.started == [a, b], f"{fm.started} {w.last_stderr}")
+    on_branch(w, one, w.cr(a)["branch"])
+    check("15. the first release starts on the branch of the CR under it",
+          fm.take(one) == 0 and any(f"base {w.cr(a)['branch']}" in ln for ln in fm.facts),
+          str(fm.facts))
+    _, out = w.chantier("order", "grant", one, "--note", "releases=1 budget=5")
+    check("15. granted over an open CR, the user is told to merge what sits under it",
+          any(f"merge the PRs under it yourself, from {w.cr(a)['pr']}" in ln for ln in out),
+          str(out))
+    settle(w)
+    pr = release_pr(w, one, w.cr(a)["branch"], "2.1.0", draft=True)
+    _, out = w.chantier("handback", one, "ready", f"{pr} draft: held for its grant")
+    check("15. its PR waits as a draft, held for its grant",
+          w.cr(one)["pr_draft"] is True and any("held for its grant" in ln for ln in out),
+          str(out))
+    restack(w, b, one)
+    w.chantier("take", two, "--epoch", 1, expect=2)
+    check("15. the second release is refused while the first is not finished",
+          one in w.last_stderr, w.last_stderr)
+    w.chantier("order", "drop", two, "--note", "ready")
+    check("15. a release that never acted leaves to `3-ready`",
+          w.cr(two)["status"] == "cancelled" and "3-ready/" in w.cr(two)["path"], str(w.cr(two)))
+    w.chantier("stack", "--out-of-draft", b, expect=2)
+    check("15. a CR the running release does not wait for stays a draft",
+          f"waits for {one}" in w.last_stderr, w.last_stderr)
+    land(w, w.cr(a)["branch"])
+    w.chantier("order", "merged", a)
+    wt = Path(w.cr(one)["worktree"])
+    w.sh("git", "fetch", "--quiet", "origin", cwd=wt)
+    w.sh("git", "rebase", "--quiet", "origin/main", cwd=wt)
+    w.sh("git", "push", "--quiet", "--force-with-lease", "-u", "origin", w.cr(one)["branch"],
+         cwd=wt)
+    forge_base(w, pr, "main")
+    w.chantier("ship", one, pr)
+    fm.turn()
+    merges = [x for x in forge_calls(w) if "merge" in x and w.cr(b)["pr"].rsplit("/", 1)[-1] in x]
+    check("15. once the stack under it is merged, the granted release merges alone",
+          f"merged {one} {pr}" in fm.asked and w.cr(one)["merged_pr"] == pr
+          and w.cr(b)["status"] == "ready" and not merges, f"{fm.asked} {merges}")
+    publish = "publish v2.1.0"
+    if w.cr(one)["status"] == "queued":
+        fm.take(one)
+    w.chantier("release", "go", one, "--note", publish)
+    w.chantier("release", "published", one, "--note", "v2.1.0 https://forge.example/v2.1.0")
+    w.chantier("handback", one, "ready", "https://forge.example/v2.1.0")
+    rebase_to = Path(w.cr(b)["worktree"])
+    w.sh("git", "fetch", "--quiet", "origin", cwd=rebase_to)
+    w.sh("git", "rebase", "--quiet", "origin/main", cwd=rebase_to)
+    w.sh("git", "push", "--quiet", "--force-with-lease", "-u", "origin", w.cr(b)["branch"],
+         cwd=rebase_to)
+    forge_base(w, w.cr(b)["pr"], "main")
+    w.chantier("ship", b, w.cr(b)["pr"])
+    code, _ = w.chantier("stack", "--out-of-draft", b, expect=None)
+    check("15. the release finished, the CR it held back leaves draft",
+          w.cr(one)["status"] == "merged" and code == 0, w.last_stderr)
 
 
 def qa_on_head(w: World) -> None:
@@ -10569,7 +10771,7 @@ def hold_live(w: World) -> None:
         next(x for x in d["crs"] if x["id"] == cr).update(fields)
         (w.folder() / "batch.json").write_text(json.dumps(d, indent=2))
 
-    edit_cr(rel, kind="release")
+    edit_cr(rel, kind="release", after=[a, b, c])
     w.chantier("foreman", "set", "local_foreman_hl", "--epoch", 1)
     # 1. a stack of three CRs, two slots: the first two are taken
     w.chantier("take", a, "--epoch", 1)

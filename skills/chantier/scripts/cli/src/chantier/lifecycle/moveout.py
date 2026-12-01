@@ -17,6 +17,7 @@ from chantier.core.records import (
     read_restored_number,
     restored_bytes,
 )
+from chantier.core.releases import lapse
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import (
     PRIORITIES,
@@ -96,38 +97,60 @@ def move_out_cr(batch: Batch, cr: CrEntry, to: str) -> None:
         return
     target = _destination(paths, to) / source.name
     open_waits = waits.open_of(cr.waits)
-    batch.repo.check_publish(
-        [
-            source,
-            target,
-            target / "formerly.json",
-            *([target / waits.FILE] if open_waits else []),
-            target / "01-intent.md",
-            target / "notes.md",
-            batch.repo.changes / RESTORED_NUMBER_FILE,
-        ]
-    )
+    batch.repo.check_publish([source, target, *_origin_paths(batch, target, bool(open_waits))])
     relocate(batch, cr, target)
-    batch.repo.store.write_text(
-        batch.repo.rel(target / "formerly.json"),
-        json.dumps(
-            {
-                "cr": cr.id,
-                "batch": batch.id,
-                "branch": cr.branch,
-                "worktree": cr.worktree,
-                "pr": cr.shown_pr(),
-                "pr_draft": None if cr.pr_draft is False else cr.pr_draft,
-            },
-            indent=2,
-        )
-        + "\n",
-    )
+    _record_origin(batch, cr, target, pr=cr.shown_pr())
     if open_waits:
         batch.repo.store.write_text(
             batch.repo.rel(target / waits.FILE), waits.file_text(open_waits)
         )
     remember_cr(batch.repo, target, cr.id, batch.id)
+
+
+def _origin_paths(batch: Batch, target: Path, with_waits: bool = False) -> list[Path]:
+    """What recording where a CR came from writes."""
+    return [
+        target / "formerly.json",
+        *([target / waits.FILE] if with_waits else []),
+        target / "01-intent.md",
+        target / "notes.md",
+        batch.repo.changes / RESTORED_NUMBER_FILE,
+    ]
+
+
+def _record_origin(batch: Batch, cr: CrEntry, target: Path, pr: str | None) -> None:
+    """`formerly.json`: the CR comes back with its number, its kind, its branch, its PR and the
+    releases whose changes it carries."""
+    data: dict[str, object] = {
+        "cr": cr.id,
+        "batch": batch.id,
+        "kind": cr.kind,
+        "branch": cr.branch,
+        "worktree": cr.worktree,
+        "pr": pr,
+        "pr_draft": None if cr.pr_draft is False or pr is None else cr.pr_draft,
+    }
+    if cr.carries:
+        data["carries"] = [x.to_data() for x in cr.carries]
+    batch.repo.store.write_text(
+        batch.repo.rel(target / "formerly.json"), json.dumps(data, indent=2) + "\n"
+    )
+
+
+def _trash_release(batch: Batch, cr: CrEntry) -> None:
+    """A dropped release goes to the trash with the record of what it was, so that a restore never
+    brings it back as an ordinary CR (its PR is closed: it keeps none)."""
+    if not cr.path:
+        return
+    paths = stage_layout(batch.repo)
+    source = cr_directory(batch.repo, cr)
+    probe = paths["trash"] / source.name
+    batch.repo.check_publish([source, *_origin_paths(batch, probe)])
+    trash_cr(batch, cr)
+    target = cr_directory(batch.repo, cr)
+    if target != source:
+        _record_origin(batch, cr, target, pr=None)
+        remember_cr(batch.repo, target, cr.id, batch.id)
 
 
 def check_drop_free(batch: Batch, cr: CrEntry, to: str) -> None:
@@ -160,13 +183,17 @@ def pr_clause(batch: Batch, cr: CrEntry) -> str:
     return ""
 
 
-def leave_batch(batch: Batch, cr: CrEntry) -> None:
+def leave_batch(batch: Batch, cr: CrEntry) -> list[str]:
     """The dropped CR's folder goes where `left_to` says, once: to `6-trash` (also for a drop
     an older record holds with no destination), or to the backlog or the next batch
     (`3-ready`). The CR's lease ends, live or not confirmed: its old Driver's next command is
-    `claim lost`."""
+    `claim lost`. A release loses what the user gave it: the lines that say what."""
     leases.end(cr.lease)
-    if cr.left_to is None or cr.left_to == TRASH:
-        trash_cr(batch, cr)
-    else:
+    lost = lapse(batch.record, cr)
+    if cr.left_to is not None and cr.left_to != TRASH:
         move_out_cr(batch, cr, cr.left_to)
+    elif cr.kind == "release":
+        _trash_release(batch, cr)
+    else:
+        trash_cr(batch, cr)
+    return [f"lapsed: {x}" for x in lost]

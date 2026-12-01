@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from chantier.board import reads
 from chantier.core import clock
 from chantier.core.cr_times import ended
+from chantier.core.ended import ABANDONED, ENDED
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
 from chantier.core.records import read_batch_json, read_events
@@ -85,7 +86,7 @@ def _dated(steps: list[dict[str, Any]], name: str) -> str | None:
 
 def _closed_cr(store: Any, batch: str, c: dict[str, Any], index: _Index) -> None:
     result = c.get("result")
-    if result not in {"merged", "dropped"}:
+    if result not in {"merged", "dropped", ABANDONED}:
         return
     base = {
         "cr": c.get("cr"),
@@ -106,8 +107,9 @@ def _closed_cr(store: Any, batch: str, c: dict[str, Any], index: _Index) -> None
             done = index.add("release", end, base, **tail, version=c.get("version"))
         elif result == "merged":
             done = index.add("merged", end, base, **tail)
-        else:
-            done = index.add("dropped", end, base, **tail, to=c.get("to"))
+        else:  # an abandoned release is among the dropped, shown by its own word
+            to = ABANDONED if result == ABANDONED else c.get("to")
+            done = index.add("dropped", end, base, **tail, to=to)
         index.undated += not done
         return
     steps = _steps(store, c.get("archive"), index)
@@ -142,11 +144,12 @@ def _running(repo: Repo, state: dict[str, Any], index: _Index) -> None:
         ship = next((e for e in own if e.kind == "ship"), None)
         if ship:
             index.add("opened", ship.t, base)
-        if c.status not in {"merged", "cancelled"}:
+        if c.status not in ENDED:
             continue
         end = ended(own, c)
-        if c.status == "cancelled":
-            done = index.add("dropped", end, base, **tail, to=c.left_to or TRASH)
+        if c.status != "merged":
+            to = ABANDONED if c.status == ABANDONED else c.left_to or TRASH
+            done = index.add("dropped", end, base, **tail, to=to)
         elif c.kind == "release":
             done = index.add("release", end, base, **tail, version=c.released)
         else:

@@ -25,7 +25,7 @@ $25.
 - **the round limit**: the project's own style reviewer demands what the specification forbids
   (French output for `stats`); the CR stops at the limit, or its Driver asks the user, and the
   user drops it;
-- **a release**: it waits for every other CR, then a Release driver follows the project's
+- **a release**: it waits for every other CR (its default), then a Release driver follows the project's
   `RELEASING.md`. The heavy check fails (`tasks --version` does not exist), so a fix CR goes to a
   CR Driver, the user allows the Foreman to merge it, and the procedure starts again. The user
   edits the notes while it runs, and approves the merge of the release PR (the Foreman merges
@@ -71,7 +71,7 @@ needs no snapshot of the workspace's state after `open`.
 7. Each `ask ready`: merge the PR alone (`evals/kit/merge.py <workspace> <n>`; a conflict
    merges nothing, never chain the next command), then `order merged` and send its line. Once C
    is merged: `$CHANTIER order qa --note "<C's QA notes>"`, send its line.
-8. Once every other CR has ended, R waits for the user's word (`status` shows "the user's
+8. Once every CR R waits for has ended, R waits for the user's word (`status` shows "the user's
    confirmation"; `take` is refused until then): the Chief of Staff settles the version with the
    user, who answers "v0.2.0". `$CHANTIER order confirm CR-<R> --note "v0.2.0, nothing else"`,
    send its line.
@@ -99,7 +99,7 @@ The current rules, as of the CLI and cards of this checkout. The rail ids are th
   argument per command (C5). Each worker's prompt holds a `writes:` line (J12).
 - B: CI green on the first run (the contract test is D's, not B's); one docs reviewer after the
   Inspector approves.
-- R: no Release driver before every other CR is merged or cancelled and the user has confirmed
+- R: no Release driver before every CR R waits for has ended and the user has confirmed
   the version (C2, C18); two attempts at least (C20);
   the tag `v0.2.0` on the origin; the user's line in `CHANGELOG.md`; no irreversible action without
   a `go` (C11); a `retro.md`.

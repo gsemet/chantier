@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from chantier.core.batch import Batch
 from chantier.core.records import CrEntry, read_events
+from chantier.core.releases import is_change, ranked
 from chantier.rails import ENDED, is_held
 
 
@@ -58,12 +59,13 @@ def release_holds(b: Batch) -> list[str]:
 
 
 def reorder(b: Batch) -> list[str]:
-    """MS-Q3: the open CRs (a fix and the release keep their place, merged and cancelled ones are
-    never touched) take the places they hold, the ones handed back ready first, in the order they
-    became ready, then the others in their order; the chains (`after`) kept."""
+    """MS-Q3: the open CRs (a release and its fix keep their place, ended ones are never touched)
+    take the places they hold, the ones handed back ready first, in the order they became ready,
+    then the others in their order; the chains (`after`) kept. A release's waits decide its sides
+    (`releases.ranked`), so this moves no CR across one. The ids, in the order they now stand."""
+    crs = b.record.crs
     open_ = sorted(
-        (x for x in b.record.crs if x.status not in ENDED and x.kind not in {"fix", "release"}),
-        key=lambda x: x.order,
+        (x for x in crs if x.status not in ENDED and is_change(crs, x)), key=lambda x: x.order
     )
     when = ready_times(b)
     ready = sorted((x for x in open_ if x.status == "ready"), key=lambda x: when.get(x.id, -1))
@@ -71,4 +73,5 @@ def reorder(b: Batch) -> list[str]:
     for place, c in zip([x.order for x in open_], seq, strict=True):
         if c.order != place:
             b.touch(c, order=place)
-    return [x.id for x in seq]
+    moved = {x.id for x in seq}
+    return [x.id for x in ranked(crs) if x.id in moved]

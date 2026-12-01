@@ -108,12 +108,13 @@ what, when. You never merge through chantier: you merge, and the steering sessio
   PRs go each on the previous one, and as soon as two PRs are handed back ready the stack driver makes one native
   stack on the forge, and the CRs started afterwards are built on it (GitHub; install the `gh stack` extension, which chantier recommends). You merge
   it in one action from the top PR, or one PR at a time from the bottom, as you choose merge by
-  merge; the release commit is last. A change inserted into a stack ready to merge
+  merge; a release commit sits above the changes it releases. A change inserted into a stack ready to merge
   sends the PRs above it back to draft first, then restacks and verifies the stack before they turn
   ready to merge again.
 
 A CR that depends on another (`depends.json`) waits for it in every mode. A fix CR
-sits outside a series and a stack; a release CR is their top. The lifecycle of a batch (running, paused, closed) is the same in
+sits outside a series and a stack; a release CR sits above the CRs it waits for and below the others, and a batch may hold
+several releases, run one at a time. The lifecycle of a batch (running, paused, closed) is the same in
 all three.
 
 ## Running batch or next batch
@@ -307,7 +308,7 @@ Talk to the Chief of Staff in plain language:
 | "make it a P2" | it moves into the prioritized backlog |
 | "it is grilled enough" | the spec-writer writes the Change Specification in the background; on an impactful CR the spec critic checks it after |
 | "run the P1s", "run these in series", "build a stack of these" | preflight, questions, the plan, then a Foreman starts on your go, or the Chief of Staff steers in direct mode, as the plan says (the surface, or your `foreman` / `direct`); a stack is one native stack on the forge, merged in one action from its top PR or one PR at a time from the bottom, as you choose; a PR ready to merge (out of draft) is mergeable at once, a PR in draft is not |
-| "status?" | one line per CR with its PR; a blocked CR comes back as a question; a CR that waits outside the batch is parked (its slot freed, its dependents waiting with it, back on top once its wait is cleared), and `close` and the release wait for it |
+| "status?" | one line per CR with its PR; a blocked CR comes back as a question; a CR that waits outside the batch is parked (its slot freed, its dependents waiting with it, back on top once its wait is cleared), and `close`, and any release that waits for it, wait for it |
 | "drop CR-103", "I merged #42" | an order for the steering session (the Foreman, or the Chief of Staff in direct mode), never a direct action on a Driver; a dropped CR goes where you say (the trash, the next batch or the backlog, never the inbox); "hold CR-103" keeps it out of the order without leaving the batch |
 | "close the batch" | the check and the final cost, then closing on your yes |
 | "release v1.4.0" | a release CR, run by your project's procedure; you approve each irreversible action |

@@ -14,6 +14,7 @@ from chantier.board.crs import link_of
 from chantier.connectors import connector_for
 from chantier.connectors.base import Facts
 from chantier.core.batch import apply_batch_settings
+from chantier.core.ended import ENDED
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord, read_batch_json
@@ -61,8 +62,8 @@ def state_of(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
 
 
 def to_read(d: BatchRecord) -> bool:
-    """Whether a CR has a PR the record holds neither merged nor cancelled."""
-    return any(link_of(c.pr) and c.status not in ("merged", "cancelled") for c in d.crs)
+    """Whether a CR has a PR the record holds neither merged, cancelled nor abandoned."""
+    return any(link_of(c.pr) and c.status not in ENDED for c in d.crs)
 
 
 def events_of(

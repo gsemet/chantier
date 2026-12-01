@@ -26,9 +26,7 @@ def next_step(b_data: BatchRecord) -> str:
     if not stacked and len(forming(b_data)) >= FORMING:
         return "take stack"
     waiting = [
-        x
-        for x in order
-        if x.kind not in {"release", "fix"} and not x.stacked and x.status == "ready" and x.pr
+        x for x in order if x.kind != "release" and not x.stacked and x.status == "ready" and x.pr
     ]
     if stacked and waiting:
         return "take stack"

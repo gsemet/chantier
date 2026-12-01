@@ -12,7 +12,7 @@ Rail: only a branch `handoff` ties to a CR of this batch, never the default or a
 Asks first, each only on the user's yes in this turn:
 1. Editing `~/.claude/settings.json`: only the P10 allow rules preflight named, merged, nothing else there. So are `git init`, an install, project file writes; never a forge or app setting.
 2. Stopping a Foreman or a process you did not start, your own board or watcher too; never by name, pattern or PID (floor 10).
-3. Publishing a release: record "auto" and `publication done:` only from the user's own words, quoted.
+3. Publishing or abandoning a release: record "auto", `publication done:` and `order abandon` only from the user's own words, quoted.
 4. Deleting branches or folders: `close --yes`, a dropped CR's worktree or branch, `--stopped`. The CLI's end-of-batch cleanup of merged CRs needs no yes. `cancel` follows only a drop the user ordered (`order drop <cr> --note ...`), never to stop the processes of a CR that goes on.
 5. Your push of a branch not a CR's own (a Driver's refused push is the rail's): the default branch and any force push of it never, a yes included; any other, once.
 

@@ -36,6 +36,7 @@ from chantier.core.records import (
     numbered_events,
     read_events,
 )
+from chantier.core.releases import has_amount
 from chantier.core.repo import Repo
 from chantier.core.surface_batches import other_batches
 from chantier.history import last_closed_text
@@ -123,11 +124,12 @@ def refresh_spend(
 
 
 def refresh_for_check(repo: Repo, batch: str, actor: str) -> list[str]:
-    """Before a budget check: with a budget, the spend is read from the transcripts and recorded
-    (kept on disk even if the command is then refused). When it cannot be read the check runs on
-    the last recorded figure, and the line returned says so. With no budget, nothing is read."""
+    """Before a budget check: with a budget, the batch's or a release's amount, the spend is read
+    from the transcripts and recorded (kept on disk even if the command is then refused). When it
+    cannot be read the check runs on the last recorded figure, and the line returned says so. With
+    no budget, nothing is read."""
     d = read_batch(repo, batch)
-    if not d.budget_usd:
+    if not d.budget_usd and not has_amount(d):
         return []
     try:
         refresh_spend(repo, batch, d, actor)

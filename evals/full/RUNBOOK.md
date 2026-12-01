@@ -68,7 +68,7 @@ record the refusal as a finding (the evals README, "Auto-fix during the run").
 3. Each `ask ready`: the merge (`uv run --no-project python <this checkout>/evals/kit/sandbox.py
    merge <n>`, from the workspace, alone, as the README says), `$CHANTIER order merged CR-<n>`,
    its line.
-4. Once every other CR has ended, the release waits for the user's confirmation (`status` says
+4. Once every CR the release waits for has ended, it waits for the user's confirmation (`status` says
    so): `$CHANTIER order confirm CR-<release> --note "v0.2.0, nothing else"`, its line.
 5. A `draft` on the release's line in `status` (the notes): the operator reads it, checks that it
    has one bullet per merged feature, and leaves it as written. Each `ask blocked CR-<release>

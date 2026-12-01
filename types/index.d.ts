@@ -12,7 +12,7 @@ export type ChantierGate = {
   validated_by: { cr: string; pr: string | null } | null
   /** The backlog folder of the CR that runs the gate afterwards, for a waiver of one CR. */
   follow_up: string | null
-  /** The CRs a waived stack leaves to this CR's gate (the stack's top); else empty. */
+  /** The CRs a waived stack leaves to this CR's gate (the top of its part); else empty. */
   validates: string[]
   /** The "Long gate" column's words. */
   text: string

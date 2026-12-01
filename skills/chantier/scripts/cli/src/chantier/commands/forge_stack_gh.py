@@ -15,6 +15,7 @@ from chantier.commands.forge_stack_gitlab import GITLAB_LINK
 from chantier.commands.forge_stack_shared import NOT_ONE_REPOSITORY, Where
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
+from chantier.core.releases import ranked
 from chantier.core.repo import Repo
 from chantier.rails import ENDED
 from chantier.stacks import stack_base
@@ -171,7 +172,7 @@ def unstack_rows(args: argparse.Namespace) -> tuple[list[dict[str, Any]], Where 
     data = read_batch(repo, resolve_batch(repo, args.batch))
     rows: list[dict[str, Any]] = []
     where = None
-    for c in sorted(data.crs, key=lambda x: (x.kind == "release", x.order)):
+    for c in ranked(data.crs):  # bottom first, each release at its place
         if c.status in ENDED or not c.pr:
             continue
         host, owner, name, number = pr_parts(c.pr)

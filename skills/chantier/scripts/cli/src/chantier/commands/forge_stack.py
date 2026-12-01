@@ -22,13 +22,19 @@ from chantier.commands.forge_stack_gh import (
     unstack_action,
 )
 from chantier.commands.forge_stack_gitlab import GITLAB_LINK
-from chantier.commands.forge_stack_shared import Where, draft_checks, left, ready_tail
+from chantier.commands.forge_stack_shared import (
+    Where,
+    draft_checks,
+    left,
+    ready_tail,
+    release_places,
+)
 from chantier.core import leases
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
-from chantier.stack_words import state_word
+from chantier.stack_words import held_reason, state_word
 from chantier.stacks import chain, off_place, stack_base, to_come
 
 Rows = list[dict[str, Any]]
@@ -85,12 +91,13 @@ def _plan(
 
 
 def _row(data: BatchRecord, repo: Repo, c: CrEntry, number: str) -> dict[str, Any]:
-    """One CR of the stack with a PR on its place: cr, status, word, recorded draft state, PR
-    number, link, base, branch, head, release, default branch."""
+    """One CR of the stack with a PR on its place: cr, status, word, why it is held from its
+    merge, recorded draft state, PR number, link, base, branch, head, release, default branch."""
     return {
         "cr": c.id,
         "status": c.status,
         "word": state_word(data, c, repo),
+        "held": held_reason(data, c),
         "recorded": c.pr_draft,
         "number": int(number),
         "link": c.pr,
@@ -310,8 +317,8 @@ def _checks(
     stack: dict[str, Any],
     rows: list[dict[str, Any]],
     apart: Apart,
-) -> tuple[list[str], dict[str, Any] | None]:
-    """One line per failed check of a stack read back; and the release row, if any."""
+) -> list[str]:
+    """One line per failed check of a stack read back."""
     prs = stack.get("pull_requests", [])
     have = [p["number"] for p in prs]
     expected = [r["number"] for r in rows]
@@ -325,14 +332,7 @@ def _checks(
             f"check 3: order on the forge {' '.join('#' + str(n) for n in have)}, "
             f"expected {' '.join('#' + str(n) for n in expected)} (bottom first)"
         )
-    lines += draft_checks(prs, rows)
-    release = next((r for r in rows if r["release"]), None)
-    if release and (not have or have[-1] != release["number"]):
-        lines.append(
-            f"check 5: the release PR #{release['number']} is not on top "
-            f"(top is {'#' + str(have[-1]) if have else 'empty'})"
-        )
-    return lines, release
+    return lines + draft_checks(prs, rows) + release_places(rows, have)
 
 
 def _read(args: argparse.Namespace, rows: list[dict[str, Any]], where: Where) -> dict[str, Any]:
@@ -370,11 +370,11 @@ def _show(args: argparse.Namespace) -> tuple[list[str], int]:
         if e.code != EXIT_PRECONDITION:
             raise
         return [str(e)], EXIT_PRECONDITION
-    lines, release = _checks(stack, rows, Apart(left(come), dropped, held, moved, waiting))
+    lines = _checks(stack, rows, Apart(left(come), dropped, held, moved, waiting))
     if lines:
         return lines, EXIT_PRECONDITION
     prs = stack.get("pull_requests", [])
-    part, tail = ready_tail(rows, come, {p["number"] for p in prs if p.get("draft")}, release)
+    part, tail = ready_tail(rows, come, {p["number"] for p in prs if p.get("draft")})
     return [
         f"stack #{stack.get('number')} ready to merge: open, {len(prs)} PRs in order, {part}",
         *tail,

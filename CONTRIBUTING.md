@@ -150,7 +150,7 @@ chantier is four things in one repository:
    page, a session's watcher, `chantier live`), and not otherwise, but for a board started with
    `--forge-always` by the Chief of Staff on a host that cannot run the watcher, which reads it
    every 20 s with or without a client (the user's answer of 2026-11-21), one query per project whose running batch has a PR the record
-   does not hold merged or cancelled; it appends to that project's `forge-journal.jsonl`
+   does not hold merged, cancelled or abandoned; it appends to that project's `forge-journal.jsonl`
    (planning folder, never published) one line per merge the record does not hold and per CI
    turning red on a PR ready to merge, and nothing else; each session's watcher, run for the
    Chief of Staff's whole session with or without a batch, subscribes to the surface server's
@@ -447,8 +447,8 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
 
 ## Release
 
-1. From an up-to-date `main` with green CI, or, for a release CR on top of a stack or a series,
-   from the top CR's branch, take the version: the release CR's, else the Driver's choice, with
+1. From an up-to-date `main` with green CI, or, for a release CR above other CRs of a stack or a
+   series, from the branch of the highest open CR under it, take the version: the release CR's, else the Driver's choice, with
    its reason in the PR. Then, on a new branch, write the release folder `docs/release-notes/<today>-vX.Y.Z/` as
    [docs/release-process.md](docs/release-process.md) says.
 2. Prepare the release. This bumps the version and runs `just check`, which refuses missing or
@@ -460,9 +460,11 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
    ```
 
 3. Push the branch and open the pull request. The user reviews the release folder in the PR's body
-   and its files, and merges it by rebase once CI is green, last (in a stack, the stack in one action from
-   the top PR or one PR at a time from the bottom, the release commit last; a change inserted into the stack makes the release PR update its
-   release notes). That merge starts the next steps.
+   and its files, and merges it by rebase once CI is green, after the changes it releases (in a
+   stack, from the release PR in one action or one PR at a time from the bottom, the PRs above it
+   left for the next release; under the release's grant the steering session merges it alone once
+   the PRs under it are merged; a change inserted below it makes the release PR update its release
+   notes). That merge starts the next steps.
 4. Tag the merged commit on `main` and push the tag. It runs from the main checkout, on `main`:
 
    ```bash

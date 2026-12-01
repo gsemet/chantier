@@ -1,6 +1,6 @@
 # Batch modes: parallel, series and stack
 
-A batch has one of three modes. Parallel, `open`'s default (the Chief of Staff asks you for the shape at the opening and recommends one): every CR starts from the default branch at once and every PR is on the default branch; the first one ready to merge wins and the user merges in the order things become ready to merge; after each merge, every PR still open is rebased onto the default branch and checked again. Series: the CRs have a precise order; the next CR starts once the previous one is handed back, from the previous CR's pushed branch, and its PR is a draft; once the previous one is merged, the next one is rebased onto the default branch and turns ready to merge; the Chief of Staff guides the user merge by merge; on request a series switches to a stack. Stack: parallel with a stack driver; every CR starts at once, the PRs go each on the previous one and the stack driver makes one native stack on the forge as soon as two PRs are handed back ready, and the CRs started afterwards are built on it; the user merges it in one action from the top PR or one PR at a time from the bottom, the release last. A change inserted into a stack ready to merge: the PRs above go back to draft, insert, restack, update the stack on the forge, verify, then the PRs turn ready to merge.
+A batch has one of three modes. Parallel, `open`'s default (the Chief of Staff asks you for the shape at the opening and recommends one): every CR starts from the default branch at once and every PR is on the default branch; the first one ready to merge wins and the user merges in the order things become ready to merge; after each merge, every PR still open is rebased onto the default branch and checked again. Series: the CRs have a precise order; the next CR starts once the previous one is handed back, from the previous CR's pushed branch, and its PR is a draft; once the previous one is merged, the next one is rebased onto the default branch and turns ready to merge; the Chief of Staff guides the user merge by merge; on request a series switches to a stack. Stack: parallel with a stack driver; every CR starts at once, the PRs go each on the previous one and the stack driver makes one native stack on the forge as soon as two PRs are handed back ready, and the CRs started afterwards are built on it; the user merges it in one action from the top PR or one PR at a time from the bottom, each release above the CRs it waits for. A change inserted into a stack ready to merge: the PRs above go back to draft, insert, restack, update the stack on the forge, verify, then the PRs turn ready to merge.
 
 ## Header
 
@@ -100,7 +100,7 @@ ready to merge on main
 ready to merge on A
 ready to merge on B
 you merge: stack, or one by one
-one stack on the forge, merged from the top or one by one, release last
+one stack, merged from the top or one by one, releases above their CRs
 insert: drafts above, insert, restack, stack, verify, ready to merge
 ```
 

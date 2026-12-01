@@ -4,8 +4,18 @@ Read by the commands and by the status and board views, so it lives below both."
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.records import BatchRecord, CrEntry, GateWaiver
+from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.releases import (
+    fix_apart,
+    is_change,
+    is_leaving,
+    marked,
+    merged_release,
+    ranked,
+)
 from chantier.core.repo import Repo
 from chantier.rails import (
     ENDED,
@@ -35,93 +45,78 @@ def held_text(c: CrEntry) -> str:
     return f"held{where} (order {c.held}): `order unhold {c.id}`"
 
 
-def chain(b_data: BatchRecord) -> list[CrEntry]:
-    """The stack as it stands: the CRs not ended, in order, the release CR last whatever its
-    `order` (it is the top piece). A fix CR sits outside it, on the default branch. What a
-    partial merge leaves forms the next stack, so the first CR left stands on the default
-    branch; a CR added by `order add` goes on top (under the release)."""
-    if b_data.mode != "stack":
-        return []
-    return sorted(
-        [
-            x
-            for x in b_data.crs
-            if x.status not in {"cancelled", "merged"}
-            and x.kind != "fix"
-            and not out_of_order(b_data.crs, x, b_data.mode)
-        ],
-        key=lambda x: (x.kind == "release", x.order),
-    )
-
-
-def top_cr(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> CrEntry | None:
-    """In an ordered batch (stack, series), the last open CR under the release, in order: the
-    branch the release starts on and its PR sits on. A fix CR and the release are not in it, nor
-    a CR of `landed` (seen merged on the forge, see `hub.journal.seen_merged`)."""
-    if b_data.mode not in {"stack", "series"}:
-        return None
-    open_ = [
+def in_order(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> list[CrEntry]:
+    """The open CRs that stand in the order of a stack or a series, bottom first
+    (`releases.ranked`: each release above every CR it waits for, below every other). Outside it:
+    a fix of a release that stays, a release whose PR is merged (for the order it counts as
+    merged), a CR held, parked or depending on one, and a CR of `landed` (seen merged on the
+    forge, see `hub.journal.seen_merged`)."""
+    return [
         x
-        for x in b_data.crs
+        for x in ranked(b_data.crs)
         if x.status not in ENDED
         and x.id not in landed
-        and x.kind not in {"release", "fix"}
+        and not fix_apart(b_data.crs, x)
+        and not merged_release(x)
         and not out_of_order(b_data.crs, x, b_data.mode)
     ]
-    return max(open_, key=lambda x: x.order, default=None)
 
 
-def stack_top(b_data: BatchRecord) -> CrEntry | None:
-    """The stack's top under the release: the last CR of `chain`, the release and a fix left out.
-    The CR whose long gate validates a stack waiver; never stored, read from the chain."""
-    return next((x for x in reversed(chain(b_data)) if x.kind not in {"release", "fix"}), None)
+def chain(b_data: BatchRecord) -> list[CrEntry]:
+    """The stack as it stands: `in_order` in a stack batch, [] otherwise. A fix CR sits outside
+    it, on the default branch. What a partial merge leaves forms the next stack, so the first CR
+    left stands on the default branch; a CR added by `order add` goes on top, under each release
+    that waits for it."""
+    return in_order(b_data) if b_data.mode == "stack" else []
 
 
-def waived_gate(b_data: BatchRecord, c: CrEntry) -> GateWaiver | None:
-    """The waiver that covers this CR's long gate, or None. A `cr` waiver covers its CR; a
-    `stack` waiver covers every CR of the chain but the stack's top, whose gate validates."""
-    w = c.gate_waiver
-    if w is None:
+def under_without(
+    b_data: BatchRecord,
+    c: CrEntry,
+    gone: Iterable[str],
+    landed: frozenset[str] = frozenset(),
+) -> list[CrEntry]:
+    """The CRs under `c` in the order of a stack or a series once the releases of `gone` are out
+    of it, nearest first: `in_order`'s, none of `gone`, none leaving the batch."""
+    order = [x.id for x in ranked(b_data.crs)]
+    under = set(order[: order.index(c.id)]) - set(gone)
+    found = reversed(in_order(b_data, landed))
+    return [x for x in found if x.id in under and not is_leaving(x)]
+
+
+def stacked_on(b_data: BatchRecord, c: CrEntry, gone: Iterable[str]) -> str:
+    """The CR, else the default branch, that `c` is restacked on without the releases of `gone`:
+    the nearest one under it that has a PR, so its branch is there to stand on."""
+    below = under_without(b_data, c, gone)
+    return next((x.id for x in below if x.pr), "the default branch")
+
+
+def top_cr(
+    b_data: BatchRecord, release: CrEntry | None = None, landed: frozenset[str] = frozenset()
+) -> CrEntry | None:
+    """In an ordered batch (stack, series), the highest open CR under `release` in the order: the
+    branch it starts on and its PR sits on. With no release, the highest open change CR."""
+    if b_data.mode not in {"stack", "series"}:
         return None
-    if w.scope != "stack":
-        return w
-    top = stack_top(b_data)
-    return w if top is not None and top.id != c.id else None
-
-
-def validating_cr(b_data: BatchRecord, c: CrEntry) -> CrEntry | None:
-    """The CR whose gate validates this CR's `stack` waiver, None for any other CR."""
-    w = waived_gate(b_data, c)
-    return stack_top(b_data) if w is not None and w.scope == "stack" else None
-
-
-def validated_ids(b_data: BatchRecord, c: CrEntry) -> list[str]:
-    """The CRs a stack waiver leaves to this CR's gate: the stack's top, when it carries one."""
-    top = stack_top(b_data)
-    if top is None or top.id != c.id or c.gate_waiver is None or c.gate_waiver.scope != "stack":
-        return []
-    return [x.id for x in chain(b_data) if validating_cr(b_data, x) is c]
+    open_ = in_order(b_data, landed)
+    if release is None:
+        under = [x for x in open_ if x.kind != "release"]
+    else:
+        order = [x.id for x in ranked(b_data.crs)]
+        at = order.index(release.id) if release.id in order else len(order)
+        under = [x for x in open_ if order.index(x.id) < at]
+    return under[-1] if under else None
 
 
 def next_merge(b_data: BatchRecord) -> CrEntry | None:
     """In an ordered batch (stack, series), the CR the user merges next: the first, in order, that
-    is not merged or cancelled. A fix CR and the release CR do not count. None in a parallel
-    batch: the record names no next merge there."""
+    is open, a release with CRs above it included. A fix CR does not count, nor a release with no
+    other CR left over it or under it. None in a parallel batch: the record names no next merge
+    there."""
     if b_data.mode not in {"stack", "series"}:
         return None
-    open_ = [
-        x
-        for x in b_data.crs
-        if x.status not in ENDED
-        and x.kind not in {"release", "fix"}
-        and not out_of_order(b_data.crs, x, b_data.mode)
-    ]
-    return min(open_, key=lambda x: x.order, default=None)
-
-
-def _alone(c: CrEntry) -> bool:
-    """A CR that is neither a release nor a fix."""
-    return c.kind not in {"release", "fix"}
+    open_ = in_order(b_data)
+    return open_[0] if any(x.kind != "release" for x in open_) else None
 
 
 def _open_after(
@@ -140,7 +135,7 @@ def forming(b_data: BatchRecord) -> list[CrEntry]:
     return [
         x
         for x in chain(b_data)
-        if _alone(x)
+        if x.kind != "release"
         and x.status == "ready"
         and x.pr
         and all(y.status == "ready" for y in _open_after(b_data, x))
@@ -195,10 +190,11 @@ def _below_with_pr(
 def _start_candidate(
     b_data: BatchRecord, c: CrEntry, landed: frozenset[str] = frozenset()
 ) -> tuple[int, CrEntry] | None:
-    """`_below_with_pr`'s pair when that CR is handed back `ready`, else None: the walk never
-    goes further down."""
+    """`_below_with_pr`'s pair when that CR is handed back `ready` and carries no release's
+    changes, else None: the walk never goes further down."""
     below = _below_with_pr(b_data, c, landed)
-    return below if below is not None and below[1].status == "ready" else None
+    startable = below is not None and below[1].status == "ready" and not marked(below[1])
+    return below if startable else None
 
 
 def _nearest_open(
@@ -215,28 +211,38 @@ def start_on_for(
     b_data: BatchRecord, c: CrEntry, landed: frozenset[str] = frozenset()
 ) -> str | None:
     """The branch a CR taken from `queued` is to start on, to record on it: in a stack batch, for
-    a CR that is neither a release nor a fix and has no open dependency, the branch of the nearest
-    CR below it in `chain` that has a PR, when that CR is handed back `ready` (`_start_candidate`),
-    else None (the default branch); in a series batch, the branch of an open `series_predecessor`
-    (the one `start_base`'s series rule gives). None in a parallel batch and for any other CR; a
-    stack CR with an open dependency gets none, its base follows its dependencies' places. A CR of
-    `landed` (its PR seen merged on the forge) reads as ended."""
+    a change CR with no open dependency, the branch of the nearest CR below it in `chain` that has
+    a PR, when that CR is handed back `ready` (`_start_candidate`), else None (the default
+    branch); in a series batch, the branch of an open `series_predecessor` (the one `start_base`'s
+    series rule gives). None in a parallel batch and for any other CR; a stack CR with an open
+    dependency gets none, its base follows its dependencies' places. A CR of `landed` (its PR seen
+    merged on the forge) reads as ended, and no CR starts on the branch of one that carries a
+    release's changes."""
     if b_data.mode == "series":
-        pred = series_predecessor(b_data.crs, c) if _alone(c) else None
-        return pred.branch if pred and pred.status != "merged" and pred.id not in landed else None
-    if b_data.mode != "stack" or not _alone(c) or _open_after(b_data, c, landed):
+        pred = series_predecessor(b_data.crs, c)
+        on = pred is not None and _open_pred(pred, landed) and not marked(pred)
+        return pred.branch if pred and on else None
+    if b_data.mode != "stack" or not is_change(b_data.crs, c) or _open_after(b_data, c, landed):
         return None
     cand = _start_candidate(b_data, c, landed)
     return cand[1].branch if cand else None
 
 
+def _open_pred(pred: CrEntry, landed: frozenset[str]) -> bool:
+    """A series predecessor whose branch is still to stand on: not merged, as a CR or as a
+    release whose PR is merged, nor seen merged."""
+    return pred.status != "merged" and not merged_release(pred) and pred.id not in landed
+
+
 def _start_owner(b_data: BatchRecord, c: CrEntry, landed: frozenset[str]) -> CrEntry | None:
-    """The CR that owns `c.start_on` when it is neither ended (nor in `landed`) nor out of order."""
+    """The CR that owns `c.start_on` when it is neither ended (nor in `landed`, nor a release
+    whose PR is merged) nor out of order."""
     owner = next((x for x in b_data.crs if x.branch == c.start_on), None) if c.start_on else None
     live = (
         owner is not None
         and owner.status not in ENDED
         and owner.id not in landed
+        and not merged_release(owner)
         and not out_of_order(b_data.crs, owner, b_data.mode)
     )
     return owner if live else None
@@ -255,8 +261,8 @@ def _live_start(b_data: BatchRecord, c: CrEntry, landed: frozenset[str] = frozen
 
 def _dependent_base(b_data: BatchRecord, c: CrEntry) -> str | None:
     """The shared base rule: a dependent's base is the branch of the last out-of-order CR among
-    its candidates; None for a CR that is not a dependent (or is a fix or a release)."""
-    if c.kind in {"release", "fix"}:
+    its candidates; None for a CR that is not a dependent (or is a release or its fix)."""
+    if not is_change(b_data.crs, c):
         return None
     owner = base_owner(b_data.crs, c, b_data.mode)
     return owner.branch if owner is not None else None
@@ -303,22 +309,22 @@ def stack_start(
 def start_base(
     b_data: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str] = frozenset()
 ) -> str:
-    """The branch a CR starts on. A release in an ordered batch: the top CR's branch, with none
-    open under it the default branch. A series batch: the previous CR's branch. A stack batch,
-    for a CR that is neither a release nor a fix: `stack_start`. Otherwise (a parallel batch, a
-    fix): the branch of its last open dependency in the order of `after`, else the default
-    branch. `landed`: the CRs seen merged on the forge, read as ended."""
+    """The branch a CR starts on. A release in an ordered batch: the branch of the highest open CR
+    under it, with none or once its PR is merged the default branch. A series batch: the previous
+    CR's branch. A stack batch, for a change CR: `stack_start`. Otherwise (a parallel batch, a
+    release's fix): the branch of its last open dependency in the order of `after`, else the
+    default branch. `landed`: the CRs seen merged on the forge, read as ended."""
     default: str = repo.config["default_branch"]
     if c.kind == "release":
-        top = top_cr(b_data, landed)
+        top = None if merged_release(c) else top_cr(b_data, c, landed)
         return top.branch if top else default
     if (outside := _outside_base(b_data, c, default)) is not None:
         return outside
     if b_data.mode == "series":
         pred = series_predecessor(b_data.crs, c)
-        open_pred = pred is not None and pred.status != "merged" and pred.id not in landed
-        return pred.branch if pred and open_pred else default
-    stackable = b_data.mode == "stack" and c.kind != "fix"
+        return pred.branch if pred and _open_pred(pred, landed) else default
+    apart_fix = fix_apart(b_data.crs, c)
+    stackable = b_data.mode == "stack" and not apart_fix
     owner = next((x for x in b_data.crs if x.branch == c.start_on), None) if c.start_on else None
     held_owner = (
         owner is not None
@@ -327,7 +333,7 @@ def start_base(
     )
     if stackable and not held_owner and (not c.stacked or c.start_on):  # an owner out of order
         return stack_start(b_data, c, repo, landed)
-    if c.after and c.kind != "fix":
+    if c.after and not apart_fix:
         open_ = _open_after(b_data, c, landed)
         if open_:
             return open_[-1].branch
@@ -343,18 +349,18 @@ def stack_base(
     landed: frozenset[str] = frozenset(),
 ) -> str:
     """The base its PR has. A CR placed by `stack` sits on the one below it in the chain (the
-    first on the default branch), whatever its `after`. A CR not placed yet (and not a release or
-    a fix) has `stack_start`'s base, for either value of `planned`. The release sits on the top
-    CR; a fix CR keeps `start_base`'s result (`planned` only matters for that fix CR's place,
-    the default branch). `landed`: the CRs seen merged on the forge, read as ended (the stacked
-    rule skips them, `stack_start` and `start_base` take them as they are)."""
+    first on the default branch), whatever its `after`. A change CR not placed yet has
+    `stack_start`'s base, for either value of `planned`. A release sits on the highest open CR
+    under it; a release's fix keeps `start_base`'s result (`planned` only matters for that fix's
+    place, the default branch). `landed`: the CRs seen merged on the forge, read as ended (the
+    stacked rule skips them, `stack_start` and `start_base` take them as they are)."""
     default: str = repo.config["default_branch"]
-    if c.kind == "release":  # the top of the stack: on the top CR's branch
+    if c.kind == "release":
         return start_base(b_data, c, repo, landed)
     if (outside := _outside_base(b_data, c, default)) is not None:
         return outside
     if not c.stacked:
-        if c.kind != "fix":
+        if not fix_apart(b_data.crs, c):
             return stack_start(b_data, c, repo, landed)
         if not planned:
             return start_base(b_data, c, repo, landed)
