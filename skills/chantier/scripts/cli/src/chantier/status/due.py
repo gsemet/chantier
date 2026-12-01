@@ -14,7 +14,7 @@ from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
 from chantier.rails_release import STACK_READINESS, readiness_key
 from chantier.stack_words import PR_IN_DRAFT, ready_word
-from chantier.stacks import chain, stack_due
+from chantier.stacks import chain, stack_due, take_stack_words
 from chantier.status.release_due import (
     done_releases,
     freed_since,
@@ -23,8 +23,6 @@ from chantier.status.release_due import (
     restacks,
 )
 from chantier.status.words import next_to_start
-
-TAKE_STACK = "`take stack --epoch <n>`"
 
 
 class Due(NamedTuple):
@@ -56,7 +54,7 @@ def restack_line(d: BatchRecord, cr_id: str, above: list[str]) -> list[str]:
 
 
 def _takes(d: BatchRecord) -> list[Due]:
-    """A free slot and the CR `take` gives it first; the batch's first `take stack`."""
+    """A free slot and the CR `take` gives it first; a `take stack` when one is due."""
     out = []
     first = next_to_start(d) if d.status == "running" and slot_free(d) else None
     if first:
@@ -69,9 +67,7 @@ def _takes(d: BatchRecord) -> list[Due]:
             )
         )
     if due := stack_due(d):
-        ids = ", ".join(x.id for x in due)
-        text = f"take stack now: {ids} ready with a PR, no stack made yet ({TAKE_STACK})"
-        out.append(Due("take", "stack", text))
+        out.append(Due("take", "stack", take_stack_words(due)))
     return out
 
 

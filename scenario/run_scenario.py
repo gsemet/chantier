@@ -8097,8 +8097,8 @@ def stack_batch(w: World) -> None:
           code == 0, w.last_stderr)
     due = trigger()
     check("`status` prints one `stack: take stack now:` line naming the ready CRs in order when "
-          "the first stack is due (CR-337)",
-          due == [f"stack: take stack now: {one}, {two}, {three} ready with a PR, no stack made "
+          "a stack is due (CR-337, CR-534)",
+          due == [f"stack: take stack now: {one}, {two}, {three} ready with a PR, not stacked "
                   "yet (`take stack --epoch <n>`)"], str(due))
     w.chantier("agents", "set", "stack", "agent-stack", "--epoch", 1)
     held = trigger()
@@ -8265,7 +8265,8 @@ def stack_batch(w: World) -> None:
     _, out = w.chantier("next", "--epoch", 1)
     check("after the bottom's merge `next --epoch` holds the restack owed",
           any(ln.startswith("due: restack owed: ") for ln in out), str(out))
-    check("after the step records a merge the trigger line stays absent: a stack was made once",
+    check("after the step records a merge the trigger line stays absent: every ready CR is "
+          "stacked",
           not trigger(), str(trigger()))
     _, out = w.chantier("take", "stack", "--epoch", 1)
     check("what remains forms another stack: the first now stands on the default branch",
