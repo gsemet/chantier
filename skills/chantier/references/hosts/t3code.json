@@ -507,8 +507,30 @@
         "chief-of-staff"
       ],
       "means": [
-        "Run the printed `watch --after ...` command verbatim in a background shell (no `--stream`: it exits after each event block so completion wakes the session).",
-        "Until reactive wake is confirmed on the active provider, also run the printed `watch --once` command at each user message."
+        "Use the first way below whose tool is in this session's own tool list; with none, the last.",
+        "While a batch runs or is paused and your heartbeat is not armed, keep one 30-minute `schedule_task` (`bindToCurrentThread: true`) and its `scheduledTaskId`.",
+        "Its prompt runs `$CHANTIER status`, starts the watcher by this row on its `watch: not running` line, and deletes the task when no batch runs or is paused.",
+        "Delete it with `delete_scheduled_task` when you arm your heartbeat, at your `final` (Foreman) and at the batch's close: never two tasks of yours at once."
+      ],
+      "ways": [
+        {
+          "tool": "Monitor",
+          "means": [
+            "Run the printed command with ` --stream` added, through `Monitor`, with its longest timeout (30 minutes); each block (`... still watching`) wakes you.",
+            "At its expiry, while a batch runs or is paused, run again the command the last `still watching` line printed, else the one it was armed with.",
+            "With no batch running or paused, do not arm it again at its expiry: start the watcher again at the user's next message."
+          ],
+          "mark": "untested"
+        },
+        {
+          "tool": "a background command",
+          "means": [
+            "Run the printed command as is in a background shell: it ends after each event block, and its end wakes the session.",
+            "At each user message, run the printed `watch --once` until a wake at the command's end is confirmed for this session's agent.",
+            "On `no event for <name> in 2 h` with no batch running or paused, do not start it again: start it at the user's next message."
+          ],
+          "mark": "untested"
+        }
       ],
       "mark": "untested"
     },

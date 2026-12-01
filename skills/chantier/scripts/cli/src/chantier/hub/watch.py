@@ -6,8 +6,9 @@ its project from its cursor (`feed.py`), and reads the lines for it only (its au
 server running it starts one, detached, when the project's seat is this session's. It tells the
 events it gathered once `quiet_s()` has passed with no newer one that wakes, and no sooner than
 `events.wake_every` after its start or last telling: plain, it then ends; with `--stream` (the
-form printed on Claude Code, run through `Monitor`) it prints them with one `still watching` line
-and runs on. It ends when the seat is another session's, or, while no batch is in flight
+form printed on Claude Code, run through `Monitor`; the commands it prints keep it on any host) it
+prints them with one `still watching` line and runs on. It ends when the seat is another
+session's, or, while no batch is in flight
 (`batch_prs.followed_batch`), `idle_end_s()` (2 h) after the latest of its start, its last waking
 line and the last moment it saw a batch in flight.
 
@@ -121,13 +122,17 @@ class Watch:
         self.spawned: int | None = None  # the PID of the process this watcher spawned
         self.end: Ended | None = None
 
+    def _command(self) -> str:
+        """The command that starts this watcher again from its cursor, in the form it runs."""
+        return autostart.watch_command(self.repo, self.cursor, self.stream)
+
     # the board
 
     def _texts(self) -> dict[str, str]:
         return {
             "project": self.project,
             "cli": cli_command(self.repo),
-            "watch": autostart.watch_command(self.repo, self.cursor),
+            "watch": self._command(),
         }
 
     def _where(self) -> dict[str, str]:
@@ -346,13 +351,7 @@ class Watch:
         """`--stream`: the block of events gathered and the `still watching` line; the block is
         emptied and the next comes no sooner than `events.wake_every` from now."""
         out = [*self._told(), *steering_state(self.repo, self.foreman)]
-        out.append(
-            STREAM_TOLD.format(
-                name=self._name(),
-                n=self.cursor,
-                watch=autostart.watch_command(self.repo, self.cursor),
-            )
-        )
+        out.append(STREAM_TOLD.format(name=self._name(), n=self.cursor, watch=self._command()))
         self.events, self.last_new, self.told_at = [], None, now
         return out
 
@@ -366,7 +365,7 @@ class Watch:
             text = FOREMAN_IDLE_END if reason == IDLE else FOREMAN_EVENTS_END
         else:
             text = IDLE_END if reason == IDLE else EVENTS_END
-        end = text.format(name=self._name(), watch=autostart.watch_command(self.repo, self.cursor))
+        end = text.format(name=self._name(), watch=self._command())
         return [*out, *steering_state(self.repo, self.foreman), end]
 
     def code(self, reason: str) -> int:

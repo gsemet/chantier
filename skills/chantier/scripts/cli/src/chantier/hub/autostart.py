@@ -112,11 +112,12 @@ def foreman_batch(repo: Repo) -> BatchRecord | None:
 STREAM_HOSTS = frozenset({"claude"})  # the hosts whose reference runs the watcher streaming
 
 
-def watch_command(repo: Repo, n: int) -> str:
-    """The watcher's command from cursor `n`: streaming (`--stream`) on a host whose reference
-    runs it so (Claude Code, through `Monitor`), the plain form on Copilot and with no host."""
+def watch_command(repo: Repo, n: int, streaming: bool = False) -> str:
+    """The watcher's command from cursor `n`: streaming (`--stream`) when the watcher that prints
+    it runs so (`streaming`), whatever the host, and on a host whose reference runs it so (Claude
+    Code, through `Monitor`); else the plain form, with no host too."""
     try:
-        stream = detect_host() in STREAM_HOSTS
+        stream = streaming or detect_host() in STREAM_HOSTS
     except ChantierError:  # no host known (a bare terminal): the plain form
         stream = False
     return f"{cli_command(repo)} watch --after {n}" + (" --stream" if stream else "")

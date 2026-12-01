@@ -272,6 +272,11 @@ On T3 Code (from a local checkout, symlinking the four skills into `~/.agents/sk
 just install-t3code-skills
 ```
 
+chantier fits Claude Code best, notably thanks to its `Monitor` tool, which keeps the watcher
+running and wakes the session at each event, saving at least one tool call per event (the watcher's
+restart). While a batch runs or waits for your merges, `Monitor` costs one re-arm every 30 minutes
+when nothing happens.
+
 New to chantier? Follow the [step-by-step tutorial for Claude Code](docs/tutorial-claude-code.md),
 then browse the [use cases](docs/use-cases.md), with one page per configuration:
 [Foreman mode](docs/use-cases-foreman.md) and [direct mode](docs/use-cases-direct.md). To plan

@@ -213,7 +213,36 @@ Untested. Intended path: `schedule_task` / `delete_scheduled_task` (or native `s
 
 ## run-watcher
 
-Untested in a live T3 Code session.
+The row and both its ways are untested. What was seen of the tools they name:
+
+- `Monitor`: offered by the Claude Code harness on the Claude provider, not by the `t3-code`
+  server; capped at 30 minutes (5 by default) by its description there. Its expiry was tried with a
+  probe, not with the watcher (Claude provider, Windows, 2026-12-01): the probe's first line woke
+  the thread; at the expiry the thread got "Monitor expired after 15s with 1 event delivered.
+  Re-arm it if you still need the watch."; the process `uv run` had started (a Python child)
+  stopped at the expiry. Not seen: the watcher itself under `Monitor`, a 30-minute expiry, macOS,
+  Linux, Claude Code outside T3 Code. Hence way 1 runs the command again at the expiry rather than
+  counting on a watcher still running.
+- The background command: its end was seen waking the Antigravity agent (`gemini-4-neon`) and the
+  Claude provider's thread; a printed line did not wake the Antigravity agent; the 2-hour stop of a
+  background shell was seen on the Claude provider.
+- The scheduled task: `schedule_task`, `delete_scheduled_task`, `list_scheduled_tasks` and
+  `run_scheduled_task_now` are T3 Code's tools, declared to the agent on the Claude and the
+  Antigravity providers. `bindToCurrentThread` (a parameter), the interval schedule and
+  `scheduledTaskId` (in the result, beside `boundThreadId` and `nextRunAt`) were seen in the Chief
+  of Staff's own T3 Code thread on the Claude provider, 2026-12-01, when it ran `schedule_task`
+  (every 55 minutes then; the row says 30). Observed: the task fired during a turn and its prompt
+  arrived once the turn had ended, headed as sent by the scheduled task; it found the watcher
+  stopped and started it again; `list_scheduled_tasks` showed `lastRunStatus: succeeded` and the
+  next run. Not observed: `delete_scheduled_task` was not run; nothing was run on another provider.
+
+### Adding a way
+
+Adding a way for another agent is one JSON object in the row's `ways` list of
+`references/hosts/t3code.json` and one paragraph in this section; no code changes. A way names the
+`tool` the session must see in its own tool list, its `means` (1 to 4 lines) and its `mark`
+(`proved` or `untested`). The order counts: a session uses the first way whose tool it has, and the
+last way is the one for any agent.
 
 ## watcher-session-end
 

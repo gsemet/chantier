@@ -516,9 +516,9 @@
         "chief-of-staff"
       ],
       "means": [
-        "`Monitor`, with no timeout, running the command the `watch: not running` or `still running` line prints, as is (it ends with `--stream`).",
+        "`Monitor`, its longest timeout (30 minutes), runs the `watch: not running` or `still running` command as is (it ends in `--stream`).",
         "Each notification (event lines closed by `... still watching`) and the monitor's end start a turn of the idle session.",
-        "On the `no event for <name> in 2 h` line, start again at once as printed, nothing told.",
+        "At expiry, re-arm with the last `still watching` command (else the first) while a batch runs or is paused, else at the next user message.",
         "Auto mode drops every `Monitor` allow rule, so the start is the classifier's call."
       ],
       "mark": "untested"

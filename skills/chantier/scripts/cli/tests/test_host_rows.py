@@ -12,8 +12,9 @@ import pytest
 from batch_helpers import host, open_batch, record, write_record
 from conftest import PLUGIN_ROOT, SKILL, Chantier
 
-from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
-from chantier.host_rows import FILES, UNTESTED, load_rows, row_lines
+from chantier import host_rows
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.host_rows import FILES, UNTESTED, HostRow, HostWay, load_rows, row_lines
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
@@ -25,6 +26,7 @@ HISTORY = re.compile(
 )
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
+MIN_WAY_MEANS = 1
 KNOWN = 50
 
 
@@ -60,10 +62,21 @@ def test_means_carry_no_history(name: str) -> None:
     found = [
         (r.capability, line, m.group(0))
         for r in load_rows(name)
-        for line in r.means
+        for line in (*r.means, *(m for w in r.ways for m in w.means))
         if (m := HISTORY.search(line))
     ]
     assert not found, found
+
+
+@pytest.mark.parametrize("name", HOSTS)
+def test_every_way_has_a_tool_its_means_and_a_mark(name: str) -> None:
+    for r in load_rows(name):
+        for w in r.ways:
+            at = (r.capability, w.tool)
+            assert w.tool, r.capability
+            assert MIN_WAY_MEANS <= len(w.means) <= MAX_MEANS, at
+            assert all(m and len(m) <= MAX_LINE for m in w.means), at
+            assert w.mark in ("proved", "untested"), at
 
 
 @pytest.mark.parametrize("name", HOSTS)
@@ -71,11 +84,87 @@ def test_every_untested_row_prints_the_sentence(name: str) -> None:
     for r in load_rows(name):
         lines = row_lines(r)
         assert lines[0] == f"{r.capability}: {r.name} ({r.mark})"
-        assert lines[1 : 1 + len(r.means)] == [f"  {m}" for m in r.means]
-        if r.mark == "proved":
-            assert len(lines) == 1 + len(r.means), r.capability
-        else:
-            assert lines[-1] == f"  {UNTESTED}", r.capability
+        own = [f"  {m}" for m in r.means] + ([] if r.mark == "proved" else [f"  {UNTESTED}"])
+        assert lines[1 : 1 + len(own)] == own, r.capability
+        assert (len(lines) == 1 + len(own)) == (not r.ways), r.capability
+
+
+def test_a_row_prints_each_way_after_its_own_means() -> None:
+    ways = (
+        HostWay("Tool", ("do",), "proved"),
+        HostWay("a background command", ("run", "read"), "untested"),
+    )
+    row = HostRow("cap", "Name", ("foreman",), ("one", "two"), "untested", ways)
+    assert row_lines(row) == [
+        "cap: Name (untested)",
+        "  one",
+        "  two",
+        f"  {UNTESTED}",
+        "  way: Tool (proved)",
+        "    do",
+        "  way: a background command (untested)",
+        "    run",
+        "    read",
+        f"    {UNTESTED}",
+    ]
+
+
+GOOD_WAY = {"tool": "Tool", "means": ["do"], "mark": "untested"}
+
+
+@pytest.mark.parametrize(
+    ("ways", "said"),
+    [
+        ([GOOD_WAY, {"tool": "x", "mark": "untested"}], ", way 2 is not readable: "),
+        ([{**GOOD_WAY, "mark": "tried"}], ", way 1 has mark `tried`: one of proved, untested"),
+        (None, ": `ways` is not a list"),
+    ],
+)
+def test_a_bad_way_is_refused_with_its_file_row_and_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ways: object, said: str
+) -> None:
+    row = {"capability": "cap", "name": "Name", "roles": ["foreman"], "means": ["one", "two"]}
+    data = {"host": "t3code", "rows": [{**row, "mark": "untested", "ways": ways}]}
+    folder = tmp_path / "references" / "hosts"
+    folder.mkdir(parents=True)
+    (folder / FILES["t3code"]).write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(host_rows, "skill_dir", lambda: tmp_path)
+    with pytest.raises(ChantierError) as refused:
+        load_rows("t3code")
+    assert refused.value.code == EXIT_PRECONDITION
+    assert str(refused.value).startswith(f"host rows: t3code.json: row 1 (`cap`){said}")
+
+
+def _watcher_row(host_name: str) -> HostRow:
+    return next(r for r in load_rows(host_name) if r.capability == "run-watcher")
+
+
+def test_the_t3code_watcher_row_names_its_task_and_its_ways() -> None:
+    row = _watcher_row("t3code")
+    assert row.mark == "untested" and len(row.means) == MAX_MEANS
+    # a way added between the first and the last needs no edit here
+    first, last = row.ways[0], row.ways[-1]
+    assert [(w.tool, w.mark) for w in (first, last)] == [
+        ("Monitor", "untested"),
+        ("a background command", "untested"),
+    ]
+    task = (
+        "schedule_task",
+        "bindToCurrentThread",
+        "scheduledTaskId",
+        "delete_scheduled_task",
+        "30-minute",
+    )
+    assert all(named in " ".join(row.means) for named in task)
+    assert any("expiry" in m and "no batch running or paused" in m for m in first.means)
+    assert any("in 2 h" in m and "no batch running or paused" in m for m in last.means)
+
+
+def test_the_claude_watcher_row_names_the_timeout_and_the_re_arm() -> None:
+    means = " ".join(_watcher_row("claude").means)
+    assert "no timeout" not in means and "start again at once" not in means
+    assert "its longest timeout (30 minutes)" in means
+    assert "At expiry, re-arm" in means and "while a batch runs or is paused" in means
 
 
 @pytest.mark.parametrize("name", HOSTS)

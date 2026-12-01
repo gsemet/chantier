@@ -20,6 +20,7 @@ from chantier.hub import times as hub_times
 from chantier.hub.autostart import watch_command
 from chantier.hub.watch import EVENTS, IDLE, SEAT, Watch
 from chantier.hub.watch_reads import Rules
+from chantier.plugin_files import cli_command
 
 IDLE_S = 30  # the idle end the test times give (`<cycle>:<quiet>:<idle_end>`)
 
@@ -74,12 +75,28 @@ def test_a_streaming_watcher_tells_each_block_and_runs_on_until_the_seat_moves(
     for n, (_, out) in enumerate(told, start=1):
         assert len(out) == len(("event", "still watching")) and out[0].startswith("board wrote")
         assert out[-1] == watch_lines.STREAM_TOLD.format(
-            name=name, n=n, watch=watch_command(found, n)
+            name=name, n=n, watch=watch_command(found, n, True)
         )
     assert ended == (blocks[1] + SEAT_CHECK_S, SEAT)
     assert w.lines(SEAT) == [
         f"watch: the seat of {found.root.name} is another session's now; ended"
     ]
+
+
+@pytest.mark.parametrize(("name", "flag"), [("t3code", ""), ("claude", " --stream")])
+def test_a_streaming_watcher_keeps_stream_in_its_commands_on_any_host(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, name: str, flag: str
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", name)
+    found = Repo.find()
+    command = f"{cli_command(found)} watch --after 0"
+    first = autostart.not_running_line(found)[0]  # the first start keeps the host's form
+    assert f"in the background: {command}{flag};" in first
+    streaming = Watch(found, 0, __version__, Rules(stream=True), served(found))
+    assert streaming.tell(0.0)[-1].endswith(f": {command} --stream)")
+    assert streaming.lines(IDLE)[-1].endswith(f": {command} --stream")
+    plain = Watch(found, 0, __version__, board=served(found))
+    assert plain.lines(IDLE)[-1].endswith(f": {command}{flag}")
 
 
 def paused_crs(kind: str) -> list[dict[str, Any]]:

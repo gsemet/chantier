@@ -192,7 +192,9 @@ def test_the_outputs_end_with_the_line_when_no_watcher_of_this_session_runs(
         assert (theirs in out) == (who == "other")
 
 
-@pytest.mark.parametrize(("name", "stream"), [("claude", True), ("copilot", False), (None, False)])
+@pytest.mark.parametrize(
+    ("name", "stream"), [("claude", True), ("copilot", False), ("t3code", False), (None, False)]
+)
 def test_the_watcher_command_streams_on_claude_code_only(
     repo: Path, monkeypatch: pytest.MonkeyPatch, name: str | None, stream: bool
 ) -> None:
