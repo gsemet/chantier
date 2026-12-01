@@ -1,34 +1,41 @@
-"""A release that leaves a stack or a series, or is abandoned, with its PR not merged: the CRs
-above it carry its changes until a head without them is shipped. They are not merged, nothing
-starts on them and the restack is owed."""
+"""Any CR that leaves a batch, or a release that is abandoned, with its PR not merged: the started
+CRs stacked on it (above it in a stack or a series, waiting for it, or waiting with it while it was
+held or parked) carry its changes until a head without them is shipped. They are not merged,
+nothing starts on them and the restack is owed."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
-from batch_helpers import changes
+from batch_helpers import changes, open_batch
 from conftest import Chantier, sh
-from release_world import HEAD, PR, join, releases_after
+from release_world import HEAD, PR, join, release, releases_after
 from test_batch_end import cr, patch
 
 from chantier.core.errors import EXIT_PRECONDITION
 
 FOLDERS = {"trash": "6-trash", "ready": "3-ready", "p2": "2-backlog/P2"}
 ACTED: dict[str, object] = {"release_actions": ["published: v1"]}
+KINDS = ["release", "change"]  # the kind of the CR that leaves: a release, or an ordinary CR
 
 
 def world(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str, **release: object
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    kind: str = "release",
+    **release: object,
 ) -> tuple[str, str, str, str]:
-    """A merged CR A, the release handed back with a recorded head, C handed back above it, and D
-    queued above C."""
+    """A merged CR A, the release (or, `kind` "change", an ordinary CR) handed back with a
+    recorded head, C handed back above it, and D queued above C."""
     (a,), rel = releases_after(repo, chantier, monkeypatch, "Alpha", args=("--mode", mode))
     patch(repo, rel, status="working", attempts=1)
     c, _ = join(repo, chantier, "Cee")
     d, _ = join(repo, chantier, "Dee")
     patch(repo, a, status="merged")
-    fields: dict[str, object] = {"status": "ready", "pr": PR, "head": HEAD, **release}
+    fields: dict[str, object] = {"status": "ready", "pr": PR, "head": HEAD, "kind": kind, **release}
     patch(repo, rel, **fields)
     patch(repo, c, status="ready", attempts=1, pr=PR + "1", pr_draft=False, stacked=True)
     return a, rel, c, d
@@ -54,15 +61,23 @@ def take_refused(chantier: Chantier, cr_id: str, reason: str) -> None:
     assert code == EXIT_PRECONDITION and reason in err, err
 
 
-@pytest.mark.parametrize("way", [*FOLDERS, "abandon", "ready-working"])
+@pytest.mark.parametrize(
+    ("kind", "way"),
+    [
+        (k, w)
+        for k in KINDS
+        for w in [*FOLDERS, "abandon", "ready-working"]
+        if k == "release" or w != "abandon"  # `order abandon` takes a release only
+    ],
+)
 @pytest.mark.parametrize("mode", ["stack", "series"])
-def test_the_crs_above_a_release_that_is_gone_carry_its_changes(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str, way: str
+def test_the_crs_above_a_cr_that_is_gone_carry_its_changes(  # noqa: PLR0913, PLR0917 - one per row
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str, kind: str, way: str
 ) -> None:
     fields = ACTED if way == "abandon" else {}
     if way == "ready-working":  # it leaves while its Driver works, and is gone at `cancel`
         fields = {"status": "working", "pr": None}
-    _, rel, c, d = world(repo, chantier, monkeypatch, mode, **fields)
+    _, rel, c, d = world(repo, chantier, monkeypatch, mode, kind, **fields)
     word = "abandoned" if way == "abandon" else "dropped"
     text = gone(chantier, rel, way)
     assert f"{c} carry {rel}'s changes: do not merge them until it is out" in text
@@ -72,7 +87,9 @@ def test_the_crs_above_a_release_that_is_gone_carry_its_changes(
     assert stacked or f"rebase: {rel} {word}" in text
     if way == "ready-working":
         assert cr(repo, rel)["status"] == "working" and carried(repo, c) == [rel]
-        assert chantier("cancel", rel, "--epoch", 1)[0] == 0
+        code, out, err = chantier("cancel", rel, "--epoch", 1)
+        assert code == 0, err
+        assert not any("carry" in x for x in out)  # the route was printed by the order
     assert cr(repo, rel)["status"] == ("abandoned" if way == "abandon" else "cancelled")
     assert carried(repo, c) == [rel] and not carried(repo, d)
     code, out, err = chantier("status")
@@ -96,11 +113,12 @@ def test_the_crs_above_a_release_that_is_gone_carry_its_changes(
     assert cr(repo, d).get("start_on") != cr(repo, c)["branch"]
 
 
+@pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("below", ["merged", "ready"])
 def test_a_working_cr_above_is_restacked_by_its_driver_on_the_cr_below(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, below: str
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, below: str, kind: str
 ) -> None:
-    a, rel, c, d = world(repo, chantier, monkeypatch, "stack")
+    a, rel, c, d = world(repo, chantier, monkeypatch, "stack", kind)
     # D, never taken, comes under C in the order: it has no branch to stand on
     places = cr(repo, c)["order"], cr(repo, d)["order"]
     patch(repo, c, status="working", order=places[1])
@@ -122,54 +140,98 @@ def test_a_working_cr_above_is_restacked_by_its_driver_on_the_cr_below(
         ("parallel", "abandon", ACTED),
         ("stack", "drop", {"head": None}),
         ("series", "drop", {"head": None}),
+        ("stack", "drop", {"head": None, "kind": "change"}),  # it never shipped
+        ("series", "drop", {"head": None, "kind": "change"}),
         ("stack", "abandon", {"merged_pr": PR}),
         ("series", "abandon", {"merged_pr": PR}),
     ],
-    ids=lambda case: "-".join([case[0], case[1], *case[2]]),
+    ids=lambda case: "-".join([case[0], case[1], *map(str, case[2].values())]),
 )
-def test_no_cr_is_marked_when_nothing_of_the_release_is_under_it(
+def test_no_cr_is_marked_when_nothing_of_the_leaving_cr_is_under_it(
     repo: Path,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
     case: tuple[str, str, dict[str, object]],  # the mode, the order's verb, the release's record
 ) -> None:
     mode, verb, fields = case
-    _, rel, c, d = world(repo, chantier, monkeypatch, mode, **fields)
+    kind = str(fields.get("kind", "release"))
+    rest = {k: v for k, v in fields.items() if k != "kind"}
+    _, rel, c, d = world(repo, chantier, monkeypatch, mode, kind, **rest)
     assert "carry" not in gone(chantier, rel, "abandon" if verb == "abandon" else "ready")
     assert not carried(repo, c) and not carried(repo, d)
 
 
 @pytest.mark.parametrize("mode", ["stack", "series"])
-def test_the_drop_of_another_cr_marks_nothing(
+def test_a_cr_dropped_in_the_middle_marks_only_the_started_crs_above_it(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
-    _, _, c, d = world(repo, chantier, monkeypatch, mode)
-    patch(repo, d, status="ready", attempts=1)
-    code, out, err = chantier("order", "drop", c, "--note", "ready")
+    a, b, c = open_batch(repo, chantier, monkeypatch, "A", "B", "C", args=("--mode", mode))
+    rel = release(repo, chantier, "Release one")  # above them all, not started
+    for i, x in enumerate((a, b)):
+        patch(repo, x, status="ready", attempts=1, pr=f"{PR}{i}", head=HEAD)
+    patch(repo, c, status="ready", attempts=1, pr=PR + "9", pr_draft=True)
+    text = gone(chantier, b, "ready")
+    assert f"{c} carry {b}'s changes: do not merge them until it is out" in text
+    assert "turn the PR" not in text  # C's PR is a draft already
+    assert carried(repo, c) == [b] and not carried(repo, a) and not carried(repo, rel)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_in_a_parallel_batch_the_started_crs_waiting_for_the_leaving_cr_carry_its_changes(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    a, b, c, d = open_batch(repo, chantier, monkeypatch, "A", "B", "C", "D")
+    patch(repo, a, status="ready", attempts=1, pr=PR + "1", head=HEAD)  # started, waits for none
+    patch(repo, b, status="ready", attempts=1, pr=PR, head=HEAD, kind=kind)
+    patch(repo, c, status="ready", attempts=1, pr=PR + "3", after=[b])
+    patch(repo, d, after=[b])  # never started
+    text = gone(chantier, b, "ready")
+    assert f"{c} carry {b}'s changes: do not merge them until it is out" in text
+    assert f'`take {c} --note "rebase: {b} dropped"`' in text and "series, bottom up" not in text
+    assert carried(repo, c) == [b] and not carried(repo, a) and not carried(repo, d)
+    code, out, err = chantier("status")
     assert code == 0, err
-    assert "carry" not in "\n".join(out) and not carried(repo, d)
+    (line,) = [x for x in out if x.startswith("handed back:") and c in x]
+    assert f"do not merge: carries {b}'s changes" in line
+
+
+def test_a_cr_reads_and_keeps_two_marks_each_of_its_own(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, rel, c, _ = world(repo, chantier, monkeypatch, "stack")
+    patch(repo, a, status="ready", pr=PR + "2", head=HEAD)  # A under the release, not merged
+    gone(chantier, rel, "ready")
+    text = gone(chantier, a, "ready")  # the CR under it leaves too
+    assert f"{c} carry {a}'s changes" in text
+    assert carried(repo, c) == [rel, a]
+    code, out, err = chantier("status")
+    assert code == 0, err
+    (line,) = [x for x in out if x.startswith("handed back:") and c in x]
+    assert f"do not merge: carries {rel}, {a}'s changes" in line
 
 
 @pytest.mark.parametrize(
     "case",
     [
-        ("stack", "trash", True),
-        ("stack", "trash", False),
-        ("stack", "abandon", True),
-        ("series", "trash", True),
-        ("series", "abandon", True),
+        ("stack", "trash", True, "release"),
+        ("stack", "trash", False, "release"),
+        ("stack", "abandon", True, "release"),
+        ("series", "trash", True, "release"),
+        ("series", "abandon", True, "release"),
+        ("stack", "trash", True, "change"),
+        ("series", "trash", False, "change"),
     ],
-    ids=lambda case: f"{case[0]}-{case[1]}-branch-{'kept' if case[2] else 'gone'}",
+    ids=lambda case: f"{case[3]}-{case[0]}-{case[1]}-branch-{'kept' if case[2] else 'gone'}",
 )
 def test_the_mark_stays_on_a_cr_that_leaves_and_comes_back(
     repo: Path,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
-    case: tuple[str, str, bool],  # the mode, how the release goes, whether C's branch is kept
+    case: tuple[str, str, bool, str],  # mode, how the CR goes, C's branch kept, the CR's kind
 ) -> None:
-    mode, way, branch_kept = case
+    mode, way, branch_kept, kind = case
     fields = ACTED if way == "abandon" else {}
-    _, rel, c, _ = world(repo, chantier, monkeypatch, mode, **fields)
+    _, rel, c, _ = world(repo, chantier, monkeypatch, mode, kind, **fields)
     if branch_kept:
         sh("git", "branch", cr(repo, c)["branch"], cwd=repo)
     gone(chantier, rel, way)

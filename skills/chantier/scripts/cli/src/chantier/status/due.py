@@ -84,7 +84,7 @@ def _asked(d: BatchRecord, key: tuple[str, str], since: str) -> bool:
 
 
 def _free(d: BatchRecord, c: CrEntry) -> bool:
-    """No running release holds the CR back, and it carries no release's changes."""
+    """No running release holds the CR back, and it carries no changes of a CR that left."""
     return not (marked(c) or holding(d.crs, c))
 
 

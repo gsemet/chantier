@@ -120,7 +120,7 @@ def _origin_paths(batch: Batch, target: Path, with_waits: bool = False) -> list[
 
 def _record_origin(batch: Batch, cr: CrEntry, target: Path, pr: str | None) -> None:
     """`formerly.json`: the CR comes back with its number, its kind, its branch, its PR and the
-    releases whose changes it carries."""
+    CRs that left whose changes it carries."""
     data: dict[str, object] = {
         "cr": cr.id,
         "batch": batch.id,

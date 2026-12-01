@@ -24,9 +24,9 @@ def held_for_grant(d: BatchRecord, c: CrEntry) -> bool:
 
 
 def held_reason(d: BatchRecord, c: CrEntry) -> str | None:
-    """Why a ready CR is not to be merged, whatever its PR's state: it carries the changes of a
-    release that left or was abandoned, a running release does not wait for it, or it is a release
-    PR its grant keeps a draft. None for any other CR."""
+    """Why a ready CR is not to be merged, whatever its PR's state: it carries the changes of a CR
+    that left or a release that was abandoned, a running release does not wait for it, or it is a
+    release PR its grant keeps a draft. None for any other CR."""
     if c.status != "ready":
         return None
     if marks := marked(c):
@@ -203,7 +203,8 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
 
 def draft_waits(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
     """The same answer as a word for the views: the CR's id, the branch, or its own turn; for a
-    CR held from its merge, the releases that hold it, or its grant."""
+    CR held from its merge, the CRs whose changes it carries, the releases that hold it, or its
+    grant."""
     if marks := marked(c):
         return ", ".join(marks)
     if held := holding(d.crs, c):

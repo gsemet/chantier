@@ -10,6 +10,7 @@ import pytest
 from batch_helpers import changes, record
 from conftest import Chantier
 from test_batch_end import cr, done_orders, exists, patch, started
+from test_release_carries import carried, gone, world
 
 from chantier.commands.closing import _kept, _to_remove
 from chantier.core import waits
@@ -124,6 +125,23 @@ def test_a_held_cr_dropped_is_no_longer_held(
     assert code == 0, err
     assert f"{cr_id} was held: no stack driver needed" in out
     assert not cr(repo, cr_id).get("held")
+
+
+@pytest.mark.parametrize("mode", ["stack", "series"])
+def test_cancel_after_the_drop_of_a_marked_cr_keeps_its_mark_and_prints_no_second_route(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    _, b, c, _ = world(repo, chantier, monkeypatch, mode, "change")
+    gone(chantier, b, "ready")
+    assert carried(repo, c) == [b]
+    patch(repo, c, status="working")  # its Driver works on it
+    code, out, err = chantier("order", "drop", c, "--note", "ready")
+    assert code == 0, err
+    assert cr(repo, c)["status"] == "working" and carried(repo, c) == [b]
+    code, out, err = chantier("cancel", c, "--epoch", 1)
+    assert code == 0, err
+    assert not any("carry" in x or "rebase:" in x for x in out)
+    assert carried(repo, c) == [b]  # it leaves with its mark, and comes back with it
 
 
 @pytest.mark.parametrize(("note", "folder"), [("p2", "2-backlog/P2"), ("ready", "3-ready")])

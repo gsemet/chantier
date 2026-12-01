@@ -1,4 +1,4 @@
-"""The records of a release: its grant, and the mark a CR above it carries when it goes."""
+"""The records of a release: its grant; and the mark a CR above a CR that goes carries."""
 
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ class ReleaseGrant(Record):
 
 
 class Carry(Record):
-    """A CR stands on a release that was abandoned or left the batch unmerged: it carries that
-    release's changes, the commits of its recorded heads, until a head without them is shipped."""
+    """A CR stands on a CR that left the batch unmerged, or a release that was abandoned: it
+    carries that CR's changes, the commits of its recorded heads, until a head without them is
+    shipped. The key stays `release`, whatever the kind of the CR it names."""
 
     release: str
     heads: list[str] = Field(default=[])

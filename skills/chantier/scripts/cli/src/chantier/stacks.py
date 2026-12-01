@@ -76,7 +76,7 @@ def under_without(
     gone: Iterable[str],
     landed: frozenset[str] = frozenset(),
 ) -> list[CrEntry]:
-    """The CRs under `c` in the order of a stack or a series once the releases of `gone` are out
+    """The CRs under `c` in the order of a stack or a series once the CRs of `gone` are out
     of it, nearest first: `in_order`'s, none of `gone`, none leaving the batch."""
     order = [x.id for x in ranked(b_data.crs)]
     under = set(order[: order.index(c.id)]) - set(gone)
@@ -85,7 +85,7 @@ def under_without(
 
 
 def stacked_on(b_data: BatchRecord, c: CrEntry, gone: Iterable[str]) -> str:
-    """The CR, else the default branch, that `c` is restacked on without the releases of `gone`:
+    """The CR, else the default branch, that `c` is restacked on without the CRs of `gone`:
     the nearest one under it that has a PR, so its branch is there to stand on."""
     below = under_without(b_data, c, gone)
     return next((x.id for x in below if x.pr), "the default branch")
@@ -190,8 +190,8 @@ def _below_with_pr(
 def _start_candidate(
     b_data: BatchRecord, c: CrEntry, landed: frozenset[str] = frozenset()
 ) -> tuple[int, CrEntry] | None:
-    """`_below_with_pr`'s pair when that CR is handed back `ready` and carries no release's
-    changes, else None: the walk never goes further down."""
+    """`_below_with_pr`'s pair when that CR is handed back `ready` and carries no changes of a CR
+    that left, else None: the walk never goes further down."""
     below = _below_with_pr(b_data, c, landed)
     startable = below is not None and below[1].status == "ready" and not marked(below[1])
     return below if startable else None

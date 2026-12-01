@@ -46,13 +46,19 @@ def _check_drop(b: Batch, c: CrEntry, to: str) -> None:
     check_drop_free(b, c, to)
 
 
-def _apart_line(d: BatchRecord, c: CrEntry, to: str | None) -> str:
-    """What dropping a held or parked CR says about the CRs that wait with it: none, no stack
-    driver is needed; else who takes its commits out of their branches (park-live-Q16)."""
+def _apart_line(
+    d: BatchRecord, c: CrEntry, to: str | None, waiting: list[CrEntry], marked: list[CrEntry]
+) -> str:
+    """What dropping a held or parked CR says about the CRs that wait with it (`waiting`, worked
+    out while it is still apart): none, no stack driver is needed; else who takes its commits out
+    of their branches (park-live-Q16), unless the drop marked one of them: then the route says it,
+    once."""
     kind = "parked" if is_parked(c) else "held"
-    waiting = dependents(d.crs, c, d.mode)  # worked out while it is still apart
     if not waiting:
         return f"{c.id} was {kind}: no stack driver needed"
+    head = f"{c.id} was {kind}; waiting with it: {', '.join(x.id for x in waiting)}"
+    if {x.id for x in waiting} & {x.id for x in marked}:
+        return head
     tail = (
         f'the stack driver takes it out of their branches (`take stack --note "drop: {c.id} to '
         f'{to}"`)'
@@ -60,7 +66,7 @@ def _apart_line(d: BatchRecord, c: CrEntry, to: str | None) -> str:
         else "their Drivers rebase to take its commits out "
         f"(the Foreman's note `rebase: {c.id} dropped`)"
     )
-    return f"{c.id} was {kind}; waiting with it: {', '.join(x.id for x in waiting)}: {tail}"
+    return f"{head}: {tail}"
 
 
 def drop(w: Word) -> list[str]:
@@ -70,12 +76,14 @@ def drop(w: Word) -> list[str]:
     b, c, cr_id, to = w.b, target(w), w.cr_id, w.note
     _check_drop(b, c, to)
     out = []
-    if apart(c):
-        out.append(_apart_line(b.record, c, to))
+    was_apart = apart(c)
+    waiting = dependents(b.record.crs, c, b.record.mode) if was_apart else []
+    # read while the CR still holds its place and its PR
+    marked = carries.mark(b, c, waiting)
+    if was_apart:
+        out.append(_apart_line(b.record, c, to, waiting, marked))
         c.unset("held")
         c.unset("parked")
-    # read while the release still holds its place and its PR
-    marked = carries.mark(b, c) if c.kind == "release" else []
     c.left_to = to
     told = release_gone(b, c) if c.kind == "release" else []
     told += carries.route(b, c, marked, f"to {to}")

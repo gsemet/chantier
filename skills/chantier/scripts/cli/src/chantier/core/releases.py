@@ -71,7 +71,7 @@ def merged_release(c: CrEntry) -> bool:
 
 
 def marked(c: CrEntry) -> list[str]:
-    """The releases whose changes an open CR still carries (`core/release_records.Carry`)."""
+    """The CRs that left whose changes an open CR still carries (`core/release_records.Carry`)."""
     return [] if c.status in ENDED else [x.release for x in c.carries]
 
 
