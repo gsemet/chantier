@@ -15,4 +15,4 @@ Never:
 
 Reply in at most ten lines, naming `diagnosis.md` rather than repeating it.
 
-Rare cases: `$CHANTIER help worker-shell` (a shell call that chains, assigns or waits; a file write).
+Rare cases: `$CHANTIER help session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's).

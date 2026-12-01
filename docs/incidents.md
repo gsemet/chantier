@@ -15,7 +15,7 @@ its card, topic, floor line or refusal, never here.
 
 ## A steering session's refused push (2026-11-11)
 
-- What happened: [Auto mode](proofs/claude-code.md#auto-mode), batch-09.
+- What happened: [Auto mode](proofs/claude-code.md#auto-mode-1), batch-09.
 - Rule: a refused force push of a CR's branch goes up from the Driver to its steering session,
   then to the Chief of Staff, then to the user.
 - Where it lives: [`chantier help refused-push`](../skills/chantier/references/topics/refused-push.md).
@@ -31,15 +31,15 @@ its card, topic, floor line or refusal, never here.
 
 - What happened: [Who reads it, when](proofs/claude-code.md#who-reads-it-when).
 - Rule: preflight's P10 counts commands, not rule strings, so an older count is not comparable.
-- Where it lives: [`chantier help host-configuration`](../skills/chantier/references/topics/host-configuration.md).
+- Where it lives: `chantier host allow-rules`, and the "Allow rules" section of [`hosts/claude-code.md`](../skills/chantier/references/hosts/claude-code.md#allow-rules).
 
 ## The classifier refused loops and stack updates (2026-11-13)
 
-- What happened: [Auto mode](proofs/claude-code.md#auto-mode), batch-15.
+- What happened: [Auto mode](proofs/claude-code.md#auto-mode-1), batch-15.
 - Rule: one command per branch: a loop, a script or a chain matches no prefix rule, so the
   classifier judges it alone.
 - Where it lives: the [stack driver's card](../skills/chantier/references/stack-driver.md),
-  "Never", and [`chantier help host-auto-mode`](../skills/chantier/references/topics/host-auto-mode.md).
+  "Never", and `chantier host auto-mode`.
 
 ## Long sessions and compaction (2026-11-13 and 2026-11-15)
 
@@ -68,9 +68,8 @@ its card, topic, floor line or refusal, never here.
   with the likely holders.
 - Where it lives: `chantier help session-shell`
   ([stopping a task](../skills/chantier/references/topics/session-shell-p1.md),
-  [the folder rule](../skills/chantier/references/topics/session-shell-p2.md)),
-  [`chantier help worker-shell`](../skills/chantier/references/topics/worker-shell.md), and the
-  CLI's refusal of a CR folder move.
+  [the folder rule](../skills/chantier/references/topics/session-shell-p2.md)), and the CLI's
+  refusal of a CR folder move.
 
 ## A second stack driver started on silence (2026-11-20)
 
@@ -91,8 +90,8 @@ its card, topic, floor line or refusal, never here.
 
 ## A stack rebase refused with no rebase rule set (2026-11-23)
 
-- What happened: [Auto mode](proofs/claude-code.md#auto-mode), the 2026-11-23 entry.
+- What happened: [Auto mode](proofs/claude-code.md#auto-mode-1), the 2026-11-23 entry.
 - Rule: preflight's P10 names the rebase rules, and a Driver's prompt carries a `Rewrites:` line
   that names the rebase and the push it may run.
-- Where it lives: [`chantier help host-auto-mode`](../skills/chantier/references/topics/host-auto-mode.md)
+- Where it lives: `chantier host auto-mode`
   and the Driver's brief, which `chantier brief` writes.

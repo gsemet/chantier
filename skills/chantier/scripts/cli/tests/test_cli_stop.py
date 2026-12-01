@@ -19,7 +19,7 @@ REFS = "skills/chantier/references"
             )
             for name in ("chantier", "chief-of-staff", "griller", "status")
         ],
-        (f"{REFS}/topics/worker-shell.md", "A `$CHANTIER` that cannot run is a stop (floor 4)"),
+        (f"{REFS}/topics/session-shell-p1.md", "A `$CHANTIER` that cannot run is a stop (floor 4)"),
         (f"{REFS}/concepts.md", "works without it, never without `$CHANTIER`"),
     ],
 )

@@ -428,6 +428,30 @@ Mark: untested (card: the class row of the planning surface, unproved.)
 
 The trials of this row are in the section `Other: Classes of session` below.
 
+## allow-rules
+
+Mark: untested
+
+The trials of this row are in [`Allow rules`](#allow-rules-1), in the section `Other: Configuration` below.
+
+Card row: How an allow rule matches.
+
+## auto-mode
+
+Mark: untested
+
+The trials of this row are in [`Auto mode`](#auto-mode-1), in the section `Other: Configuration` below.
+
+Card row: A command in auto mode.
+
+## windows-powershell-args
+
+Mark: untested
+
+The trials of this row are in [`Windows PowerShell 5.1`](#windows-powershell-51), in the section `Other: Configuration` below.
+
+Card row: A forge argument on Windows PowerShell 5.1.
+
 ## Other: Startup core
 
 The host provides the role's named startup prompt and its declared tools.

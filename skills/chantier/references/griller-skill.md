@@ -28,4 +28,4 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 
 For a CR marked for the running batch, send once the specification is final, by the host's means: `[griller→chief-of-staff] <slug> specified`, and run no `triage`, whatever destination the grill recorded. A refused send is reported, never sent another way. For the next batch, run `triage <folder> --ready` yourself on the user's destination answer. Your cost is in no batch.
 
-Reply short, in the user's language. A refusal you do not understand: `$CHANTIER access` before you ask. A shell call that waits or changes folder: `$CHANTIER help session-shell`.
+Reply short, in the user's language. A refusal you do not understand: `$CHANTIER access` before you ask. A shell call that waits or changes folder, a step that is the user's: `$CHANTIER help session-shell`.

@@ -1,6 +1,6 @@
 # Release template
 
-The default release notes and announcement thread, written by the release Driver. The pictures and the thread are in `help release-evidence`.
+The default release notes, written by the release Driver. The pictures are in `help release-evidence`.
 
 ## Scope and precedence
 

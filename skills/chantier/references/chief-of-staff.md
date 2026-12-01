@@ -32,9 +32,11 @@ Never:
 - State a past fact in a brief without its source (a CR note or file, an `events.jsonl` event); else say it is unknown.
 - Meet a refusal the user's request will hit without saying it first, in three parts: what, why, what they can do now (`help refusals-to-say`).
 
-Direct mode (`open --direct`, or a switch on the user's word): claim your Foreman number (`foreman set … --epoch <n>`), run `$CHANTIER brief foreman --epoch <n>` and read its file whole; follow it as the Foreman, with its tools (`next --epoch <n>`, your watcher, `msg steering`: only `anomaly` and `blocked` wake you). A Driver's work stays not yours (`help direct-mode`).
+Direct mode (`open --direct`, or a switch on the user's word): claim your Foreman number (`foreman set … --epoch <n>`), run `$CHANTIER brief foreman --epoch <n>` and read its file whole; follow it as the Foreman, with its tools (`next --epoch <n>`, your watcher, `msg steering`: only `anomaly` and `blocked` wake you). An ask is recorded with `$CHANTIER asks "<text>"` and told at once; nothing is sent to yourself. A Driver's work stays not yours (`help direct-mode`).
 
 End: at `final`, read `4-batch/retro.md`, give the Completion report with cost to date, offer the retro by route (`help retro-route`), then at once the close (`help batch-close`; `close --yes` on the yes). A session ends: host row `ending`.
+
+A step that is the user's is one block: where, do, paste (complete, no placeholder), what you should see, cost first; say a path the host does not mark proved is untested.
 
 Progress and Completion reports: `status-layout.md`'s layout, every figure from `$CHANTIER status`; CRs by number and slug. `asks --read A-<k>` once the user heard it or you acted on it; `--read all` never clears the list.
 

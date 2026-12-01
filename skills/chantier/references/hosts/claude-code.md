@@ -1,7 +1,8 @@
 # Claude Code: the allow rules
 
-What P10 checks and what the Chief of Staff offers. How a rule matches, the broad rules, and what
-stays refused: `help host-allow-rules`, `help host-allow-broad`, `help host-refused`.
+What P10 checks and what the Chief of Staff offers. How a rule matches:
+`$CHANTIER host allow-rules`. The broad rules and what stays refused: `help host-allow-broad`,
+`help host-refused`.
 
 ### Allow rules
 
@@ -11,6 +12,13 @@ holds the commands the cards make the agents write and asks whether some allow r
 lets each through; a narrower or different rule of theirs counts when it matches the same
 commands, for instance `PowerShell(git push --force-with-lease=chantier/* origin *chantier/*)`.
 `origin` is the project's remote name.
+
+P10 counts commands, not rule strings: `<n>` is a capability's samples that apply to the project
+(any forge, the remote's, `gh stack` for a stack when `gh extension list` names it, plus
+`SendMessage` for every batch), `<k>` those the settings do not let through; on Windows a command
+is allowed only when its Bash and PowerShell forms both are. A compound command passes only when
+every part is allowed (Bash: `&&`, `||`, `;`, `|`, `&`, newline; PowerShell: `|`, `;`, and from
+PowerShell 7 `&&`, `||`), and a Bash allow rule does not match past a leading assignment (`X=1 cmd`).
 
 | Rule | chantier's use | Risk accepted | Mark |
 | --- | --- | --- | --- |
@@ -156,3 +164,8 @@ a remote session nobody may be there to answer its prompt.
 The rows "A release on its own" and "Fixes on a grant" are offered only when the user grants them;
 they are not in the block above. A tag whose name does not start with `v` is not covered by the tag
 rule and gets the strong warning.
+
+P10 does not check two more rules. `Edit(<folder holding the repository and its worktrees>/**)`
+lets agents edit in the CR worktrees next to the repository, at the risk of every file below that
+folder (the path is the user's). `mcp__ccd_pr__set_monitor`, the app's PR monitor, **unproved** here:
+no card uses it, to arm or disarm; its risk is a session that arms Auto-fix on a PR.

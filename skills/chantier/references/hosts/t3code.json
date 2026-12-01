@@ -698,6 +698,49 @@
         "Run Git commands inside each repository separately with `git -C`."
       ],
       "mark": "untested"
+    },
+    {
+      "capability": "allow-rules",
+      "name": "How an allow rule matches",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "P10 does not run on T3 Code and no `~/.claude/settings.json` allow rule is written there.",
+        "Tool permissions follow the thread's `runtimeMode`, inherited by `delegate_task` children unless narrowed."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "auto-mode",
+      "name": "A command in auto mode",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "The thread's `runtimeMode` (`full-access`, `auto`, `auto-accept-edits` or `approval-required`) controls tool approvals.",
+        "A refused force push is reported like any refusal, with its exact text (`help refused-push`); a CR's branches must stay force-pushable."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "windows-powershell-args",
+      "name": "A forge argument on Windows PowerShell 5.1",
+      "roles": [
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A forge CLI argument with spaces or double quotes (`--jq`) can arrive split (`accepts 1 arg(s), received 3`).",
+        "Print `--json <fields>` alone and read it, or write the argument with no space and no double quote."
+      ],
+      "mark": "untested"
     }
   ]
 }

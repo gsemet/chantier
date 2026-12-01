@@ -8,4 +8,4 @@ The files go to `<work folder>/verifier/evidence/`, with a `before-after.md` tha
 
 When the evidence holds screenshots or videos (a project with a UI), open each one and check that it shows what the PR claims of it: the screen, the state and the change the Summary, Deliverables and Impacts say, legible, with nothing that contradicts them. A capture that does not show its claim fails that claim.
 
-On the description pass, check that the images attached are the ones captured at the SHA they name, and give each the look (`help verifier-images`). `verify.md` names an image that fails (which one, what shows), so the Driver replaces it.
+On the description pass, check that the images attached are the ones captured at the SHA they name, and give each the look (`help pr-extras`). `verify.md` names an image that fails (which one, what shows), so the Driver replaces it.
