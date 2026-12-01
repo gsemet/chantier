@@ -8,18 +8,50 @@ import os
 import re
 from pathlib import Path
 
+from chantier.core.files import entry_is_link, link_leaves
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import PRIORITIES, stage_layout
 
 Listing = dict[str, tuple[int, int]]  # a file's path from the folder, `/`-separated: (size, mtime)
 
 
+def _folders(folder: Path) -> list[tuple[Path, list[os.DirEntry[str]]]]:
+    """Each folder under `folder`, top-down, with its entries; a link (a symlink, a junction) is
+    never entered, so nothing under a link, in or out of the folder, is seen."""
+    found: list[tuple[Path, list[os.DirEntry[str]]]] = []
+    todo = [folder]
+    while todo:
+        here = todo.pop()
+        try:
+            with os.scandir(here) as listed:
+                entries = list(listed)
+        except OSError:  # gone since its parent was read
+            continue
+        found.append((here, entries))
+        todo += [Path(e.path) for e in entries if not entry_is_link(e) and _is_dir(e)]
+    return found
+
+
+def _is_dir(entry: os.DirEntry[str], follow: bool = False) -> bool:
+    try:
+        return entry.is_dir(follow_symlinks=follow)
+    except OSError:
+        return False
+
+
 def listing(folder: Path) -> Listing:
-    """Each file under `folder`: its relative path, size and modification time (ns)."""
+    """Each file under `folder`: its relative path, size and modification time (ns). A link
+    folder is neither listed nor entered, and a file link that leaves `folder` is not listed."""
     found: Listing = {}
-    for here, _dirs, names in os.walk(folder):
-        for name in names:
-            path = Path(here) / name
+    real = folder.resolve()
+    for here, entries in _folders(folder):
+        for entry in entries:
+            link = entry_is_link(entry)
+            if link and (_is_dir(entry, True) or link_leaves(entry.path, real)):
+                continue
+            if not link and _is_dir(entry):
+                continue
+            path = Path(here) / entry.name
             try:
                 st = path.stat()
             except OSError:  # gone since the walk read the folder
@@ -102,9 +134,9 @@ def clean(folder: Path, before: Listing, since_ns: int) -> list[str]:
             left.append(rel)
         else:
             (folder / rel).unlink(missing_ok=True)
-    for here, _dirs, _names in os.walk(folder, topdown=False):
+    for here, _entries in reversed(_folders(folder)):  # bottom-up, never through a link
         try:
-            Path(here).rmdir()  # only an empty folder goes
+            here.rmdir()  # only an empty folder goes
         except OSError:
             continue
     return left

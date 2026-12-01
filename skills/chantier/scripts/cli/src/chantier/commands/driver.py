@@ -313,10 +313,10 @@ def _handback_locked(
         if c.kind == "release" and not prepared:  # released: nothing is left to merge
             c.released = note.split()[0]
             b.log("handback", args.cr, result=args.result, note=note)
-            done_cr(b, c)
+            kept = done_cr(b, c)  # a link the OS kept: one line each, the release stands
             b.touch(c, status="merged")
             ended.append(b.id)  # `end_of_batch` pauses it, or says what keeps it open
-            return [line, f"{args.cr} released, in 3-done"]
+            return [line, f"{args.cr} released, in 3-done", *kept]
         if not c.pr:
             raise ChantierError(f"{args.cr}: ready means a PR recorded (`chantier ship`)")
         basis = handback_refusals(repo, b, c, no_gate, prepared)

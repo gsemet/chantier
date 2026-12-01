@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import sys
 import time
 from collections.abc import Callable
@@ -176,6 +177,59 @@ def rel_in(root: Path, path: Path) -> str:
         ) from None
 
 
+_REPARSE = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT
+_DIRECTORY = 0x10  # FILE_ATTRIBUTE_DIRECTORY
+_NAME_SURROGATE = 0x20000000  # a reparse tag that names another path: a symlink, a junction
+
+
+def is_link(st: os.stat_result) -> bool:
+    """An `lstat`'s entry is a link: a symlink (file or folder), or on Windows a junction or any
+    reparse point that names another path. A reparse point that names none (a cloud or dedup
+    file) is the file it holds."""
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    if not getattr(st, "st_file_attributes", 0) & _REPARSE:
+        return False
+    tag = getattr(st, "st_reparse_tag", 0)
+    return not tag or bool(tag & _NAME_SURROGATE)
+
+
+def entry_is_link(entry: os.DirEntry[str]) -> bool:
+    """`is_link` for a folder's entry, at no extra call: POSIX reads the entry's type, Windows its
+    cached attributes."""
+    if entry.is_symlink():
+        return True
+    if not on_windows():
+        return False
+    try:
+        return is_link(entry.stat(follow_symlinks=False))
+    except OSError:
+        return False
+
+
+def link_leaves(path: str | Path, real_root: Path) -> bool:
+    """A link's resolved target is not inside `real_root` (already resolved): a dangling link's
+    target is where it points, so a dangling link out leaves too."""
+    try:
+        target = Path(os.path.realpath(path))
+    except (OSError, ValueError):
+        return True
+    return not target.is_relative_to(real_root)
+
+
+def remove_link(path: Path) -> None:
+    """The link entry itself, never its target: a junction or a folder symlink by `rmdir` on
+    Windows, anything else by `unlink` (POSIX unlinks a folder symlink). An entry that is not a
+    link raises `ValueError`, untouched."""
+    st = os.lstat(path)
+    if not is_link(st):
+        raise ValueError(f"not a link: {path}")
+    if on_windows() and getattr(st, "st_file_attributes", 0) & _DIRECTORY:
+        os.rmdir(path)
+    else:
+        os.unlink(path)
+
+
 def is_lock(name: str) -> bool:
     """The locks of a running batch: `.lock`, `.lifecycle.lock`, `.long-gate.*`."""
     return name in {".lock", ".lifecycle.lock"} or name.startswith(".long-gate.")
@@ -183,7 +237,8 @@ def is_lock(name: str) -> bool:
 
 def inside(root: Path, rel: str) -> Path | None:
     """The path in the planning folder, or None when it leaves it, does not exist, or is a
-    lock: no absolute path, no drive, no NUL, symlinks out refused."""
+    lock: no absolute path, no drive, no NUL, nothing through a link that leaves it (the board's
+    file endpoint answers `404`)."""
     if (
         "\x00" in rel
         or rel.startswith(("/", "\\"))

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
-import stat
 import threading
 import time
 from collections.abc import Iterator
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -21,8 +22,12 @@ from chantier.core.errors import (
 )
 from chantier.core.files import (
     ensure_gitignore,
+    entry_is_link,
+    is_link,
+    link_leaves,
     read_text,
     rel_in,
+    remove_link,
     retry,
     retry_held,
     try_lock,
@@ -35,7 +40,6 @@ from chantier.store.base import LOCAL_FILES, READ_ONLY, guard, is_published
 
 LOCK_WAIT_S = 30  # how long `lock()` waits for another holder
 LOCK_FILE = ".lifecycle.lock"
-_REPARSE = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT: a Windows symlink or junction
 
 
 class FolderStore:
@@ -53,10 +57,13 @@ class FolderStore:
     def config_path(self) -> Path | None:
         return None
 
-    def _p(self, rel: str, root_ok: bool = False) -> Path:
+    def _real_root(self) -> Path:
         if self._real is None:
             self._real = self.root.resolve()
-        return guard(self.root, rel, root_ok, self._real)
+        return self._real
+
+    def _p(self, rel: str, root_ok: bool = False) -> Path:
+        return guard(self.root, rel, root_ok, self._real_root())
 
     @contextlib.contextmanager
     def reading(self) -> Iterator[None]:
@@ -72,11 +79,13 @@ class FolderStore:
         finally:
             self._scope.seen = None
 
-    def _r(self, rel: str, root_ok: bool = False, content: bool = False) -> Path:
+    def _r(self, rel: str, root_ok: bool = False, content: bool = False) -> Path | None:
         """`_p` for a read: a `rel` of plain names is checked lexically and by one `lstat` per
         component under the root, the leaf included (a component already checked in the same
-        `reading()` pass is skipped); a symlink or junction on the way, or anything but plain
-        names, gets the full guard (`resolve`). Writes keep `_p`."""
+        `reading()` pass is skipped); a link on the way (a symlink, a junction) gets the full
+        guard (`resolve`), and when the path leaves the folder through it the read answers as
+        for an absent path: None, never a refusal. Anything but plain names keeps `_p`'s
+        refusal; writes keep `_p`."""
         parts = rel.split("/")
         if any(p in ("", ".", "..") or ":" in p or "\\" in p or "\x00" in p for p in parts):
             return self._p(rel, root_ok)
@@ -91,17 +100,41 @@ class FolderStore:
                 st = os.lstat(f"{base}/{prefix}")
             except OSError:
                 break  # absent: nothing below it can be a link, the read itself reports it
-            if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & _REPARSE:
-                return self._p(rel, root_ok)
+            if is_link(st):
+                try:
+                    return self._p(rel, root_ok)
+                except (ChantierError, OSError):
+                    return None  # plain names through a link that leaves the folder: absent
             if seen is not None:
                 seen.add(prefix)
         return self.root / rel
 
+    def _absent(self, rel: str) -> FileNotFoundError:
+        """What a direct read of a missing path raises, for a path through a link out."""
+        path = os.fspath(self.root / rel)
+        return FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), path)
+
+    def _kept(self, entry: os.DirEntry[str]) -> tuple[bool, bool]:
+        """Whether a folder's entry is listed (it is not a link that leaves the folder), and
+        whether it is a link. A plain entry costs no call; only a link pays one resolve."""
+        if not entry_is_link(entry):
+            return True, False
+        return not link_leaves(entry.path, self._real_root()), True
+
+    def _names(self, folder: Path) -> list[str]:
+        with os.scandir(folder) as found:
+            return sorted(e.name for e in found if self._kept(e)[0])
+
     def read_text(self, rel: str, errors: str = "strict") -> str:
-        return read_text(self._r(rel, content=True), errors)
+        path = self._r(rel, content=True)
+        if path is None:
+            raise self._absent(rel)
+        return read_text(path, errors)
 
     def read_bytes(self, rel: str, limit: int | None = None) -> bytes:
         path = self._r(rel, content=True)
+        if path is None:
+            raise self._absent(rel)
         if limit is None:
             return retry(path.read_bytes)
         return retry(self._head, path, limit)
@@ -112,41 +145,117 @@ class FolderStore:
             return f.read(limit)
 
     def exists(self, rel: str) -> bool:
-        return self._r(rel, True).exists()
+        path = self._r(rel, True)
+        return path is not None and path.exists()
 
     def is_file(self, rel: str) -> bool:
-        return self._r(rel, True).is_file()
+        path = self._r(rel, True)
+        return path is not None and path.is_file()
 
     def is_dir(self, rel: str) -> bool:
-        return self._r(rel, True).is_dir()
+        path = self._r(rel, True)
+        return path is not None and path.is_dir()
 
     def listdir(self, rel: str) -> list[str]:
-        return sorted(p.name for p in self._r(rel, True).iterdir())
+        """The folder's names, but a link that leaves the folder."""
+        path = self._r(rel, True)
+        if path is None:
+            raise self._absent(rel)
+        return self._names(path)
 
     def glob(self, rel: str, pattern: str) -> list[str]:
-        """The names directly in the folder `rel` that match `pattern` (`Path.glob`'s rules)."""
-        return sorted(p.name for p in self._r(rel, True).glob(pattern))
+        """The names directly in the folder `rel` that match `pattern` (one name, `fnmatch`'s
+        rules: case-insensitive on Windows, as `Path.glob`), but a link that leaves the folder.
+        An absent folder, or one through a link out, gives none, as `Path.glob` gives."""
+        path = self._r(rel, True)
+        if path is None:
+            return []
+        try:
+            names = self._names(path)
+        except OSError:
+            return []
+        return [n for n in names if fnmatch(n, pattern)]
 
     def stat(self, rel: str) -> tuple[int, int] | None:
+        path = self._r(rel, True)
+        if path is None:
+            return None
         try:
-            st = self._r(rel, True).stat()
+            st = path.stat()
         except OSError:
             return None
         return st.st_size, st.st_mtime_ns
 
     def walk(self, rel: str) -> Iterator[tuple[str, list[str], list[str]]]:
         """As `os.walk`, top-down: the folder's rel (`.` for the root), its folder names (edit
-        in place to prune) and its file names. A symlinked folder is listed, never entered; an
-        absent folder gives nothing. The guard runs once, on `rel`."""
+        in place to prune) and its file names. A link (a symlink, a junction) that leaves the
+        folder is in neither list; one that stays is listed and never entered, so a walk costs
+        no tree it does not own. An absent folder, or one through a link out, gives nothing. The
+        guard runs once, on `rel`."""
         top = self._r(rel, True)
-        base, cut = rel_in(self.root, top), len(os.fspath(top))
-        for folder, dirs, files in os.walk(top):
-            tail = folder[cut:].replace(os.sep, "/").strip("/")
-            yield (
-                (base if base != "." else "") + ("/" if base != "." and tail else "") + tail or ".",
-                dirs,
-                files,
-            )
+        if top is None:
+            return
+        yield from self._walk(rel_in(self.root, top), os.fspath(top))
+
+    def _walk(self, here: str, path: str) -> Iterator[tuple[str, list[str], list[str]]]:
+        dirs: list[str] = []
+        files: list[str] = []
+        links: set[str] = set()
+        try:
+            found = os.scandir(path)
+        except OSError:
+            return
+        with found:
+            for entry in found:
+                kept, link = self._kept(entry)
+                if not kept:
+                    continue
+                try:
+                    folder = entry.is_dir()
+                except OSError:
+                    folder = False
+                (dirs if folder else files).append(entry.name)
+                if link:
+                    links.add(entry.name)
+        yield here, dirs, files
+        for name in dirs:
+            if name not in links:
+                sub = name if here == "." else f"{here}/{name}"
+                yield from self._walk(sub, os.path.join(path, name))
+
+    def links(self, rel: str) -> list[str]:
+        """Every link (a symlink, a junction) under the folder `rel`, at any depth, as sorted
+        rels, whether it leaves the folder or not; no link is entered. An absent folder has
+        none. `rel` itself gets the write guard: the scan is the start of a write."""
+        top = self._p(rel)
+        found: list[str] = []
+        todo = [(rel_in(self.root, top), os.fspath(top))]
+        while todo:
+            here, path = todo.pop()
+            try:
+                with os.scandir(path) as listed:
+                    entries = list(listed)
+            except OSError:
+                continue
+            for entry in entries:
+                name = f"{here}/{entry.name}"
+                if entry_is_link(entry):
+                    found.append(name)
+                elif entry.is_dir(follow_symlinks=False):
+                    todo.append((name, entry.path))
+        return sorted(found)
+
+    def remove_link(self, rel: str) -> None:
+        """The link at `rel` itself, never its target: its folder must stay in the planning folder
+        (the write guard) and the entry must be a link; a file or a folder is refused, untouched.
+        An `OSError` of the removal (a held junction) is the caller's."""
+        parent, _, name = rel.rpartition("/")
+        if not parent or name in ("", ".", "..") or any(c in name for c in ":\\\x00"):
+            raise ChantierError(f"remove_link names a link in a folder: {rel}", EXIT_USAGE)
+        path = self._p(parent) / name
+        if not is_link(os.lstat(path)):
+            raise ChantierError(f"not a link, not removed: {rel}", EXIT_USAGE)
+        remove_link(path)
 
     def write_text(self, rel: str, text: str) -> None:
         write_file(self._p(rel), text)
