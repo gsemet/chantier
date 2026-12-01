@@ -172,6 +172,24 @@ def test_a_help_pointer_to_a_name_no_topic_has_is_found_with_its_file_and_line()
     ]
 
 
+SCRATCH_TEXT = (REFERENCES / "topics" / "verifier-scratch.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("term", "source", "where"),
+    [
+        ("server.stop", "board/api/protocol.py", '"server.stop":'),
+        ("--stop-idle", "declare/serve.py", '"--stop-idle"'),
+        ("X-Chantier-Board-Key", "board/key.py", 'HEADER = "x-chantier-board-key"'),
+    ],
+)
+def test_the_verifiers_board_stop_names_what_the_code_reads(
+    term: str, source: str, where: str
+) -> None:
+    assert term in SCRATCH_TEXT
+    assert where in (SRC / source).read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "chief-of-staff"])
 def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], role: str) -> None:
     code, out, _ = _run(capsys, "help", "--for", role)
