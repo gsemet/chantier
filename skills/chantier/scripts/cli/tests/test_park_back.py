@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from batch_helpers import batch_of, open_batch, record, write_record
 from conftest import Chantier
+from release_world import HEAD
 from test_park import WAITS
 from test_park_stack import parked_stack
 from test_stack_hold import REPO, stacked_batch
@@ -85,18 +86,30 @@ def test_a_series_cr_comes_back_after_the_started_crs_with_its_started_successor
     assert orders[c] == orders[b] + 1
 
 
+@pytest.mark.parametrize("shipped", [False, True], ids=["unshipped", "shipped"])
 @pytest.mark.parametrize("mode", ["stack", "series", "parallel"])
 def test_dropping_a_parked_cr_frees_its_dependent_and_names_who_takes_the_commits_out(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str, shipped: bool
 ) -> None:
     _, b, c = stacked_batch(repo, chantier, monkeypatch, mode)
     data = record(repo)
     data["crs"][1]["status"] = "working"
     data["crs"][2]["after"] = [b]
+    if shipped:  # B shipped a head, and C started
+        data["crs"][1]["head"] = HEAD
+        data["crs"][2]["attempts"] = 1
     write_record(repo, data)
     assert chantier("park", b, *WAITS, "--epoch", 1)[0] == 0
     code, out, err = chantier("order", "drop", b, "--note", "trash")
     assert code == 0, err
+    marks = [x["release"] for x in record(repo)["crs"][2].get("carries") or []]
+    if shipped:  # C carries B's changes: the line keeps its head, the mark's route says the rest
+        assert f"{b} was parked; waiting with it: {c}" in out and marks == [b]
+        text = " ".join(out)
+        assert f"{c} carry {b}'s changes: do not merge them until it is out" in text
+        assert text.count("take stack --note") + text.count(f"rebase: {b} dropped") == 1
+        return
+    assert not marks
     line = next(x for x in out if "was parked" in x)
     assert line.startswith(f"{b} was parked; waiting with it: {c}: ")
     assert "no stack driver needed" not in line

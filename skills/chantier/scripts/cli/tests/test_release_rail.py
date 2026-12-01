@@ -1,6 +1,6 @@
-"""`ship` refuses a head that still holds the changes of a release which left a stack or a series,
-or was abandoned, unmerged: its commits or a copy of their patch. A head without them clears the
-mark."""
+"""`ship` refuses a head that still holds the changes of a CR which left the batch, or a release
+that was abandoned, unmerged: its commits or a copy of their patch, each mark on its own, in any
+mode. A head without them clears the mark."""
 
 from __future__ import annotations
 
@@ -21,6 +21,16 @@ def as_series(w: World) -> None:
     data["mode"] = "series"
     for below, c in zip(data["crs"], data["crs"][1:], strict=False):
         c.update(start_on=below["branch"], stacked=False)
+    write_record(w.repo, data)
+
+
+def as_parallel(w: World) -> None:
+    """The same batch as a parallel one: C waits for the CR under it, and stands on no branch."""
+    data = record(w.repo)
+    data["mode"] = "parallel"
+    for c in data["crs"]:
+        c.update(stacked=False, start_on=None)
+    data["crs"][2]["after"] = [data["crs"][1]["id"]]
     write_record(w.repo, data)
 
 
@@ -135,6 +145,40 @@ def test_a_cr_the_stack_never_placed_is_cleared_on_the_cr_under_the_release(
     w.edit(2, stacked=False, start_on=w.crs[1]["branch"])  # taken on the release's branch
     gone(w, "drop")
     moved(w, 2, a, c_head)  # on A, ready and not merged
+    code, _, err = w.ship(2)
+    assert code == 0, err
+    assert "carries" not in w.cr(2)
+
+
+def test_in_a_parallel_batch_the_cr_waiting_for_a_dropped_cr_ships_without_its_changes(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w, (a, _, c_head) = stood_on_a_release(repo, chantier, monkeypatch, "parallel")
+    w.edit(1, kind="change")  # an ordinary CR that waits for A
+    as_parallel(w)
+    b, c = gone(w, "drop"), w.crs[2]["id"]
+    assert [x["release"] for x in w.cr(2)["carries"]] == [b]
+    refused(w, 2, f"{c}: its head {c_head[:7]} still holds changes of {b}, which left the batch")
+    moved(w, 2, a, c_head)  # on A, which the dropped CR waited for: A's commits are not B's
+    code, _, err = w.ship(2)
+    assert code == 0, err
+    assert "carries" not in w.cr(2)
+
+
+def test_ship_clears_two_marks_each_on_its_own(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w, (a, _, c_head) = stood_on_a_release(repo, chantier, monkeypatch, "stack")
+    release = gone(w, "drop")
+    code, _, err = w.chantier("order", "drop", w.crs[0]["id"], "--note", "trash")
+    assert code == 0, err
+    first, c = w.crs[0]["id"], w.crs[2]["id"]
+    assert [x["release"] for x in w.cr(2)["carries"]] == [release, first]
+    refused(w, 2, f"still holds changes of {release}")
+    moved(w, 2, a, c_head)  # without the release's commits, still on A's
+    refused(w, 2, f"{c}: its head", f"still holds changes of {first}, which left the batch")
+    main = sh("git", "rev-parse", "refs/remotes/origin/main", cwd=w.repo)
+    moved(w, 2, main, c_head)
     code, _, err = w.ship(2)
     assert code == 0, err
     assert "carries" not in w.cr(2)

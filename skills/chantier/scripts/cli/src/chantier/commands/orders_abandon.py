@@ -16,6 +16,8 @@ from chantier.core.records import LIVE, CrEntry, read_events
 from chantier.core.releases import done_actions, lapse
 from chantier.lifecycle.moveout import pr_clause
 from chantier.lifecycle.stages import abandoned_cr
+from chantier.rails import apart
+from chantier.stack_apart import dependents
 
 USAGE = 'order abandon <release-cr> --note "<the user\'s words>"'
 
@@ -55,7 +57,8 @@ def abandon(w: Word) -> list[str]:
         raise ChantierError(USAGE, EXIT_USAGE)
     c.abandoned = note
     c.release_actions = done  # read before the grant lapses
-    marked = carries.mark(b, c)  # read while it holds its place
+    # read while it holds its place, with the CRs that waited with it while held or parked
+    marked = carries.mark(b, c, dependents(b.record.crs, c, b.record.mode) if apart(c) else [])
     c.append("notes", f"abandoned: {note}")
     lost = lapse(b.record, c)
     leases.end(c.lease)

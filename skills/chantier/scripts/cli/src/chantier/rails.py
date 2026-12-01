@@ -190,9 +190,9 @@ def waits_for(crs: list[CrEntry], c: CrEntry, mode: str | None = "parallel") -> 
     is ready or merged, or a release whose PR is merged (a cancelled one stays unmet); for a
     release, ready or ended in an ordered batch (stack or series: it is prepared on top of
     them), ended in a parallel one (no branch holds all the work until they are merged), and an
-    earlier release only once it ended, in every mode. A CR that
-    carries the changes of a release that left or was abandoned is met for neither. A parked CR
-    reads `<id> parked` and a held one `<id> held`."""
+    earlier release only once it ended, in every mode. A CR that carries the changes of a CR that
+    left or a release that was abandoned is met for neither. A parked CR reads `<id> parked` and a
+    held one `<id> held`."""
     found = {x.id: x for x in crs}
     ids = list(c.after)
     pred = series_predecessor(crs, c) if mode == "series" else None

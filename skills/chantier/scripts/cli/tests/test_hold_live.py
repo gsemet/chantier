@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import Chantier
+from release_world import HEAD
 
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.records import BatchRecord, CrEntry
@@ -109,17 +110,30 @@ def test_a_release_does_not_start_while_a_cr_is_held_and_names_it(
         ("parallel", "rebase: "),
     ],
 )
-def test_the_drop_of_a_held_cr_names_who_waited_with_it(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str, tail: str
+@pytest.mark.parametrize("shipped", [False, True], ids=["unshipped", "shipped"])
+def test_the_drop_of_a_held_cr_names_who_waited_with_it(  # noqa: PLR0913, PLR0917 - one per row
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    tail: str,
+    shipped: bool,  # its head recorded: B carries its changes
 ) -> None:
     a, b, _ = open_batch(repo, chantier, monkeypatch, "A", "B", "C", args=("--mode", mode))
     data = record(repo)
-    data["crs"][0].update(status="blocked", held="O-1")
+    data["crs"][0].update(status="blocked", held="O-1", head=HEAD if shipped else None)
     data["crs"][1].update(status="working", after=[a])
     write_record(repo, data)
     code, out, err = chantier("order", "drop", a, "--note", "trash")
     assert code == 0, err
     text = " ".join(out)
+    marks = [x["release"] for x in record(repo)["crs"][1].get("carries") or []]
+    if shipped:  # B carries A's changes: the route of the mark, printed once, takes them out
+        assert f"{a} was held; waiting with it: {b}" in out and marks == [a]
+        assert f"{b} carry {a}'s changes: do not merge them until it is out" in text
+        assert text.count("take stack --note") + text.count(f"rebase: {a} dropped") == 1
+        return
+    assert not marks
     assert f"{a} was held; waiting with it: {b}" in text and tail in text
     assert "no stack driver needed" not in text
     assert ("take stack --note" in text) is (mode == "stack")

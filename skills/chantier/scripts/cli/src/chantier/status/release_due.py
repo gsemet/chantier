@@ -122,7 +122,7 @@ def restacks(d: BatchRecord, events: list[EventRecord]) -> tuple[list[str], str]
 
 
 def marked_restacks(d: BatchRecord, order: list[str]) -> list[tuple[str, str]]:
-    """One restack owed for each CR that carries a release's changes, held and parked ones once
+    """One restack owed for each CR that carries a leaving CR's changes, held and parked ones once
     they are back: the unit and the line. A working CR's branch is its Driver's, who restacks it
     on a note; in a stack the others are the stack driver's."""
     found = {c.id: c for c in d.crs}
