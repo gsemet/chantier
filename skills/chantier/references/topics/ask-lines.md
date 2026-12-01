@@ -12,6 +12,8 @@ print theirs; word these in plain words, a CR named by its number and slug:
 
 A hand-back or note saying an image with the username or home folder was uploaded and replaced, or the user's screenshot was not uploaded, goes with that CR's ask.
 
-`question` and `blocked` asks are never superseded; ready asks are (`help ready-asks`). Others:
-`stack-ready-to-merge` (`help stack-asks`), `heavy-ci` (`help stack-drop`), `conflict`
-(`help conflict-check`).
+`question` and `blocked` asks are never superseded; ready asks are (the CLI prints
+`superseded by A-<k>`). Send the line `judge` or `asks` prints first, never an earlier ask again;
+after a release finishes (`release done:`), judge and ask anew. On a QA's `qa done`: `order done`
+and the ask `qa <folder> <n> findings`. Others: `stack-ready-to-merge` (`help stack-asks`),
+`heavy-ci` (`help stack-drop`), `conflict` (`help conflict-check`).
