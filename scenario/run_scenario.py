@@ -367,7 +367,7 @@ class World:
                     # the user's profiles (`chantier login`): this world's own, never the maintainer's
                     "CHANTIER_CONFIG_HOME": str(root / "config")}
         for var in ("CHANTIER_ROOT", "CHANTIER_BATCH", "CHANTIER_PLUGIN_ROOT",
-                    "COPILOT_AGENT_SESSION_ID"):
+                    "COPILOT_AGENT_SESSION_ID", "T3CODE_THREAD_ID"):
             self.env.pop(var, None)
         # the fake forge CLI comes first on PATH: a stacked CR's base is read from the forge by
         # `take`, `handoff` and `ship`, and the scenario never reaches a real forge
