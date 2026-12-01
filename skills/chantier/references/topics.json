@@ -117,12 +117,7 @@
     "refused-push": {
       "readings": [
         "topics/refused-push.md",
-        "topics/refused-push-answer.md",
-        "topics/refused-push-steering.md",
-        "topics/refused-push-judgement.md",
-        "topics/refused-push-gate.md",
-        "topics/refused-push-route.md",
-        "topics/refused-push-run.md"
+        "topics/refused-push-steering.md"
       ],
       "roles": [
         "cr-driver",
@@ -165,20 +160,6 @@
         "release-driver"
       ],
       "trigger": "a message from or to the steering session"
-    },
-    "trouble": {
-      "readings": [
-        "topics/trouble-worker.md",
-        "topics/trouble-remote.md",
-        "topics/trouble-gate.md",
-        "topics/trouble-git.md"
-      ],
-      "roles": [
-        "cr-driver",
-        "stack-driver",
-        "release-driver"
-      ],
-      "trigger": "a worker fails, an escalation, a remote command fails, a gate to stop, a git command in the wrong place"
     },
     "trouble-worker": {
       "readings": [
@@ -767,18 +748,6 @@
       ],
       "trigger": "a parallel batch's ready CRs with PRs: `conflicts`"
     },
-    "release": {
-      "readings": [
-        "topics/release-take.md",
-        "topics/release-tag.md",
-        "topics/release-stale.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "the release CR to take, a tag to cut"
-    },
     "release-take": {
       "readings": [
         "topics/release-take.md"
@@ -858,8 +827,7 @@
     },
     "stack": {
       "readings": [
-        "topics/stack.md",
-        "topics/stack-outside.md"
+        "topics/stack.md"
       ],
       "roles": [
         "foreman",
@@ -888,18 +856,6 @@
         "chief-of-staff"
       ],
       "trigger": "a `deliver by <time>` order note"
-    },
-    "stack-run": {
-      "readings": [
-        "topics/stack-asks.md",
-        "topics/stack-ends.md",
-        "topics/stack-drop.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "a stack driver's hand-back or end"
     },
     "stack-drop": {
       "readings": [
@@ -1113,25 +1069,6 @@
         "chief-of-staff"
       ],
       "trigger": "a parked CR back, or dropped with dependents"
-    },
-    "grill": {
-      "readings": [
-        "topics/grill-series.md",
-        "topics/grill-options.md",
-        "topics/grill-restate.md",
-        "topics/grill-backlog-p1.md",
-        "topics/grill-backlog-p2.md",
-        "topics/grill-specify-p1.md",
-        "topics/grill-critic.md",
-        "topics/grill-critic-steps.md",
-        "topics/where-cr-goes.md",
-        "topics/writer.md"
-      ],
-      "roles": [
-        "chief-of-staff",
-        "griller"
-      ],
-      "trigger": "the backlog and a grill"
     },
     "grill-series": {
       "readings": [
@@ -1495,26 +1432,6 @@
       ],
       "trigger": "a plan, a report, a sentence that says when work will be done"
     },
-    "batch-start": {
-      "readings": [
-        "topics/trials-p1.md",
-        "topics/trials-p2.md",
-        "topics/batch-plan.md",
-        "topics/batch-plan-show-p1.md",
-        "topics/batch-plan-show-p2.md",
-        "topics/batch-plan-mode-p1.md",
-        "topics/batch-plan-mode-p2.md",
-        "topics/batch-plan-mode-p3.md",
-        "topics/batch-plan-cut-p1.md",
-        "topics/batch-plan-cut-p2.md",
-        "topics/foreman-start-p1.md",
-        "topics/foreman-start-p2.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "the trials before the go, starting a batch"
-    },
     "trials": {
       "readings": [
         "topics/trials-p1.md",
@@ -1574,35 +1491,6 @@
         "chief-of-staff"
       ],
       "trigger": "`open`, the Foreman to start"
-    },
-    "steering": {
-      "readings": [
-        "topics/steering-reports-p1.md",
-        "topics/steering-reports-p2.md",
-        "topics/order-verbs-p1.md",
-        "topics/order-verbs-p2.md",
-        "topics/order-drop.md",
-        "topics/driver-question.md",
-        "topics/chain-conflict.md",
-        "topics/rounds-exception.md",
-        "topics/watcher-events-p1.md",
-        "topics/watcher-lines-p2.md",
-        "topics/refused-push-chief-p1.md",
-        "topics/refused-push-chief-p2.md",
-        "topics/refused-push-chief-more-p1.md",
-        "topics/refused-rebase-chief.md",
-        "topics/refused-answer.md",
-        "topics/refused-push-judgement.md",
-        "topics/refused-push-gate.md",
-        "topics/refused-push-route.md",
-        "topics/refused-push-run.md",
-        "topics/refused-rebase.md",
-        "topics/refused-rebase-run.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a running batch"
     },
     "steering-reports": {
       "readings": [
@@ -1698,25 +1586,6 @@
       ],
       "trigger": "`ask ... blocked <cr> question`, `fix:`, `refused <cr>`, a typed wait, `parked`"
     },
-    "ready-to-merge": {
-      "readings": [
-        "topics/merge-words-p1.md",
-        "topics/merge-words-p2.md",
-        "topics/merge-gaps-p1.md",
-        "topics/merge-gaps-p2.md",
-        "topics/merge-recorded.md",
-        "topics/merge-series-stack-p1.md",
-        "topics/merge-series-stack-p2.md",
-        "topics/merge-stack-ready-p1.md",
-        "topics/merge-stack-ready-p2.md",
-        "topics/stack-changes-chief-p1.md",
-        "topics/stack-changes-chief-p2.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a PR ready to merge, a merge, a stack"
-    },
     "merge-words": {
       "readings": [
         "topics/merge-words-p1.md",
@@ -1776,22 +1645,6 @@
       ],
       "trigger": "a drop from a stack, a hold, an insert into a stack ready to merge"
     },
-    "batch-end": {
-      "readings": [
-        "topics/batch-pause.md",
-        "topics/retro-route-p1.md",
-        "topics/retro-route-p2.md",
-        "topics/retro-route-chantier-p1.md",
-        "topics/retro-route-chantier-p2.md",
-        "topics/batch-close-p1.md",
-        "topics/batch-close-stopped-p1.md",
-        "topics/recovery.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "the pause, the end of a batch"
-    },
     "batch-pause": {
       "readings": [
         "topics/batch-pause.md"
@@ -1850,23 +1703,6 @@
       "trigger": "a stale heartbeat, an app restart, a Foreman not answering",
       "review_by": "0.16.0"
     },
-    "direct": {
-      "readings": [
-        "topics/direct-mode-p2.md",
-        "topics/direct-mode-epoch-p1.md",
-        "topics/direct-mode-accept-p1.md",
-        "topics/direct-mode-accept-p2.md",
-        "topics/direct-mode-switch-p1.md",
-        "topics/direct-mode-switch-p2.md",
-        "topics/direct-mode-switch-p3.md",
-        "topics/direct-mode-switch-p4.md",
-        "topics/direct-mode-back.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "steering a batch yourself (direct mode)"
-    },
     "direct-mode": {
       "readings": [
         "topics/direct-mode-p2.md",
@@ -1912,22 +1748,6 @@
         "chief-of-staff"
       ],
       "trigger": "a request while a direct batch runs, the pause in direct mode"
-    },
-    "release-procedure": {
-      "readings": [
-        "topics/release-chief-p1.md",
-        "topics/release-chief-p2.md",
-        "topics/release-chief-approve-p1.md",
-        "topics/release-chief-approve-p2.md",
-        "topics/release-chief-auto-p1.md",
-        "topics/release-chief-auto-p2.md",
-        "topics/release-chief-after-p1.md",
-        "topics/release-chief-after-p2.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a release to plan, the project's procedure"
     },
     "release-chief": {
       "readings": [
