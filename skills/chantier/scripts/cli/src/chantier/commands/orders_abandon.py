@@ -61,7 +61,7 @@ def abandon(w: Word) -> list[str]:
     leases.end(c.lease)
     c.unset("held")
     c.unset("parked")
-    abandoned_cr(b, c)
+    kept = abandoned_cr(b, c)  # a link the OS kept: one line each, the abandonment stands
     b.touch(c, status=ABANDONED, agent=None)
     told = release_gone(b, c)
     w.clause = pr_clause(b, c)
@@ -72,6 +72,7 @@ def abandon(w: Word) -> list[str]:
         close = [f"close its PR {c.pr}{by}: no branch deletion, no comment"]
     return [
         f"abandoned {c.id}: {c.path}",
+        *kept,
         "what it did stays done:",
         *[f"  {x}" for x in done],
         "its branch and worktree are kept",

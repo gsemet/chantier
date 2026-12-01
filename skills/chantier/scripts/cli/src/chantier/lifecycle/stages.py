@@ -225,11 +225,13 @@ def start_cr(batch: Batch, cr: CrEntry) -> None:
         relocate(batch, cr, paths["actives"] / source.name)
 
 
-def done_cr(batch: Batch, cr: CrEntry) -> None:
+def done_cr(batch: Batch, cr: CrEntry) -> list[str]:
     """The CR is merged (a release CR: released): its folder goes to `3-done` and stays until
-    `close`, with the merge time, which names its archive. A folder that already left stays."""
+    `close`, with the merge time, which names its archive, and the move removes every link of the
+    folder (`drop_links`). A folder that already left stays, links and all. Returns one line per
+    link the OS kept, for the caller to print."""
     if not cr.path:
-        return
+        return []
     paths = stage_layout(batch.repo)
     source = cr_directory(batch.repo, cr)
     moving = source.parent not in (paths["done"], paths["archives"], paths["trash"])
@@ -237,24 +239,44 @@ def done_cr(batch: Batch, cr: CrEntry) -> None:
     batch.repo.check_publish(
         [source, where, *([where / "delivery.md"] if batch.repo.external else [])]
     )
+    kept: list[str] = []
     if moving:
         relocate(batch, cr, where)
+        kept = drop_links(batch.repo, where)
     cr.merged_at = cr.merged_at or now()
     folder = cr_directory(batch.repo, cr)
     if batch.repo.external and batch.repo.store.is_dir(rel_in(batch.repo.store.root, folder)):
         _delivery(batch.repo, cr, folder)
+    return kept
 
 
-def abandoned_cr(batch: Batch, cr: CrEntry) -> None:
+def abandoned_cr(batch: Batch, cr: CrEntry) -> list[str]:
     """An abandoned release's folder goes to `3-done`, so `close` archives it: not merged, so it
-    takes no merge time and no delivery note."""
+    takes no merge time and no delivery note. The move removes the folder's links, as
+    `done_cr`'s; returns one line per link the OS kept."""
     if not cr.path:
-        return
+        return []
     paths = stage_layout(batch.repo)
     source = cr_directory(batch.repo, cr)
     if source.parent not in (paths["done"], paths["archives"], paths["trash"]):
         batch.repo.check_publish([source, paths["done"] / source.name])
         relocate(batch, cr, paths["done"] / source.name)
+        return drop_links(batch.repo, paths["done"] / source.name)
+    return []
+
+
+def drop_links(repo: Repo, folder: Path) -> list[str]:
+    """Remove every link (a symlink, a junction) of a CR's folder, at any depth: the link itself,
+    never its target, found by a scan that enters no link. A removal the OS refuses (a held
+    junction) blocks nothing: one line names the link and the OS's error."""
+    store = repo.store
+    kept: list[str] = []
+    for rel in store.links(rel_in(store.root, folder)):
+        try:
+            store.remove_link(rel)
+        except OSError as e:
+            kept.append(f"link not removed: {rel} ({e}); remove it by hand")
+    return kept
 
 
 def _delivery(repo: Repo, cr: CrEntry, folder: Path) -> None:

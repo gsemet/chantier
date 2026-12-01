@@ -139,7 +139,7 @@ def _merged(w: Word) -> list[str]:
         c.unset("held")  # merged on the default branch: no longer held
         lines = merge_done(b, c)
         w.ended = True  # `end_of_batch` pauses the batch, or says what keeps it open
-        return [lines[0], *restack_line(b.record, cr_id, above), *stopped]
+        return [lines[0], *restack_line(b.record, cr_id, above), *stopped, *lines[1:]]
     release_merged(b, c)
     return [
         f"merged {cr_id}: the procedure goes on with a new Release driver",

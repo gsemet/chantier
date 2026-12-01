@@ -27,6 +27,7 @@ WRITES = (
     "write_config",
     "move",
     "remove",
+    "remove_link",
 )
 MAIN = ("--default-branch", "main")
 
@@ -85,6 +86,9 @@ class Spy:
 
     def remove(self, rel: str) -> None:
         self._one("remove", rel)
+
+    def remove_link(self, rel: str) -> None:
+        self._one("remove_link", rel)
 
 
 def fingerprint(project: Path) -> dict[str, bytes | None]:

@@ -28,7 +28,10 @@ class PlanStore(Protocol):
     """The planning folder's reads and writes, behind one interface. A read goes through the
     same guard as a write and reads the files on each call; an index may come later behind this
     interface, rebuilt from the files. A missing file or folder raises what the direct read
-    raises (`FileNotFoundError`); only a path outside the root raises the store's refusal."""
+    raises (`FileNotFoundError`); a read of plain names through a link (a symlink, a junction)
+    that leaves the folder answers as for a missing path, and a scan leaves such a link out;
+    only a write that resolves outside the root, or a path that is not plain names (`..`, an
+    absolute path, a drive, NUL), raises the store's refusal."""
 
     root: Path
     features: frozenset[str]
@@ -52,6 +55,14 @@ class PlanStore(Protocol):
     def write_config(self, data: bytes) -> None: ...
     def move(self, rel_src: str, rel_dst: str) -> None: ...
     def remove(self, rel: str) -> None: ...
+    def links(self, rel: str) -> list[str]:
+        """Every link under the folder `rel`, at any depth, none entered."""
+        ...
+
+    def remove_link(self, rel: str) -> None:
+        """The link entry at `rel` itself, never its target; anything else is refused."""
+        ...
+
     def lock(self) -> AbstractContextManager[None]: ...
     def reading(self) -> AbstractContextManager[None]:
         """One read pass: no content is cached, only a folder's link check, until it ends."""
@@ -83,7 +94,8 @@ def inside_path(
 
 def guard(root: Path, rel: str, root_ok: bool = False, resolved_root: Path | None = None) -> Path:
     """`root / rel`, once `rel` is known to stay in the planning folder: no absolute path, no
-    drive, no NUL, nothing that resolves outside (`..`, a symlink out)."""
+    drive, no NUL, nothing that resolves outside (`..`, a link out: a write's refusal; a read of
+    plain names through a link out answers as absent, `FolderStore._r`)."""
     if (
         "\x00" in rel
         or rel.startswith(("/", "\\"))

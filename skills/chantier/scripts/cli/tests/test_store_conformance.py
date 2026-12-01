@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from conftest import live_writer
+from link_world import NO_LINK, link_folder
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
@@ -155,47 +156,6 @@ def test_every_method_refuses_a_path_outside_the_root(store: PlanStore, tmp_path
     assert sorted(p.name for p in tmp_path.rglob("*") if p.is_file()) == ["in.md"]
 
 
-def link_folder(link: Path, target: Path) -> None:
-    """A symlink to a folder, or on Windows without the privilege a junction (a reparse point)."""
-    try:
-        os.symlink(target, link, target_is_directory=True)
-    except OSError:
-        if os.name != "nt":
-            raise
-        subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True
-        )
-
-
-def test_a_symlinked_folder_leaf_out_of_the_root_is_refused(
-    store: PlanStore, tmp_path: Path
-) -> None:
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    (outside / "secret.md").write_text("x", encoding="utf-8")
-    store.write_text("a/in.md", "x")
-    try:
-        for link in (store.root / "leaf", store.root / "a" / "leaf"):
-            link_folder(link, outside)
-    except (OSError, NotImplementedError, subprocess.CalledProcessError):
-        pytest.skip("this OS does not let the test make a link; the escape is not checked")
-    calls: list[Callable[[str], object]] = [
-        store.exists,
-        store.is_dir,
-        store.is_file,
-        store.listdir,
-        store.stat,
-        store.read_text,
-        lambda rel: store.glob(rel, "*"),
-        lambda rel: list(store.walk(rel)),
-    ]
-    for rel in ("leaf", "a/leaf", "leaf/secret.md", "a/leaf/secret.md"):
-        for call in calls:
-            with pytest.raises(ChantierError, match="must be inside the planning folder"):
-                call(rel)
-    assert store.read_text("a/in.md") == "x"
-
-
 def test_a_reading_pass_checks_again_in_the_next_pass(store: PlanStore, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -209,9 +169,10 @@ def test_a_reading_pass_checks_again_in_the_next_pass(store: PlanStore, tmp_path
     try:
         link_folder(store.root / "a", outside)
     except (OSError, NotImplementedError, subprocess.CalledProcessError):
-        pytest.skip("this OS does not let the test make a link; the escape is not checked")
-    with pytest.raises(ChantierError, match="must be inside the planning folder"):
-        store.listdir("a")
+        pytest.skip(NO_LINK)
+    with pytest.raises(FileNotFoundError):
+        store.listdir("a")  # a link out now: absent, no refusal
+    assert not store.is_dir("a")
 
 
 def test_reads(store: PlanStore) -> None:

@@ -4,19 +4,24 @@ is paused by the CLI (`order merged`, `handback released`, `cancel`, `order drop
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import open_bare, open_batch, prepared, record, write_record
+from batch_helpers import changes, open_bare, open_batch, prepared, record, write_record
 from conftest import Chantier, sh
+from link_world import LINK_KINDS, link_folder, link_of
 from stack_world import Batch, stack_of
 
 from chantier.commands.closing import _to_remove
+from chantier.core.batch import Batch as BatchView
 from chantier.core.records import read_batch_json
 from chantier.core.repo import Repo
+from chantier.lifecycle.stages import done_cr
+from chantier.store import folder as folder_module
 
 LEFTOVERS = 3
 
@@ -273,3 +278,67 @@ def test_the_end_of_the_last_cr_offers_the_retro_and_a_later_add_starts_the_batc
     assert any("the first `take` sets it running again" in line for line in out)
     again = record(repo)["crs"][-1]["id"]
     assert chantier("take", again, "--epoch", 1)[0] == 0 and record(repo)["status"] == "running"
+
+
+LINK_ENDS = {
+    "merged": ("order", "merged", "{cr}", "--epoch", 1),
+    "released": ("handback", "{cr}", "ready", "v1.0.0"),
+    "abandon": ("order", "abandon", "{cr}", "--note", "stop"),
+}
+
+
+@pytest.mark.parametrize(
+    "case",
+    [(e, k, False) for e in LINK_ENDS for k in LINK_KINDS] + [(e, "any", True) for e in LINK_ENDS],
+    ids=lambda case: "-".join(map(str, case)),
+)
+def test_the_move_to_done_removes_the_crs_links_never_their_targets(
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    case: tuple[str, str, bool],
+) -> None:
+    end, kind, fails = case
+    first, last = started(repo, chantier, monkeypatch, 2, 2)
+    if end == "released":
+        patch(repo, last, kind="release")
+    if end == "abandon":
+        patch(repo, last, kind="release", status="ready", release_actions=["published: v1"])
+    target = tmp_path / "modules"
+    (target / "pkg").mkdir(parents=True)
+    (target / "pkg" / "index.js").write_text("x", encoding="utf-8")
+    scratch = changes(repo) / cr(repo, last)["path"] / "work" / "scratch" / "b"
+    (scratch / "sub").mkdir(parents=True)
+    (scratch / "keep.md").write_text("k", encoding="utf-8")
+    if kind == "any":
+        link_folder(scratch / "node_modules", target)
+    else:
+        link_of(kind, scratch / "node_modules", target)
+    if fails:
+
+        def held(_path: Path) -> None:
+            raise PermissionError(13, "held", str(_path))
+
+        monkeypatch.setattr(folder_module, "remove_link", held)
+    code, out, err = chantier(*(str(a).format(cr=last) for a in LINK_ENDS[end]))
+    assert code == 0, err
+    data = cr(repo, last)
+    assert data["status"] == ("abandoned" if end == "abandon" else "merged")
+    done = changes(repo) / data["path"]
+    assert done.parent.name == "3-done"
+    moved = done / "work" / "scratch" / "b"
+    assert (moved / "keep.md").read_text(encoding="utf-8") == "k" and (moved / "sub").is_dir()
+    assert (target / "pkg" / "index.js").read_text(encoding="utf-8") == "x"  # the target stays
+    named = [line for line in out if line.startswith("link not removed:")]
+    if fails:
+        assert os.path.lexists(moved / "node_modules")
+        assert len(named) == 1 and "work/scratch/b/node_modules" in named[0] and "held" in named[0]
+        return
+    assert not os.path.lexists(moved / "node_modules") and not named
+    link_folder(moved / "later", target)  # made after the move: the CR left, nothing cleans it
+    with BatchView(Repo.find(), record(repo)["id"]) as b:
+        assert done_cr(b, next(c for c in b.record.crs if c.id == last)) == []
+    assert os.path.lexists(moved / "later")
+    assert merge(chantier, first)[0] == 0  # a CR with no link moves as before
+    assert (changes(repo) / cr(repo, first)["path"]).parent.name == "3-done"

@@ -23,11 +23,12 @@ MAX_GRANTED_FIXES = 3
 
 def merge_done(b: Batch, c: CrEntry) -> list[str]:
     """The PR is merged: the folder goes to `3-done`, where it stays until `close` archives it.
-    Returns what the Foreman should hear; the end of the batch's last CR is the caller's
-    (`endpause.end_of_batch`, once its locks are released)."""
-    done_cr(b, c)
+    Returns what the Foreman should hear (the merge, then a line per link the move could not
+    remove); the end of the batch's last CR is the caller's (`endpause.end_of_batch`, once its
+    locks are released)."""
+    kept = done_cr(b, c)
     b.touch(c, status="merged")
-    return [f"merged {c.id}: moved to 3-done"]
+    return [f"merged {c.id}: moved to 3-done", *kept]
 
 
 def release_merged(b: Batch, c: CrEntry) -> None:
