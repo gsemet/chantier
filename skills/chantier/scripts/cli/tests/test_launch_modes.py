@@ -161,8 +161,6 @@ def test_the_shipped_docs_state_the_dev_mode_rule_and_the_stale_build() -> None:
         assert "when the session's project is chantier" in _flat(path), path.name
     for name in ("AGENTS.md", "CONTRIBUTING.md"):
         assert _flat(PLUGIN_ROOT / name).count(STALE_BUILD) == 1, name
-    surface = _flat(refs / "topics" / "session-start-surface-p2.md")
-    assert "the session's project being chantier" in surface
     assert (
         "A board started from another project's session runs that build for every project, "
         "chantier too, with no notice at equal versions."
@@ -216,9 +214,8 @@ def test_the_four_skills_hold_the_checked_sync_that_waits_and_never_kills() -> N
     section = _flat(refs / "sync-checkout.md")
     for phrase in SYNC_SECTION_PHRASES:
         assert phrase in section, f"sync-checkout.md lacks: {phrase}"
-    offer = " ".join(_flat(refs / "topics" / f"sync-offer-p{n}.md") for n in (1, 2))
     for phrase in SYNC_OFFER_PHRASES:
-        assert phrase in offer, f"sync-offer lacks: {phrase}"
+        assert phrase in section, f"sync-checkout.md lacks: {phrase}"
 
 
 def test_the_cards_and_hosts_state_the_exception_the_row_and_the_for_you_item() -> None:
@@ -232,11 +229,8 @@ def test_the_cards_and_hosts_state_the_exception_the_row_and_the_for_you_item() 
         assert "Get-CimInstance Win32_Process" in means, host
         assert 'grep -F "<plugin root>/.venv/"' in means, host
         assert host != "copilot" or row.mark == "untested"
-    own = _flat(refs / "topics" / "sync-offer-p1.md")
-    assert "`--seat <this session's id>`" in own and "`board already running`" in own
-    assert "stop none but your own board and watcher, on the user's yes" in _flat(
-        refs / "topics" / "session-start-surface-p2.md"
-    )
+    assert "`--seat <this session's id>`" in held and "`board already running`" in held
+    assert "stop none but your own board and watcher, on the user's yes" in held
     notes = _flat(refs / "topics" / "status-notes-more.md")
     for phrase in (
         "Not a **For you** item",

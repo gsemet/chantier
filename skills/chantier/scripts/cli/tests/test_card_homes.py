@@ -59,7 +59,7 @@ HOMES = {
         ],
     ),
     "test_session_start_split": (
-        "board-lines board-restart seat sync-offer watcher",
+        "board board-restart seat watcher",
         [
             "card chief-of-staff.md",
             "card griller-skill.md#Never",
@@ -149,7 +149,7 @@ HOMES = {
         [],
     ),
     "test_launch_modes": (
-        "batch-close-stopped board-lines board-restart sync-offer",
+        "batch-close-stopped board board-restart",
         [
             "card chief-of-staff.md",
             "card concepts.md#Starting an agent",

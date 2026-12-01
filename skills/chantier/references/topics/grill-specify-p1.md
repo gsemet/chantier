@@ -5,3 +5,6 @@
 - A refused first line ends that agent: replace the line with `<time> <new id> restart: refused first line`, start one new writer by copying the line, no variant and no message to the refused one. A host failure: the same, once, `restart: host failure: <text>`. Remove the marker when the last agent ends.
 - Review `03-change-spec.md` against `02-answers.md` before showing it: nothing dropped, nothing invented. Open questions go to the user; record the answers, run the writer again.
 - A release CR's or a fix's specification stays yours; judge the critic once written and say the critic line in the message that shows it (the user may flip it), apply the fixes yourself.
+- The writer and critic take no slot or budget. `3-ready` keeps no priority: `triage <3-ready-folder> --priority Pn` puts it back. A CR marked for the running batch with no live Chief of Staff: tell the user the next one finds it on `status`'s `running batch:` line.
+
+`help grill-critic` for the critic.

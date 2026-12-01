@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from conftest import SKILL
+from conftest import PLUGIN_ROOT, SKILL
 
 import chantier
 from chantier import roles_data
@@ -23,6 +23,7 @@ from chantier.core.errors import ChantierError
 
 REFERENCES = SKILL / "references"
 SRC = Path(chantier.__file__).resolve().parent
+MIN_POINTERS = 380  # 413 at the base of CR-516, the cards' own, none dead
 MIN_NAMED = 19  # 5 lease refusals, 2 push, 2 restack, 1 handed back, 9 watcher lines, as written
 ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yaml
 LEASE_TEXT = (REFERENCES / "topics" / "lease.md").read_text(encoding="utf-8")
@@ -73,6 +74,48 @@ def test_every_topic_a_line_names_exists() -> None:
     ]
     assert len(names) >= MIN_NAMED, len(names)
     assert set(names) <= set(load_topics()), sorted(set(names) - set(load_topics()))
+
+
+# A pointer is `help <name>` or `$CHANTIER help <name>` inside backticks, and the backticked
+# names of a comma list that follows it (`help a`, `b`, `c`): prose such as "I can help refine"
+# is no pointer.
+POINTER = re.compile(r"(?:`|\$CHANTIER )help +([a-z][a-z0-9-]*)`?((?:, `[a-z][a-z0-9-]*`)*)")
+
+
+def _pointers(text: str) -> list[tuple[int, str]]:
+    found = []
+    for m in POINTER.finditer(text):
+        found.append((text.count("\n", 0, m.start(1)) + 1, m.group(1)))
+        for more in re.finditer(r"`([a-z][a-z0-9-]*)`", m.group(2)):
+            found.append((text.count("\n", 0, m.start(2) + more.start()) + 1, more.group(1)))
+    return found
+
+
+def _dead_pointers(files: dict[str, str], topics: set[str]) -> list[str]:
+    return [
+        f"{name}:{line}: help {topic}"
+        for name, text in files.items()
+        for line, topic in _pointers(text)
+        if topic not in topics
+    ]
+
+
+def test_every_help_pointer_of_the_cards_names_a_topic() -> None:
+    paths = [*REFERENCES.rglob("*.md"), *PLUGIN_ROOT.glob("skills/*/SKILL.md")]
+    files = {p.relative_to(PLUGIN_ROOT).as_posix(): p.read_text(encoding="utf-8") for p in paths}
+    assert sum(len(_pointers(t)) for t in files.values()) >= MIN_POINTERS
+    assert _dead_pointers(files, set(load_topics())) == []
+
+
+def test_a_help_pointer_to_a_name_no_topic_has_is_found_with_its_file_and_line() -> None:
+    files = {
+        "a.md": "I can help refine this.\nSee `help lease`, `ready-asks`.\n",
+        "b.md": "x\n\ny `$CHANTIER help ready-asks` and `help lease`.\n",
+    }
+    assert _dead_pointers(files, {"lease"}) == [
+        "a.md:2: help ready-asks",
+        "b.md:3: help ready-asks",
+    ]
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "chief-of-staff"])

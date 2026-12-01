@@ -691,8 +691,7 @@
     },
     "orders": {
       "readings": [
-        "topics/orders.md",
-        "topics/orders-queue.md"
+        "topics/orders.md"
       ],
       "roles": [
         "foreman",
@@ -729,16 +728,6 @@
         "chief-of-staff"
       ],
       "trigger": "a CR that waits on another, a chain, an `after`"
-    },
-    "qa-order": {
-      "readings": [
-        "topics/qa-order.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "a QA order of the Chief of Staff"
     },
     "escalation": {
       "readings": [
@@ -874,7 +863,6 @@
     "retro": {
       "readings": [
         "topics/retro.md",
-        "topics/retro-lines.md",
         "topics/retro-critic.md",
         "topics/retro-critic-write.md"
       ],
@@ -897,7 +885,6 @@
     },
     "wakes": {
       "readings": [
-        "topics/wakes-p1.md",
         "topics/wakes-p2.md",
         "topics/wakes-forge.md"
       ],
@@ -1098,16 +1085,6 @@
       ],
       "trigger": "a refused push: the gate check, a push not legitimate"
     },
-    "retro-lines": {
-      "readings": [
-        "topics/retro-lines.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "the retro section to write: its points and tags"
-    },
     "retro-critic-write": {
       "readings": [
         "topics/retro-critic-write.md"
@@ -1178,16 +1155,6 @@
       ],
       "trigger": "`long gate waived (O-<k>)` in a hand-back"
     },
-    "orders-queue": {
-      "readings": [
-        "topics/orders-queue.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "a queued CR that waits, an order that adds work"
-    },
     "merge-github": {
       "readings": [
         "topics/merge-github.md"
@@ -1216,7 +1183,6 @@
         "topics/grill-backlog-p1.md",
         "topics/grill-backlog-p2.md",
         "topics/grill-specify-p1.md",
-        "topics/grill-specify-p2.md",
         "topics/grill-critic.md",
         "topics/grill-critic-steps.md",
         "topics/where-cr-goes.md",
@@ -1237,16 +1203,6 @@
         "griller"
       ],
       "trigger": "a series of questions to the user, a CR's answers"
-    },
-    "grill-example": {
-      "readings": [
-        "topics/grill-example.md"
-      ],
-      "roles": [
-        "chief-of-staff",
-        "griller"
-      ],
-      "trigger": "a worked series of questions, its text and tool call"
     },
     "grill-options": {
       "readings": [
@@ -1281,8 +1237,7 @@
     },
     "grill-specify": {
       "readings": [
-        "topics/grill-specify-p1.md",
-        "topics/grill-specify-p2.md"
+        "topics/grill-specify-p1.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1354,7 +1309,6 @@
     },
     "ticket-summary-post": {
       "readings": [
-        "topics/ticket-summary-post-p1.md",
         "topics/ticket-summary-post-p2.md"
       ],
       "roles": [
@@ -1374,8 +1328,7 @@
     },
     "session-start-surface": {
       "readings": [
-        "topics/session-start-surface-p1.md",
-        "topics/session-start-surface-p2.md"
+        "topics/session-start-surface-p1.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1396,8 +1349,7 @@
     },
     "first-turn": {
       "readings": [
-        "topics/first-turn-p1.md",
-        "topics/first-turn-p2.md"
+        "topics/first-turn-p1.md"
       ],
       "roles": [
         "chief-of-staff",
@@ -1444,33 +1396,14 @@
       ],
       "trigger": "a Griller in a worktree"
     },
-    "griller-cost": {
-      "readings": [
-        "topics/griller-cost.md"
-      ],
-      "roles": [
-        "griller"
-      ],
-      "trigger": "the cost of a Griller"
-    },
     "board": {
       "readings": [
-        "topics/board-p1.md",
-        "topics/board-p2.md"
+        "topics/board-p1.md"
       ],
       "roles": [
         "chief-of-staff"
       ],
       "trigger": "the board, the surface server, `serve`, a `board` line"
-    },
-    "board-lines": {
-      "readings": [
-        "topics/board-lines.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a `board on`, `board already running` or `error: board not started` line"
     },
     "board-restart": {
       "readings": [
@@ -1492,7 +1425,6 @@
     },
     "watcher-lines": {
       "readings": [
-        "topics/watcher-lines-p1.md",
         "topics/watcher-lines-p2.md"
       ],
       "roles": [
@@ -1502,8 +1434,7 @@
     },
     "watcher-events": {
       "readings": [
-        "topics/watcher-events-p1.md",
-        "topics/watcher-events-p2.md"
+        "topics/watcher-events-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1512,8 +1443,7 @@
     },
     "watcher-board": {
       "readings": [
-        "topics/watcher-board-p1.md",
-        "topics/watcher-board-p2.md"
+        "topics/watcher-board-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1550,8 +1480,7 @@
     },
     "allow-rules-more": {
       "readings": [
-        "topics/allow-rules-more-p1.md",
-        "topics/allow-rules-more-p2.md"
+        "topics/allow-rules-more-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1578,19 +1507,9 @@
       ],
       "trigger": "what the first message says of the forge"
     },
-    "forge-permissions-gitlab": {
-      "readings": [
-        "topics/forge-permissions-gitlab.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "P9 on a GitLab remote"
-    },
     "config": {
       "readings": [
         "topics/config-p1.md",
-        "topics/config-p2.md",
         "topics/config-p3.md"
       ],
       "roles": [
@@ -1607,15 +1526,6 @@
         "chief-of-staff"
       ],
       "trigger": "a session's start, a long gate to name"
-    },
-    "options": {
-      "readings": [
-        "topics/options.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "an option to offer the user"
     },
     "refusals-to-say": {
       "readings": [
@@ -1635,17 +1545,6 @@
         "chief-of-staff"
       ],
       "trigger": "a release word, a CR with no specification, rounds, an unpriced model"
-    },
-    "compacting": {
-      "readings": [
-        "topics/compacting-p1.md",
-        "topics/compacting-p2.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "context above 100k tokens, a tip moment",
-      "review_by": "0.16.0"
     },
     "delivery-time": {
       "readings": [
@@ -1670,8 +1569,7 @@
         "topics/batch-plan-cut-p1.md",
         "topics/batch-plan-cut-p2.md",
         "topics/foreman-start-p1.md",
-        "topics/foreman-start-p2.md",
-        "topics/foreman-start-more.md"
+        "topics/foreman-start-p2.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1738,20 +1636,10 @@
       ],
       "trigger": "`open`, the Foreman to start"
     },
-    "foreman-start-more": {
-      "readings": [
-        "topics/foreman-start-more.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a Foreman to reuse, a Foreman in a worktree, `ready <batch>`"
-    },
     "steering": {
       "readings": [
         "topics/steering-reports-p1.md",
         "topics/steering-reports-p2.md",
-        "topics/asks.md",
         "topics/order-verbs-p1.md",
         "topics/order-verbs-p2.md",
         "topics/order-drop.md",
@@ -1759,13 +1647,10 @@
         "topics/chain-conflict.md",
         "topics/rounds-exception.md",
         "topics/watcher-events-p1.md",
-        "topics/watcher-events-p2.md",
-        "topics/watcher-lines-p1.md",
         "topics/watcher-lines-p2.md",
         "topics/refused-push-chief-p1.md",
         "topics/refused-push-chief-p2.md",
         "topics/refused-push-chief-more-p1.md",
-        "topics/refused-push-chief-more-p2.md",
         "topics/refused-rebase-chief.md",
         "topics/refused-answer.md",
         "topics/refused-push-judgement.md",
@@ -1802,8 +1687,7 @@
     },
     "refused-push-chief-more": {
       "readings": [
-        "topics/refused-push-chief-more-p1.md",
-        "topics/refused-push-chief-more-p2.md"
+        "topics/refused-push-chief-more-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -1818,35 +1702,6 @@
         "chief-of-staff"
       ],
       "trigger": "`[foreman→chief-of-staff] rebase <branch> <base>`"
-    },
-    "refused-forge-chain": {
-      "readings": [
-        "topics/refused-forge-chain.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "a refused `gh pr ready`, `gh pr edit --base`, or a chained subcommand",
-      "review_by": "0.16.0"
-    },
-    "asks": {
-      "readings": [
-        "topics/asks.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "`asks`, a report's unread asks"
-    },
-    "ready-asks": {
-      "readings": [
-        "topics/ready-asks.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "a readiness ask recorded, `superseded by A-<k>`"
     },
     "ask-lines": {
       "readings": [
@@ -1876,15 +1731,6 @@
         "chief-of-staff"
       ],
       "trigger": "a CR to take out of the batch, an `order drop` destination"
-    },
-    "cost": {
-      "readings": [
-        "topics/cost.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "the cost table, `cost --explain`"
     },
     "chain-conflict": {
       "readings": [
@@ -2009,9 +1855,7 @@
         "topics/retro-route-chantier-p1.md",
         "topics/retro-route-chantier-p2.md",
         "topics/batch-close-p1.md",
-        "topics/batch-close-p2.md",
         "topics/batch-close-stopped-p1.md",
-        "topics/batch-close-stopped-p2.md",
         "topics/recovery.md"
       ],
       "roles": [
@@ -2050,8 +1894,7 @@
     },
     "batch-close": {
       "readings": [
-        "topics/batch-close-p1.md",
-        "topics/batch-close-p2.md"
+        "topics/batch-close-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -2060,8 +1903,7 @@
     },
     "batch-close-stopped": {
       "readings": [
-        "topics/batch-close-stopped-p1.md",
-        "topics/batch-close-stopped-p2.md"
+        "topics/batch-close-stopped-p1.md"
       ],
       "roles": [
         "chief-of-staff"
@@ -2216,35 +2058,13 @@
     },
     "demo": {
       "readings": [
-        "topics/demo-p1.md",
-        "topics/demo-p2.md"
+        "topics/demo-p1.md"
       ],
       "roles": [
         "chief-of-staff"
       ],
       "trigger": "the last PR of a stack ready to merge, 'demo'",
       "review_by": "0.16.0"
-    },
-    "pr-template-own": {
-      "readings": [
-        "topics/pr-template-own.md"
-      ],
-      "roles": [
-        "chief-of-staff"
-      ],
-      "trigger": "the user's own PR template",
-      "review_by": "0.16.0"
-    },
-    "sync-offer": {
-      "readings": [
-        "topics/sync-offer-p1.md",
-        "topics/sync-offer-p2.md"
-      ],
-      "roles": [
-        "foreman",
-        "chief-of-staff"
-      ],
-      "trigger": "`sync pending` for 3 minutes"
     },
     "host-configuration": {
       "readings": [

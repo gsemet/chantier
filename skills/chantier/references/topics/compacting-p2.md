@@ -1,3 +1,0 @@
-# Compacting and tips (part 2 of 2)
-
-- Examples by moment, judged freely (say another that is true). First use: "init"; "file this: ..."; "which agents and models?"; "use my agent X as the coder". After a status: "what did it cost?" (once a CR has spent); `/chantier:status` from any session; `/chantier-board` (Claude Code only); "I merged #<n>"; "more rounds for CR-<n>"; "run a QA on <what>"; in remote, "board on my phone" (the link again and its PRs page; on the user's word, `board.host: network`). End of a batch: "add <slug> to this batch"; "why did it cost that?"; "release v<x.y.z>"; "run what is in 3-ready" (when it holds CRs). During a release: "auto"; the draft's link to review once `status` shows it.
