@@ -76,10 +76,39 @@ def test_every_topic_a_line_names_exists() -> None:
     assert set(names) <= set(load_topics()), sorted(set(names) - set(load_topics()))
 
 
+def _key(reading: Any) -> str:
+    return json.dumps(reading, sort_keys=True) if isinstance(reading, dict) else str(reading)
+
+
+def _covered(topics: dict[str, set[str]]) -> dict[str, list[str]]:
+    """Each topic that adds no text, with the topics that print all its readings: those whose
+    readings are a strict subset of its own."""
+    out = {}
+    for name, own in topics.items():
+        under = [n for n, r in topics.items() if n != name and r < own]
+        if under and own <= set().union(*(topics[n] for n in under)):
+            out[name] = under
+    return out
+
+
+def test_every_topic_holds_a_text_of_its_own() -> None:
+    # a host map reading counts as one reading
+    topics = {n: {_key(r) for r in t.readings} for n, t in load_topics().items()}
+    assert _covered(topics) == {}
+
+
+def test_a_topic_that_only_prints_other_topics_pages_is_named_with_them() -> None:
+    topics = {"all": {"a", "b", "c"}, "ab": {"a", "b"}, "c": {"c"}, "cd": {"c", "d"}, "d": {"d"}}
+    assert _covered(topics) == {"all": ["ab", "c"], "cd": ["c", "d"]}
+
+
 # A pointer is `help <name>` or `$CHANTIER help <name>` inside backticks, and the backticked
 # names of a comma list that follows it (`help a`, `b`, `c`): prose such as "I can help refine"
 # is no pointer.
 POINTER = re.compile(r"(?:`|\$CHANTIER )help +([a-z][a-z0-9-]*)`?((?:, `[a-z][a-z0-9-]*`)*)")
+# A card's "Rare cases:" list after `$CHANTIER help <topic>`: each topic backticked, its case in
+# parentheses, whose own backticks name no topic: `a` (when); `b` (when, `x`).
+RARE = re.compile(r"`\$CHANTIER help <topic>`:(.*)")
 
 
 def _pointers(text: str) -> list[tuple[int, str]]:
@@ -88,6 +117,12 @@ def _pointers(text: str) -> list[tuple[int, str]]:
         found.append((text.count("\n", 0, m.start(1)) + 1, m.group(1)))
         for more in re.finditer(r"`([a-z][a-z0-9-]*)`", m.group(2)):
             found.append((text.count("\n", 0, m.start(2) + more.start()) + 1, more.group(1)))
+    for m in RARE.finditer(text):
+        rest = m.group(1)
+        while (inner := re.sub(r"\([^()]*\)", " ", rest)) != rest:
+            rest = inner
+        line = text.count("\n", 0, m.start()) + 1
+        found += [(line, name) for name in re.findall(r"`([a-z][a-z0-9-]*)`", rest)]
     return found
 
 
@@ -111,10 +146,12 @@ def test_a_help_pointer_to_a_name_no_topic_has_is_found_with_its_file_and_line()
     files = {
         "a.md": "I can help refine this.\nSee `help lease`, `ready-asks`.\n",
         "b.md": "x\n\ny `$CHANTIER help ready-asks` and `help lease`.\n",
+        "c.md": "\nRare cases: `$CHANTIER help <topic>`: `lease` (a `take`, `x (y)`); `gone` (z)\n",
     }
     assert _dead_pointers(files, {"lease"}) == [
         "a.md:2: help ready-asks",
         "b.md:3: help ready-asks",
+        "c.md:2: help gone",
     ]
 
 
