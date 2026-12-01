@@ -452,8 +452,11 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
    its reason in the PR. Then, on a new branch, write the release folder `docs/release-notes/<today>-vX.Y.Z/` as
    [docs/release-process.md](docs/release-process.md) says.
 2. Prepare the release. This bumps the version and runs `just check`, which refuses missing or
-   invalid notes. It then stages `docs/release-notes/` and commits `release: vX.Y.Z`; it pushes
-   nothing:
+   invalid notes. It then stages `docs/release-notes/` and the release's claims file
+   (`evals/results/claims-vX.Y.Z.md`) and commits `release: vX.Y.Z`, the one commit that stays
+   `main`'s head once the PR is merged, which step 4's `just tag` relies on; it pushes nothing. The
+   claims file must exist in the release branch's tree when `just release` runs (committed, or
+   untracked there): when it does not, `just release` refuses at its start, before the bump:
 
    ```bash
    just release          # patch; or `just release minor`, `just release major`

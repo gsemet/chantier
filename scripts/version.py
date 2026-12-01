@@ -9,6 +9,7 @@
     uv run --script scripts/version.py set 1.2.3
     uv run --script scripts/version.py bump [patch|minor|major]
     uv run --script scripts/version.py ff-main
+    uv run --script scripts/version.py check-claims [patch|minor|major]
 
 The current version is read from the CLI (`__version__`); every other file must agree with it,
 or nothing is written.
@@ -109,6 +110,19 @@ def check_tag(version: str) -> int:
     return 0
 
 
+def check_claims(version: str, part: str, root: Path = ROOT) -> int:
+    """Succeed only if the claims table of the version `bump` would write is a file in `root`."""
+    rel = f"evals/results/claims-v{bump(version, part)}.md"
+    if (root / rel).is_file():
+        return 0
+    print(
+        f"just release: {rel} is missing from this branch's tree: write it there, committed or "
+        'untracked (evals/README.md, "Before a release: the claims"), then run just release again',
+        file=sys.stderr,
+    )
+    return 1
+
+
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
@@ -207,6 +221,11 @@ def main() -> int:
     s.add_argument("version")
     b = sub.add_parser("bump", help="bump one part of the version")
     b.add_argument("part", nargs="?", default="patch", choices=["patch", "minor", "major"])
+    c = sub.add_parser(
+        "check-claims",
+        help="succeed only if evals/results/claims-v<the bumped version>.md exists; write nothing",
+    )
+    c.add_argument("part", nargs="?", default="patch", choices=["patch", "minor", "major"])
     args = parser.parse_args()
 
     if args.cmd == "ff-main":
@@ -217,6 +236,8 @@ def main() -> int:
         return 0
     if args.cmd == "check-tag":
         return check_tag(old)
+    if args.cmd == "check-claims":
+        return check_claims(old, args.part)
     new = args.version if args.cmd == "set" else bump(old, args.part)
     return write(old, new)
 

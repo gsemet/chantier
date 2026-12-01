@@ -354,7 +354,10 @@ wrong in either batch, and the cost per batch and in total.
 
 A release claims its changes; an eval run may not have brought them to the test. Each release
 has a claims file, `evals/results/claims-vX.Y.Z.md`, written before that release's campaigns and
-completed after them, and committed with the campaigns' reports.
+completed after them, and committed with the campaigns' reports. `just release` stages the file
+if it is still untracked in the release branch, and refuses before the bump if it does not exist in
+that branch's tree (a copy in the main checkout only is not enough), so a claims table not yet
+committed is not a reason to commit it by hand.
 
 - **The claims.** One row per `feat:` and `fix:` commit since the previous tag (the set the
   release notes cover once each): `git log --no-merges --format="%h %s" vPREVIOUS..origin/main`,
