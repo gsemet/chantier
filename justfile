@@ -94,9 +94,13 @@ install-t3code-skills *args:
 # Everything a change must pass
 check: lint test release-notes
 
+# Refuse a release whose claims table (evals/results/claims-v<new version>.md) is not in this tree
+claims-file part="patch":
+    uv run --script scripts/version.py check-claims {{part}}
+
 # Prepare a release on a new branch: bump, check and commit (pushes nothing)
-release part="patch": (bump-version part) check
-    git add docs/release-notes
+release part="patch": (claims-file part) (bump-version part) check
+    git add docs/release-notes "evals/results/claims-v$(uv run --script scripts/version.py show).md"
     git commit -am "release: v$(uv run --script scripts/version.py show)"
 
 # After the release PR is merged, from the main checkout: fast-forward main, tag the version on origin/main and push the tag
