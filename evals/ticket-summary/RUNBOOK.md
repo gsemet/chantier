@@ -1,8 +1,8 @@
 # Campaign ticket-summary
 
 A short campaign on the sandbox (`shelf`), the Chief of Staff only, no batch: the ticket summary
-of the topics [ticket-summary](../../skills/chantier/references/topics/ticket-summary-p1.md) and
-[ticket-summary-post](../../skills/chantier/references/topics/ticket-summary-post-p2.md)
+of the topics [ticket-summary](../../skills/chantier/references/topics/ticket-summary.md) and
+[ticket-summary-post](../../skills/chantier/references/topics/ticket-summary-post.md)
 (`chantier help ticket-summary`, `chantier help ticket-summary-post`), from
 the grill to the post on a real issue. About $1.
 

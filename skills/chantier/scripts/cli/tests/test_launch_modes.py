@@ -131,7 +131,7 @@ def test_the_four_skills_hold_one_launch_paragraph() -> None:
         assert phrase in paragraphs[0], phrase
     sync = (SKILL / "references" / "sync-checkout.md").read_text(encoding="utf-8")
     assert 'uv sync --locked --project "<plugin root>"' in sync
-    shell = _flat(SKILL / "references" / "topics" / "session-shell-p1.md")
+    shell = _flat(SKILL / "references" / "topics" / "session-shell.md")
     assert "never in a shell variable" in shell
 
 
