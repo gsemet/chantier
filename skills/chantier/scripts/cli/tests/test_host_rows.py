@@ -164,7 +164,8 @@ def test_the_claude_watcher_row_names_the_timeout_and_the_re_arm() -> None:
     means = " ".join(_watcher_row("claude").means)
     assert "no timeout" not in means and "start again at once" not in means
     assert "its longest timeout (30 minutes)" in means
-    assert "At expiry, re-arm" in means and "while a batch runs or is paused" in means
+    assert "At the monitor's expiry, arm it again" in means
+    assert "while a batch runs or is paused" in means
 
 
 @pytest.mark.parametrize("name", HOSTS)

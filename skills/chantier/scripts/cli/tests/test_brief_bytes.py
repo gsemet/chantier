@@ -1,7 +1,8 @@
 """A role's start reading is its brief: the card `roles.yaml` names for it first, and its bytes at
 or below the figure measured on the swapped cards (CR-510), raised for the Drivers and the Foreman
-by the rules CR-511 restored. The paths of the run are counted as one byte each, so the figures
-hold on every machine."""
+by the rules CR-511 restored, and for the Chief of Staff and the Foreman by the `Monitor` expiry
+rule of Claude Code's `run-watcher` row (CR-526). The paths of the run are counted as one byte
+each, so the figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -28,9 +29,9 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_800,
     "demo-explorer": 2_800,
-    "chief-of-staff": 24_400,
+    "chief-of-staff": 24_500,
     "griller": 6_500,
-    "foreman": 22_600,
+    "foreman": 22_700,
 }
 
 
