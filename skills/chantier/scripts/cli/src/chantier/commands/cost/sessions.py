@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from chantier.commands.cost.breakdown import COMPACTION_USD
@@ -16,6 +17,7 @@ from chantier.commands.cost.pricing import (
     sum_unpriced,
     unpriced_of,
 )
+from chantier.commands.cost.t3rows import T3Unknown, TaskWalk, causes, claude_paths
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, chief_sessions, read_events
 from chantier.core.repo import Repo
@@ -27,8 +29,11 @@ from chantier.costs.sessions import (
     session_costs,
     without_specification_agents,
 )
+from chantier.costs.t3code import StoreError, T3Store, open_store
 from chantier.costs.transcripts import transcript_path
 from chantier.rails import not_priced
+
+CHIEF_THREAD = "the Chief of Staff's thread"
 
 
 def claimed_transcripts(d: BatchRecord) -> list[str]:
@@ -100,13 +105,14 @@ class _Chief:
     context: int = 0
     inside_calls: int = 0
     whole_un: dict[str, Any] = field(default_factory=dict[str, Any])
+    compactions_read: bool = True  # T3 Code: not checked there, so not measured
 
 
 def _chief_session(
-    repo: Repo, d: BatchRecord, uuid: str, prices: dict[str, Any] | None
+    d: BatchRecord, uuid: str, path: Path, prices: dict[str, Any] | None
 ) -> tuple[list[Any], list[Any], list[Any]]:
-    """The session whole, since the batch opened, and the steering row inside the window."""
-    path = transcript_path(repo.session_root, uuid)
+    """The session whole, since the batch opened, and the steering row inside the window; `uuid`
+    is the recorded session, `path` its transcript."""
     windows = steering_windows(d, uuid) if uuid in claimed_transcripts(d) else None
     whole = session_costs(path, scope=Scope("chief-of-staff", prices=prices))
     scope = Scope("chief-of-staff", True, True, prices, windows)
@@ -187,9 +193,13 @@ def _chief_lines(c: _Chief) -> list[str]:
         f"{GRILL_OUT}: {spend(grill.usd, grill.calls, grill.unpriced)} since the batch opened "
         f"({_why(grill.calls, grill.unpriced)}, {c.writers} spec-writers, "
         f"{c.critics} spec critics)",
-        f"{WHOLE}: {spend(c.whole_usd, 1, c.whole_un)}{part}, context {c.context:,} tokens; not "
-        f"counted: {c.compactions} compactions since the batch opened, which leave no record "
-        f"(about ${COMPACTION_USD:.2f} each)"
+        f"{WHOLE}: {spend(c.whole_usd, 1, c.whole_un)}{part}, context {c.context:,} tokens; "
+        + (
+            f"not counted: {c.compactions} compactions since the batch opened, which leave no "
+            f"record (about ${COMPACTION_USD:.2f} each)"
+            if c.compactions_read
+            else "compactions: not measured on this host"
+        )
         + (f"; {not_priced(c.whole_un)}" if c.whole_un else ""),
     ]
     if c.untimed and steer.held():
@@ -201,18 +211,45 @@ def chief_read(repo: Repo, d: BatchRecord) -> _Chief | str:
     """The Chief of Staff's sessions of the batch, summed, read once; the cause (a string) when
     nothing can be measured."""
     chiefs = chief_sessions(d)
-    if d.host in ("copilot", "t3code"):
+    if d.host == "copilot":
         return "not measured on this host"
     if not chiefs:
         return "no Chief of Staff transcript recorded"
     prices = price_table(repo, d.host)
+    if d.host == "t3code":
+        return _t3_chief(repo, d, chiefs, prices)
     c = _Chief()
     for uuid in chiefs:  # every Chief of Staff session of the batch, summed
         try:
-            parts = _chief_session(repo, d, uuid, prices)
+            parts = _chief_session(d, uuid, transcript_path(repo.session_root, uuid), prices)
         except ChantierError as e:
             return str(e)
         _absorb(c, *parts)
+    return c
+
+
+def _t3_chief(
+    repo: Repo, d: BatchRecord, chiefs: list[str], prices: dict[str, Any] | None
+) -> _Chief | str:
+    """The Chief of Staff's threads on T3 Code, through T3 Code's store: a part not read makes
+    the whole session a floor; the cause when nothing of it can be read."""
+    try:
+        with open_store() as store:
+            found = [(u, *claude_paths(store, repo.session_root, u, CHIEF_THREAD)) for u in chiefs]
+    except StoreError as e:
+        return e.cause
+    c = _Chief(compactions_read=False)
+    un: dict[str, Any] = {}
+    try:
+        for uuid, paths, missed in found:
+            add_unpriced(un, missed)
+            for path in paths:
+                _absorb(c, *_chief_session(d, uuid, path, prices))
+    except ChantierError as e:
+        return str(e)
+    if not any(paths for _, paths, _ in found):
+        return causes(un)
+    add_unpriced(c.whole_un, un)
     return c
 
 
@@ -257,52 +294,99 @@ def _transcripts(d: BatchRecord) -> str:
     return "Foreman transcripts"
 
 
+def _scope(
+    d: BatchRecord, uuid: str, steering: bool, prices: dict[str, Any] | None, allow_empty: bool
+) -> Scope:
+    windows = steering_windows(d, uuid)
+    return Scope(
+        "chief-of-staff" if steering else "foreman",
+        allow_empty=allow_empty,
+        split=steering,
+        prices=prices,
+        steering=windows if steering and uuid in claimed_transcripts(d) else None,
+        windows=windows,
+    )
+
+
+def _mark(got: list[dict[str, Any]], steering: bool, drivers: list[str]) -> list[dict[str, Any]]:
+    """A steering session's rows: the Chief of Staff's grill and specifications on their own
+    line, and its own subagents (any agent with no parent the log ties to no unit) marked."""
+    if steering:
+        got[0]["type"] = "chief-of-staff"
+        got = without_specification_agents(got)  # grill and specifications: their own line
+    for r in got:
+        if r["agent"] != "main" and "parent" in r and not r["parent"] and r["agent"] not in drivers:
+            r["own"] = OWN_CHIEF if steering else OWN_FOREMAN
+    return got
+
+
+def _t3_read(  # noqa: PLR0913, PLR0917 - the store, then what `cost_rows` reads
+    store: T3Store,
+    repo: Repo,
+    d: BatchRecord,
+    uuids: list[str],
+    prices: dict[str, Any] | None,
+    drivers: list[str],
+) -> list[dict[str, Any]]:
+    chiefs = chief_sessions(d)
+    rows: list[dict[str, Any]] = []
+    threads: list[tuple[str, tuple[tuple[str, str], ...]]] = []
+    for uuid in uuids:
+        steering = uuid in chiefs
+        who = CHIEF_THREAD if steering else "the Foreman's thread"
+        paths, un = claude_paths(store, repo.session_root, uuid, who)
+        if not paths:
+            raise T3Unknown(_transcripts(d), causes(un))
+        scope = _scope(d, uuid, steering, prices, True)
+        got = _mark([r for p in paths for r in session_costs(p, scope=scope)], steering, drivers)
+        add_unpriced(got[0]["unpriced"], un)
+        rows += got
+        threads += [(t, steering_windows(d, uuid)) for t in [store.thread_of(uuid)] if t]
+    walk = TaskWalk(store, repo.session_root, d.created or "", prices, drivers)
+    return rows + walk.read(threads)
+
+
+def _t3_rows(
+    repo: Repo, d: BatchRecord, uuids: list[str], prices: dict[str, Any] | None, drivers: list[str]
+) -> list[dict[str, Any]]:
+    """A T3 Code batch: each steering thread read through T3 Code's store, then the Drivers'
+    threads. A steering thread with nothing readable refuses with its cause."""
+    try:
+        with open_store() as store:
+            rows = _t3_read(store, repo, d, uuids, prices, drivers)
+    except StoreError as e:
+        raise T3Unknown(_transcripts(d), e.cause) from e
+    if not any(r["calls"] for r in rows) and causes(sum_unpriced(rows)):
+        raise T3Unknown(_transcripts(d), causes(sum_unpriced(rows)))
+    return rows
+
+
 def cost_rows(repo: Repo, d: BatchRecord, host: str, uuids: list[str]) -> list[dict[str, Any]]:
     """Every Foreman of the batch, summed, from its opening to now: `pause` ends no window, a
     call made after it is spend. A call of a model with no price is counted in the row's
     `unpriced`, not refused."""
     prices = price_table(repo, host)
-    rows: list[dict[str, Any]] = []
     chiefs = chief_sessions(d)
     # a Driver is an agent the log ties to a CR, the stack or a QA order; any other agent with no
     # parent is the steering session's own subagent
-    drivers = {
-        e.agent
-        for e in read_events(repo.store, repo.batch_dir(d.id))
-        if e.kind == "agent" and e.agent
-    }
+    drivers = list(
+        dict.fromkeys(
+            e.agent
+            for e in read_events(repo.store, repo.batch_dir(d.id))
+            if e.kind == "agent" and e.agent
+        )
+    )
+    rows: list[dict[str, Any]] = []
     if host == "t3code":
-        msg = "cost pricing is not yet implemented for T3 Code (multi-provider transcripts)"
-        raise ChantierError(msg, EXIT_PRECONDITION)
-    for uuid in uuids:
+        rows = _t3_rows(repo, d, uuids, prices, drivers)
+    for uuid in uuids if host != "t3code" else []:
         steering = uuid in chiefs  # a Chief of Staff's own steering window
         if host == "copilot":
             got = copilot_session_costs(uuid)  # no timestamps: the whole session
         else:
-            windows = steering_windows(d, uuid)
-            got = session_costs(
-                transcript_path(repo.session_root, uuid),
-                scope=Scope(
-                    "chief-of-staff" if steering else "foreman",
-                    allow_empty=len(uuids) > 1,
-                    split=steering,
-                    prices=prices,
-                    steering=windows if steering and uuid in claimed_transcripts(d) else None,
-                    windows=windows,
-                ),
-            )
-        if steering:
-            got[0]["type"] = "chief-of-staff"
-            got = without_specification_agents(got)  # grill and specifications: their own line
-        for r in got:
-            if (
-                r["agent"] != "main"
-                and "parent" in r
-                and not r["parent"]
-                and r["agent"] not in drivers
-            ):
-                r["own"] = OWN_CHIEF if steering else OWN_FOREMAN
-        rows += got
+            path = transcript_path(repo.session_root, uuid)
+            got = session_costs(path, scope=_scope(d, uuid, steering, prices, len(uuids) > 1))
+        rows += _mark(got, steering, drivers)
     if not any(r["calls"] for r in rows):
         raise ChantierError(f"no priced calls in the {_transcripts(d)}", EXIT_EXTERNAL)
     return rows

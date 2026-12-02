@@ -11,7 +11,11 @@ expired and the Drivers restarted. The reports show them as a table with the rat
 prices the transcripts with its own rates for the models the host offers; on Copilot, it reads
 per-call costs from
 [copilot-session-usage](https://github.com/gsemet/copilot-session-usage), which uv fetches from
-PyPI, and flags calls that were estimated rather than billed. In direct mode the steering is one
+PyPI, and flags calls that were estimated rather than billed. On T3 Code, chantier reads the
+transcripts of the Claude provider's threads, found through T3 Code's store (opened read-only),
+and prices them as on Claude; a thread of another provider, or one the store does not name, is
+`unknown` with its cause, and a Driver thread the record ties to no CR is on the line
+`agents not tied to a CR`, each CR's figure then a floor. In direct mode the steering is one
 `Chief of Staff, steering the batch` line, counted in the batch's spend and budget as a Foreman's is; the
 Chief of Staff's grill and specifications with you (its spec-writer's and spec critic's calls included), and the rest of its session, stay apart on their own lines (a part that
 cannot be measured says `unknown`, and the compactions are counted, not priced). A missing

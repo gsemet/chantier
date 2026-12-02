@@ -10,6 +10,7 @@ from pathlib import Path
 from chantier.commands.cost.breakdown import cost_groups
 from chantier.commands.cost.pricing import sum_unpriced
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
+from chantier.commands.cost.t3rows import T3Unknown
 from chantier.core.batch import move_directory
 from chantier.core.batch_records import (
     Rec,
@@ -28,6 +29,7 @@ from chantier.core.steering import never_steered
 from chantier.history import close_markdown, close_record, release_retro_line, stopped_agents
 from chantier.lifecycle.filing import shown
 from chantier.lifecycle.stages import STATE_FOLDERS, archive_name, stage_layout
+from chantier.rails import group_usd
 from chantier.status.views import shown_title
 from chantier.status.write import write_final_pages
 
@@ -48,6 +50,7 @@ class Closing:
     summary: list[str]
     stopped: list[Rec] = field(default_factory=list)
     receipt: Rec | None = None  # the receipt's figures, kept in the record as `cost_receipt`
+    unknown: str | None = None  # why the cost cannot be read (T3 Code), kept as `cost_cause`
 
     def preview(self) -> list[str]:
         """The lines `close` prints about what it does: the files that go, the CRs archived,
@@ -93,11 +96,15 @@ def final_rows(repo: Repo, batch: str, d: BatchRecord) -> list[Rec]:
     """The batch priced to now, once, before anything is touched. Calls of a model with no price
     do not refuse the close: they are counted apart and the cost is a floor. It is refused (exit 2)
     with its cause when nothing can be priced (no Foreman transcript recorded, no priced call in
-    the whole batch), never closed on a false $0.00."""
-    if never_steered(d) or d.host == "t3code":
+    the whole batch), never closed on a false $0.00. A T3 Code steering thread that cannot be read
+    is not refused: `T3Unknown` goes up, and the batch closes with its cost unknown, its cause
+    kept."""
+    if never_steered(d):
         return []  # nothing to price: cost stays None (never a false $0.00)
     try:
         return cost_rows(repo, d, d.host, foreman_uuid(d))
+    except T3Unknown:
+        raise
     except ChantierError as e:
         raise ChantierError(
             f"cannot close {batch}: its final cost cannot be priced ({e}). Nothing was deleted.",
@@ -109,7 +116,7 @@ def _final_pages(k: Closing, d: BatchRecord) -> None:
     """The archived CR pages outlive the batch: priced to now, they alone say the cost is final."""
     by_cr = cost_groups(k.repo, k.batch, k.rows, "cr")
     crs = [
-        c.model_copy(update={"cost_usd": round(by_cr[c.id][1], 4), "cost_unpriced": by_cr[c.id][2]})
+        c.model_copy(update={"cost_usd": group_usd(by_cr[c.id]), "cost_unpriced": by_cr[c.id][2]})
         if c.id in by_cr
         else c
         for c in d.crs
@@ -139,10 +146,11 @@ def _close_files(k: Closing, record: BatchRecord) -> tuple[Rec, str]:
         **close_record(
             titled,
             closed,
-            None if never_steered(k.d) or k.d.host == "t3code" else sum(r["usd"] for r in k.rows),
+            None if never_steered(k.d) or k.unknown else sum(r["usd"] for r in k.rows),
             sum_unpriced(k.rows),
             by_cr,
             read_events(k.repo.store, k.folder),
+            k.unknown,
         ),
         "cost_receipt": k.receipt,
         **stopped_agents(k.stopped, closed),

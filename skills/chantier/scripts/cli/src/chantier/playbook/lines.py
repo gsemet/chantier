@@ -90,7 +90,6 @@ def _layer_names(resolved: dict[str, Any], key: str) -> str:
 
 _PRICE_NOTES = {
     "copilot": "prices: not used on Copilot, whose records carry the price",
-    "t3code": "prices: not used on T3 Code yet",
 }
 
 

@@ -11,8 +11,9 @@ from chantier.commands.batch_status import record_costs
 from chantier.commands.close_archive import Closing, archive_and_delete, batch_files, final_rows
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
 from chantier.commands.cost.pricing import TO_DATE
-from chantier.commands.cost.receipt import cost_receipt
+from chantier.commands.cost.receipt import cost_receipt, unread_receipt
 from chantier.commands.cost.sessions import chief_line, chief_read, cost_rows, foreman_uuid
+from chantier.commands.cost.t3rows import T3Unknown
 from chantier.commands.leftover import left, way_back, way_out
 from chantier.core import leases
 from chantier.core.batch import check_epoch, require_epoch, resolve_batch
@@ -224,17 +225,23 @@ def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
     return [f"live leases, beside the transcripts: {'; '.join(lines)}"] if lines else []
 
 
-def _close_cost(repo: Repo, batch: str, d: BatchRecord) -> tuple[list[Rec], list[str], Rec | None]:
-    """Final cost rows, summary lines and receipt for `close`; T3 Code leaves spend unmeasured."""
-    rows = final_rows(repo, batch, d)
-    if d.host == "t3code":
-        return rows, ["Spent: not measured on T3 Code yet"], None
-    by_driver = cost_groups(repo, batch, rows, "driver")
+def _close_cost(
+    repo: Repo, batch: str, d: BatchRecord
+) -> tuple[list[Rec], list[str], Rec | None, str | None]:
+    """Final cost rows, summary lines, receipt and, for a T3 Code steering thread that cannot be
+    read, the cause the record keeps beside a null cost."""
+    try:
+        rows = final_rows(repo, batch, d)
+    except T3Unknown as e:
+        chief = chief_read(repo, d)
+        summary = [f"Spent: unknown: {e.cause}", *chief_line(repo, d, chief)]
+        return [], summary, unread_receipt(chief, e.cause), e.cause
     chief = chief_read(repo, d)  # the Chief of Staff's transcripts, read once
+    by_driver = cost_groups(repo, batch, rows, "driver")
     summary = cost_summary(
         d, rows, cost_groups(repo, batch, rows, "cr"), by_driver, chief_line(repo, d, chief)
     )
-    return rows, summary, cost_receipt(d, rows, by_driver, chief)
+    return rows, summary, cost_receipt(d, rows, by_driver, chief), None
 
 
 def _closing(
@@ -254,7 +261,7 @@ def _closing(
     ]
     dropped = _to_remove(repo, d)
     check_closable(repo, number_of(batch))
-    rows, summary, receipt = _close_cost(repo, batch, d)
+    rows, summary, receipt, unknown = _close_cost(repo, batch, d)
     k = Closing(
         repo,
         batch,
@@ -267,6 +274,7 @@ def _closing(
         summary,
         stopped,
         receipt,
+        unknown,
     )
     tail = [
         "the trashed CRs and the merged CRs' leftovers, to remove on the same word where they "

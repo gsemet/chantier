@@ -44,8 +44,9 @@ their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory; all 
 `model: inherit` in `config/chantier.defaults.yml` and accept `<model>` or `<provider>/<model>`
 under `hosts.t3code.roles` in `chantier.yaml`. Expose the four skills in `~/.agents/skills/` with
 `just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by
-leases (like Copilot); multi-provider transcript cost pricing and the headless board Griller are not
-implemented on T3 Code yet.
+leases (like Copilot); the cost of a batch is read for threads on the Claude provider; a thread of
+another provider is shown as unknown; the headless board Griller is not implemented on T3 Code
+yet.
 
 **Recommended on Claude Desktop:** turn on "Connect new sessions to Remote Control" in the app's
 settings, so the Foreman's session can be reached from your phone. A host classifier may refuse

@@ -11,8 +11,8 @@ from chantier.core.ended import ABANDONED
 from chantier.core.records import TRASH, BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import releases
 from chantier.core.repo import Repo
-from chantier.core.steering import NO_SESSION, never_steered
-from chantier.rails import usd_text
+from chantier.core.steering import NO_SESSION
+from chantier.rails import group_usd, usd_text
 from chantier.status.words import forge_word, shape_word, steering_word
 
 NO_RETRO = "No retro was written."
@@ -59,7 +59,7 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
         **_fate(c, result),
         "pr": c.shown_pr(),
         "rounds": c.round,
-        "cost_usd": round(cost[1], 4) if cost else None,
+        "cost_usd": group_usd(cost) if cost else None,
         "cost_unpriced": cost[2] if cost else {},
         "order": c.order,
         "after": list(c.after),
@@ -87,13 +87,13 @@ def close_record(  # noqa: PLR0913, PLR0917 - the batch's figures, then its even
     unpriced: Rec,
     by_cr: Rec,
     events: list[EventRecord] | None = None,
+    unknown: str | None = None,
 ) -> Rec:
     """`d` is the batch as it is at `close`, its CRs' `path` already the archives'. A `total` of
-    None is a batch no session steered: `cost_usd` is null, with `cost_cause` beside it."""
+    None is a batch no session steered, or one whose cost cannot be read (`unknown`, its cause):
+    `cost_usd` is null, with `cost_cause` beside it."""
     crs = sorted(d.crs, key=lambda c: c.order)
-    cause = (
-        "not measured on T3 Code yet" if d.host == "t3code" and not never_steered(d) else NO_SESSION
-    )
+    cause = unknown or NO_SESSION
     return {
         **open_record(d),
         "state": "closed",

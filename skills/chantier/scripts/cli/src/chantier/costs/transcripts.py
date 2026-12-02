@@ -48,6 +48,12 @@ def transcript_path(repo_root: Path, session_uuid: str) -> Path:
     return path
 
 
+def found_transcript(repo_root: Path, session_uuid: str) -> Path | None:
+    """A session's Claude transcript, when it is on disk (a T3 thread's part may have none)."""
+    path = transcript_path(repo_root, session_uuid)
+    return path if path.is_file() else None
+
+
 def _price(model: str, prompt: int, extra: dict[str, Any] | None = None) -> tuple[Any, ...] | None:
     """The $/MTok of a model: the project's entry (`extra`, from `chantier.yaml`) above the
     built-in table, by the same id or by it without a trailing `-YYYYMMDD`. Nothing else matches:
@@ -159,6 +165,11 @@ def _new_row() -> dict[str, Any]:
         "unpriced": {},  # model id -> calls of a model with no price
         "by_model": {},
     }  # model id -> priced calls and dollars
+
+
+def empty_row() -> dict[str, Any]:
+    """A row with no call, for an agent whose transcript could not be read."""
+    return _new_row()
 
 
 def _add(row: dict[str, Any], c: dict[str, Any]) -> None:

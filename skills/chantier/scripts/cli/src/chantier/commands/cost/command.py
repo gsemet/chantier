@@ -117,6 +117,12 @@ def _grill_notes(repo: Repo, host: str) -> list[str]:
     return out
 
 
+T3_NOTE = (
+    "On T3 Code: only the threads of the Claude provider are read; a thread of another provider "
+    "or one T3 Code's store does not name is unknown, the Driver/worker split is not claimed"
+)
+
+
 def _explain_notes(rows: list[dict[str, Any]], repo: Repo, host: str) -> list[str]:
     n = sum(r.get("compactions", 0) for r in rows)
     return [
@@ -126,8 +132,9 @@ def _explain_notes(rows: list[dict[str, Any]], repo: Repo, host: str) -> list[st
         else "Cache expiry: not measured on this host",
         f"Not counted: {n} compaction calls, which leave no record (about "
         f"${COMPACTION_USD:.2f} each, ${n * COMPACTION_USD:.2f})"
-        if all("compactions" in r for r in rows)
+        if all("compactions" in r for r in rows) and host != "t3code"
         else "Not counted: compaction calls are not measured on this host",
+        *([T3_NOTE] if host == "t3code" else []),
     ]
 
 
