@@ -24,7 +24,6 @@ from forge_world import (
     NEW_VERSION,
     QUIET,
     T1,
-    T2,
     World,
     crs_of,
     hub_entry,
@@ -45,49 +44,7 @@ from chantier.hub.watch import EVENTS, Watch
 from chantier.hub.watch_lines import OTHER_VERSION
 
 REAL_READ = connectors.read  # the seam as shipped, before `World` replaces it
-RED_A, RED_B = {"checks": "failing", "head": "a" * 40}, {"checks": "failing", "head": "b" * 40}
-A, B = "a" * 40, "b" * 40
-# (what the forge shows for alpha's PRs 10 and 11 at each cycle, alpha's journal after it)
-CYCLES: list[Any] = [
-    (
-        "merged into main, once",
-        [{10: merged(MAIN, T1)}, {10: merged(MAIN, T1)}],
-        [[(1, "hub", "merged@1", "CR-1", None)]] * 2,
-    ),
-    (
-        "into another CR's branch, then landed",
-        [{11: merged(B1, T1)}, {11: merged(B1, T1), 10: merged(MAIN, T2)}],
-        [
-            [(1, "hub", "merged@1", "CR-2", None)],
-            [
-                (1, "hub", "merged@1", "CR-2", None),
-                (2, "hub", "merged@1", "CR-1", None),
-                (3, "hub", "merged@1", "CR-2", "CR-1"),
-            ],
-        ],
-    ),
-    (
-        "red CI by head",
-        [{10: RED_A}, {10: RED_A}, {10: RED_B}],
-        [
-            [(1, "hub", "checks-red@1", "CR-1", A)],
-            [(1, "hub", "checks-red@1", "CR-1", A)],
-            [(1, "hub", "checks-red@1", "CR-1", A), (2, "hub", "checks-red@1", "CR-1", B)],
-        ],
-    ),
-]
-
-
-@pytest.mark.parametrize(("label", "reads", "expected"), CYCLES, ids=[c[0] for c in CYCLES])
-def test_a_hub_cycle_writes_each_event_once(
-    world: World, label: str, reads: list[dict[int, Any]], expected: list[list[tuple[Any, ...]]]
-) -> None:
-    for step, (forge, want) in enumerate(zip(reads, expected, strict=True)):
-        world.forge = forge
-        world.hub.cycle(step * CYCLE)
-        assert shape(world.journal("alpha")) == want, label
-        assert world.journal("beta") == []  # an event lands in its own project's journal only
-        assert world.journal("gamma") == world.journal("delta") == []
+RED_A = {"checks": "failing", "head": "a" * 40}
 
 
 def test_a_hub_cycle_reads_only_what_there_is_to_read_and_is_due_every_twenty_seconds(

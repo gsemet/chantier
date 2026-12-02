@@ -62,8 +62,8 @@ the archives and the trash: only their last folders; no notifications: a check e
 🏛️ The forge hub
 
 reads the forge, read-only, with your own gh or glab, through the connector of its forge
-at most every 20 s, and only while a client is subscribed
-appends journal lines: a merge, a red CI, a wait met; runs no git, messages no agent
+at most every 20 s, and only while a client is subscribed; runs no git, messages no agent
+appends journal lines: a merge, a red CI, a conflict, a wait met
 ```
 
 ```md

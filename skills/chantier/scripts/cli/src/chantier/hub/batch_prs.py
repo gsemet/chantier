@@ -3,7 +3,8 @@ a paused one with open PRs), as interests of kind `pr`.
 
 It judges them as the board's PRs page judges them (`prs.rows_of`): a `merged` event for each row
 the forge shows merged and the record does not, a `checks-red` for each CR ready to merge in the
-record whose open PR has failing checks."""
+record whose open PR has failing checks, and a `pr-conflicting` for each CR the record holds not
+ended whose open or draft PR the forge shows in conflict with its base."""
 
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.repo import Repo
 from chantier.hub import journal
 from chantier.hub.interest import Interest
+from chantier.hub.schemas_forge import conflict_event
 from chantier.stack_words import READY_TO_MERGE, ready_word
 
 ALWAYS = frozenset({"state", "checks"})
@@ -83,15 +85,23 @@ def events_of(
 ) -> list[dict[str, Any]]:
     """The journal events the forge's read shows: a `merged` event for each row the forge shows
     merged and the record does not, a `checks-red` for each CR ready to merge in the record, open
-    on the forge, whose checks are failing."""
+    on the forge, whose checks are failing, and a `pr-conflicting` for each CR the record holds
+    not ended, open or draft on the forge, that the forge shows in conflict with its base (a state
+    the forge has not computed yet is not `conflicting`: no line, read again at the next cycle).
+    Both need the forge's head."""
     branches = {c["branch"]: c["cr"] for c in withpr if c["branch"]}
     rows = prs.rows_of(withpr, forge, branches)
     events = journal.merged_events(d.id, rows)
     ready = {c["cr"] for c in withpr if c["to_review"]}
+    live = {c["cr"] for c in withpr if c["state"] not in ENDED}
     for r in rows:
         head = forge[r["number"]].get("head")
-        if r["cr"] in ready and r["state"] == "open" and r["checks"] == "failing" and head:
+        if not head:
+            continue
+        if r["cr"] in ready and r["state"] == "open" and r["checks"] == "failing":
             events.append(journal.red_event(d.id, r["cr"], r["pr"], str(head)))
+        if r["cr"] in live and r["state"] in {"open", "draft"} and r.get("conflicting"):
+            events.append(conflict_event(d.id, r["cr"], r["pr"], str(head)))
     return events
 
 

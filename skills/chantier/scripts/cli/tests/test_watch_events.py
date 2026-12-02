@@ -21,6 +21,7 @@ from chantier.core.repo import Repo
 from chantier.hub import autostart, journal, lock, watch_lines
 from chantier.hub import times as hub_times
 from chantier.hub.autostart import pull_command, watch_command
+from chantier.hub.schemas_forge import conflict_event, conflict_text
 from chantier.hub.watch import EVENTS, SEAT, Watch
 from chantier.plugin_files import cli_command
 
@@ -54,10 +55,12 @@ def role_line() -> dict[str, Any]:
 
 
 RED = journal.red_event("batch-01", "CR-1", "P", "c" * 40)
+CONFLICT = conflict_event("batch-01", "CR-1", "P", "d" * 40)
 # (the lines written at 0 s, at 15 s and at 30 s, the batch, the time the watcher ends)
 ENDS: list[Any] = [
     ([RED], None, "running", 20),
     ([RED], 15, "running", 35),
+    ([CONFLICT], None, "running", 20),
     ([board_line(True)], None, "running", 20),
     ([issue_line(True)], None, "running", 20),
     ([issue_line(False)], None, "running", None),
@@ -103,6 +106,8 @@ def test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes(
         assert len(out) == len(w.events) + 1
         boards = sum(1 for x in lines if x["type"] == "board@1")
         assert sum(1 for x in out if x.startswith("board wrote")) == boards
+        if CONFLICT in lines:  # the Chief of Staff's watcher tells it by its type's text
+            assert conflict_text(CONFLICT) in out
 
 
 def seat_file(repo: Path, transcript: str | None) -> None:

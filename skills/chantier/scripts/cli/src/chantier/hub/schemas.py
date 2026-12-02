@@ -3,18 +3,19 @@
 `source` and `audience`), its wake rule, its text, its duplicate key and one valid example.
 
 The writer's types are the `sync-*@1` lines and `arrived@1` (a CR that an integration of the
-upstream brought into a project's inbox or backlog, `via: pull`; the `file` and `triage` commands
-of another session write it too, `via: session`). The `cli` source's type is `msg@1`, a Driver's
-message to the batch's steering session (`chantier msg`, `schemas_msg.py`).
+upstream brought into a project's inbox or backlog, `via: pull`; the `file` and `triage` commands of
+another session write it too, `via: session`). The `cli` source's type is `msg@1`, a Driver's
+message to the batch's steering session (`chantier msg`, `schemas_msg.py`). The hub's
+`pr-conflicting@1` is in `schemas_forge.py`.
 
-A published `name@N`'s payload never changes (its fields, their JSON types, which are required,
-its patterns); a change is a new `name@N+1`, published beside it. Its duplicate key is the CLI's
-own and may change: `merged@1`'s holds the PR since CR-535 (a CR back with a new PR in the same
-batch gets a line for its new merge). The shipped `schemas.json` is the
-record of each type's JSON Schema: `just journal-schemas` adds the entries it lacks and never
-changes one, and `tests/test_event_types.py` fails when a model's normalized schema (`normalize`)
-differs from its entry. The CLI validates with the models and never reads `schemas.json` at run
-time. A later part adds a type by adding one entry here and running the recipe.
+A published `name@N`'s payload never changes (its fields, their JSON types, which are required, its
+patterns); a change is a new `name@N+1`, published beside it. Its duplicate key is the CLI's own and
+may change: `merged@1`'s holds the PR since CR-535 (a CR back with a new PR in the same batch gets a
+line for its new merge). The shipped `schemas.json` is the record of each type's JSON Schema:
+`just journal-schemas` adds the entries it lacks and never changes one, and
+`tests/test_event_types.py` fails when a model's normalized schema (`normalize`) differs from its
+entry. The CLI validates with the models and never reads `schemas.json` at run time. A later part
+adds a type by adding one entry here and running the recipe.
 
 A model fixes each field's JSON type and only the formats that cannot change: a CR id
 (`CR-<n>`), a commit SHA (40 or 64 hex characters). The open sets (`board@1.action`,
@@ -26,12 +27,13 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Any
 
-from pydantic import BaseModel, StringConstraints, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from chantier.hub.board_text import board_text
-from chantier.hub.schemas_base import Payload, Sha
+from chantier.hub.schemas_base import SHA_SHOWN, CrId, Payload, Sha, WaitId
+from chantier.hub.schemas_forge import PrConflicting1, conflict_text
 from chantier.hub.schemas_msg import Msg1, msg_text
 from chantier.hub.schemas_sync import (
     Arrived1,
@@ -49,13 +51,6 @@ from chantier.hub.sync_text import (
 )
 
 LIMITS = ("batch.slots", "specifying.parallel")
-SHA_SHOWN = 7
-CR_ID = r"^CR-[0-9]+$"
-
-WAIT_ID = r"^w[0-9]+$"
-
-CrId = Annotated[str, StringConstraints(pattern=CR_ID)]
-WaitId = Annotated[str, StringConstraints(pattern=WAIT_ID)]
 
 
 class Merged1(Payload):
@@ -215,6 +210,13 @@ PUBLISHED: dict[str, Entry] = {
         red_text,
         lambda e: ("checks-red", e.get("batch"), e.get("cr"), e.get("head")),
         {"batch": "batch-29", "cr": "CR-12", "pr": "#88", "head": "a" * 40},
+    ),
+    "pr-conflicting@1": Entry(
+        PrConflicting1,
+        True,
+        conflict_text,
+        lambda e: ("pr-conflicting", e.get("batch"), e.get("cr"), e.get("pr"), e.get("head")),
+        {"batch": "batch-29", "cr": "CR-12", "pr": "#88", "head": "b" * 40},
     ),
     "wait-cleared@1": Entry(
         WaitCleared1,

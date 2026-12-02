@@ -168,11 +168,12 @@
   them is not held merged, cancelled or abandoned, and the PRs or MRs that the open approval, pipeline and
   merge waits of that batch's CRs name, in the same query; it appends to that project's
   `forge-journal.jsonl` (planning folder, never published) one line per merge the record does not
-  hold, per CI turning red on a PR ready to merge and per wait of that batch's CR that the forge
+  hold, per CI turning red on a PR ready to merge, per PR of that batch that the forge shows in
+  conflict with its base (`pr-conflicting@1`) and per wait of that batch's CR that the forge
   shows met (`wait-cleared@1`), and nothing else; each session's watcher, run for the Chief of Staff's
   whole session, with or without a batch, or, as the Foreman's watcher, by the session the running or
-  paused batch records as its Foreman (it reads only that batch's `merged@1`, `checks-red@1` and
-  `wait-cleared@1` lines), subscribes to the surface server's `events` topic for
+  paused batch records as its Foreman (it reads only that batch's `merged@1`, `checks-red@1`,
+  `pr-conflicting@1` and `wait-cleared@1` lines), subscribes to the surface server's `events` topic for
   its project (the hub's lines, the board's, the writer's and an outside poller's `issue@1`
   lines, and a Driver's `msg@1` lines, each addressed to the batch's steering session's own
   watcher), never reads the journal file or the forge, confirms that the process answering its link is the one `server.json` records (a link answered by another PID is no link: it links again from its cursor after a restart, and after 20 s it ends with a line naming both PIDs and the remedy), and starts the server, detached, when none

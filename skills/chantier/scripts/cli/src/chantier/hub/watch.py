@@ -5,17 +5,17 @@ its project from its cursor (`feed.py`), and reads the lines for it only (its au
 `project`, its own `session:<key>` or a `--for` value); the others only move its cursor. With no
 server running it starts one, detached, when the project's seat is this session's. It tells the
 events it gathered once `quiet_s()` has passed with no newer one that wakes, and no sooner than
-`events.wake_every` after its start or last telling: plain, it then ends; with `--stream` (the
-form printed on Claude Code, run through `Monitor`; the commands it prints keep it on any host) it
-prints them with one `still watching` line and runs on. It ends when the seat is another
-session's, or, while no batch is in flight
-(`batch_prs.followed_batch`), `idle_end_s()` (2 h) after the latest of its start, its last waking
-line and the last moment it saw a batch in flight.
+`events.wake_every` after its start or last telling: plain, it then ends; with `--stream` (the form
+printed on Claude Code, run through `Monitor`; the commands it prints keep it on any host) it prints
+them with one `still watching` line and runs on. It ends when the seat is another session's, or,
+while no batch is in flight (`batch_prs.followed_batch`), `idle_end_s()` (2 h) after the latest of
+its start, its last waking line and the last moment it saw a batch in flight.
 
 A watch run by the session that the running or paused batch records as its Foreman is the
-Foreman's watcher (`watch_reads.foreman_end`): it reads only that batch's merge, red-CI, wait-met
-and message lines, starts no server and never ends on the seat. `--once --after SEQ` is the pull
-path: it prints the journal's lines past SEQ, takes no lock, reaches no server, starts nothing.
+Foreman's watcher (`watch_reads.foreman_end`): it reads only that batch's merge, red-CI, conflict,
+wait-met and message lines, starts no server and never ends on the seat. `--once --after SEQ` is
+the pull path: it prints the journal's lines past SEQ, takes no lock, reaches no server, starts
+nothing.
 
 At each telling, the steering session's watcher prints its batch's `state:` line just before its
 last line (`watch_reads.steering_state`).

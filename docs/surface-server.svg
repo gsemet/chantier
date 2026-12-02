@@ -54,8 +54,8 @@
   <text x="338" y="426" font-size="15" font-weight="700" fill="#c2410c">🏛️ The forge hub</text>
   <g font-size="12.5" fill="#334155">
     <text x="338" y="446">reads the forge, read-only, with your own <tspan font-family="ui-monospace, Menlo, monospace">gh</tspan> or <tspan font-family="ui-monospace, Menlo, monospace">glab</tspan>, through the connector of its forge</text>
-    <text x="338" y="462">at most every 20 s, and only while a client is subscribed</text>
-    <text x="338" y="478">appends journal lines: a merge, a red CI, a wait met; runs no git, messages no agent</text>
+    <text x="338" y="462">at most every 20 s, and only while a client is subscribed; runs no git, messages no agent</text>
+    <text x="338" y="478">appends journal lines: a merge, a red CI, a conflict, a wait met</text>
   </g>
 
   <rect x="320" y="500" width="600" height="84" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
