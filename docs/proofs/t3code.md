@@ -229,6 +229,17 @@ The row and both its ways are untested. What was seen of the tools they name:
   stopped at the expiry. Not seen: the watcher itself under `Monitor`, a 30-minute expiry, macOS,
   Linux, Claude Code outside T3 Code. Hence way 1 runs the command again at the expiry rather than
   counting on a watcher still running.
+- The board across a `Monitor` expiry (Windows, T3 Code on the Claude provider, 2026-12-02, base
+  `ee292cad`): the job the `Monitor` runs its command in had the limits
+  `SILENT_BREAKAWAY_OK | KILL_ON_JOB_CLOSE` (0x3000), so the processes the command starts are not
+  in it. Under `Monitor`, a process started a throwaway child with `feed.spawn`'s flags of then
+  (`CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`) and another with `CREATE_BREAKAWAY_FROM_JOB`
+  added: both died with their live parent at the expiry. Two grandchildren whose parent had
+  already exited, with and without the breakaway, lived (stopped afterwards by their PIDs). So the
+  host ends the command's process tree by parent PID, and a breakaway changes nothing; since then
+  `feed.spawn` starts the board through a launcher that exits at once, so the board has no live
+  parent at the expiry. Not seen: the real watcher's board across a 30-minute expiry. The row and
+  its `Monitor` way turn proved only by an eval's report that shows the board up across an expiry.
 - The background command: its end was seen waking the Antigravity agent (`gemini-4-neon`) and the
   Claude provider's thread; a printed line did not wake the Antigravity agent; the 2-hour stop of a
   background shell was seen on the Claude provider.

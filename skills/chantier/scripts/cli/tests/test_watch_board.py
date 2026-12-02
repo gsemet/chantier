@@ -44,9 +44,13 @@ ME, OTHER, SESSION = "abc-1", "xyz-2", "s-seat"
 BOARD = {"type": "board@1", "action": "move", "items": ["x"], "text": "x", "wakes": True}
 
 
-def _popen(got: list[dict[str, Any]], kw: dict[str, Any]) -> SimpleNamespace:
+def _popen(
+    got: list[dict[str, Any]], kw: dict[str, Any], argvs: list[list[str]], argv: list[str]
+) -> SimpleNamespace:
     got.append(kw)
-    return SimpleNamespace(pid=PID)
+    argvs.append(argv)
+    # Windows: the launcher prints the board's PID and exits; elsewhere the board itself
+    return SimpleNamespace(pid=PID, returncode=0, communicate=lambda timeout=None: (f"{PID}\n", ""))
 
 
 def seat(repo: Path, transcript: str | None) -> None:
@@ -126,16 +130,21 @@ def test_the_start_is_detached_on_each_system(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     got: list[dict[str, Any]] = []
-    monkeypatch.setattr(subprocess, "Popen", lambda argv, **kw: _popen(got, kw))
+    argvs: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "Popen", lambda argv, **kw: _popen(got, kw, argvs, argv))
     assert feed.spawn(["board"], tmp_path) == PID  # the process's PID, for the watcher's start line
     (kw,) = got
-    devnull = subprocess.DEVNULL
-    assert (kw["stdin"], kw["stdout"], kw["stderr"], kw["close_fds"]) == (devnull,) * 3 + (True,)
-    if sys.platform == "win32":
+    devnull, pipe = subprocess.DEVNULL, subprocess.PIPE
+    if sys.platform == "win32":  # the launcher, which starts the board and exits at once
         flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        assert argvs == [[sys.executable, "-I", "-c", feed.LAUNCHER, str(flags), "board"]]
+        assert (kw["stdin"], kw["stdout"], kw["close_fds"]) == (devnull, pipe, True)
         assert kw["creationflags"] == flags and not flags & subprocess.DETACHED_PROCESS
         assert "start_new_session" not in kw
     else:
+        assert argvs == [["board"]]
+        std = (kw["stdin"], kw["stdout"], kw["stderr"], kw["close_fds"])
+        assert std == (devnull, devnull, devnull, True)
         assert kw["start_new_session"] is True and "creationflags" not in kw
 
 

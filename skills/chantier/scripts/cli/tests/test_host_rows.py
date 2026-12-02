@@ -169,6 +169,10 @@ def test_the_t3code_watcher_row_names_its_task_and_its_ways() -> None:
     )
     assert all(named in " ".join(row.means) for named in task)
     assert any("expiry" in m and "no batch running or paused" in m for m in first.means)
+    # the board outlives the Monitor's expiry, and the watcher run again links from its cursor
+    assert any("board outlives the expiry" in m and "from the cursor" in m for m in first.means)
+    assert any("At its expiry" in m and "`still watching`" in m for m in first.means)
+    assert len(first.means) <= MAX_MEANS
     assert any("in 2 h" in m and "no batch running or paused" in m for m in last.means)
 
 
