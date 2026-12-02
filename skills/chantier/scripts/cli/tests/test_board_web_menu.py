@@ -1,11 +1,13 @@
 """The web board's menu and panel as shipped: no Kanban page, Notifications, Help last, the Grill
-button off, the panel's backdrop, the History's filter words in both languages, and the public
-key's reading of the board's feed. Static reads of the web client's files."""
+button off, the panel's backdrop, the History's filter words in both languages, the public key's
+reading of the board's feed, and Home opening on the project's and the plan's paths. Static reads
+of the web client's files."""
 
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -88,3 +90,26 @@ def test_the_history_feed_key_holds_the_project() -> None:
     assert (
         view.count("askedKey(snapshot().project,") + view.count("askedKey(state.project,") == BOTH
     )
+
+
+WORD_KEY = re.compile(r"^\s*'([\w.]+)':", re.M)
+
+
+def _home_project_first() -> bool:
+    text = _read("js", "views", "home.js")
+    return -1 < text.find("${projectBlock(state)}") < text.find("${batchBlock(state)}")
+
+
+def _home_project_words() -> bool:
+    text = _read("js", "views", "home-project.js")
+    return "'project.p_plan'" in text and "project.p_folder" not in text
+
+
+def _home_project_keys() -> bool:
+    keys = [set(WORD_KEY.findall(_read("js", "i18n", f"{lang}.js"))) for lang in ("en", "fr")]
+    return keys[0] == keys[1] and "project.p_plan" in keys[0] and "project.p_folder" not in keys[0]
+
+
+@pytest.mark.parametrize("check", [_home_project_first, _home_project_words, _home_project_keys])
+def test_home_opens_on_the_project_and_plan_paths(check: Callable[[], bool]) -> None:
+    assert check()

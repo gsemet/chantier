@@ -1,5 +1,6 @@
-// The "Project" section of Home: where the project is (its folder in the planning surface, its
-// repository's path) and its upstream; on All projects, the surface's own path and upstream.
+// The "Project" section of Home, its first block: where the project is (its repository's path,
+// whole, and, in a planning surface, its plan's path, whole) and its upstream; on All projects,
+// the surface's own path and upstream.
 import { html } from '../core/dom.js';
 import { safeUrl } from '../core/format.js';
 import { t } from '../model/words.js';
@@ -21,6 +22,10 @@ const upstream = (origin) => {
     : html`<span title="${origin}">${origin}</span>`;
 };
 
+// A path shown whole: the element's title holds it too, so one the block's ellipsis cuts stays
+// readable.
+const whole = (path) => html`<code title="${path}">${path}</code>`;
+
 const line = (label, value) => html`<dt>${label}</dt><dd>${value}</dd>`;
 
 const section = (rows) =>
@@ -29,9 +34,9 @@ const section = (rows) =>
 export function projectBlock(state) {
   const p = current(state);
   if (!p) return '';
-  const folder = p.folder ? line(t('project.p_folder'), html`<code>${p.folder}</code>`) : '';
+  const plan = p.plan_path ? line(t('project.p_plan'), whole(p.plan_path)) : '';
   return section(
-    html`${folder}${line(t('project.p_repo'), html`<code>${p.repo_path}</code>`)}${line(t('project.p_origin'), upstream(p.origin))}`,
+    html`${line(t('project.p_repo'), whole(p.repo_path))}${plan}${line(t('project.p_origin'), upstream(p.origin))}`,
   );
 }
 

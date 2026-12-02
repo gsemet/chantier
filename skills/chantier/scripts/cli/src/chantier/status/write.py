@@ -100,7 +100,17 @@ def services_view(repo: Repo) -> dict[str, Any]:
     }
 
 
+def paths_view(repo: Repo) -> dict[str, str | None]:
+    """Where the index is from, whole: the project's code repository, and its folder in the
+    planning surface when it plans in one (else `None`: the plan is the project itself)."""
+    plan = repo.project_dir if repo.surface is not None else None
+    return {
+        "project_path": repo.root.as_posix(),
+        "plan_path": plan.as_posix() if plan is not None else None,
+    }
+
+
 def write_dashboard(repo: Repo, paths: dict[str, Path]) -> None:
-    v = {**dashboard_view(repo, paths), "services": services_view(repo)}
+    v = {**dashboard_view(repo, paths), "services": services_view(repo), **paths_view(repo)}
     repo.changes.mkdir(parents=True, exist_ok=True)
     _write(repo.changes, dashboard_markdown(v), v)

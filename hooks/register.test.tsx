@@ -1961,3 +1961,70 @@ test('a Windows drive path and a CRLF pointer line find the same board', async (
   expect(text).not.toContain('4 live')
   await ui.unmount()
 })
+
+// ---- where the board is: the project's path, and the plan's when it is not the project ----
+
+const paths = (code: string, plan: string | null) => ({ project_path: code, plan_path: plan })
+const PLACES: [string, (w: ReturnType<typeof world>) => [string, string | null][], string][] = [
+  [
+    "a project's own folder",
+    w => {
+      w.put(INDEX, index(paths(ROOT, null)))
+      return [[ROOT, null]]
+    },
+    ROOT,
+  ],
+  [
+    'a project with a planning pointer',
+    w => {
+      studio(w)
+      surfaceAt(w, SURFACE, undefined, paths(STUDIO, `${SURFACE}/projects/studio`))
+      return [[STUDIO, `${SURFACE}/projects/studio`]]
+    },
+    STUDIO,
+  ],
+  [
+    'a session in the surface with two projects',
+    w => {
+      surface(w)
+      w.put(`${ROOT}/projects/demo/changes/STATUS.json`, index(paths('/code/demo', `${ROOT}/projects/demo`)))
+      w.put(`${ROOT}/projects/other/changes/STATUS.json`, index(paths('/code/other', `${ROOT}/projects/other`)))
+      return [
+        ['/code/demo', `${ROOT}/projects/demo`],
+        ['/code/other', `${ROOT}/projects/other`],
+      ]
+    },
+    ROOT,
+  ],
+]
+for (const [name, place, cwd] of PLACES) {
+  test(`the board says the project's path, and the plan's only in a surface: ${name}`, async ($, on) => {
+    mock.clock(on)
+    const w = world(on, cwd)
+    const shown = place(w)
+
+    await skill($)
+    const ui = await board($)
+    const text = await words(ui)
+    for (const [code, plan] of shown) {
+      expect(text).toContain(`Project  ${code}`)
+      if (plan !== null) expect(text).toContain(`Plan  ${plan}`)
+    }
+    if (shown.every(([, plan]) => plan === null)) expect(text).not.toContain('Plan  ')
+    await ui.unmount()
+  })
+}
+
+test('an index without the paths draws neither line and no error', async ($, on) => {
+  mock.clock(on)
+  const w = world(on)
+  w.put(INDEX, index())
+
+  await skill($)
+  const ui = await board($)
+  const text = await words(ui)
+  expect(text).toContain('1 live')
+  expect(text).not.toContain('Project  ')
+  expect(text).not.toContain('Plan  ')
+  await ui.unmount()
+})

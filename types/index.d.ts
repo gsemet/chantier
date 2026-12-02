@@ -129,6 +129,10 @@ export type ChantierIndex = {
   trashed_total: number
   /** Absent from an older file. */
   services?: ChantierServices
+  /** The project's code repository, whole. Absent from an older file. */
+  project_path?: string
+  /** The project's folder in its planning surface, whole; null when the project plans in itself. Absent from an older file. */
+  plan_path?: string | null
 }
 
 export type ChantierStep = {

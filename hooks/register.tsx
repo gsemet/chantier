@@ -1418,6 +1418,14 @@ export const register: Register = on => {
     return (
       <Box key={'view-' + v.dir} flexDirection="column" rowGap={1}>
         {v.name !== null && <Text bold>{v.name}</Text>}
+        {typeof index.project_path === 'string' && index.project_path !== '' && (
+          <Box flexDirection="column">
+            <Text dimColor>{`Project  ${index.project_path}`}</Text>
+            {typeof index.plan_path === 'string' && index.plan_path !== '' && (
+              <Text dimColor>{`Plan  ${index.plan_path}`}</Text>
+            )}
+          </Box>
+        )}
         <Text bold>
           {`${index.active_crs} live · ${waitingCount} waiting for you · ${age === null ? '' : `checked ${age}s ago, `}every ${EVERY_MS / 1000} s`}
         </Text>
