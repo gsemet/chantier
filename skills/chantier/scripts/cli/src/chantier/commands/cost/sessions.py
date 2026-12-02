@@ -17,7 +17,16 @@ from chantier.commands.cost.pricing import (
     sum_unpriced,
     unpriced_of,
 )
-from chantier.commands.cost.t3rows import T3Unknown, TaskWalk, causes, claude_paths
+from chantier.commands.cost.t3rows import (
+    CHIEF_THREAD,
+    T3Unknown,
+    TaskWalk,
+    Windows,
+    causes,
+    claude_paths,
+    merged,
+    steering_reads,
+)
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, chief_sessions, read_events
 from chantier.core.repo import Repo
@@ -32,8 +41,6 @@ from chantier.costs.sessions import (
 from chantier.costs.t3code import StoreError, T3Store, open_store
 from chantier.costs.transcripts import transcript_path
 from chantier.rails import not_priced
-
-CHIEF_THREAD = "the Chief of Staff's thread"
 
 
 def claimed_transcripts(d: BatchRecord) -> list[str]:
@@ -108,12 +115,16 @@ class _Chief:
     compactions_read: bool = True  # T3 Code: not checked there, so not measured
 
 
+def _claimed_windows(d: BatchRecord, uuid: str) -> Windows | None:
+    return steering_windows(d, uuid) if uuid in claimed_transcripts(d) else None
+
+
 def _chief_session(
-    d: BatchRecord, uuid: str, path: Path, prices: dict[str, Any] | None
+    d: BatchRecord, windows: Windows | None, path: Path, prices: dict[str, Any] | None
 ) -> tuple[list[Any], list[Any], list[Any]]:
-    """The session whole, since the batch opened, and the steering row inside the window; `uuid`
-    is the recorded session, `path` its transcript."""
-    windows = steering_windows(d, uuid) if uuid in claimed_transcripts(d) else None
+    """The session whole, since the batch opened, and the steering row inside the window;
+    `windows` are the recorded session's claim windows (None when it claimed none), `path` its
+    transcript."""
     whole = session_costs(path, scope=Scope("chief-of-staff", prices=prices))
     scope = Scope("chief-of-staff", True, True, prices, windows)
     since = session_costs(path, d.created or "", scope=scope)
@@ -221,7 +232,8 @@ def chief_read(repo: Repo, d: BatchRecord) -> _Chief | str:
     c = _Chief()
     for uuid in chiefs:  # every Chief of Staff session of the batch, summed
         try:
-            parts = _chief_session(d, uuid, transcript_path(repo.session_root, uuid), prices)
+            path = transcript_path(repo.session_root, uuid)
+            parts = _chief_session(d, _claimed_windows(d, uuid), path, prices)
         except ChantierError as e:
             return str(e)
         _absorb(c, *parts)
@@ -240,11 +252,12 @@ def _t3_chief(
         return e.cause
     c = _Chief(compactions_read=False)
     un: dict[str, Any] = {}
+    for _, _, missed in found:
+        add_unpriced(un, missed)
+    shared = merged((p, _claimed_windows(d, u)) for u, paths, _ in found for p in paths)
     try:
-        for uuid, paths, missed in found:
-            add_unpriced(un, missed)
-            for path in paths:
-                _absorb(c, *_chief_session(d, uuid, path, prices))
+        for path, windows in shared.items():  # each transcript priced once
+            _absorb(c, *_chief_session(d, windows, path, prices))
     except ChantierError as e:
         return str(e)
     if not any(paths for _, paths, _ in found):
@@ -328,21 +341,13 @@ def _t3_read(  # noqa: PLR0913, PLR0917 - the store, then what `cost_rows` reads
     prices: dict[str, Any] | None,
     drivers: list[str],
 ) -> list[dict[str, Any]]:
-    chiefs = chief_sessions(d)
+    shared, threads = steering_reads(store, repo.session_root, d, uuids, _transcripts(d))
     rows: list[dict[str, Any]] = []
-    threads: list[tuple[str, tuple[tuple[str, str], ...]]] = []
-    for uuid in uuids:
-        steering = uuid in chiefs
-        who = CHIEF_THREAD if steering else "the Foreman's thread"
-        paths, un = claude_paths(store, repo.session_root, uuid, who)
-        if not paths:
-            raise T3Unknown(_transcripts(d), causes(un))
-        scope = _scope(d, uuid, steering, prices, True)
-        got = _mark([r for p in paths for r in session_costs(p, scope=scope)], steering, drivers)
-        add_unpriced(got[0]["unpriced"], un)
+    for path, s in shared.items():  # each transcript priced once, over its threads' windows
+        got = _mark(session_costs(path, scope=s.scope(prices)), s.steering, drivers)
+        add_unpriced(got[0]["unpriced"], s.unpriced)
         rows += got
-        threads += [(t, steering_windows(d, uuid)) for t in [store.thread_of(uuid)] if t]
-    walk = TaskWalk(store, repo.session_root, d.created or "", prices, drivers)
+    walk = TaskWalk(store, repo.session_root, d.created or "", prices, drivers, priced=set(shared))
     return rows + walk.read(threads)
 
 

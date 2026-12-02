@@ -10,13 +10,15 @@ $0.00 and never a guess. A cause names the thread's role, never its id.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from chantier.commands.cost.pricing import add_unpriced
+from chantier.commands.cost.pricing import add_unpriced, steering_windows
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
+from chantier.core.records import BatchRecord, chief_sessions
 from chantier.costs.sessions import Scope, session_costs
 from chantier.costs.t3code import CLAUDE_PROVIDER, NOT_AS_READ, StoreError, T3Store, Task
 from chantier.costs.transcripts import empty_row, found_transcript
@@ -26,6 +28,7 @@ UNTIED = "agents not tied to a CR"
 T3_TASK = "T3 Code task"
 MAX_DEPTH = 5  # tasks started by tasks, followed down from a Driver or a steering thread
 Windows = tuple[tuple[str, str], ...]
+CHIEF_THREAD = "the Chief of Staff's thread"
 
 
 class T3Unknown(ChantierError):
@@ -85,6 +88,80 @@ def inside(started: str, windows: Windows) -> bool:
     )
 
 
+def union(windows: Windows) -> Windows:
+    """The windows of several threads on one transcript, overlapping ones merged, so a call
+    inside two of them is priced once (an empty start or end is open)."""
+    low = datetime.min.replace(tzinfo=UTC)
+    out: list[tuple[str, str]] = []
+    for since, until in sorted(set(windows), key=lambda w: _at(w[0]) if w[0] else low):
+        if out and (not out[-1][1] or not since or _at(since) <= _at(out[-1][1])):
+            end = out[-1][1]
+            wider = not end or not until or _at(until) > _at(end)
+            out[-1] = (out[-1][0], ("" if not end or not until else until) if wider else end)
+            continue
+        out.append((since, until))
+    return tuple(out)
+
+
+def merged(pairs: Iterable[tuple[Path, Windows | None]]) -> dict[Path, Windows | None]:
+    """Each transcript once, with the union of its threads' windows (None: no window at all)."""
+    out: dict[Path, Windows | None] = {}
+    for path, windows in pairs:
+        held = out.get(path)
+        out[path] = union((held or ()) + windows) if windows else held
+    return out
+
+
+@dataclass
+class Shared:
+    """One Claude transcript that steering threads run on: priced once, over the union of their
+    windows (two T3 threads can resume one Claude session)."""
+
+    steering: bool = False
+    windows: Windows = ()
+    steer: Windows = ()  # the claimed Chief of Staff's windows, the grill's strict rule
+    unpriced: dict[str, Any] = field(default_factory=dict[str, Any])
+
+    def scope(self, prices: dict[str, Any] | None) -> Scope:
+        return Scope(
+            "chief-of-staff" if self.steering else "foreman",
+            allow_empty=True,
+            split=self.steering,
+            prices=prices,
+            steering=union(self.steer) if self.steer else None,
+            windows=union(self.windows),
+        )
+
+
+def steering_reads(
+    store: T3Store, root: Path, d: BatchRecord, uuids: list[str], transcripts: str
+) -> tuple[dict[Path, Shared], list[tuple[str, Windows]]]:
+    """The Claude transcripts of a batch's steering threads, each once whatever threads run on
+    it, and each thread's T3 id with its windows (for the tasks it started); a thread with
+    nothing readable refuses with its cause."""
+    chiefs = chief_sessions(d)
+    claimed = [c.transcript for c in d.foreman_claims]
+    shared: dict[Path, Shared] = {}
+    threads: list[tuple[str, Windows]] = []
+    for uuid in uuids:
+        steering = uuid in chiefs
+        who = CHIEF_THREAD if steering else "the Foreman's thread"
+        paths, un = claude_paths(store, root, uuid, who)
+        if not paths:
+            raise T3Unknown(transcripts, causes(un))
+        windows = steering_windows(d, uuid)
+        for i, path in enumerate(paths):
+            s = shared.setdefault(path, Shared())
+            s.steering = s.steering or steering
+            s.windows += windows
+            if steering and uuid in claimed:
+                s.steer += windows
+            if not i:
+                add_unpriced(s.unpriced, un)
+        threads += [(t, windows) for t in [store.thread_of(uuid)] if t]
+    return shared, threads
+
+
 @dataclass
 class TaskWalk:
     """The tasks read so far, from a Driver down to the tasks it started."""
@@ -96,6 +173,7 @@ class TaskWalk:
     tied: list[str]  # the agents the record ties to a unit, in their order
     seen: set[str] = field(default_factory=set[str])
     rows: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    priced: set[Path] = field(default_factory=set[Path])  # transcripts priced already: not again
 
     def task(self, t: Task, parent: str | None, untied: bool, depth: int = 0) -> None:
         if t.agent in self.seen or depth > MAX_DEPTH:
@@ -109,6 +187,8 @@ class TaskWalk:
             else "a Driver's thread"
         )
         paths, un = claude_paths(self.store, self.root, t.thread, who)
+        paths = [p for p in paths if p not in self.priced]  # a transcript is priced once
+        self.priced.update(paths)
         got: list[dict[str, Any]] = []
         for path in paths:
             scope = Scope("driver", allow_empty=True, prices=self.prices)

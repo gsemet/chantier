@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import pytest
 from batch_helpers import record, write_record
 from conftest import PLUGIN_ROOT, Chantier
-from cost_world import call_usd, money
-from t3_world import STEER_CALLS, TIED_CALLS, UNTIED_CALLS, T3World, t3_world
+from cost_world import call_usd, money, msg, slug
+from t3_world import CHIEF, STEER, STEER_CALLS, TIED_CALLS, UNTIED_CALLS, T3World, t3_world
 
 from chantier.core.errors import EXIT_BUDGET, EXIT_EXTERNAL
 from chantier.costs import t3code
@@ -47,6 +47,55 @@ def test_a_t3_batch_prices_its_claude_threads_and_names_the_untied_driver(world:
         line.startswith("On T3 Code: only the threads of the Claude provider") for line in out
     )
     assert not any("thread-" in line or "uuid-" in line for line in out), out  # no id printed
+
+
+def _calls(w: T3World, session: str, *at: str) -> None:
+    """A Claude transcript of one call at each time."""
+    text = "".join(msg(f"{session}-{i}", 300, timestamp=t) for i, t in enumerate(at))
+    (w.projects / slug(w.repo) / f"{session}.jsonl").write_text(text, encoding="utf-8")
+
+
+def _one_session(w: T3World, claims: Sequence[tuple[str, str | None]], chiefs: list[str]) -> None:
+    """Two steering threads that T3 Code resumes on the one Claude session `uuid-steer`."""
+    w.threads.append(("thread-steer-2", "claudeAgent", "uuid-steer"))
+    w.store()
+    d = record(w.repo)
+    d["foreman_transcripts"] = [t for t, _ in claims]
+    d["foreman_claims"] = [{"transcript": t, "since": s} for t, s in claims]
+    write_record(w.repo, {**d, "chief_transcripts": chiefs or d["chief_transcripts"]})
+
+
+def test_two_foreman_threads_on_one_claude_session_price_it_once(world: T3World) -> None:
+    """Both windows open at the batch's opening (a Foreman's first stint): they overlap, and the
+    transcript is priced once, as one thread would price it."""
+    early, late = "2998-01-01T00:00:00Z", "2998-12-01T00:00:00Z"
+    _calls(world, "uuid-steer", early, early, early, late, late)
+    single = world.run("cost")
+    assert single[0] == 0, single
+    _one_session(world, [("thread-steer-2", None), (STEER, "2998-06-01T00:00:00Z")], [])
+    code, out, err = world.run("cost")
+    assert code == 0, err
+    assert out[0] == single[1][0], (out, single)
+    foreman = next(x for x in out if x.startswith("Foreman: "))
+    assert money(foreman) == pytest.approx(5 * PRICED, abs=1e-3) and "(5 calls" in foreman
+
+
+def test_two_chief_threads_on_one_claude_session_count_both_windows_once(world: T3World) -> None:
+    """A direct batch whose Chief of Staff claimed twice, from two threads on one Claude session,
+    with another session's claim between: the calls of both windows count, once each; the gap's
+    and the earlier calls do not; the whole session is priced once."""
+    t = [f"2998-0{m}-01T00:00:00Z" for m in range(1, 8)]
+    _calls(world, "uuid-steer", t[0], t[2], t[2], t[2], t[4], t[4], t[6], t[6], t[6], t[6])
+    _calls(world, "uuid-chief", t[4])
+    claims = [(STEER, t[1]), (CHIEF, t[3]), ("thread-steer-2", t[5])]
+    _one_session(world, claims, [STEER, CHIEF, "thread-steer-2"])
+    code, out, err = world.run("cost")
+    assert code == 0, err
+    calls = 3 + 4 + 1 + TIED_CALLS  # both windows, the other claim's session, the tied Driver
+    assert out[0].startswith(f"batch-01: ${calls * PRICED:.3f} over {calls} model calls"), out
+    code, out, err = world.run("cost", "--explain")
+    whole = next(x for x in out if x.startswith("Chief of Staff, whole session: "))
+    assert money(whole) == pytest.approx((10 + 1) * PRICED, abs=0.006), whole
 
 
 def _gone(w: T3World) -> None:
