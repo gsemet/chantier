@@ -13,8 +13,9 @@ from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
 from chantier.rails_release import STACK_READINESS, readiness_key
+from chantier.stack_upkeep import grown, mergeable, step_lines
 from chantier.stack_words import PR_IN_DRAFT, ready_word
-from chantier.stacks import chain, stack_due, take_stack_words
+from chantier.stacks import chain
 from chantier.status.release_due import (
     done_releases,
     freed_since,
@@ -53,8 +54,9 @@ def restack_line(d: BatchRecord, cr_id: str, above: list[str]) -> list[str]:
     ]
 
 
-def _takes(d: BatchRecord) -> list[Due]:
-    """A free slot and the CR `take` gives it first; a `take stack` when one is due."""
+def _takes(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+    """A free slot and the CR `take` gives it first; the stack's step when there is one (a `take
+    stack` due, or a note to the running stack driver: `stack_upkeep.step_lines`)."""
     out = []
     first = next_to_start(d) if d.status == "running" and slot_free(d) else None
     if first:
@@ -66,8 +68,7 @@ def _takes(d: BatchRecord) -> list[Due]:
                 f"(`take {first} --epoch <n>`)",
             )
         )
-    if due := stack_due(d):
-        out.append(Due("take", "stack", take_stack_words(due)))
+    out += [Due("take", "stack", x) for x in step_lines(d, events)]
     return out
 
 
@@ -115,7 +116,20 @@ def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
             f'(`asks "{STACK_READINESS} …"`)'
         )
         out.append(Due("judge", "stack", text))
-    return out
+    return out + _grown(repo, d, any(x.unit == "stack" for x in out))
+
+
+def _grown(repo: Repo, d: BatchRecord, asked: bool) -> list[Due]:
+    """The stack whose mergeable part grew since the stack's last ask (`stack_upkeep.grown`), no
+    stack driver recorded; none beside the complete stack's item (`asked`): one item, not two."""
+    if asked or d.stack_agent or not grown(repo, d, d.asks):
+        return []
+    part = mergeable(repo, d)
+    text = (
+        f"stack mergeable up to {part[-1].id} ({len(part)} PRs), no ask yet for it "
+        f'(`asks "{STACK_READINESS} …"`)'
+    )
+    return [Due("judge", "stack", text)]
 
 
 def _orders(d: BatchRecord) -> list[Due]:
@@ -173,7 +187,7 @@ def due(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The steering session's due items, in order: a free slot to take (and the first stack), a
     CR handed back with no ask, an order not done, a restack owed, a lease not confirmed. The
     commands carry the batch's own `--epoch`."""
-    found = [*_takes(d), *_judges(repo, d, events), *_orders(d), *_restacks(d, events)]
+    found = [*_takes(d, events), *_judges(repo, d, events), *_orders(d), *_restacks(d, events)]
     found += _reclaims(repo, d)
     epoch = f"--epoch {d.foreman_epoch}"
     return [x._replace(text=x.text.replace("--epoch <n>", epoch)) for x in found]

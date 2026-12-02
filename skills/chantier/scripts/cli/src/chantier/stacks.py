@@ -1,4 +1,6 @@
-"""Where a CR's PR sits: the stack and the base of a PR (the word a ready CR reads: `stack_words`).
+"""Where a CR's PR sits: the stack and the base of a PR (the word a ready CR reads: `stack_words`),
+and when a `take stack` is due: two ready CRs with a PR with no stack standing, one beside a
+standing stack (`stack_due`; its lines: `stack_upkeep`).
 
 Read by the commands and by the status and board views, so it lives below both."""
 
@@ -27,8 +29,7 @@ from chantier.rails import (
 )
 from chantier.stack_apart import held_lines as held_lines  # noqa: PLC0414 - re-exported, moved out for size
 
-FORMING = 2  # the ready CRs with a PR, not stacked yet, that make a stack due (`stack_due`)
-TAKE_STACK = "`take stack --epoch <n>`"
+FORMING = 2  # the ready CRs with a PR, not stacked yet, that make a stack due with none standing
 
 
 def refuse_held(c: CrEntry) -> None:
@@ -143,29 +144,30 @@ def forming(b_data: BatchRecord) -> list[CrEntry]:
     ]
 
 
+def standing(b_data: BatchRecord) -> bool:
+    """A stack stands: an open CR of `chain` is `stacked` (after a partial merge too: what remains
+    is the stack). A stack merged whole, or none of whose CRs is open, stands no more."""
+    return any(x.stacked for x in chain(b_data))
+
+
+def needed(b_data: BatchRecord) -> int:
+    """The CRs of `forming`, not stacked yet, that make a `take stack` due: one beside a standing
+    stack (it joins the top), `FORMING` (two) when none stands."""
+    return 1 if standing(b_data) else FORMING
+
+
 def stack_due(b_data: BatchRecord) -> list[CrEntry]:
-    """The CRs that make a stack due, in `chain` order, else []. Due, each time it holds: a
-    running stack batch, no stack driver recorded, and `FORMING` CRs or more of `forming` (the
+    """The CRs that make a `take stack` due, in `chain` order, else []. Due, each time it holds:
+    a running stack batch, no stack driver recorded, and `needed` CRs or more of `forming` (the
     chain's CRs, the release and a fix aside, `ready` with a PR and with every open dependency
-    `ready` too) not placed by `stack` yet. A stacked CR is already in the stack and is not
-    named; a merged or cancelled one is not in `forming`, so it counts for nothing."""
+    `ready` too) not placed by `stack` yet: two with no stack standing, one beside a standing
+    stack. A stacked CR is already in the stack and is not named; a merged or cancelled one is not
+    in `forming`, so it counts for nothing."""
     d = b_data
     if d.mode != "stack" or d.status != "running" or d.stack_agent:
         return []
     due = [x for x in forming(d) if not x.stacked]
-    return due if len(due) >= FORMING else []
-
-
-def take_stack_words(due: list[CrEntry]) -> str:
-    """The words of a due `take stack`, as `status` (after `stack: `) and `next` print them."""
-    ids = ", ".join(x.id for x in due)
-    return f"take stack now: {ids} ready with a PR, not stacked yet ({TAKE_STACK})"
-
-
-def stack_line(b_data: BatchRecord) -> list[str]:
-    """The `status` line that says a `take stack` is due; [] when it is not."""
-    due = stack_due(b_data)
-    return [f"stack: {take_stack_words(due)}"] if due else []
+    return due if len(due) >= needed(d) else []
 
 
 def _below_with_pr(

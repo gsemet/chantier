@@ -51,8 +51,8 @@ def batch(crs: list[dict[str, Any]], **fields: Any) -> BatchRecord:
 
 
 TAKE = "a free slot (1 of 2 held): take CR-2 (`take CR-2 --epoch 3`)"
-STACK = "take stack now: CR-1, CR-2 ready with a PR, not stacked yet (`take stack --epoch 3`)"
-LATER_STACK = "take stack now: CR-2, CR-3 ready with a PR, not stacked yet (`take stack --epoch 3`)"
+STACK = f"take stack now: CR-1, CR-2 ({PR}, {PR}) ready with a PR, not stacked yet (`take stack"
+LATER_STACK = f"take stack now: CR-2, CR-3 ({PR}, {PR}) ready with a PR, not stacked yet (`take"
 JUDGE = 'CR-1 handed back pr-in-draft, no ask yet (`asks "pr-in-draft CR-1 …"`)'
 ORDER = "order O-1 note CR-1 look: "
 LATE = "lease not confirmed since"

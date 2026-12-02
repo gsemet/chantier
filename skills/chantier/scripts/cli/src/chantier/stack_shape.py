@@ -5,7 +5,7 @@ foreman` that show both (`shape_line`). Read from the record only."""
 from __future__ import annotations
 
 from chantier.core.records import BatchRecord, CrEntry
-from chantier.stacks import FORMING, chain, forming
+from chantier.stacks import FORMING, chain, stack_due, standing
 
 
 def shape_blockers(b_data: BatchRecord, cr: str | None = None) -> list[CrEntry]:
@@ -18,19 +18,12 @@ def shape_blockers(b_data: BatchRecord, cr: str | None = None) -> list[CrEntry]:
 
 def next_step(b_data: BatchRecord) -> str:
     """The step a stack batch's Foreman is next due for, as the shape line and the refusal of a
-    per-CR ready ask say it."""
+    per-CR ready ask say it: `stack_due`'s rule, not a copy of it."""
     if b_data.stack_agent:
         return "note to the stack driver"
-    order = chain(b_data)
-    stacked = any(x.stacked for x in order)
-    if not stacked and len(forming(b_data)) >= FORMING:
+    if stack_due(b_data):
         return "take stack"
-    waiting = [
-        x for x in order if x.kind != "release" and not x.stacked and x.status == "ready" and x.pr
-    ]
-    if stacked and waiting:
-        return "take stack"
-    if stacked:
+    if standing(b_data):
         return "take stack at the next ready CR or merge"
     return f"parallel until {FORMING} ready with a PR"
 

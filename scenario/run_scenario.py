@@ -8070,6 +8070,37 @@ def running_batch(w: World) -> None:
     w.reset()
 
 
+def stack_upkeep(w: World, cr: str, edit_batch: Callable[..., None],
+                 trigger: Callable[[], list[str]]) -> None:
+    """A CR handed back ready beside a standing stack makes a `take stack` due, overdue 30
+    minutes later (CR-553); the record and the events are put back after."""
+    edit_batch(cr, stacked=False)
+    pr = w.cr(cr)["pr"]
+    beside = trigger()
+    check("one CR handed back ready with a PR beside a standing stack makes a `take stack` due, "
+          "naming the CR and its PR (CR-553)",
+          beside == [f"stack: take stack now: {cr} ({pr}) ready with a PR, not stacked yet "
+                     "(`take stack --epoch <n>`)"], str(beside))
+    path = w.folder() / "events.jsonl"
+    kept = path.read_text(encoding="utf-8")
+    events = [json.loads(e) for e in kept.splitlines()]
+    ready = [e for e in events if e["kind"] == "handback" and e.get("cr") == cr
+             and e.get("result") == "ready"][-1]
+    cleared = [e for e in events if e["kind"] == "agent" and e.get("cr") == "stack"
+               and e.get("agent") is None]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    for e in [ready, *cleared[-1:]]:
+        e["t"] = (datetime.strptime(e["t"], fmt) - timedelta(minutes=40)).strftime(fmt)
+    path.write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+    since = datetime.strptime(ready["t"], fmt).replace(tzinfo=timezone.utc).astimezone()
+    late = [ln for ln in w.chantier("status")[1] if ln.startswith("stack overdue:")]
+    check("`status` calls a `take stack` due for more than 30 minutes overdue, after the step "
+          "line, with the time it fell due in local time (CR-553)",
+          late == [f"stack overdue: {cr} ({pr}) ready since {since.strftime('%H:%M')}"], str(late))
+    path.write_text(kept, encoding="utf-8")
+    edit_batch(cr, stacked=True)
+
+
 def stack_batch(w: World) -> None:
     note("\n## 13. A stack on request, one open batch, a stack merged in part")
     w.reset()
@@ -8158,10 +8189,11 @@ def stack_batch(w: World) -> None:
     check("`asks pr-in-draft <two> ...` is still accepted after the refusal",
           code == 0, w.last_stderr)
     due = trigger()
-    check("`status` prints one `stack: take stack now:` line naming the ready CRs in order when "
-          "a stack is due (CR-337, CR-534)",
-          due == [f"stack: take stack now: {one}, {two}, {three} ready with a PR, not stacked "
-                  "yet (`take stack --epoch <n>`)"], str(due))
+    prs = ", ".join(w.cr(c)["pr"] for c in (one, two, three))
+    check("`status` prints one `stack: take stack now:` line naming the ready CRs in order and "
+          "their PRs when a stack is due (CR-337, CR-534, CR-553)",
+          due == [f"stack: take stack now: {one}, {two}, {three} ({prs}) ready with a PR, not "
+                  "stacked yet (`take stack --epoch <n>`)"], str(due))
     w.chantier("agents", "set", "stack", "agent-stack", "--epoch", 1)
     held = trigger()
     _, driven = w.chantier("status", "--refresh", "--epoch", 1, expect=None)
@@ -8251,6 +8283,7 @@ def stack_batch(w: World) -> None:
         d = w.batch()
         next(c for c in d["crs"] if c["id"] == cr).update(fields)
         (w.folder() / "batch.json").write_text(json.dumps(d, indent=2))
+    stack_upkeep(w, four, edit_batch, trigger)
     edit_batch(four, after=[two])
     forge_base(w, w.cr(four)["pr"], w.cr(three)["branch"])
     w.chantier("ship", four, w.cr(four)["pr"])

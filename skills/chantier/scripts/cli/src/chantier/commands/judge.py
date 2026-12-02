@@ -16,7 +16,9 @@ from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.rails_release import record_ask
 from chantier.stack_parts import part_tops
+from chantier.stack_upkeep import step_lines
 from chantier.stacks import chain
+from chantier.status.advice import next_line
 from chantier.status.judge_words import (
     ask_text,
     local_gate_clause,
@@ -94,6 +96,8 @@ def judge(args: argparse.Namespace) -> list[str]:
     if args.record is None:
         if text is not None:
             out.append(DECIDE.format(cr=cr, n=args.epoch))
+        elif why == "in the stack" and (step := step_lines(d, events)):
+            out += next_line(out, step[0].replace("--epoch <n>", f"--epoch {d.foreman_epoch}"))
         return out
     if text is None:
         raise ChantierError(

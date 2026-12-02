@@ -244,6 +244,48 @@ def test_a_stacks_top_alone_gets_a_per_cr_ask_with_the_local_gate(
     assert out[0].endswith(" local gate CR-3 at abc1234: passed")
 
 
+PULL = "https://github.com/o/r/pull"
+TOOK = {"kind": "take", "cr": None, "lease": 1}
+LATE = {"kind": "handback", "result": "ready", "cr": "CR-3", "t": "2026-11-15T11:00:00Z"}
+THREE = stacked("ready", "ready", "ready")
+ON_TOP = [{**x, "stacked": x["pr"][-1] != "3"} for x in THREE]  # CR-1, CR-2 stacked
+
+
+@pytest.mark.parametrize(
+    ("crs", "setup", "want"),
+    [
+        (
+            THREE,
+            ([], {}),
+            f"next: take stack now: CR-1, CR-2, CR-3 ({PULL}/1, {PULL}/2, {PULL}/3) ready with a "
+            "PR, not stacked yet (`take stack --epoch 1`)",
+        ),
+        (
+            ON_TOP,
+            ([TOOK, LATE], {"stack_agent": "agent-s"}),
+            f"next: note to the stack driver agent-s: CR-3 ({PULL}/3) ready with a PR, not stacked "
+            "yet; send it the note `ready: CR-3` (`help stack-joins`)",
+        ),
+        (ON_TOP, ([LATE, {**TOOK, "t": "2026-11-15T12:00:00Z"}], {"stack_agent": "s"}), None),
+        ([{**x, "stacked": True} for x in THREE], ([], {}), None),
+        (stacked("merged", "merged", "ready"), ([], {}), None),
+    ],
+)
+def test_a_stack_crs_judge_ends_with_the_stacks_step(
+    repo: Path,
+    chantier: Chantier,
+    crs: list[dict[str, Any]],
+    setup: tuple[list[dict[str, Any]], dict[str, Any]],
+    want: str | None,
+) -> None:
+    events, extra = setup
+    put(repo, crs, events, mode="stack", **extra)
+    code, out, err = bare(chantier, "judge", "CR-3", "--epoch", 1)
+    assert code == 0, err
+    steps = [x for x in out if x.startswith("next: ")]
+    assert steps == ([want] if want else []) and (not want or out[-1] == want)
+
+
 def test_a_blocked_hand_back_prints_the_facts_and_refuses_record(
     repo: Path, chantier: Chantier
 ) -> None:

@@ -15,7 +15,8 @@ from chantier.commands.help import load_topics
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.rails_release import check_shape
-from chantier.stack_shape import shape_blockers, shape_line
+from chantier.stack_shape import next_step, shape_blockers, shape_line
+from chantier.stacks import stack_due
 
 PR = "https://github.com/o/r/pull/"
 RULES = "shape: stack: read `$CHANTIER help stack` now and after each compaction"
@@ -175,6 +176,34 @@ def shape(next_: str, driver: str, native: str, alone: str) -> str:
 )
 def test_the_shape_line(crs: list[CrEntry], extra: dict[str, Any], line: str) -> None:
     assert start_of(shape_line(batch(crs, **extra))) == line
+
+
+@pytest.mark.parametrize(
+    ("crs", "extra", "step"),
+    [
+        ([cr(1, stacked=True), cr(2)], {"stack_agent": "agent-s"}, "note to the stack driver"),
+        ([cr(1, stacked=True), cr(2)], {}, "take stack"),
+        ([cr(1), cr(2)], {}, "take stack"),
+        (
+            [cr(1, stacked=True), cr(2, status="working")],
+            {},
+            "take stack at the next ready CR or merge",
+        ),
+        (
+            [cr(1, stacked=True), cr(2)],
+            {"status": "paused"},
+            "take stack at the next ready CR or merge",
+        ),
+        ([cr(1), cr(2, status="working")], {}, WAIT),
+        ([cr(1, **MERGED), cr(2)], {}, WAIT),
+    ],
+)
+def test_the_next_step_reads_the_due_rule(
+    crs: list[CrEntry], extra: dict[str, Any], step: str
+) -> None:
+    d = batch(crs, **extra)
+    assert next_step(d) == step
+    assert (step == "take stack") == bool(stack_due(d))
 
 
 def test_the_shape_line_is_for_a_stack_and_names_a_topic_that_exists() -> None:
