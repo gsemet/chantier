@@ -96,6 +96,12 @@ def overdue(
     return (due, since) if late else None
 
 
+def overdue_words(crs: Sequence[CrEntry], since: str) -> str:
+    """`stack overdue: <crs> (<PRs>) ready since <HH:MM>` (local time): the same words for
+    `status` and the Chief of Staff's watcher."""
+    return f"stack overdue: {_named(crs)} ready since {clock.local_hhmm(since)}"
+
+
 def mergeable(repo: Repo, d: BatchRecord) -> list[CrEntry]:
     """The longest prefix of `chain` whose CRs all read `ready to merge`, from the record."""
     return list(takewhile(lambda x: ready_word(d, x, repo) == READY_TO_MERGE, chain(d)))
@@ -138,6 +144,5 @@ def status_lines(repo: Repo, d: BatchRecord, events: list[EventRecord], now: str
     """`status`'s stack lines: the step (`stack: …`), the stack overdue, then the state."""
     out = [f"stack: {x}" for x in step_lines(d, events)]
     if late := overdue(d, events, now):
-        crs, since = late
-        out.append(f"stack overdue: {_named(crs)} ready since {clock.local_hhmm(since)}")
+        out.append(overdue_words(*late))
     return out + state_line(repo, d)

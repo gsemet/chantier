@@ -9,7 +9,8 @@ events it gathered once `quiet_s()` has passed with no newer one that wakes, and
 printed on Claude Code, run through `Monitor`; the commands it prints keep it on any host) it prints
 them with one `still watching` line and runs on. It ends when the seat is another session's, or,
 while no batch is in flight (`batch_prs.followed_batch`), `idle_end_s()` (2 h) after the latest of
-its start, its last waking line and the last moment it saw a batch in flight.
+its start, its last waking line and the last moment it saw a batch in flight. The Chief of
+Staff's watcher also tells a stack left overdue, once per CR and run (`watch_stack.py`).
 
 A watch run by the session that the running or paused batch records as its Foreman is the
 Foreman's watcher (`watch_reads.foreman_end`): it reads only that batch's merge, red-CI, conflict,
@@ -38,7 +39,7 @@ from chantier.clients.tui.link import KEY, Event, Linked, Refusal, Refused
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
-from chantier.hub import arrival_mark, autostart, batch_prs, journal, lock, state
+from chantier.hub import arrival_mark, autostart, journal, lock, state
 from chantier.hub import times as hub_times
 from chantier.hub import watch_confirm as confirm
 from chantier.hub.feed import Board, Feed, Got, passed_on, serve_argv
@@ -72,6 +73,7 @@ from chantier.hub.watch_reads import (
     subscription,
 )
 from chantier.hub.watch_seat import seat_rule
+from chantier.hub.watch_stack import Look
 from chantier.plugin_files import cli_command
 
 EVENTS, SEAT, IDLE, END = "events", "seat", "idle", "end"
@@ -104,9 +106,7 @@ class Watch:
         self.started: float | None = None
         self.told_at: float | None = None  # the last block told (`--stream`)
         self.woke_at: float | None = None  # the last new line for it that wakes, kept when told
-        self.batch_at: float | None = None  # the last read of the batch
-        self.in_flight = False  # a batch in flight at that read (`batch_prs.followed_batch`)
-        self.flight_at: float | None = None  # the last moment it saw a batch in flight
+        self.look = Look()  # the batch in flight, and the stack overdue lines it holds
         self.project = project_name(repo)
         self.session = autostart.session_key()
         self.own = lock.WatcherLock(repo.git_dir, self.project, self.session)
@@ -300,25 +300,6 @@ class Watch:
             text = {**self._where(), "stray": self.stray, "pid": self.pid, "stop": stop}
             raise Ended(STRAY.format(**text))
 
-    def _flight(self, now: float) -> None:
-        """The batch in flight, read at most every `SEAT_CHECK_S`; the last moment it was seen."""
-        if self.batch_at is None or now - self.batch_at >= SEAT_CHECK_S:
-            self.batch_at = now
-            try:  # a record it cannot read keeps it up: never "no batch"
-                self.in_flight = batch_prs.read_followed(self.repo) is not None
-            except ChantierError:
-                self.in_flight = True
-        if self.in_flight:
-            self.flight_at = now
-
-    def _idle(self, now: float, started: float) -> bool:
-        """No batch in flight, and `idle_end_s()` passed since the latest of its start, its last
-        line that wakes and the last moment it saw a batch in flight."""
-        if self.in_flight or self.last_new is not None:
-            return False
-        since = max(started, self.woke_at or started, self.flight_at or started)
-        return now - since >= hub_times.idle_end_s()
-
     def poll(self, now: float) -> str | None:
         """One look: its lock, what the link delivered, the link again once lost. The reason this
         watcher ends or tells (`events`, `seat`, `idle` or `end`), else None; with `--stream`,
@@ -339,7 +320,8 @@ class Watch:
                     return END
             elif seat_moved(self.repo, self.session):
                 return SEAT
-        self._flight(now)
+        if self.look.read(self.repo, now, self.foreman is None):
+            self.last_new = self.woke_at = now
         return self._wake(now, self.started)
 
     def _wake(self, now: float, started: float) -> str | None:
@@ -350,14 +332,14 @@ class Watch:
             return None
         if self.last_new is not None and now - self.last_new >= hub_times.quiet_s():
             return EVENTS
-        if self._idle(now, started):
+        if self.look.idle(now, started, self.last_new, self.woke_at):
             return IDLE
         if self.net.due(self.board, self.repo, now, self.wake_every, started):  # a wake: the net
             self.net.ask(self.board, self.repo, self.project, now)
         return EVENTS if self.stream and self.net.waiting() else None
 
     def _told(self) -> list[str]:
-        out = [told(e) for e in self.events]
+        out = [*(told(e) for e in self.events), *self.look.take()]
         with contextlib.suppress(OSError, ChantierError):
             arrival_mark.tell_arrivals(self.repo, self.events)
         return out

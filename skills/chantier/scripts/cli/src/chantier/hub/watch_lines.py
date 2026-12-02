@@ -77,6 +77,11 @@ STREAM_TOLD = (
     "{watch})"
 )
 
+# the Chief of Staff's watcher (`watch_stack.py`): a stack due 30 minutes with no `take stack`
+STACK_OVERDUE = "watch: {words}; for the Chief of Staff: {tail}"
+OVERDUE_FOREMAN = "tell the Foreman that a `take stack` is due; ask the owner nothing"
+OVERDUE_DIRECT = "take it yourself (`take stack --epoch <n>`); ask the owner nothing"
+
 
 FOREMAN_NO_SERVER = (
     "watch: no surface server runs for {project}, and the Foreman's watcher starts none; ended: "

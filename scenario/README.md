@@ -514,6 +514,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
     (test:
     test_msg_steering.py::test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other,
     test_msg_steering.py::test_with_no_watcher_subscribed_the_line_is_kept_and_msg_exits_2);
+  - a stack left overdue (CR-554), on a fourth project: a stack batch with two CRs ready with a PR,
+    no stack driver and their ready hand-backs 31 minutes old; the Chief of Staff's `watch --stream`
+    tells one `watch: stack overdue: ...; for the Chief of Staff: tell the Foreman ...` line in one
+    block and no second, the Foreman's watcher prints none, and `status` prints the same words
+    (unit: surface-board) (test:
+    test_watch_stack.py::test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing);
   - the journal is ignored by git (`git check-ignore`), the record (`batch.json`, `events.jsonl`)
     is unchanged by the hub, a forge error lands in the `hub` entry and not in the journal, and no `gh`
     call is made but read-only `api graphql` queries (unit: surface-board) (test:

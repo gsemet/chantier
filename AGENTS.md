@@ -181,7 +181,14 @@
   at once with a line), and, 20 s after the last new event for it that wakes and no
   sooner than `events.wake_every` after its start or its last telling, tells the events it
   gathered, which wakes its session: in its streaming form (`watch --stream`, which the CLI prints
-  on a host whose reference runs it so) it prints them and runs on, else it ends; it ends when the
+  on a host whose reference runs it so) it prints them and runs on, else it ends; the Chief of Staff's watcher (never the Foreman's) also reads the open batch's record and events, and
+  no journal file, forge or server, every `SEAT_CHECK_S` while it runs, and holds one `watch: stack
+  overdue: <crs> (<PRs>) ready since <HH:MM>` line for the CRs of a running stack batch that have stood
+  due for a `take stack` for 30 minutes with no stack driver recorded, told once per CR and run with its
+  next block like a line of the events it gathered and counted among the lines that wake, with no
+  journal line, nothing recorded in a batch and no message to an agent (built on the owner's answers
+  stack-upkeep-Q3 and stack-overdue-wake-Q1 (2026-12-02), with no measured cost: batch-33's 5 h 50 with
+  no stack driver through about 23 Foreman heartbeats); it ends when the
   project's seat is another session's (the Foreman's watcher never ends on the seat: it ends when the
   batch no longer records its session as its Foreman or closes), and, while no batch of the project runs and none is paused
   with a PR the record holds neither merged, cancelled nor abandoned, 2 h after the latest of its start, its
