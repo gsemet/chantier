@@ -344,6 +344,17 @@ def _batch_merged(repo: Repo, d: BatchRecord, start: Path) -> list[dict[str, Any
     return _newest_first(out)
 
 
+def batch_figures(repo: Repo, d: BatchRecord, start: Path) -> dict[str, Any]:
+    """The batch's figures, one reading for the pane's index and `status`: every CR it held, its
+    merged CRs (newest first, uncapped), its creation time and its CRs per status."""
+    return {
+        "crs_total": len(d.crs),
+        "merged": _batch_merged(repo, d, start),
+        "created": d.created,
+        "counts": dict(Counter(c.status for c in d.crs)),
+    }
+
+
 def dashboard_view(repo: Repo, paths: dict[str, Path]) -> dict[str, Any]:
     start = repo.changes
     batches = []
@@ -367,11 +378,8 @@ def dashboard_view(repo: Repo, paths: dict[str, Path]) -> dict[str, Any]:
                 "orders_pending": v["orders_pending"],
                 "slots": {"taken": len(held(d)), "total": d.slots},
                 "mode": v["mode"],
-                "crs_total": v["crs_total"],
                 "crs": [_row(repo, d, c, start, events) for c in active],
-                "merged": _batch_merged(repo, d, start),
-                "created": d.created,
-                "counts": dict(Counter(c.status for c in d.crs)),
+                **batch_figures(repo, d, start),
             }
         )
     merged, merged_total = _past(repo.store, paths["archives"], start)

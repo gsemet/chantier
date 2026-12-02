@@ -1643,6 +1643,39 @@ test('the figures line shows the CRs per state out of the total, the time since 
   await ui.unmount()
 })
 
+for (const [over, word] of [
+  [{ spent_usd: null }, 'unknown'],
+  [{ spent_usd: 1.5, unpriced: { 'm-x': 3 } }, 'at least $1.50'],
+  [{ spent_usd: 0 }, '$0.00'],
+] as const) {
+  test(`a batch with ${JSON.stringify(over)} says spent ${word} in its title and its figures, as status does`, async ($, on) => {
+    mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
+    const w = world(on)
+    w.put(INDEX, index({ batches: [batch({ ...NEW, ...over, merged: [merged('CR-1', 1, '2026-11-05T09:00:00Z')] })] }))
+    await skill($)
+    const ui = await board($)
+    const title = (await label(ui, `fold-batch-${BATCH}`)) as string
+    expect(title).toContain(word === 'unknown' ? 'spent unknown' : word)
+    expect(title).not.toContain(' - ')
+    expect(await words(ui)).toContain(`6 CRs: 2 merged, 1 ready, 1 working, 1 queued, 1 cancelled; started 3 h 20 min ago; spent ${word}; $1.00 per merged CR`)
+    await ui.unmount()
+  })
+}
+
+test('a folded (paused) batch carries its counters on its title; an open one does not', async ($, on) => {
+  mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
+  const w = world(on)
+  for (const [state, has] of [['paused', true], ['running', false]] as const) {
+    w.put(INDEX, index({ batches: [batch({ ...NEW, state, spent_usd: 12.4 })] }))
+    await skill($)
+    const ui = await board($)
+    const title = (await label(ui, `fold-batch-${BATCH}`)) as string
+    expect(title.includes('$12.40')).toBe(true)
+    expect(title.includes('2 merged of 6')).toBe(has)
+    await ui.unmount()
+  }
+})
+
 test('Backlog, Merged and Services are folded by default, and Backlog says how many CRs are ready', async ($, on) => {
   mock.clock(on)
   const w = world(on)

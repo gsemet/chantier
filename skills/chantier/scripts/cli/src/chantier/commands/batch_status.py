@@ -54,6 +54,7 @@ from chantier.rails_release import record_ask
 from chantier.stack_apart import parked_lines
 from chantier.stack_shape import shape_line
 from chantier.stacks import held_lines, stack_line
+from chantier.status.figures import status_block
 from chantier.status.ready_line import batch_line, ready_lines
 
 
@@ -217,6 +218,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     lines += _unpaused_line(d)
     lines.append(last_closed_text(last_closed(repo)))
     lines += watch_lines(repo, d)
+    lines += status_block(repo, d)
     lines += [
         _cr_row(repo, d, c, args.notes, (events, stopped))
         for c in sorted(d.crs, key=lambda c: c.order)

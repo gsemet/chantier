@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,9 +13,11 @@ import pytest
 from batch_helpers import changes, open_batch, record, write_record
 from conftest import Chantier
 
+from chantier.core import clock
 from chantier.core.repo import Repo
-from chantier.hub import lock, state
+from chantier.hub import autostart, lock, state
 from chantier.lifecycle.stages import stage_layout
+from chantier.status.figures import figures_text
 from chantier.status.write import write_dashboard
 
 KEY, READ_KEY = "private-key-text-aaaa", "public-key-text-bbbb"
@@ -84,3 +87,131 @@ def test_no_server_gives_a_null_server(
     open_batch(repo, chantier, monkeypatch, "One")
     services = written(repo)["services"]
     assert services["server"] is None and services["watchers"] == []
+
+
+STATES = ["queued", "working", "ready", "merged", "merged", "cancelled"]
+
+
+def six_states(repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """A batch of six CRs, one per state and two merged (the older one with no PR nor cost)."""
+    open_batch(repo, chantier, monkeypatch, "One", "Two", "Three", "Four", "Five", "Six")
+    data = record(repo)
+    for c, status in zip(data["crs"], STATES, strict=True):
+        c["status"] = status
+    data["created"] = "2026-11-22T06:40:00Z"
+    data["crs"][3]["merged_at"] = "2026-11-20T10:00:00Z"
+    data["crs"][3].pop("pr", None)
+    data["crs"][4].update(
+        merged_at="2026-11-22T10:00:00Z", cost_usd=3.0, pr="https://example.test/pr/5"
+    )
+    write_record(repo, data)
+    monkeypatch.setattr(clock, "_fixed", [datetime(2026, 11, 22, 10, 0, tzinfo=UTC)])
+    return data
+
+
+def status_out(chantier: Chantier) -> list[str]:
+    code, out, err = chantier("status")
+    assert code == 0, err
+    return out
+
+
+@pytest.mark.parametrize(
+    ("spend", "word"),
+    [
+        ({"spent_usd": None}, "spent unknown"),
+        ({"spent_usd": 1.5, "unpriced": {"m-x": 3}}, "spent at least $1.50"),
+        ({"spent_usd": 0.0}, "spent $0.00"),
+    ],
+)
+def test_status_prints_the_figures_and_the_merged_crs(
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    spend: dict[str, Any],
+    word: str,
+) -> None:
+    data = six_states(repo, chantier, monkeypatch)
+    write_record(repo, {**data, **spend})
+    out = status_out(chantier)
+
+    figures = next(x for x in out if x.startswith("figures: "))
+    assert figures.startswith("figures: 6 CRs: 2 merged, 1 ready, 1 working, 1 queued, 1 cancelled")
+    assert figures.endswith(f"; started 3 h 20 min ago; {word}; $3.00 per merged CR")
+    head = out.index("merged in this batch (2 of 6):")
+    five, four = data["crs"][4], data["crs"][3]
+    assert out[head + 1].startswith(f"  {five['id']} ")
+    assert out[head + 1].endswith(" | https://example.test/pr/5 | $3.00 | 2026-11-22T10:00:00Z")
+    assert out[head + 2].startswith(f"  {four['id']} ")
+    assert out[head + 2].endswith(" | - | - | 2026-11-20T10:00:00Z")
+    assert head < min(i for i, x in enumerate(out) if x.startswith("CR-"))  # before the rows
+
+
+def test_status_figures_equal_the_index_s(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One reading: the figures `status` prints are the ones the pane's index holds."""
+    six_states(repo, chantier, monkeypatch)
+    entry = written(repo)["batches"][0]
+
+    out = status_out(chantier)
+    figures = next(x for x in out if x.startswith("figures: "))
+    assert figures == f"figures: {figures_text(entry, 'unknown')}"
+    shown = [x.split(" ")[2] for x in out if x.startswith("  CR-")]
+    assert shown == [m["cr"] for m in entry["merged"]] != []
+
+
+def test_status_with_no_merged_cr_says_none_yet(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_batch(repo, chantier, monkeypatch, "One")
+    out = status_out(chantier)
+    assert "merged in this batch: none yet" in out
+    assert next(x for x in out if x.startswith("figures: ")).endswith("; no merged CR priced yet")
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        (READ_KEY, ["me-1"], "watcher: this session's runs"),
+        ("", ["other-2"], "watcher: another session's runs (other-2)"),
+        (READ_KEY, [], "watcher: not running"),
+    ],
+)
+def test_status_names_the_server_with_its_public_link_only_and_the_watcher(
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    case: tuple[str, list[str], str],
+) -> None:
+    read_key, sessions, watcher = case
+    open_batch(repo, chantier, monkeypatch, "One")
+    monkeypatch.setattr(autostart, "session_key", lambda: "me-1")
+    git = Repo.find().git_dir
+    state.write_server(git, "127.0.0.1", 8765, "0.0.1", "x")
+    state.set_key(git, KEY, read_key)
+    name = (Repo.find().project_dir or Repo.find().root).name
+    held = [lock.WatcherLock(git, name, s) for s in sessions]
+    assert all(h.acquire() for h in held)
+    try:
+        out = status_out(chantier)
+    finally:
+        for h in held:
+            h.release()
+
+    server = next(x for x in out if x.startswith("server: "))
+    assert server.startswith(f"server: running, PID {os.getpid()}, chantier 0.0.1, server is ")
+    if read_key:
+        assert f"read-only: http://127.0.0.1:8765/?k={READ_KEY}" in server
+    else:
+        assert server.endswith("no read-only link: the server's record holds no read-only key")
+    assert watcher in out
+    whole = "\n".join(out)
+    assert KEY not in whole and f"?k={KEY}" not in whole
+
+
+def test_status_with_no_server_says_not_running(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_batch(repo, chantier, monkeypatch, "One")
+    out = status_out(chantier)
+    assert "server: not running" in out and "watcher: not running" in out
