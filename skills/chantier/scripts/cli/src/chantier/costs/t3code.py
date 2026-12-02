@@ -39,6 +39,7 @@ NATIVE_REF = ("nativeThreadRef", "nativeId")  # the provider's own thread id, in
 CLAUDE_PROVIDER = "claudeAgent"
 APP_OWNED = "app_owned"  # a task T3 started (`delegate_task`), a thread of its own
 NOT_AS_READ = "T3 Code's store is not as chantier reads it"
+LOCK_WAIT = 2.0  # seconds a read waits on T3 Code's own write lock before it says so
 
 
 def store_dir() -> Path:
@@ -191,7 +192,7 @@ def open_store() -> Iterator[T3Store]:
             "T3 Code's store is not found (T3 Code's user data folder, or CHANTIER_T3CODE_DATA)"
         )
     try:
-        db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=2)
+        db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=LOCK_WAIT)
     except sqlite3.Error as e:
         raise _sql_error(e) from e
     try:

@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from typing import Any
 
-from chantier.commands.cost.pricing import add_unpriced, hints, sum_unpriced, unpriced_of
+from chantier.commands.cost.pricing import add_unpriced, hints, spend, sum_unpriced, unpriced_of
 from chantier.commands.cost.t3rows import UNTIED, unknown
 from chantier.core.batch import read_batch
 from chantier.core.records import BatchRecord, read_events
@@ -76,9 +76,13 @@ def cost_groups(
         if by == "cr" and cost_kind(r) == "Driver":
             groups[key][3] = max(groups[key][3], r.get("peak_context", 0))
             groups[key][4] += r.get("compactions", 0)
-    if UNTIED in groups:  # what they spent may be a CR's: each CR's figure is then a floor
+    if UNTIED in groups and by == "cr":  # what they spent may be a CR's: its figure is a floor
         for k in [k for k in groups if k not in ("foreman", "other", UNTIED)]:
             add_unpriced(groups[k][2], unknown(UNTIED, "may hold part of it"))
+        # a started CR with no row of its own: its Driver may be one of them, so it is unknown
+        for c in read_batch(repo, batch).crs:
+            if c.status != "queued" and c.id not in groups:
+                add_unpriced(groups[c.id][2], unknown(UNTIED, "may hold all of it"))
     return groups
 
 
@@ -240,14 +244,14 @@ def cost_summary(
     steer = _steers(mains)
     measured = all("parent" in r for r in rows if r["agent"] != "main")
     top = sorted(
-        ((k, v[1], v[2]) for k, v in by_cr.items() if k != "foreman"), key=lambda kv: -kv[1]
+        ((k, v[1], v[2], v[0]) for k, v in by_cr.items() if k != "foreman"), key=lambda kv: -kv[1]
     )
     lines = [
         f"Total: {usd_text(total, un)}"
         + (f" of a ${budget:g} budget" if budget else ", no budget")
         + (f"; {not_priced(un)}" if un else ""),
         _split(rows, steer, total, un),
-        "Most: " + (", ".join(f"{k} {usd_text(usd, kun)}" for k, usd, kun in top[:3]) or "-"),
+        "Most: " + (", ".join(f"{k} {spend(usd, n, kun)}" for k, usd, kun, n in top[:3]) or "-"),
         *_wakes(steer, mains),
         *(
             _driver_line(k, v)
