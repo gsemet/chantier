@@ -238,7 +238,13 @@ The row and both its ways are untested. What was seen of the tools they name:
   already exited, with and without the breakaway, lived (stopped afterwards by their PIDs). So the
   host ends the command's process tree by parent PID, and a breakaway changes nothing; since then
   `feed.spawn` starts the board through a launcher that exits at once, so the board has no live
-  parent at the expiry. Not seen: the real watcher's board across a 30-minute expiry. The row and
+  parent at the expiry. Under a 30-minute `Monitor` (Windows, 2026-12-02), a stand-in for the
+  watcher, kept alive as the board's parent, started the real board (`chantier serve`, no
+  `--stop-idle`) through `feed.spawn`: the board started with the spawn of base `ee292cad` was
+  dead after the expiry; the one started with the new spawn (`5d8fb4e`) was alive after it and
+  answered `chantier webui` (`board already running`). `chantier webui` under the `Monitor` showed
+  nothing either way: its board stops by itself 30 minutes after its start with no client, the
+  same minute as the expiry. Not seen: the real watcher itself across an expiry. The row and
   its `Monitor` way turn proved only by an eval's report that shows the board up across an expiry.
 - The background command: its end was seen waking the Antigravity agent (`gemini-4-neon`) and the
   Claude provider's thread; a printed line did not wake the Antigravity agent; the 2-hour stop of a
