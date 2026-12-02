@@ -14,6 +14,7 @@ from batch_helpers import FROM_AGENTS_MD, changes, host
 from conftest import PLUGIN_ROOT, Chantier, Surface
 from test_board_config import CONFLICT, MINE, OK, TERRA, _board, _change, _on_surface, _put_file
 
+from chantier.board import config_api
 from chantier.core import clock
 from chantier.core import repo as repo_module
 from chantier.core.errors import EXIT_PRECONDITION
@@ -229,6 +230,7 @@ def test_the_board_saves_a_limit_keeps_comments_journals_one_line_and_removes_it
     text = (surface.project / "chantier.yaml").read_text("utf-8")
     assert "# mine" in text and "# kept" in text and f"{sub}: {FOUND_MIN}" in text
     assert answer["lines"][1] == line and "applies at the next batch" not in answer["lines"]
+    assert config_api.FALLBACK_APPLIES not in answer["lines"]
     (event,) = _forge(surface)
     assert {k: event[k] for k in ("type", "key", "old", "new", "source", "batch")} == {
         "type": "config@1",

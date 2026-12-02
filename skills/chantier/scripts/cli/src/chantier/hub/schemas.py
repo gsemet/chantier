@@ -153,8 +153,13 @@ def config_text(e: dict[str, Any]) -> str:
     old = "inherited" if e.get("old") is None else e.get("old")
     new = "inherited" if e.get("new") is None else e.get("new")
     if key not in LIMITS:
+        when = (
+            "applies from the next agent start"
+            if str(key).startswith("hosts.") and str(key).endswith(".fallback")
+            else "applies at the next batch"
+        )
         return (
-            f"config changed on the board: {key} {old} -> {new}; applies at the next batch; "
+            f"config changed on the board: {key} {old} -> {new}; {when}; "
             "for the Chief of Staff: tell the user, act on nothing"
         )
     head = f"config changed on the board: {key} {e.get('old')} -> {e.get('new')}"

@@ -124,6 +124,7 @@ SAVES = [
     ("model", ROLE + "model", [TERRA, "gpt-6.1-sol"]),
     ("slots", "batch.slots", [7, 8]),
     ("parallel", "specifying.parallel", [3, 4]),
+    ("fallback", "hosts.copilot.fallback", [[TERRA], [TERRA, "gpt-6.1-sol"]]),
 ]  # fmt: skip
 
 
@@ -142,12 +143,14 @@ def test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none(
     def change(value: Any) -> dict[str, Any]:
         if name in ("slots", "parallel"):
             return {"key": key, "value": value}
+        if name == "fallback":
+            return {"host": "copilot", "key": "fallback", "value": value}
         return _change("coder", name, value)
 
     def save(value: Any, dry: bool = False) -> None:
         sha = call("GET")[1]["sha256"]
         code, answer = call("PUT", {"changes": [change(value)], "base_sha256": sha, "dry_run": dry})
-        assert code == OK, answer
+        assert code == OK and "error" not in answer, answer  # no event set aside as skipped
 
     save(values[0], dry=True)
     assert lines() == []
@@ -160,6 +163,7 @@ def test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none(
         None,
     )
     assert one["new"] is not None and one["old"] != one["new"]
+    assert not isinstance(one["new"], list)  # a list is told as its ids joined by ", "
     save(values[0])  # the effective value is where it was: no line
     assert len(lines()) == 1
     save(values[1])
