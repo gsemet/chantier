@@ -15,7 +15,7 @@ REFS = SKILL / "references"
 FLOOR = {
     1: "Never merge without the user's word.",
     2: "Rebase only, with `--force-with-lease`, and only on the CR's own branch.",
-    3: "No fallback.",
+    3: "No fallback but the user's own list.",
     4: "A CLI that cannot run is a stop.",
     5: "Never discard the worktree's work.",
     6: "An irreversible release action waits for the user.",
@@ -205,3 +205,44 @@ def test_a_home_that_is_gone_is_named() -> None:
 def test_the_floor_reads_word_for_word() -> None:
     lines = (REFS / "floor.md").read_text(encoding="utf-8").splitlines()
     assert [ln for ln in lines if ln[:1].isdigit()] == [f"{n}. {FLOOR[n]}" for n in sorted(FLOOR)]
+
+
+ROOT = SKILL.parents[1]
+# file -> True when a bare "No fallback" (with no exception beside it) must still be there (CR-538)
+NO_FALLBACK = {
+    "AGENTS.md": False,
+    "CONTRIBUTING.md": False,
+    "docs/agents-and-models.md": False,
+    "docs/protective-rules.md": False,
+    "skills/chantier/references/review-step.md": True,
+    "docs/hosts.md": True,
+}
+
+
+@pytest.mark.parametrize(("name", "kept"), NO_FALLBACK.items(), ids=list(NO_FALLBACK))
+def test_no_fallback_states_the_users_list_where_the_exception_applies(
+    name: str, kept: bool
+) -> None:
+    text = " ".join((ROOT / name).read_text(encoding="utf-8").replace("*", "").split())
+    bare = [m for m in text.lower().split("no fallback")[1:] if not m.startswith(" but ")]
+    assert bool(bare) == kept, name
+    if not kept:
+        assert "fallback` list" in text or "own list" in text, name
+
+
+def test_the_switch_rule_is_said_once_in_concepts_and_the_foreman_restarts_for_a_limit() -> None:
+    said = "fallback: <role> on <model as printed>"
+    homes = [p.name for p in REFS.rglob("*.md") if said in p.read_text(encoding="utf-8")]
+    assert homes == ["concepts.md"]
+    concepts = (REFS / "concepts.md").read_text(encoding="utf-8")
+    for part in (
+        "- When: only",
+        "- How: run",
+        "- Said, never silent: before the start",
+        "- The return: nothing",
+    ):
+        assert concepts.count(part) == 1, part
+    assert concepts.count("own sessions (the Chief of Staff, a Griller") == 1
+    turn_end = " ".join((REFS / "topics" / "host-turn-end.md").read_text("utf-8").split())
+    assert "nothing started or restarted" not in turn_end
+    assert "For a limit, restart the Foreman on the next model" in turn_end

@@ -70,6 +70,12 @@ Mark: untested (card: see below)
 
 No trial recorded on this host; the card names no trial for this capability.
 
+## fallback-start
+
+Mark: untested (CR-538, 2026-12-02)
+
+No trial recorded on this host: a real limit cannot be provoked on demand, so neither the wording of a limit's refusal nor a start on the next model of the user's `fallback` list was observed here.
+
 ## model-ran-on
 
 Mark: untested (card: see below)

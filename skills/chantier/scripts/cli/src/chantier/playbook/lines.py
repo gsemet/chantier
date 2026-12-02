@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.playbook.config import FILE, default_agent
-from chantier.playbook.models import HOST_NAMES
+from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START
 
 GENERIC_AGENT = "(generic)"
 GENERIC_TOOLS = "(the caller's, not restricted)"
@@ -156,6 +156,30 @@ def escalate_line(escalation: dict[str, Any] | None) -> str:
     if not escalation:
         return "escalate: (none on this host)"
     return "escalate: " + "; ".join(f"{r} {_escalation_text(e)}" for r, e in escalation.items())
+
+
+def fallback_line(
+    found: dict[str, Any] | None,
+    problems: list[str],
+    host: str,
+    resolved: dict[str, Any] | None = None,
+) -> str:
+    """The `fallback:` line: the user's ordered list of the host, each model by its start value
+    and its name, then the layer that set it (none for a shipped list); `(none)` with no list;
+    `not readable: <first problem>` when the configuration does not check. On a host that cannot
+    start a named agent with a model, each role the playbook `resolved` starts as the user's own
+    agent is named: it has no fallback."""
+    if problems:
+        return f"fallback: not readable: {problems[0]}"
+    if not found or not found.get("models"):
+        return "fallback: (none)"
+    text = "fallback: " + ", ".join(_model_text(m) for m in found["models"])
+    if found.get("layer") and found["layer"] != "defaults":
+        text = f"{text} [{found['layer']}]"
+    if not NAMED_AGENT_MODEL_AT_START[host]:
+        own = [r for r, rec in (resolved or {}).get("roles", {}).items() if rec.get("agent")]
+        text += "".join(f"; no fallback for {r}: its own agent" for r in own)
+    return text
 
 
 def ci_lines(resolved: dict[str, Any] | None) -> list[str]:

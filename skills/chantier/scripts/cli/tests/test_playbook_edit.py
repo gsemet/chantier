@@ -16,6 +16,7 @@ A = "        "  # a role's key
 
 COMMENTED = "# top\nboard:\n  port: 8123 # port\n"
 HELD = COPILOT_HEAD + A + "model: default\n" + A + "agent: mine # mine\n"
+FALLBACK = "# top\nhosts:\n  copilot:\n    fallback: [gpt-6.1-terra, gpt-6.1-sol] # mine\n"
 
 
 @pytest.mark.parametrize(
@@ -24,6 +25,10 @@ HELD = COPILOT_HEAD + A + "model: default\n" + A + "agent: mine # mine\n"
         (COMMENTED + COPILOT_HEAD + A + "model: gpt-6.1-terra\n", COMMENTED),  # the maps go
         (HELD, COPILOT_HEAD + A + "agent: mine # mine\n"),  # a held reset goes with the key
         (COPILOT_HEAD + A + "model: ~\n", ""),
+        (
+            FALLBACK + COPILOT_HEAD.split("\n", 2)[2] + A + "model: gpt-6.1-terra\n",
+            FALLBACK,
+        ),  # list kept
     ],
 )
 def test_the_surface_file_edit_keeps_comments_and_removes_what_it_empties(
@@ -78,3 +83,17 @@ def test_the_config_view_carries_the_escalation_of_a_role_that_has_one_and_write
     bad = [{"host": "claude", "role": "inspector", "key": "escalation", "value": "opus"}]
     with pytest.raises(ChantierError, match="set only on a role whose shipped defaults"):
         edit.edit_surface_file(repo, bad, view["sha256"], False)
+
+
+def test_a_save_judges_the_fallback_list_the_file_holds_and_writes_nothing_on_a_bad_one(
+    surface: Surface,
+) -> None:
+    path = surface.project / "chantier.yaml"
+    path.write_text("hosts:\n  claude:\n    fallback: [sonnet, sonnet]\n", "utf-8", newline="\n")
+    before = path.read_bytes()
+    repo = Repo.find(project="demo", readonly=True)
+    view = edit.config_view(repo)
+    change = [{"host": "claude", "role": "coder", "key": "model", "value": "haiku"}]
+    with pytest.raises(ChantierError, match=r":3: hosts\.claude\.fallback: .* is listed twice"):
+        edit.edit_surface_file(repo, change, view["sha256"], False)
+    assert path.read_bytes() == before

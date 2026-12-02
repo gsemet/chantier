@@ -18,7 +18,7 @@ from chantier.launch import (
     sync_check_line,
     sync_line,
 )
-from chantier.playbook import escalation, events, layers, limits, timing
+from chantier.playbook import escalation, events, fallback, layers, limits, timing
 from chantier.skill_roles import chief_lines, role_descriptions, role_names
 
 if TYPE_CHECKING:
@@ -296,21 +296,27 @@ def chief_prompt_lines(
     return lines
 
 
+def defaults_file() -> Path | None:
+    """The plugin's shipped `config/chantier.defaults.yml`, None with no plugin."""
+    root = plugin_root()
+    return root / "config" / "chantier.defaults.yml" if root else None
+
+
+def _by_host() -> dict[str, list[str]]:
+    return {h: plugin_roles(h) for h in HOSTS}
+
+
 def read_playbook(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:
     """The configuration in layers (the plugin's shipped defaults, then the user's `chantier.yaml`
     files), resolved for this host: `(None, [])` when no user file is present, else the playbook,
     or the problems found."""
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    return layers.load(repo, host, {h: plugin_roles(h) for h in HOSTS}, defaults)
+    return layers.load(repo, host, _by_host(), defaults_file())
 
 
 def read_timing(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:
     """The timing of this host, resolved from the shipped defaults and the user's files (the
     defaults alone with no user file), or the problems found. None with no plugin."""
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    found, problems = timing.load_timing(repo, {h: plugin_roles(h) for h in HOSTS}, defaults)
+    found, problems = timing.load_timing(repo, _by_host(), defaults_file())
     return (found or {}).get(host), problems
 
 
@@ -318,19 +324,21 @@ def read_limits(repo: Repo) -> tuple[dict[str, dict[str, Any]], list[str]]:
     """The two limits (`specifying.parallel`, `batch.slots`), each `{value, layer, src, layers}`,
     from the user's files and the shipped defaults; with no plugin, from the user's files alone
     (a limit none sets has a None value). The problems found come back instead."""
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    found, problems = limits.load_limits(repo, {h: plugin_roles(h) for h in HOSTS}, defaults)
+    found, problems = limits.load_limits(repo, _by_host(), defaults_file())
     return found or {}, problems
+
+
+def read_fallback(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """The user's own fallback list of this host, `{models, layer, src}`, read live, or the
+    problems found."""
+    return fallback.load_fallback(repo, host, _by_host(), defaults_file())
 
 
 def read_wake_rules(repo: Repo) -> dict[str, Any]:
     """The watcher's wake rules (`events.wake_every`), from the user's files and the shipped
     defaults: `{text, seconds, layer, src, events_problems, other}` (see
     `events.load_wake_rules`); with no plugin, from the user's files alone."""
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    return events.load_wake_rules(repo, {h: plugin_roles(h) for h in HOSTS}, defaults)
+    return events.load_wake_rules(repo, _by_host(), defaults_file())
 
 
 def recorded_timing(record: Any) -> dict[str, Any] | None:
@@ -338,19 +346,15 @@ def recorded_timing(record: Any) -> dict[str, Any] | None:
     if record.timing:
         held: dict[str, Any] = record.timing
         return held
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    tree, _ = layers.read_defaults(defaults, {h: plugin_roles(h) for h in HOSTS})
+    tree, _ = layers.read_defaults(defaults_file(), _by_host())
     return timing.timing_from([], tree).get(record.host) if tree else None
 
 
 def read_escalation(repo: Repo, host: str) -> tuple[dict[str, Any], list[str]]:
     """The escalation of each role on this host, from the shipped defaults and the user's files
     (the defaults alone with no user file), or the problems found."""
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    roles_by_host = {h: plugin_roles(h) for h in HOSTS}
-    defaults_tree, problems = layers.read_defaults(defaults, roles_by_host)
+    roles_by_host = _by_host()
+    defaults_tree, problems = layers.read_defaults(defaults_file(), roles_by_host)
     found, more = layers.read_user(repo, roles_by_host)
     problems += more
     if problems:
@@ -366,9 +370,7 @@ def recorded_escalation(record: Any) -> dict[str, Any]:
     if record.escalation is not None:
         held: dict[str, Any] = record.escalation
         return held
-    root = plugin_root()
-    defaults = root / "config" / "chantier.defaults.yml" if root else None
-    tree, _ = layers.read_defaults(defaults, {h: plugin_roles(h) for h in HOSTS})
+    tree, _ = layers.read_defaults(defaults_file(), _by_host())
     return escalation.escalation_map(tree, None, record.host)
 
 

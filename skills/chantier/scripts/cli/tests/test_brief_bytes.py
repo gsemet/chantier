@@ -4,10 +4,12 @@ by the rules CR-511 restored, and for the Chief of Staff and the Foreman by the 
 rule of Claude Code's `run-watcher` row (CR-526), and for eleven briefs by the host rows and lines
 that replaced the dead help pages and the longer help triggers (CR-517); CR-520 cut the seven
 steering and Driver briefs, which name their host rows on one line instead of printing them (the
-Chief of Staff's and the Foreman's at most 9,000), and for the Chief of Staff by its card's
+Chief of Staff's and the Foreman's at most 9,000 then), and for the Chief of Staff by its card's
 mini-status line (CR-533), and for the Griller by its session title line, start steps and
-`set-own-title` row (CR-536; the machine's code counts at most 6 characters). The paths of the run
-are counted as one byte each, so the figures hold on every machine."""
+`set-own-title` row (CR-536; the machine's code counts at most 6 characters), and for every brief
+by floor 3's exception and for the Chief of Staff and the Foreman by the `fallback-start` row and
+the own-session sentence (CR-538). The paths of the run are counted as one byte each, so the
+figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -25,18 +27,18 @@ BRIEF_BYTES: dict[str, int] = {
     "qa-driver": 3_300,
     "coder": 4_100,
     "conflict-resolver": 4_000,
-    "debugger": 3_700,
+    "debugger": 3_800,
     "inspector": 4_500,
     "investigator": 4_000,
-    "verifier": 5_500,
+    "verifier": 5_600,
     "spec-writer": 3_100,
     "spec-critic": 2_900,
     "board-griller": 2_900,
     "retro-critic": 2_800,
     "demo-explorer": 2_900,
-    "chief-of-staff": 8_900,
+    "chief-of-staff": 9_100,
     "griller": 5_700,
-    "foreman": 6_700,
+    "foreman": 6_800,
 }
 
 
@@ -57,3 +59,21 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
     total = len(text.encode("utf-8"))
     print(f"brief-bytes role={role} bytes={total}")
     assert total <= BRIEF_BYTES[role], (role, total)
+
+
+@pytest.mark.parametrize("role", ["cr-driver", "foreman"])
+def test_a_fallback_list_adds_nothing_to_a_brief(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    """The user's `fallback` list is read live by `playbook`: no brief carries it (CR-538)."""
+    unit, lease, _ = _world(repo, chantier, monkeypatch, "claude", "parallel")[role]
+
+    def brief() -> bytes:
+        out = _run(chantier, role, unit, lease)
+        return Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_bytes()
+
+    before = brief()
+    (repo / "chantier.yaml").write_text(
+        "hosts:\n  claude:\n    fallback: [sonnet, haiku]\n", encoding="utf-8"
+    )
+    assert brief() == before

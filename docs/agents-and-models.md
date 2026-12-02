@@ -1,6 +1,6 @@
 # Your own agents and models
 
-How to run your own agents in a role, which model each role runs, and the no-fallback rule.
+How to run your own agents in a role, which model each role runs, the fallback models you list for a limit, and the no-fallback rule.
 
 ## Your own agents
 
@@ -123,6 +123,30 @@ role uses. Extra review steps stay in a `chantier` section of your `AGENTS.md`:
 A name that is not a built-in role becomes an extra review step: it runs after the Inspector
 approves and answers with the same verdict. A running batch keeps the team it started with.
 
+## Fallbacks
+
+When a limit of your account or plan (a usage, weekly, daily, session or rate limit, a quota)
+refuses a role's model, chantier can start the same role again on the next model of a list you
+wrote, one list per project and host, for every role:
+
+```yaml
+hosts:
+  claude:
+    fallback: [sonnet, haiku]
+```
+
+Each entry is a model of that host, as `model` takes it, listed once; `inherit` is refused on T3
+Code. A list in a stronger layer replaces a weaker layer's list whole, and `default` takes it back
+([The layers](#the-layers)). chantier ships no list: with none, a limit stops the agent and is
+reported, as before. The list is read live, never recorded in a batch: a change applies to the
+agents started afterwards. The agent's parent makes the switch, only on a refusal or a host
+failure whose exact text names a limit, on the first model not yet refused for that start, and
+writes a note; you are told afterwards, never asked first. An agent already running stays on its
+fallback until it ends; the next start takes the role's preferred model again. On Copilot a role
+that runs your own agent cannot fall back (your agent cannot start with a model), and
+`chantier playbook` says so on its `fallback:` line. Your own sessions (the Chief of Staff, a
+Griller) never switch: the Chief of Staff names the first model of the list for you to resume on.
+
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
@@ -158,5 +182,6 @@ passed at the start
 seen in the Copilot App in CR-296 (a Coder started with GPT-6.1 Sol ran on its file's GPT-5.6
 Luna).
 
-**No fallback:** if a host refuses a model, a tool or an agent, chantier stops and says so; it
-never picks a look-alike or a workaround.
+**No fallback but your own list:** if a host refuses a model, a tool or an agent, chantier stops
+and says so; it never picks a look-alike or a workaround. The one exception is a limit and your
+`fallback` list ([Fallbacks](#fallbacks)): the next model you listed starts, and nothing else.

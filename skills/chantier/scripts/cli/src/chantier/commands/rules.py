@@ -6,6 +6,7 @@ import argparse
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
@@ -14,6 +15,7 @@ from chantier.lifecycle.stages import specifying_markers
 from chantier.playbook.lines import (
     escalate_line,
     events_line,
+    fallback_line,
     limits_line,
     long_gate_lines,
     playbook_lines,
@@ -28,6 +30,7 @@ from chantier.plugin_files import (
     plugin_roles,
     project_instructions,
     read_escalation,
+    read_fallback,
     read_limits,
     read_playbook,
     read_timing,
@@ -65,42 +68,20 @@ def linked(path: Path, root: Path, seen: list[Path], depth: int) -> None:
                 linked(found, root, seen, depth - 1)
 
 
-def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
-    """The project's playbook: which agent and model each role of the plugin runs. Without
-    `--batch` it reads `chantier.yaml` now, for the host; with it, the playbook the batch opened
-    with (a batch with none recorded runs the plugin's agents and models)."""
-    repo = Repo.find()
-    if args.batch:
-        d = read_batch(repo, resolve_batch(repo, args.batch))
-        made, host, timing = d.playbook, d.host, recorded_timing(d)
-        escalation = recorded_escalation(d)
-        label = d.id or args.batch
-        limits, last = read_limits(repo)  # live, never frozen with the batch
-    else:
-        host = detect_host(args.host)
-        made, problems = read_playbook(repo, host)
-        timing, more = read_timing(repo, host)
-        escalation, extra = read_escalation(repo, host)
-        limits, last = read_limits(repo)
-        problems += [p for p in dict.fromkeys([*more, *extra, *last]) if p not in problems]
-        label = None
-        if problems:
-            return [
-                f"playbook: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
-                f"is not valid ({len(problems)} problems)",
-                *problems,
-            ], EXIT_PRECONDITION
-    lines = playbook_lines(made, host, plugin_roles(host), label, escalation)
-    gate = load_long_gate(repo)  # live, like the limits: the commands are never frozen
-    lines += (
+def _live_lines(repo: Repo, host: str, timing: dict[str, Any] | None, in_batch: bool) -> list[str]:
+    """The lines read live at each call, a batch's too (never frozen with it): the long gate's
+    commands, the timing, the limits and the watcher's wake rules."""
+    gate = load_long_gate(repo)
+    lines = (
         long_gate_lines(gate.commands, gate.ignored)
         if not gate.problems
         else [f"long gate: not readable: {gate.problems[0]}"]
     )
     lines += timing_lines(timing, host) + timing_warnings(timing, host)
+    limits, last = read_limits(repo)
     lines.append(
         limits_line(limits, specifying_markers(repo))
-        if not args.batch or not last
+        if not in_batch or not last
         else f"limits: not readable: {last[0]}"
     )
     wake = read_wake_rules(repo)
@@ -109,11 +90,44 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
         if not wake["events_problems"]
         else f"events: not readable: {wake['events_problems'][0]}"
     )
+    return lines
+
+
+def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
+    """The project's playbook: which agent and model each role of the plugin runs. Without
+    `--batch` it reads `chantier.yaml` now, for the host; with it, the playbook the batch opened
+    with (a batch with none recorded runs the plugin's agents and models). The long gate, the
+    limits, the events and the fallback list are read live in both."""
+    repo = Repo.find()
+    if args.batch:
+        d = read_batch(repo, resolve_batch(repo, args.batch))
+        made, host, timing = d.playbook, d.host, recorded_timing(d)
+        escalation = recorded_escalation(d)
+        label = d.id or args.batch
+        fallen, lost = read_fallback(repo, host)  # live: never in the record
+    else:
+        host = detect_host(args.host)
+        made, problems = read_playbook(repo, host)
+        timing, more = read_timing(repo, host)
+        escalation, extra = read_escalation(repo, host)
+        _, last = read_limits(repo)
+        fallen, lost = read_fallback(repo, host)
+        problems += [p for p in dict.fromkeys([*more, *extra, *last, *lost]) if p not in problems]
+        label = None
+        if problems:
+            return [
+                f"playbook: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
+                f"is not valid ({len(problems)} problems)",
+                *problems,
+            ], EXIT_PRECONDITION
+    lines = playbook_lines(made, host, plugin_roles(host), label, escalation)
+    lines += _live_lines(repo, host, timing, bool(args.batch))
     # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only
     # those of the agents whose description says the Foreman starts them
     started_by = "Foreman" if args.batch else None
     lines += chief_prompt_lines(host, repo.root.as_posix(), started_by, made, escalation)
     lines.append(escalate_line(escalation))
+    lines.append(fallback_line(fallen, lost, host, made))
     return lines, 0
 
 

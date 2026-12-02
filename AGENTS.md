@@ -374,8 +374,10 @@
   (seven characters). Until it is there, the PR's Known gaps names it ("no screenshot of the pane
   from a real session"), so the ready line quotes it; the Chief of Staff then asks the user for
   one. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- No fallback: no look-alike model, tool or agent and no workaround in the skill or the CLI; an
-  agent judges freely within what it has.
+- No fallback but the user's own `fallback` list: when a limit refuses a model, the next model of
+  the list the user wrote in the project's `chantier.yaml` and nothing else; no look-alike model,
+  tool or agent chosen by chantier and no workaround in the skill or the CLI; an agent judges
+  freely within what it has.
 - Repository text in English. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## chantier

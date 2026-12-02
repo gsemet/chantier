@@ -194,8 +194,9 @@ chantier is four things in one repository:
    reads `STATUS.json` (`schema` 3); the web board reads the server's API, which the views of
    `status.py` feed: change them together (protocol 1, `docs/server-api.md`: an addition only; a change is protocol 2).
 
-The design rule that shapes everything: **no fallback.** When a tool, a host feature, a model
-or an agent is not exactly available, chantier stops and says so; it never picks a look-alike.
+The design rule that shapes everything: **no fallback** but the user's own list. When a tool, a host feature, a model
+or an agent is not exactly available, chantier stops and says so; it never picks a look-alike. The one exception is the user's own
+`fallback` list: when a limit refuses a model, the next model the user listed starts, and nothing else.
 Within what they have, the Foreman and the Drivers judge freely: the cards state
 goals and boundaries, not procedures. Keep both true in any change.
 

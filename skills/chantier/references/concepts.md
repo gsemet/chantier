@@ -77,9 +77,19 @@ The parent starts an agent by its host's means (`$CHANTIER host start-driver`, `
 - Pass the agent and the model exactly as `$CHANTIER` printed them (`playbook`, `playbook --batch`, or the `team:` lines of `take`, `round`, `handoff`): never typed from memory, completed or "corrected", never an effort. No model printed: pass none.
 - `agent=(generic)` printed: start the host's generic agent (`$CHANTIER host start-generic-agent`) and pass the model as printed; its brief holds the contract lines `brief` gives it. A parent never chooses it.
 - The Chief of Staff reads `playbook` for its subagents, the Foreman (or the Chief of Staff, direct) `playbook --batch <batch>` for a Driver, a Driver the `team:` lines for a worker. The project's rules (`$CHANTIER rules`) rank above every card: follow them as written for commits, PRs, tests, CI, evidence and releases; where they are silent, your card holds.
-- A start the host refuses with a model is reported with its exact text: never retried without the model or with another.
+- A start the host refuses with a model is reported with its exact text: never retried without the model or with another, but the user's `fallback` list, for a limit (below).
 - A `Needs:` line is copied as printed; an agent lacking a skill or tool says so in a note and works without it, never without `$CHANTIER`.
 - An extra review step (a review of the project's `AGENTS.md` `chantier` section) gets no brief from the CLI: the Driver writes its prompt (`help cr-review-step`), with `Read <skill>/references/review-step.md;` and a `Your review:` line.
+
+A limit and the user's `fallback` list (`hosts.<host>.fallback`, `help config`): only the parent that started an agent switches it (the Chief of Staff for the Foreman and its own subagents, the steering session for a Driver, a Driver for its workers); the refused agent never switches itself.
+
+- When: only when the exact text of a refusal, or of the host failure that ended the agent, names a limit of the account or the plan (a usage, weekly, daily, session or rate limit, a quota; `$CHANTIER host fallback-start`). Any other refusal, or a stop with no readable limit text, keeps the rule above (floor 9). No ask comes before the first switch.
+- How: run `$CHANTIER playbook` (in a batch `playbook --batch <batch>`), read the live `fallback:` line and start a new agent of the same role, for the same unit with the same brief, on the first model of the list not yet refused for this start, as printed. Refused for a limit again: the next one. The list exhausted, or `fallback: (none)`: stop and report every refused start with its exact text. An escalated start takes the same list, skipping a model already tried.
+- An agent a limit ended while it worked is a `host failure: <exact text>`: its one restart starts on the next model and counts as that restart.
+- Said, never silent: before the start, `note <cr> "fallback: <role> on <model as printed>; <preferred model> refused: <exact text>"` (a Driver also `msg steering note`); the steering session tells the user in one line at its next turn, afterwards, never as a question. A role with no CR says it in its parent's turn.
+- The return: nothing is recorded; a running agent stays on its fallback until it ends, and each later start takes the role's preferred model again.
+- The Foreman: when a limit ends its turn, the Chief of Staff restarts it on the next model as a new Foreman of the next number (`help foreman-start`, with a `Resume:` line as `help direct-mode` gives it) and tells the user afterwards.
+- The user's own sessions (the Chief of Staff, a Griller, the board's Griller) never switch.
 
 An agent's prompt is the short prompt `$CHANTIER brief <role> <unit>` prints; the brief file it names, in the git folder, holds the card, the floor, the unit's facts and the host rows (a worker's whole; the other roles' names, `$CHANTIER host <capability>` prints one):
 

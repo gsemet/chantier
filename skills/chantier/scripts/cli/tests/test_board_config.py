@@ -27,6 +27,8 @@ TERRA = "gpt-6.1-terra"
 TOWARDS = "hosts:\n  copilot:\n    roles:\n      coder:\n        model: gpt-6.1-sol\n"
 MINE_FILE = "# mine\nboard:\n  port: 8123 # kept\n"
 BOTH = {"project": "board:\n  port: 1\n", "yml": "board:\n  port: 2\n"}
+FALLBACK_FILE = MINE_FILE + "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol] # mine too\n"
+FALLBACK_TWICE = "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol, gpt-6.1-sol]\n"
 RESETS = (
     "hosts:\n  copilot:\n    roles:\n      coder:\n        model: default\n"
     "      inspector:\n        model: ~\n"
@@ -72,6 +74,8 @@ CASES = [
     ("both files", BOTH, [("coder", "model", TERRA)], CONFLICT),
     ("refused start", {}, [("coder", "agent", "mine"), ("coder", "model", TERRA)], OK),
     ("overridden", {"repo": TOWARDS}, [("coder", "model", TERRA)], OK),
+    ("keeps fallback", {"project": FALLBACK_FILE}, [("coder", "model", TERRA)], OK),
+    ("bad fallback", {"project": FALLBACK_TWICE}, [("coder", "model", TERRA)], CONFLICT),
 ]  # fmt: skip
 
 
@@ -98,7 +102,11 @@ def test_the_configuration_is_written_or_refused_through_the_cli(
     assert answer["sha256"] == hashlib.sha256(written).hexdigest()
     assert answer["lines"][-1] == "applies at the next batch" and len(answer["journal"]) == 1
     row = _row(answer["view"], "copilot", "coder")
-    if name == "write":
+    if name == "keeps fallback":  # the list, its comment and the other keys stay
+        text = written.decode()
+        assert "fallback: [gpt-6.1-sol] # mine too" in text and "port: 8123 # kept" in text
+        assert f"model: {TERRA}" in text
+    elif name == "write":
         assert b"# mine" in written and b"# kept" in written and TERRA.encode() in written
         assert answer["journal"][0]["text"] == f"coder.model = {TERRA} (copilot)"
         assert row["start"] == "generic" and row["overridden_by"] is None
