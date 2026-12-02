@@ -213,10 +213,16 @@ does a unit that is not in `UNITS` and a test that does not exist.
 - `order mode` refusing the mode the batch already has and an unknown one, nothing written (test:
   test_mode_switch.py::test_the_same_mode_and_an_unknown_one_are_refused_and_nothing_is_written);
 - a stack batch's `take stack` made due, each time: `status` prints one `stack: take stack now: <crs>
-  ready with a PR, not stacked yet ...` line while two CRs or more are ready with a PR and not
-  stacked, with no stack driver recorded (absent with one recorded, absent once `stack` marks the
-  CRs, due again for two CRs that become ready after a merge; a reminder only) (unit: stack) (test:
-  test_stack_due.py::test_a_stack_is_due);
+  (<PRs>) ready with a PR, not stacked yet ...` line while two CRs or more are ready with a PR and
+  not stacked, or one beside a standing stack, with no stack driver recorded (absent with one
+  recorded, absent once `stack` marks the CRs, due again for two CRs that become ready after a
+  merge; a reminder only), and a `stack overdue: <crs> (<PRs>) ready since <HH:MM>` line once it
+  has been due for 30 minutes (unit: stack) (test: test_stack_due.py::test_a_stack_is_due)
+  (test: test_stack_due.py::test_a_stack_is_overdue_thirty_minutes_after_it_fell_due); with a
+  stack driver running, `next --epoch` and `judge` name the note `ready: <crs>` for the CRs it was
+  not told of (test:
+  test_next_stack_upkeep.py::test_next_names_the_stacks_step_only_when_there_is_one) (test:
+  test_stack_due.py::test_the_crs_the_running_driver_was_not_told_of);
 - a stack batch's shape: `status --refresh` prints one `shape stack:` line (next step, stack driver,
   native stack, alone asks, then the line naming `help stack`) and none in a parallel batch; a per-CR `ready-to-merge`
   for a CR with another open PR in the chain is refused (exit 2, nothing recorded), `--outside-stack`

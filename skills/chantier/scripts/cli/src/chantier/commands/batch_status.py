@@ -54,7 +54,8 @@ from chantier.rails import (
 from chantier.rails_release import record_ask
 from chantier.stack_apart import parked_lines
 from chantier.stack_shape import shape_line
-from chantier.stacks import held_lines, stack_line
+from chantier.stack_upkeep import status_lines
+from chantier.stacks import held_lines
 from chantier.status.figures import status_block
 from chantier.status.ready_line import batch_line, ready_lines
 
@@ -226,7 +227,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         for c in sorted(d.crs, key=lambda c: c.order)
     ]
     lines += ready_lines(repo, d, events, stopped)
-    lines += stack_line(d)
+    lines += status_lines(repo, d, events, now())
     lines += held_lines(d, repo)
     lines += parked_lines(d)
     lines += stack_driver_lines(d, repo)
