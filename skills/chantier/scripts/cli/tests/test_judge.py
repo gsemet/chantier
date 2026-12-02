@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from batch_helpers import changes
 from conftest import Chantier
-from test_ready_line import FROM, HEAD, PASS, REPO, URL, _batch, _cr, _event, _ready
+from test_ready_line import FROM, HEAD, PASS, REPO, URL, VERIFIED, _batch, _cr, _event, _ready
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
 from chantier.core.records import EventRecord, OrderRecord
@@ -123,6 +123,7 @@ def test_the_ask_is_worded_whole_and_drops_no_gap_or_owed_item(
 ) -> None:
     d = _batch(_cr(**cr), **batch)
     c = d.crs[0]
+    events = [VERIFIED, *events]
     assert ask_text(REPO, d, c, events, set(), local) == ask
     items = [*gaps(events, c).split("; "), *owed(REPO, d, c, events, set())]
     assert all(" ".join(i.split()) in ask for i in items if i)
@@ -171,13 +172,14 @@ def bare(chantier: Chantier, *args: object) -> tuple[int, list[str], str]:
 
 READY = {"status": "ready", "head": HEAD, "pr": URL, "pr_draft": False}
 GATE = {"kind": "gate", "head": HEAD, "result": "pass", "run": 1}
+VERDICT = {"kind": "verdict", "head": HEAD, "result": "VERIFIED"}
 HAND = {"kind": "handback", "result": "ready", "note": GAPS}
 
 
 def test_judge_words_the_ask_and_writes_nothing_without_record(
     repo: Path, chantier: Chantier
 ) -> None:
-    put(repo, [READY], [GATE, HAND])
+    put(repo, [READY], [GATE, VERDICT, HAND])
     before = files(repo)
     code, out, err = bare(chantier, "judge", "CR-1", "--epoch", 1)
     assert code == 0, err
@@ -237,7 +239,8 @@ def test_a_stacks_top_gets_the_pairs_and_no_record_while_others_are_open(
 def test_a_stacks_top_alone_gets_a_per_cr_ask_with_the_local_gate(
     repo: Path, chantier: Chantier
 ) -> None:
-    put(repo, stacked("merged", "merged", "ready"), [{**GATE, "cr": "CR-3"}], mode="stack")
+    events: list[dict[str, Any]] = [{**GATE, "cr": "CR-3"}, {**VERDICT, "cr": "CR-3"}]
+    put(repo, stacked("merged", "merged", "ready"), events, mode="stack")
     code, out, err = bare(chantier, "judge", "CR-3", "--local-gate", "--epoch", 1)
     assert code == 0, err
     assert out[0].startswith("ask: ready-to-merge CR-3 ")

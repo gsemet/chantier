@@ -12,7 +12,8 @@ the own-session sentence (CR-538), and for the QA driver by its `qa blocked cont
 context maximum (CR-548), and for the Foreman and the Chief of Staff by the main checkout's step
 after each merge and the eval's launch word (CR-550), and for every brief with a CR folder by
 its `work:` line, for the workers by their work folder's source and for every starter by the
-brief passed unchanged (CR-556). The paths of the run are counted as one
+brief passed unchanged (CR-556), and for the stack driver by its line that reads a `ship` output
+whole (CR-558). The paths of the run are counted as one
 byte each, so the figures hold on every machine."""
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from test_brief import NAMES, ROLES, _run, _world
 BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_300,
     "release-driver": 7_700,
-    "stack-driver": 7_800,
+    "stack-driver": 7_900,
     "qa-driver": 3_500,
     "coder": 4_200,
     "conflict-resolver": 4_200,

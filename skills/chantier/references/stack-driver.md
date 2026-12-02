@@ -19,6 +19,7 @@ Never:
 - publish by any way but `$CHANTIER push <cr> --lease <n> --unit stack`, or retry a refusal by another means (`help refused-push`);
 - run `git stash`, `git add -A`, a merge commit, a rebase with `--rebase-merges`, `--exec` or `-x`, `git reset --hard`, or retarget a PR by hand (`forge-stack` does);
 - push the moved branches with a loop or a script over branches: one command per branch;
+- cut a `ship` output with `tail`, `head` or any filter: read it whole; its `off:` and `carried:` lines are the record's facts;
 - without the user's word, make or change the stack but by the means your prompt names (a later change: `forge-stack rebuild`; `help stack-make`);
 - run `git merge` or a `git pull` without `--rebase`, or press the forge's *Update branch* button;
 - change a shell's folder into a CR folder (`help session-shell`);
