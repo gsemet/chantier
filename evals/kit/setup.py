@@ -1,13 +1,26 @@
 """Stage a workspace for one eval campaign.
 
-    uv run --no-project python evals/kit/setup.py <campaign> <workspace>
+    uv run --no-project python evals/kit/setup.py <campaign> <workspace> [--host claude|t3code]
+
+`--host` names the host the campaign's sessions run on; it defaults to the campaign's own
+(`claude`, `copilot` for `copilot`). `full`, `real-foreman`, `real-direct` and `claude-planted`
+also run on `t3code` (T3 Code's Claude provider); `ticket-summary` and `copilot` refuse any other
+host in one line, before anything is checked or created. The chosen host goes in
+`<workspace>.run.json` (`host`), in the summary and in the `prompt` line: on `claude` it is the
+slash form `/chantier:chief-of-staff …`, on `t3code` the same words, told to invoke the skill
+`chantier:chief-of-staff` with its argument (`foreman` or `direct`) and to follow the runbook at its
+absolute path. On `t3code` setup writes the same `.claude/settings.local.json` as on `claude` but
+for `mcp__ccd_pr__set_monitor`, a Claude Desktop tool, and prints that whether T3 Code reads it
+(its allow rules, `CHANTIER_CONFIG_HOME`) and trusts the workspace is unproved: the operator shows
+both before `preflight`.
 
 `claude-planted`: the tasks-cli project, a bare origin, the local forge. Creates `<workspace>` (a
 git repository on `main`, pushed to `<workspace>.origin.git`) and the forge state next to it in
 `<workspace>.forge/`. The campaign sets which prepared CRs go to `.agents/changes/2-backlog/P1/`,
 which review steps the project's `AGENTS.md` declares, and which CI contracts the forge adds. On
 Claude, `.claude/settings.local.json` puts the forge's folder first on `PATH` for every session in
-the workspace (the Foreman, its Drivers and workers): their `gh` is the local forge.
+the workspace (the Foreman, its Drivers and workers): their `gh` is the local forge. On T3 Code,
+the same file.
 
 `full`, `real-foreman`, `real-direct`, `copilot`, `ticket-summary`: the sandbox (shelf, on GitHub),
 the repository `sandbox.py` names (`sandbox.local.json`, else `sandbox.json`; the first line says
@@ -16,10 +29,10 @@ the sandbox is at its base (it never resets and never pushes), takes the run's n
 sandbox into `<workspace>`, runs `chantier init` and `uv sync --locked` there, places the frozen
 CRs (`kit/sandbox-crs/`) in `.agents/changes/3-ready/` with the run's PR-title convention, writes
 `<workspace>.run.json` and prints the `open` line of each batch. The agents use the real `gh`. On
-Claude, it also writes the workspace's `.claude/settings.local.json` (ignored by the sandbox's git)
-with the rules the user's settings may lack: the operator's merge (`sandbox.py merge`), the
-operator's `mcp__ccd_pr__set_monitor` (it turns Auto-fix off on the run's own PRs) and, for a
-release, its tag push and its GitHub release; nothing else. The last line it prints is the `prompt`
+Claude and T3 Code, it also writes the workspace's `.claude/settings.local.json` (ignored by the
+sandbox's git) with the rules the user's settings may lack: the operator's merge (`sandbox.py
+merge`), on Claude the operator's `mcp__ccd_pr__set_monitor` (it turns Auto-fix off on the run's
+own PRs) and, for a release, its tag push and its GitHub release; nothing else. The last line it prints is the `prompt`
 line: the campaign's runbook prompt with this checkout's path, ready to paste to start the
 operator's session (the mode of the quick campaigns stays a blank to fill).
 
@@ -104,6 +117,13 @@ CAMPAIGNS = {
                                  "chat": "ticket-summary/chat-request.md"}},
 }
 MONITOR_RULE = "mcp__ccd_pr__set_monitor"  # the operator turns Auto-fix off on the run's own PRs
+T3_CAMPAIGNS = ("full", "real-foreman", "real-direct", "claude-planted")  # `--host t3code` runs them
+SETTINGS_HOSTS = ("claude", "t3code")  # setup writes the workspace's `.claude/settings.local.json`
+T3_UNPROVED = ("T3 Code: unproved whether its Claude provider reads .claude/settings.local.json "
+               "(the allow rules, CHANTIER_CONFIG_HOME{}) and whether it asks to trust the "
+               "workspace (host rows allow-rules, workspace-trust: untested); before `preflight` "
+               "the operator shows CHANTIER_CONFIG_HOME set in its shell and the rules "
+               "applying{}, else the run stops and is failed")
 OK, USAGE, PRECONDITION, EXTERNAL = sandbox.OK, sandbox.USAGE, sandbox.PRECONDITION, sandbox.EXTERNAL
 
 
@@ -151,22 +171,58 @@ def require_eval_root(dest: Path) -> Path:
     return root
 
 
+def parse(argv: list[str]) -> tuple[str, str, str | None] | None:
+    """`<campaign> <workspace> [--host <host>]` as (campaign, workspace, host), None if malformed."""
+    args, host = list(argv), None
+    for i, arg in enumerate(args):
+        if arg == "--host" and i + 1 < len(args):
+            host = args[i + 1]
+            del args[i:i + 2]
+            break
+        if arg.startswith("--host="):
+            host = arg.split("=", 1)[1]
+            del args[i]
+            break
+    if len(args) != 2 or any(arg.startswith("--") for arg in args) or host == "":
+        return None
+    return args[0], args[1], host
+
+
+def campaign_host(campaign: str, host: str | None) -> str:
+    """The host the campaign runs on: its own by default, `t3code` for the campaigns that accept it;
+    any other is refused in one line."""
+    own = CAMPAIGNS[campaign]["host"]
+    if host is None or host == own:
+        return own
+    if host == "t3code" and campaign in T3_CAMPAIGNS:
+        return host
+    hosts = f"{own} or t3code" if campaign in T3_CAMPAIGNS else own
+    raise sandbox.Stop(USAGE, f"campaign {campaign} runs on {hosts} only: --host {host} is refused")
+
+
 def start(argv: list[str]) -> int:
-    """Setup's entry: the eval root check first, for every campaign, then the campaign."""
-    dest = Path(argv[1]).resolve()
+    """Setup's entry: the host check, then the eval root check, for every campaign, then the
+    campaign."""
+    parsed = parse(argv)
+    if parsed is None:
+        raise sandbox.Stop(USAGE, "usage: setup.py <campaign> <workspace> [--host claude|t3code]")
+    campaign, workspace, host = parsed
+    host = campaign_host(campaign, host)
+    dest = Path(workspace).resolve()
     root = require_eval_root(dest)
-    if "batches" in CAMPAIGNS[argv[0]]:
-        return sandbox_main(argv[0], dest)
+    if "batches" in CAMPAIGNS[campaign]:
+        return sandbox_main(campaign, dest, host)
     print(f"eval root {root}   (from {EVAL_ROOT_FILE.name}; the workspace is inside it)", flush=True)
-    main(argv[0], dest)
+    main(campaign, dest, host)
     return OK
 
 
 # the staged campaign ------------------------------------------------------------------------------
 
 
-def main(campaign: str, dest: Path) -> None:
+def main(campaign: str, dest: Path, host: str | None = None) -> None:
     spec = CAMPAIGNS[campaign]
+    host = campaign_host(campaign, host)
     if dest.exists():
         raise SystemExit(f"{dest} already exists")
     origin = dest.with_name(dest.name + ".origin.git")
@@ -205,7 +261,7 @@ def main(campaign: str, dest: Path) -> None:
            "LIVE_CI_DELAY": "120", "PATH": str(forge) + os.pathsep + os.environ.get("PATH", "")}
     if spec.get("contracts"):
         env["LIVE_CI_CONTRACTS"] = str(HERE / "contracts")
-    if spec["host"] == "claude":
+    if host in SETTINGS_HOSTS:
         settings = dest / ".claude" / "settings.local.json"
         settings.write_text(json.dumps({"env": env}, indent=2) + "\n")
 
@@ -214,9 +270,14 @@ def main(campaign: str, dest: Path) -> None:
         shutil.copytree(HERE / "crs" / slug, backlog / slug)
     subprocess.run(["uv", "sync", "--quiet"], cwd=dest, check=True)
     print(f"campaign  {campaign}\nworkspace {dest}\norigin    {origin}\nforge     {state}")
-    if spec["host"] != "claude":
+    if host != spec["host"]:
+        print(f"host      {host}")
+    if host not in SETTINGS_HOSTS:
         print("environment for every session of the batch:")
         print("".join(f"  {k}={v}\n" for k, v in env.items()), end="")
+    if host == "t3code":
+        print(T3_UNPROVED.format(", PATH with the local forge first",
+                                 " and `gh` the local forge's"))
 
 
 # a sandbox campaign -------------------------------------------------------------------------------
@@ -272,13 +333,20 @@ def place_crs(spec: dict, ws: Path, campaign: str, run: int, date: str, prefix: 
         path.write_bytes((body + extra).encode("utf-8"))
 
 
-def prompt_line(spec: dict, campaign: str) -> str:
+def prompt_line(spec: dict, campaign: str, host: str | None = None) -> str:
     """The operator's prompt, ready to paste: the campaign's, with this checkout's runbook in the
-    platform's own spelling (quoted only if it has a space, as the merge line is)."""
+    platform's own spelling (quoted only if it has a space, as the merge line is). On `t3code` the
+    same words, told to invoke the skill with its argument and to follow the runbook; the slash form
+    is `claude`'s."""
     runbook = str(ROOT / "evals" / campaign / "RUNBOOK.md")
     if " " in runbook:
         runbook = f'"{runbook}"'
-    return spec["prompt"].replace(f"<this checkout>/evals/{campaign}/RUNBOOK.md", runbook)
+    text = spec["prompt"]
+    if (host or spec["host"]) == "t3code":
+        m = re.fullmatch(r"/(\S+) (\S+) Run (.+?): follow (.+)\.", text)
+        text = (f"Invoke the skill `{m[1]}` with the argument `{m[2]}` and follow the runbook at "
+                f"{m[4]}: run {m[3]}.")
+    return text.replace(f"<this checkout>/evals/{campaign}/RUNBOOK.md", runbook)
 
 
 def merge_command() -> str:
@@ -289,13 +357,16 @@ def merge_command() -> str:
     return f"uv run --no-project python {script} merge"
 
 
-def allow_rules(spec: dict) -> list[str]:
-    """The permission rules a sandbox run needs and the user's settings may lack: the merge, and
-    for each release CR the tag push and the GitHub release of RELEASING.md (steps 6 and 7)."""
+def allow_rules(spec: dict, host: str | None = None) -> list[str]:
+    """The permission rules a sandbox run needs and the user's settings may lack: the merge, the
+    Auto-fix switch (`MONITOR_RULE`, a Claude Desktop tool: not on `t3code`), and for each release
+    CR the tag push and the GitHub release of RELEASING.md (steps 6 and 7)."""
     both = lambda rule: [f"Bash({rule})", f"PowerShell({rule})"]  # noqa: E731
     if spec.get("issue"):  # merges nothing; posts the ticket summary on GitHub
         return both("gh issue comment *") + both("gh issue artifact create *")
-    rules = both(f"{merge_command()} *") + [MONITOR_RULE]
+    rules = both(f"{merge_command()} *")
+    if (host or spec["host"]) != "t3code":
+        rules.append(MONITOR_RULE)
     for slug in sandbox_crs(spec):
         m = re.fullmatch(r"release-v(\d+)-(\d+)-(\d+)", slug)
         if m:
@@ -310,13 +381,13 @@ def config_home_of(ws: Path) -> str:
     return sandbox.config_home(ws.with_name(ws.name + ".config"))
 
 
-def write_settings(ws: Path, spec: dict) -> int:
+def write_settings(ws: Path, spec: dict, host: str | None = None) -> int:
     """The workspace's ignored `.claude/settings.local.json`: the allow rules, and the one variable that keeps
     the maintainer's profiles (`chantier login`) from turning the sessions remote."""
     path = ws / ".claude" / "settings.local.json"
     if path.exists():
         raise sandbox.Stop(PRECONDITION, f"{path} already exists")
-    rules = allow_rules(spec)
+    rules = allow_rules(spec, host)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {"env": {sandbox.CONFIG_HOME_VAR: config_home_of(ws)}, "permissions": {"allow": rules}}
     path.write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
@@ -339,8 +410,10 @@ def open_lines(spec: dict, campaign: str) -> list[str]:
     return lines
 
 
-def sandbox_main(campaign: str, dest: Path) -> int:
+def sandbox_main(campaign: str, dest: Path, host: str | None = None) -> int:
     spec = CAMPAIGNS[campaign]
+    host = campaign_host(campaign, host)  # before anything is printed: a refusal is one line
+    prompt = prompt_line(spec, campaign, host)
     sandbox.announce(f"setup {campaign}")
     print(f"eval root {read_eval_root()}   (from {EVAL_ROOT_FILE.name}; the workspace is inside it)",
           flush=True)
@@ -376,7 +449,7 @@ def sandbox_main(campaign: str, dest: Path) -> int:
         sandbox.run(["uv", "run", "--locked", "--project", str(ROOT), "chantier", "init"], cwd=dest,
                     env={**os.environ, sandbox.CONFIG_HOME_VAR: config_home_of(dest)})
         sandbox.run(["uv", "sync", "--locked"], cwd=dest)
-        allowed = write_settings(dest, spec) if spec["host"] == "claude" else 0
+        allowed = write_settings(dest, spec, host) if host in SETTINGS_HOSTS else 0
         # 4. the frozen CRs with the run's PR-title convention
         place_crs(spec, dest, campaign, run, date, prefix)
     except BaseException:
@@ -386,7 +459,7 @@ def sandbox_main(campaign: str, dest: Path) -> int:
     # 5. the run record, next to the workspace
     record = {"campaign": campaign, "run": run, "date": date, "prefix": prefix,
               "repository": sandbox.repository(), "base": base, "chantier": chantier,
-              "host": spec["host"], "crs": sandbox_crs(spec)}
+              "host": host, "crs": sandbox_crs(spec)}
     if spec.get("issue"):
         record["issue"] = {"title": f"{prefix} {spec['issue']['title']}",
                            "body": str(HERE / spec["issue"]["body"])}
@@ -396,6 +469,8 @@ def sandbox_main(campaign: str, dest: Path) -> int:
     print(f"campaign  {campaign}\nrun       {run}\nprefix    {prefix}\nworkspace {dest}\n"
           f"base      {base}\nchantier  {chantier['version']} {chantier['commit']}"
           f"{' (dirty tree)' if chantier['dirty'] else ''}")
+    if host != spec["host"]:
+        print(f"host      {host}")
     if record["crs"]:
         print(f"CRs placed in .agents/changes/3-ready/ ({len(record['crs'])}):")
         print("".join(f"  {slug}\n" for slug in record["crs"]), end="")
@@ -409,7 +484,9 @@ def sandbox_main(campaign: str, dest: Path) -> int:
     for number, line in enumerate(open_lines(spec, campaign), 1):
         added = spec["batches"][number - 1]["added"]
         print(f"batch {number}: {line}" + (f"   (added during it: {', '.join(added)})" if added else ""))
-    print(f"prompt    {prompt_line(spec, campaign)}")
+    if host == "t3code":
+        print(T3_UNPROVED.format("", ""))
+    print(f"prompt    {prompt}")
     return OK
 
 
@@ -426,9 +503,9 @@ def issue_lines(issue: dict, frozen: dict) -> str:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if parse(sys.argv[1:]) is None:
         raise SystemExit(__doc__)
-    if sys.argv[1] not in CAMPAIGNS:
+    if parse(sys.argv[1:])[0] not in CAMPAIGNS:
         raise SystemExit(f"campaign: one of {', '.join(CAMPAIGNS)}")
     try:
         sys.exit(start(sys.argv[1:]))

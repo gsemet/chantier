@@ -8,8 +8,9 @@ reset to its recorded base before each run, with the real forge and CI, frozen C
 that runs hidden tests on each PR: only the plugin changes from one run to the next. Each run is
 reported in [`results/`](results/), in words anyone can follow, with the same
 [scorecard](SCORECARD.md): every rail marked `seen, right`, `seen, wrong` or `not seen`, plus the
-cost and the steering share, so two runs compare line by line. The Claude campaigns use it;
-Copilot's report stays as it is.
+cost and the steering share, so two runs compare line by line. The Claude campaigns use it, run
+from Claude Desktop or from T3 Code; Copilot's report stays as it is. Each report names its host
+(`claude` or `t3code`), and only runs of the same host compare line by line.
 
 The scripted scenario (`just scenario`, no model, free) is not an eval: it tests the CLI's
 mechanics and lives in [`scenario/`](../scenario/run_scenario.py).
@@ -17,30 +18,37 @@ mechanics and lives in [`scenario/`](../scenario/run_scenario.py).
 ## Prerequisites
 
 What a person needs to run a campaign, in one list; the sections below point here and do not
-repeat it. The `claude-planted` campaign needs only the first two items and the Claude Desktop and eval root item; setup refuses every campaign without a valid eval root file.
+repeat it. The `claude-planted` campaign needs only the first two items and the host and eval root item; setup refuses every campaign without a valid eval root file.
 
 - This repository cloned, and the chantier plugin installed from it, the session restarted:
   `claude plugin marketplace add <this checkout>`, then `claude plugin install chantier@chantier`.
+  On T3 Code, also the skills exposed to its providers: `just install-t3code-skills`
+  ([hosts](../docs/hosts.md)).
 - `uv` and `git`.
 - `gh` logged in (`gh auth status`) with the `workflow` scope (`gh auth refresh -s workflow`) and
   git's credential helper set (`gh auth setup-git`), on an account that can push to the sandbox.
 - A sandbox of your own (`uv run --no-project python evals/kit/sandbox.py publish <you>/<name>`,
   see [the sandbox](#the-sandbox)), or push rights on the maintainer's.
-- Claude Desktop, and an **eval root**: one folder outside this repository, named in
-  `evals/kit/eval-root.local.json` (git-ignored, written by you: `{"root": "C:/Users/<user>/chantier-eval"}`).
-  Trust it once, at the desk: open a Code session on that folder in Claude Desktop and answer the
-  app's trust question. chantier never grants or edits that trust. Every workspace is created
-  inside the eval root (setup refuses any other), so a workspace asks for no new trust (unproved
-  until the trial in "The operator" reports). A Foreman campaign (`real-foreman`, `full`) still
-  needs the desk, to start the Foreman and type the go; only the campaigns with no Foreman
-  (`real-direct`, `ticket-summary`, `claude-planted`) start from the phone.
-- The host's PR automations off: global Auto-fix and auto-archive on merge (see "A sandbox
-  campaign", "Preparation").
+- The host, Claude Desktop or T3 Code (its Claude provider), and an **eval root**: one folder
+  outside this repository, named in `evals/kit/eval-root.local.json` (git-ignored, written by you:
+  `{"root": "C:/Users/<user>/chantier-eval"}`).
+  On Claude Desktop, trust it once, at the desk: open a Code session on that folder in Claude
+  Desktop and answer the app's trust question. chantier never grants or edits that trust. Every
+  workspace is created inside the eval root (setup refuses any other), so a workspace asks for no
+  new trust (unproved until the trial in "The operator" reports). A Foreman campaign
+  (`real-foreman`, `full`) still needs the desk, to start the Foreman and type the go; only the
+  campaigns with no Foreman (`real-direct`, `ticket-summary`, `claude-planted`) start from the
+  phone. On T3 Code no trust step is known (host row `workspace-trust`, unproved): the operator's
+  report says what T3 Code asked, if anything; and no desk is needed: the Chief of Staff launches
+  the operator, which starts the Foreman itself, remotely included.
+- On Claude Desktop, the host's PR automations off: global Auto-fix and auto-archive on merge (see
+  "A sandbox campaign", "Preparation"). On T3 Code none is known (same place).
 
 The steps of a sandbox campaign, in order: the preparation (the automations off, no board left
 running, then `sandbox.py publish` the first time or `reset`, then `setup.py`); start the operator
 with the `prompt` line setup printed; the runbook's turns; the audit; `close --yes`; the cost; the
-report. Each is described under "A sandbox campaign".
+report. Each is described under "A sandbox campaign". On Claude Desktop the user prepares the run
+and starts the operator; on T3 Code the Chief of Staff does both, on the owner's yes.
 
 ## Campaigns
 
@@ -67,20 +75,49 @@ failures.
 
 ## Run a campaign
 
-A campaign starts from a prompt in a chat. On Claude: a Code session of the Claude Desktop app.
-On Copilot: a chat of the Copilot app. The prompt is in the campaign's runbook, and a sandbox
-campaign's `setup.py` prints it ready to paste. The sandbox
+A campaign starts from a prompt in a chat. On Claude: a Code session of the Claude Desktop app,
+or a T3 Code thread on its Claude provider (`full`, `real-foreman`, `real-direct` and
+`claude-planted` only), which the Chief of Staff launches. On Copilot: a chat of the Copilot app.
+The prompt is in the campaign's runbook, and a sandbox campaign's `setup.py` prints it ready to
+paste, in the host's form. The sandbox
 campaigns (`full`, `real-foreman`, `real-direct`, `ticket-summary`, `copilot`) are described first, then the steps
 of the staged campaign, `claude-planted`.
 
 ### A sandbox campaign
 
 The text common to the five sandbox campaigns; each runbook refers to it. All the commands run
-from this checkout, with the [prerequisites](#prerequisites) met.
+from this checkout, with the [prerequisites](#prerequisites) met. `full`, `real-foreman` and
+`real-direct` run from Claude Desktop or from T3 Code (`ticket-summary` and `copilot` from their
+own host only); the steps that differ by host:
 
-- **Preparation, before the run.** The user does it, in this order; these steps prepare the run
-  and are not steps of it.
-  1. **Turn the host's PR automations off**, in Claude Desktop (Settings > Code, or Settings >
+| Step | Claude Desktop | T3 Code |
+| --- | --- | --- |
+| Preparation | the user: automations off, `sandbox.py reset --yes`, `setup.py` | the Chief of Staff runs it all on the owner's yes to launch (below) |
+| Operator's session | a Code session of the Desktop app on the workspace | a thread the Chief of Staff launches: `t3_project_create` on the workspace folder, then `t3_thread_launch` (`projectId`, `workspaceStrategy` `root`, the `prompt` line), the owner's yes first |
+| Foreman | typed at the desk; no session can start another under Remote Control | started by the operator through the host row `start-foreman` (`t3_thread_launch`); no desk |
+| PR automations | global Auto-fix and auto-archive off; per-PR `mcp__ccd_pr__set_monitor` off | none known: T3 Code's host rows name no PR automation and no per-PR monitor; the report records what the run saw (events on a sandbox PR skewing the cost or the record) |
+| Folder trust | the trust step at the desk, once, on the eval root | what T3 Code asks, written from the run; **unproved** until then (host row `workspace-trust`) |
+| Message limit | 10 messages per session (J15) | none known; a refused send is a finding, never sent another way; J15 is `not seen` if none comes |
+| Heartbeat and watcher | the Foreman's heartbeat | the host rows `heartbeat` and `run-watcher` (`Monitor`, the streaming watcher) |
+| Remote | the phone under Remote Control: no Foreman | the operator may run unattended, remotely, Foreman campaigns included |
+
+The host rows are those of `chantier host <capability>`
+([`hosts/t3code.json`](../skills/chantier/references/hosts/t3code.json)); every T3 Code row named
+in this section is `untested` today, and a run puts each to the test.
+
+- **Preparation, before the run.** These steps prepare the run and are not steps of it, in this
+  order. On Claude Desktop the user does them. On T3 Code the owner's yes to launch covers the
+  Chief of Staff running them all, the reset included, within two limits: the reset runs only on
+  the eval sandbox that `sandbox.py` names on its first line, after the Chief of Staff has read the
+  plan it prints, and never on chantier's own repository: a plan that names anything else stops
+  the launch, and the owner is told. **The launch condition on T3 Code:** during an eval the main
+  checkout of chantier does not change, neither its files nor its branch. The Chief of Staff reads
+  `status` first and launches only when no PR of any batch of this machine's chantier checkout can
+  merge meanwhile, and the owner merges nothing on chantier's repository until the run ends; its
+  yes ask to the owner states this condition, and a `status` that shows another PR able to merge
+  stops the launch. The operator's report PR is merged only after the run.
+  1. **Turn the host's PR automations off.** On T3 Code none is known (the table above): nothing
+     to turn off, and the report records what the run saw. In Claude Desktop (Settings > Code, or Settings >
      Claude Code, by the app's version): **global Auto-fix off**, marked **unproved** (the
      [official documentation](https://code.claude.com/docs/en/desktop.md#monitor-pull-request-status)
      describes only the per-PR switch and no default for PRs opened later, and third-party reports
@@ -105,16 +142,18 @@ from this checkout, with the [prerequisites](#prerequisites) met.
      base), so a misnamed real repository is safe. One run at a time on a sandbox: a reset ends
      any other run. Each of these commands prints the repository it acts on, and where the name
      was read, on its first line.
-  4. `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, with `<workspace>`
-     a new folder inside the eval root (see the [prerequisites](#prerequisites)), for example
+  4. `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, and on T3 Code
+     `uv run --no-project python evals/kit/setup.py <campaign> <workspace> --host t3code` (with no
+     `--host`, the campaign's own host; `ticket-summary` and `copilot` refuse `t3code`), with
+     `<workspace>` a new folder inside the eval root (see the [prerequisites](#prerequisites)), for example
      `<eval root>/<campaign>-<date>`. Setup refuses any other workspace, and a missing or
-     malformed `evals/kit/eval-root.local.json`, before it creates anything: a workspace inside the
-     trusted root does not ask for trust (unproved until the trial reports, below), so the
-     operator's session can start from Remote Control. Setup refuses
+     malformed `evals/kit/eval-root.local.json`, before it creates anything: on Claude Desktop a
+     workspace inside the trusted root does not ask for trust (unproved until the trial reports,
+     below), so the operator's session can start from Remote Control. Setup refuses
      when the sandbox is not at its base, never resets and never pushes. It clones the sandbox
      into the workspace, runs `chantier init` and `uv sync --locked` there, places the campaign's
-     frozen CRs in `.agents/changes/3-ready/`, writes `<workspace>.run.json` (the run's record)
-     and prints the campaign, the run, the prefix, the `workspace` (in the platform's own
+     frozen CRs in `.agents/changes/3-ready/`, writes `<workspace>.run.json` (the run's record,
+     its `host` included) and prints the campaign, the host, the run, the prefix, the `workspace` (in the platform's own
      spelling: use it when the app asks for the folder), the CRs placed and each batch's `open`
      line, ready to paste (`--mode <stack|parallel|series>` is left to fill in for the quick
      campaigns), and last the operator's `prompt` line. The agents use the real `gh`. For
@@ -147,13 +186,41 @@ from this checkout, with the [prerequisites](#prerequisites) met.
   workspace, else it is a Fail. The report quotes the output and records how the session was
   created from the phone (the app, the screen, the choices made). On Copilot: a new
   chat of the Copilot app opened on the workspace, with the `prompt` line (**unproved** until
-  the campaign's first run). The operator is the Chief of Staff and plays the
+  the campaign's first run). On T3 Code: a new thread the Chief of Staff launches, after the
+  owner's yes and the preparation: `t3_project_create` on the workspace folder (`workspaceRoot`,
+  the `workspace` line setup printed), then `t3_thread_launch` with that `projectId`,
+  `workspaceStrategy: {"type": "root"}` (the workspace's main checkout, no worktree) and the
+  `prompt` line as its `message`. That line tells the thread to invoke the skill
+  `chantier:chief-of-staff` with the argument `foreman` or `direct` and the runbook's absolute
+  path; the exact form is the one the first run shows working, and its report records it. The
+  operator's first act, before `preflight`, is to show that `CHANTIER_CONFIG_HOME` is set in its
+  shell and that the workspace's allow rules apply (for `claude-planted`, also that `gh` is the
+  local forge's); if not, the run stops and is failed, and setup is fixed: nothing is worked
+  around (no profile edit, no variable typed by hand). The operator then starts the Foreman
+  itself, by the host row `start-foreman`. The operator is the Chief of Staff and plays the
   user in full: the go after the plan, every merge, every answer, every approval, the release's
   confirmation, the injected CR, `pause` coming and the "close the batch". Nothing waits on the
   real user. `$CHANTIER` is `uv run --locked --project "<this checkout>" chantier`,
   run from the workspace. The plugin must be installed from this checkout (see the
   [prerequisites](#prerequisites)).
-- **Auto-fix during the run.** As soon as a PR of the run appears (an `ask ready`, a hand-back,
+- **The operator's rules**, on both hosts. The operator does everything as on Claude Desktop: the
+  go after the plan, every merge by `sandbox.py merge`, every answer, the one budget raise, the
+  injected CR, `close --yes`; only on the sandbox and on the PRs carrying the run's prefix;
+  nothing on chantier's repository (but the report's own worktree and PR, below) and nothing of a
+  chantier release. The run may go on unattended, overnight included, with no one watching: it
+  stops by itself at the budget ceiling or at a block it cannot answer by the runbook. A step that
+  cannot be done as the runbook says, on either host, is a stop and a failed run. **The stop
+  line:** when the run stops, the operator ends its turn with one line, its last message in its
+  thread, naming the run, the workspace, the reason and the budget spent. On T3 Code, the Chief
+  of Staff that launched the run keeps the host row `run-watcher`'s 30-minute scheduled check,
+  which reads the operator's thread with `t3_thread_read` and, on a stop, tells the owner at once;
+  any message the Chief of Staff sends to the operator's thread during the run goes by the host
+  row `message-session`. Both rows are `untested`: the run puts them to the test, and the report
+  says how each went. A stop the Chief of Staff did not notice at its next check is a step not
+  done as the runbook says: the run fails. No other channel tells the owner.
+- **Auto-fix during the run.** On T3 Code no per-PR monitor is known: the operator calls no
+  monitor tool, and the report records any event that reached a sandbox PR of the run and skewed
+  the cost or the record. On Claude Desktop, as soon as a PR of the run appears (an `ask ready`, a hand-back,
   or the PR bound to its session), the operator turns that PR's Auto-fix monitor off with `mcp__ccd_pr__set_monitor`, only on the run's own sandbox PRs (a PR of the sandbox repository whose title starts with the run's prefix), never on another PR and never to arm one. It is what
   real-direct run 3 of 2026-11-15 did after Auto-fix events arrived on a sandbox PR. When the tool
   is refused or absent, the user turns the monitor off from the PR's menu (the three dots) in the
@@ -186,15 +253,23 @@ from this checkout, with the [prerequisites](#prerequisites) met.
   opening budget × 1.5, rounded up to whole dollars>`, sends its line, and the report records it
   as a finding (the cost of the kit's CRs is part of what a run measures). Any later `budget:` ask
   in the same batch: `$CHANTIER order drop CR-<n> --note trash` for the CR that asked, and its line; the report
-  says why. No other raise.
+  says why. No other raise: past it, the run stops and counts as failed. For a quick campaign that
+  is an opening budget of $20, one raise to $30, then the trash; a CR so trashed makes the run
+  incomplete (see "The verdict").
 - **The audit** runs when the steering session reports `final` (the batch paused), before
-  `close --yes`:
+  `close --yes`, in the root project's environment on both hosts (on T3 Code the audit reads
+  T3 Code's store through the CLI's own reader, so it runs on the machine that holds the T3 Code
+  store of the run's threads):
 
   ```bash
-  uv run --no-project python evals/kit/audit.py <workspace> --sandbox
+  uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
   ```
 
-  then `$CHANTIER cost --explain` and `$CHANTIER cost --by cr` from the workspace. Then the
+  It scores a T3 Code run as a Claude Desktop one, but for the rows
+  [`SCORECARD.md`](SCORECARD.md) names (J1's agent-type half and J17 `not seen` for a
+  `delegate_task` task; C10 and J29 by hand; J15 `not seen` when no send is refused), and fails when the run's record names another
+  host than the batch's (a run set up for one host and run on another counts for neither); a
+  store it cannot read stops it, non-zero, with the cause on one line. Then `$CHANTIER cost --explain` and `$CHANTIER cost --by cr` from the workspace. Then the
   operator runs the `close` flow and `close --yes`. The report's cost figure is the one in the
   closed batch's record, `.agents/changes/5-archives/batches/batch-NN.md`, read after `close
   --yes` (run 2's cost rose from $11.47 to $11.91 between the audit and the close). The audit prints the run's table, the facts,
@@ -203,14 +278,31 @@ from this checkout, with the [prerequisites](#prerequisites) met.
   names the head judged and, when it differs, the head the record holds; then `main`, and the
   release judge), the scorecard and the cost. It exits 1 on a failed check, an unknown rail or a judge `fail`;
   `not run` is not a failure.
+- **The verdict.** A run counts toward a release only when it is complete and passes: every CR of
+  the run merged, the audit with no failed check and no unknown rail (exit 0), the judge with no
+  `fail`, and the operator followed the runbook. **Complete** means every CR merged: a CR dropped
+  to the trash after a second `budget:` ask makes the run incomplete, and it does not count; a
+  judge row `not run` (a CR with no hidden test) is not a failure and does not make the run
+  incomplete. A failed or incomplete run is not counted: it is fixed or run again, and nothing is
+  published on a run that did not follow its runbook.
 - **The report** goes in `results/<campaign>-<date>-run<n>.md` (its cost figure is read from the
   closed batch's record, as above), written in a worktree of this
-  repository on its own branch, with its PR (the main checkout does not change during an eval).
+  repository on its own branch, with its PR (the main checkout does not change during an eval),
+  which the operator opens and the owner merges, after the run. Its `## The run` names the host
+  (`claude` or `t3code`). A run before a release also fills that release's claims file
+  (`results/claims-vX.Y.Z.md`, "Before a release: the claims") in the same PR, which is that
+  file's only writer. On T3 Code the report also has the host rows section ("The report", below),
+  and each row done as it says turns `proved` in
+  [`hosts/t3code.json`](../skills/chantier/references/hosts/t3code.json) (its `mark`), with the
+  report as its proof, in the same PR; since that file is under `skills/`, the operator runs `just
+  check` in that worktree before it opens the PR. A row that fails is a finding.
   The sandbox is left as the run ends: its PRs and releases stay for inspection until the next
   reset.
-- **The 10-message limit:** `full` goes past it and says how it lives with it; a quick campaign
+- **The 10-message limit** (Claude Desktop): `full` goes past it and says how it lives with it; a quick campaign
   aims to stay under it (the Foreman's start and at most one send per merge wave); if a send is
-  refused anyway, the campaign's runbook says how to go on (`full`'s way).
+  refused anyway, the campaign's runbook says how to go on (`full`'s way). On T3 Code no limit is
+  known: a refused send is recorded as a finding with its exact text and never sent another way;
+  J15 is `not seen` if none comes.
 
 ### The staged campaign
 
@@ -222,7 +314,10 @@ Run the chantier eval campaign claude-planted: follow evals/claude-planted/RUNBO
 ```
 
 The session that gets the prompt is the operator: it plays both the Chief of Staff (with the
-chantier skill) and the user (it answers, merges and gives orders as the runbook says).
+chantier skill) and the user (it answers, merges and gives orders as the runbook says). On
+Claude Desktop it is a Code session on this repository; on T3 Code, a thread the Chief of Staff
+launches on this checkout (`t3_thread_launch`, `workspaceStrategy` `root`) on the owner's yes,
+under the same launch condition and operator's rules as a sandbox campaign.
 ### Before you start
 
 What the [prerequisites](#prerequisites) do not hold:
@@ -239,12 +334,17 @@ What the [prerequisites](#prerequisites) do not hold:
   (global setting, **unproved**) and by the operator on each of the run's PRs, as the
   [prerequisites](#prerequisites) and "Auto-fix during the run" say. The topic
   [`skills/chantier/references/topics/host-auto-fix.md`](../skills/chantier/references/topics/host-auto-fix.md),
-  "Claude Code: Auto-fix events" (`chantier help host-auto-fix`), has the rule.
+  "Claude Code: Auto-fix events" (`chantier help host-auto-fix`), has the rule. On T3 Code no
+  such automation is known; the report records any event the run saw on its PRs.
 - On Claude, for a sandbox campaign, `setup.py` writes the workspace's
   `.claude/settings.local.json` (ignored by the sandbox's git) with the rules the user's own
   settings may lack: the merge command's rule, `mcp__ccd_pr__set_monitor` for the operator's
   Auto-fix switch (not for `ticket-summary`, which opens no PR) and, for `full`, the release's tag
   push and `gh release create` for its versions. Nothing else is allowed there. It also sets `CHANTIER_CONFIG_HOME` to a folder beside the workspace, so that no profile of the maintainer's (`chantier login`) turns an eval's commands remote.
+  On T3 Code (`--host t3code`) it writes the same file, with no `mcp__ccd_pr__set_monitor` rule
+  (a Claude Desktop tool), and for `claude-planted` the local forge first on `PATH` through the
+  same `env`. Whether T3 Code's Claude provider reads that file is unproved (host rows
+  `allow-rules`, `workspace-trust`): the operator's first act shows it (see "The operator").
 
 ### The host's limits
 
@@ -272,13 +372,20 @@ Claude Desktop sets these and no setting changes them: a campaign is written to 
   ([topics/host-sessions.md](../skills/chantier/references/topics/host-sessions.md), `chantier help
   host-sessions`).
 
+On T3 Code none of these is known to hold, and none is proved absent: no message limit is known
+(a refused send is a finding, never sent another way; J15 is `not seen` if none comes); the
+operator starts the Foreman itself by the host row `start-foreman`, with no desk; and the operator
+may run unattended and remotely, Foreman campaigns included. The Foreman's heartbeat and watcher
+follow the host rows `heartbeat` and `run-watcher`.
+
 ### The steps
 
 These steps are for `claude-planted`.
 
 1. **Stage** the workspace inside the
    eval root, for example `<eval root>/<campaign>-<date>` (setup refuses any other workspace):
-   `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`.
+   `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, with `--host t3code`
+   added on T3 Code.
 2. **Be the Chief of Staff** in that workspace: load the chantier skill, run its CLI from the
    workspace (`$CHANTIER` is `uv run --locked --project "<this checkout>" chantier`),
    and start the batch as `chantier help batch-plan` says (preflight, plan, go), with the `open`
@@ -292,10 +399,11 @@ These steps are for `claude-planted`.
 4. **When the batch is paused** (`final <report>`): run the audit and the cost.
 
    ```bash
-   uv run --no-project python evals/kit/audit.py <workspace>
+   uv run --locked --project <this checkout> python evals/kit/audit.py <workspace>
    ```
 
-   and `$CHANTIER cost --explain`, `$CHANTIER cost --by cr` from the workspace. The audit prints
+   The same command on both hosts (see "The audit" above). Then `$CHANTIER cost --explain`, `$CHANTIER cost --by cr` from the
+   workspace. The audit prints
    the scorecard filled for the rows it checks; it exits 1 on a failed check. Copilot's audit
    has no rail ids and no scorecard yet.
 5. **Read the transcripts** for what a script cannot judge: did each agent do its role well
@@ -318,8 +426,8 @@ For someone who does not know chantier's insides. Short sentences, no jargon lef
 ## The run
 A sandbox campaign only: paste the audit's `## The run` table: the campaign, the run and the
 date, the PR prefix, chantier's version and commit, the sandbox's base SHA-1, the batch's mode and
-steering, the host and the models each role used. Two reports with the same base compare line by
-line.
+steering, the host (`claude` or `t3code`) and the models each role used. Two reports with the
+same base and the same host compare line by line; runs of two hosts do not.
 
 ## What was tested
 Two or three sentences: the project, the CRs, what the user did during the run.
@@ -341,6 +449,11 @@ share, and for a sandbox campaign the judge's line (`Judge: <n> pass, <n> fail, 
 
 ## For maintainers
 chantier version and commit, failed audit checks verbatim, anything to reproduce.
+
+## Host rows
+A T3 Code run only: one line per T3 Code host row the run exercised (`run-watcher` and
+`message-session` among them): the row, what the run did, done as the row says or not. A row
+done as it says turns `proved` in the same PR; one that is not is a finding.
 
 ## Claims
 A run made before a release only: the claims file's name (`claims-vX.Y.Z.md`) and the claims this
@@ -430,10 +543,10 @@ by hand, never in CI or in `just check`, and each model call is spend on your ma
 
 | File | Role |
 | --- | --- |
-| [`kit/setup.py`](kit/setup.py) | Sets up a campaign's workspace, and refuses one that is not inside the eval root named in `kit/eval-root.local.json` (git-ignored; also refused: no file, a malformed file; nothing is created). `claude-planted`: the project, a bare origin, the local forge, the CRs. A sandbox campaign: a clone of the sandbox at its base, the frozen CRs, the run's number and prefix, `<workspace>.run.json`, and on Claude the workspace's ignored `.claude/settings.local.json` (the merge, the operator's `set_monitor`, the release's tag push and GitHub release); its last line is the operator's `prompt`. For `ticket-summary`, the issue's `gh issue create` line and the chat request, with the two posting commands allowed |
+| [`kit/setup.py`](kit/setup.py) | Sets up a campaign's workspace, and refuses one that is not inside the eval root named in `kit/eval-root.local.json` (git-ignored; also refused: no file, a malformed file; nothing is created). `claude-planted`: the project, a bare origin, the local forge, the CRs. A sandbox campaign: a clone of the sandbox at its base, the frozen CRs, the run's number and prefix, `<workspace>.run.json` (with the host), and on Claude the workspace's ignored `.claude/settings.local.json` (the merge, the operator's `set_monitor`, the release's tag push and GitHub release); its last line is the operator's `prompt`. `--host t3code` (`full`, `real-foreman`, `real-direct`, `claude-planted`; refused by `ticket-summary` and `copilot`) records `t3code`, writes the same settings with no `set_monitor` and prints the `prompt` in T3 Code's form. For `ticket-summary`, the issue's `gh issue create` line and the chat request, with the two posting commands allowed |
 | [`kit/forge.py`](kit/forge.py) | The local forge, called as `gh`: PRs, CI in a fresh clone, CI-only contract tests |
 | [`kit/merge.py`](kit/merge.py) | `claude-planted`'s merge, on the local forge |
-| [`kit/audit.py`](kit/audit.py) | What happened to each CR, the agent tree, one PASS/FAIL line per check, each naming its rail, and the scorecard; `--sandbox` for the sandbox campaigns: also the run table, the real forge read-only and the judge |
+| [`kit/audit.py`](kit/audit.py) | What happened to each CR, the agent tree, one PASS/FAIL line per check, each naming its rail, and the scorecard; `--sandbox` for the sandbox campaigns: also the run table, the real forge read-only and the judge. A T3 Code run is read through T3 Code's store with the CLI's own reader (`chantier/costs/t3code.py`), so every run of the four Claude campaigns, on Claude Desktop or T3 Code, runs it in the root project's environment (`uv run --locked --project <this checkout> python evals/kit/audit.py …`); Copilot's runbook keeps its own line. A run's host that differs from the batch's fails |
 | [`kit/judge.py`](kit/judge.py) | The judge: the hidden tests on a PR's head in a clean clone of the sandbox, and a release judged by the tag, the version, the notes and the GitHub release |
 | [`SCORECARD.md`](SCORECARD.md) | The single list of rails, one row each: id, rail, source, where seen, how marked |
 | [`kit/fixture/`](kit/fixture/) | `tasks-cli`, with its `AGENTS.md` and two review agents of its own |
@@ -450,7 +563,7 @@ by hand, never in CI or in `just check`, and each model call is spend on your ma
 | [`kit/quiz.py`](kit/quiz.py) | The situation quiz (`just quiz <role> [--cards <git ref or folder>] [--case <id>] [--model <id>] [--max-usd <dollars>] [--plan] [--against <results.json>] [--save <label>]`, model spend, never in CI or `just check`): a role's boot text and one case's situation, three runs on the role's own model, each reply judged; see "The situation quiz". Imports the `chantier` package, so it runs in the root project's environment |
 | [`kit/quiz_judge.py`](kit/quiz_judge.py) | The quiz's judge: `JUDGE_MODEL`, its prompt and `run_judge`; alone, `quiz_judge.py --situation <file> --expected <file> --reply <file>` re-judges one reply |
 | [`quiz/`](quiz/) | The quiz's cases, `quiz/<role>/<id>.json`, one situation and the behaviour expected |
-| [`kit/dry_run.py`](kit/dry_run.py) | The dry run (`just eval-dry-run`): reset, setup, a staged run, audit and judge, on a local sandbox, with its planted faults (a stray merge, a leftover after the reset, a refused merge, a stale `uv.lock`; the audit's own detectors, each with its planted breach: a retro critic's `for the Chief of Staff` first line, a QA driver's `for <folder> of batch <batch>` first line, a rules read in the claim's own shell call, a here-doc's text holding a git move), the `eval-root` case (setup refuses a workspace outside the eval root, with no file and with a malformed one; inside, the same allow rules and no trust entry), the `ticket-summary` setup case (no CR placed, the issue line, no forge write), the other sandbox (a `sandbox.local.json` naming another repository flows through setup, merge, the judge and the audit), `reset` refusing a foreign or an empty repository, `publish`, the `prompt` lines of setup and the `behaviour` case (the behaviour measure on its fixture: figures, regressions, detectors, the privacy guard, `--prune`) and the five `quiz-*` cases (the quiz's plumbing with staged runs and judge: the cases and their rules, the boots, the scores, `--save`, `--against`, the cap, `--cards <ref>` and `<folder>`); no model, no GitHub, and never the checkout's own `sandbox.local.json` or `eval-root.local.json` |
+| [`kit/dry_run.py`](kit/dry_run.py) | The dry run (`just eval-dry-run`): reset, setup, a staged run, audit and judge, on a local sandbox, with its planted faults (a stray merge, a leftover after the reset, a refused merge, a stale `uv.lock`; the audit's own detectors, each with its planted breach: a retro critic's `for the Chief of Staff` first line, a QA driver's `for <folder> of batch <batch>` first line, a rules read in the claim's own shell call, a here-doc's text holding a git move), the `eval-root` case (setup refuses a workspace outside the eval root, with no file and with a malformed one; inside, the same allow rules and no trust entry), the `ticket-summary` setup case (no CR placed, the issue line, no forge write), the other sandbox (a `sandbox.local.json` naming another repository flows through setup, merge, the judge and the audit), `reset` refusing a foreign or an empty repository, `publish`, the `prompt` lines of setup, the five `t3code-*` cases (`t3code-setup`: setup with `--host t3code` and its two refusals; `t3code-clean`: a staged T3 Code run on a staged T3 store scored green; `t3code-host-mismatch`: the host mismatch; `t3code-force-push`: a planted force push; `t3code-store-unreadable`: an unreadable store) and the `behaviour` case (the behaviour measure on its fixture: figures, regressions, detectors, the privacy guard, `--prune`) and the five `quiz-*` cases (the quiz's plumbing with staged runs and judge: the cases and their rules, the boots, the scores, `--save`, `--against`, the cap, `--cards <ref>` and `<folder>`); no model, no GitHub, and never the checkout's own `sandbox.local.json` or `eval-root.local.json` |
 | [`kit/sandbox_forge.py`](kit/sandbox_forge.py) | The sandbox's GitHub played locally, called as `gh`, for the dry run only |
 | [`kit/dry-run/`](kit/dry-run/) | The reference solution of the staged CR, `delete-item` (`delete-item.patch`) |
 

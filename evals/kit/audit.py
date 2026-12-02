@@ -1,8 +1,13 @@
 """Audit a campaign's run: what happened to each CR, which agent got which role, and did each
 behave as its role says.
 
-    uv run --no-project python evals/kit/audit.py <workspace> [--batch <id>] [--projects <dir>]
-    uv run --no-project python evals/kit/audit.py <workspace> --sandbox [--batch <id>] [--projects <dir>]
+    uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> [--batch <id>] [--projects <dir>]
+    uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox [--batch <id>] [--projects <dir>]
+
+One form for a batch run on Claude (`host: claude`) or on T3 Code (`host: t3code`): the audit runs
+in the root project's environment, as `quiz.py` and the dry run do, and reads T3 Code's store
+through the CLI's own reader (`chantier.costs.t3code`), imported only for a T3 Code batch. A batch
+run on Copilot keeps `uv run --no-project python evals/kit/audit.py …`.
 
 Prints, in Markdown, the facts of each CR (from the batch's state and event log), the agent tree,
 then one PASS/FAIL line per check, and the scorecard (`evals/SCORECARD.md`, read at run time): each
@@ -23,7 +28,8 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   a judge `fail`; `not run` is not a failure. A batch steered in direct mode (`steering: direct`
   in `batch.json`) is read from the Chief of Staff's transcript, from its claim on; the agents it
   started outside the batch are listed apart and not audited, except a QA driver it started, which
-  is a Driver of the batch and audited as one.
+  is a Driver of the batch and audited as one. With `--sandbox`, the run record's `host` must be
+  the batch's: a run set up for one host and run on another is a failed check.
 - Claude: the steering session's transcript and every subagent under it
   (`subagents/agent-*.jsonl` and `.meta.json`); each agent's parent is found through the
   `tool_use` id that started it. Only what the batch did counts: the agents whose first record is
@@ -42,7 +48,25 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   qa-driver for <folder> of batch <batch>, in the project <root>.` is the QA driver's: its `what`
   is its QA folder, as written, and it is audited as a Driver (its detached worktree and its
   writes inside its QA folder are lawful).
-- Copilot: not written yet. It is to be filled in from a real Copilot run, with the host's own
+- T3 Code: the same checks, rails and
+  scorecard as on Claude, on the same Claude transcripts, found through T3 Code's store
+  (`CHANTIER_T3CODE_DATA`, else `~/.t3/userdata`), read-only. The steering session: each id of
+  `foreman_transcripts` (a T3 thread or its Claude session), each Claude part's transcript once.
+  Its Drivers and workers are T3 tasks (`delegate_task`), each a thread of its own: the tasks the
+  steering threads started (an untied one from the batch's `created` on; an earlier one is counted
+  apart), the tasks each task started, down to 5 levels, and the ones the batch's `agent` events
+  name; each task's parent is the thread that started it, and each transcript's own subagents
+  (`subagents/agent-*.jsonl`) are read as on Claude. A task's role is read from its first prompt
+  once T3 Code's prefix (the `[T3 Code: …]` line, then `Act as the … sub-agent for this task.`) is
+  taken off: a task whose first prompt names no `chantier <role>` fails J1, as an agent does on
+  Claude. T3 Code records no agent type for a task, and runs no plugin agent file, which sets the
+  window: J1's "the plugin's agent" and J17 are each one `not seen` line for the tasks, with that
+  reason; the plugin's own subagents keep their J17 check. A task whose parent's transcript was not
+  read, or that no steering thread's walk reached, fails J2 with that cause. A thread on another
+  provider, a transcript not found or a recorded agent not in the store is a failed check, never
+  skipped. A store that cannot
+  be read (not found, locked, not as chantier reads it) stops the audit with its cause (exit 1).
+- Copilot (`uv run --no-project`, as above): not written yet. It is to be filled in from a real Copilot run, with the host's own
   log analysis tool; until then the audit says so and checks only what every host shares, with no
   rail ids and no scorecard.
 """
@@ -73,6 +97,13 @@ PROMPT = re.compile(rf"^chantier (?P<role>[a-z][a-z0-9-]*) for (?P<what>CR-\d+|t
 WORKERS = {"investigator", "coder", "inspector", "debugger", "verifier", "conflict-resolver"}
 # the QA driver's first line: `what` is its QA folder, as written (spaces allowed)
 QA_PROMPT = re.compile(r"^chantier (?P<role>qa-driver) for (?P<what>.+?) of batch \S+?, in the project")
+# what T3 Code puts before a delegated task's prompt, taken off on `t3code` only (a Claude prompt
+# that holds it still fails J1): its `[T3 Code: …]` line, then `Act as the … sub-agent for this task.`
+T3_PREFIX = re.compile(r"\A\s*\[T3 Code: [^\n]*\][ \t]*(?:\n[ \t]*)*"
+                       r"(?:Act as the [^\n]*? sub-agent for this task\.[ \t]*(?:\n[ \t]*)*)?")
+T3_TASK = "T3 Code task"  # the type of a delegated task's agent: T3 Code records no agent type
+T3_DEPTH = 5  # tasks started by tasks, followed down from a steering thread (as `cost` does)
+TRANSCRIPT_HOSTS = ("claude", "t3code")  # the hosts whose Claude transcripts the audit reads
 DRIVERS = {"cr-driver", "stack-driver", "qa-driver", "release-driver"}
 READ_ONLY = {"inspector", "investigator", "debugger", "verifier"}  # write only their notes
 # the CLI, however it is called: `uv run … chantier` or `uvx --from … chantier`, the old script, or a variable holding the call (`$c`, `$env:CHANTIER`,
@@ -299,9 +330,10 @@ class Checks:
 
 
 class Agent:
-    """One Claude transcript: its first prompt, its tool calls and its largest context."""
+    """One Claude transcript: its first prompt, its tool calls and its largest context. On
+    `t3code`, the prompt is read past T3 Code's prefix."""
 
-    def __init__(self, path: Path, meta: dict):
+    def __init__(self, path: Path, meta: dict, host: str = "claude"):
         self.path, self.meta = path, meta
         self.id = path.stem.removeprefix("agent-")
         self.type = meta.get("agentType", "?")
@@ -310,6 +342,7 @@ class Agent:
         self.peak = 0  # the largest context one call sent, in tokens
         self.start = ""  # the time of its first record: when it was started
         self.models: set[str] = set()  # the models its assistant records name
+        self.orphan = ""  # on t3code, why a task has no parent (J2 prints it)
         for r in records(path):
             self.start = self.start or str(r.get("timestamp") or "")
             m = r.get("message") or {}
@@ -327,6 +360,8 @@ class Agent:
                         self.tools.append((b.get("name"), b.get("input") or {}))
                         self.when.append(str(r.get("timestamp") or ""))
                         self.spawned[b.get("id")] = b.get("input") or {}
+        if host == "t3code":
+            self.prompt = T3_PREFIX.sub("", self.prompt, count=1)
         match = PROMPT.match(self.prompt) or QA_PROMPT.match(self.prompt)
         self.role = match["role"] if match else None
         self.what = match["what"] if match else None
@@ -530,15 +565,167 @@ def load_agents(data: dict, projects: Path, check: Checks) -> tuple[list, list, 
     by_tool = {tid: a for a in [*steering, *agents, *earlier] for tid in a.spawned}
     for a in agents:
         a.parent = by_tool.get(a.meta.get("toolUseId"))
-    outside = []
-    if direct:
-        # what the Chief of Staff started for itself (a Spec-writer, an explorer, a Griller's work)
-        # is not a batch agent: listed apart, never audited as one
-        outside = [a for a in agents if a.parent in steering
-                   and (a.role is None or a.what not in crids | {"the stack"})
-                   and a.role != "qa-driver"]
-        agents = [a for a in agents if a not in outside]
+    agents, outside = split_outside(data, steering, agents)
     return steering, agents, earlier, outside
+
+
+def split_outside(data: dict, steering: list, agents: list) -> tuple[list, list]:
+    """The batch's agents, and (direct mode) the ones the Chief of Staff started outside the batch."""
+    if data.get("steering") != "direct":
+        return agents, []
+    crids = {c["id"] for c in data["crs"]}
+    # what the Chief of Staff started for itself (a Spec-writer, an explorer, a Griller's work)
+    # is not a batch agent: listed apart, never audited as one
+    outside = [a for a in agents if a.parent in steering
+               and (a.role is None or a.what not in crids | {"the stack"})
+               and a.role != "qa-driver"]
+    return [a for a in agents if a not in outside], outside
+
+
+def load_t3_agents(data: dict, events: list[dict], projects: Path,
+                   check: Checks) -> tuple[list, list, list, list]:
+    """`load_agents` for a batch run on T3 Code: the same transcripts, found through T3 Code's
+    store with the CLI's own reader. A Driver or a worker is a task (`delegate_task`), a thread of
+    its own; its parent is the thread that started it. `earlier` holds the tasks a steering thread
+    started before the batch opened (counted, not read). A store that cannot be read stops the
+    audit with its cause."""
+    try:  # here, not at the top: a Claude or Copilot audit runs with no package (`--no-project`)
+        from chantier.costs import t3code
+    except ImportError as e:
+        raise SystemExit("a t3code batch is read through chantier's T3 Code reader, in this "
+                         "checkout's environment: run the audit as `uv run --locked --project "
+                         f"{ROOT} python evals/kit/audit.py …`, not with --no-project ({e})")
+    try:
+        with t3code.open_store() as store:
+            return T3Walk(t3code, store, data, events, projects, check).read()
+    except t3code.StoreError as e:
+        raise SystemExit(e.cause)
+
+
+class T3Walk:
+    """The reading of one T3 Code batch: each transcript is read once, whatever ids lead to it."""
+
+    def __init__(self, t3code, store, data: dict, events: list[dict], projects: Path, check: Checks):
+        self.t3, self.store, self.data, self.projects, self.check = t3code, store, data, projects, check
+        self.direct = data.get("steering") == "direct"
+        self.opened = str(data.get("created") or "")  # a reused session holds earlier batches' agents
+        named = [e for e in events if e.get("kind") == "agent"]
+        self.tied = list(dict.fromkeys(e["agent"] for e in named if e.get("agent")))
+        self.nameless = sum(1 for e in named if not e.get("agent"))
+        self.read_paths: dict[Path, Agent] = {}
+        self.steering: list[Agent] = []
+        self.agents: list[Agent] = []  # the tasks' transcripts
+        self.native: list[Agent] = []  # the provider's own subagents, under any transcript
+        self.earlier: list = []  # agents and tasks started before the batch opened
+        self.seen: set[str] = set()  # the tasks walked
+
+    def before(self, when: str) -> bool:
+        return bool(self.opened and when and when[:19] < self.opened[:19])
+
+    def paths(self, ident: str, who: str) -> list[Path]:
+        """The Claude transcripts of a thread's parts; a part that cannot be read is a failed check."""
+        parts = self.store.parts(ident)
+        if not parts:
+            self.check(False, f"{who} {ident} is in T3 Code's store")
+        found = []
+        for p in parts:
+            if p.provider != self.t3.CLAUDE_PROVIDER:
+                self.check(False, f"{who} {ident} ran a part on the provider {p.provider}, whose "
+                                  "transcript the audit does not read (not audited)")
+                continue
+            path = next(self.projects.glob(f"*/{p.session}.jsonl"), None)
+            if path is None:
+                self.check(False, f"{who} {ident}: its Claude transcript {p.session} is found")
+            elif path not in found:
+                found.append(path)
+        return found
+
+    def load(self, path: Path, meta: dict) -> Agent:
+        """A transcript as an agent, and the provider's own subagents under it."""
+        a = Agent(path, meta, host="t3code")
+        self.read_paths[path] = a
+        for f in sorted(path.with_suffix("").rglob("agent-*.jsonl")):
+            meta_path = f.with_suffix("").with_suffix(".meta.json")
+            sub = Agent(f, json.loads(meta_path.read_text(encoding="utf-8"))
+                        if meta_path.exists() else {}, host="t3code")
+            (self.earlier if self.before(sub.start) else self.native).append(sub)
+        return a
+
+    def task(self, t, parent: Agent | None, depth: int, orphan: str = "") -> None:
+        """A task's transcripts (one per Claude part), then the tasks it started. With no parent,
+        `orphan` says why (J2 prints it)."""
+        if t.agent in self.seen or depth > T3_DEPTH:
+            return
+        self.seen.add(t.agent)
+        first = None
+        for path in self.paths(t.thread, f"the task {t.title or t.agent}'s thread"):
+            if path in self.read_paths:  # read already, through another id: still its parent
+                first = first or self.read_paths[path]
+                continue
+            a = self.load(path, {"agentType": T3_TASK, "description": t.title,
+                                 "spawnDepth": depth + 1, "task": t.agent})
+            a.parent, a.orphan = parent, orphan if parent is None else ""
+            self.agents.append(a)
+            first = first or a
+        why = "" if first else (f"the transcript of the task {t.title or t.agent} that started it "
+                                "was not read (its failed check above)")
+        for child in self.store.children(t.thread):
+            self.task(child, first, depth + 1, why)
+
+    def read(self) -> tuple[list, list, list, list]:
+        data, check = self.data, self.check
+        uuids = data.get("foreman_transcripts") or [data.get("foreman_transcript")]
+        since = {c["transcript"]: c["since"] for c in data.get("foreman_claims") or []}
+        threads: dict[str, Agent] = {}  # each steering T3 thread, with its first transcript
+        for uuid in uuids:
+            paths = self.paths(uuid, "the steering session's thread") if uuid else []
+            check(bool(paths), f"the steering session's transcript {uuid} is found")
+            for path in paths:
+                a = self.read_paths.get(path)
+                if a is None:  # two recorded ids (a thread and its Claude session) read it once
+                    a = self.load(path, {"agentType": "chief-of-staff" if self.direct else "foreman"})
+                    a.since = ""
+                    self.steering.append(a)
+                # the Chief of Staff's own: from its claim (the shell call that made it); a
+                # Foreman's: from the batch's open; a transcript two ids lead to, from the earlier
+                mine = since.get(uuid, "") if self.direct else self.opened
+                if self.direct and mine:
+                    held, a.since = a.since, mine
+                    mine, a.since = a.claim_call(uuid) or mine, held
+                a.since = min(filter(None, (a.since, mine)), default="")
+                if uuid and (thread := self.store.thread_of(uuid)):
+                    threads.setdefault(thread, a)
+        for thread, parent in threads.items():
+            for t in self.store.children(thread):
+                if t.agent in self.tied or not self.before(t.started):
+                    self.task(t, parent, 0)
+                elif t.agent not in {x.agent for x in self.earlier if not isinstance(x, Agent)}:
+                    self.earlier.append(t)  # a task of an earlier batch, in a reused session
+        natives = {a.id for a in self.native}
+        for agent in self.tied:  # one the steering threads did not start: its parent is not known
+            if agent in self.seen or agent in natives:
+                continue
+            t = self.store.task(agent)
+            check(t is not None, f"the agent {agent} that the batch's log records is in T3 Code's store")
+            if t is not None:
+                self.task(t, None, 0, "no steering thread's walk reached it, and T3 Code's store "
+                                      "names no parent for a task")
+        found = sum(agent in self.seen or agent in natives for agent in self.tied)
+        check(found == len(self.tied), f"the {len(self.tied)} agents the batch's log records are found "
+                                       f"through T3 Code's store ({found} found; {len(self.seen)} tasks "
+                                       f"walked, {len(self.native)} of the provider's own subagents "
+                                       "read)",
+              seen=bool(self.tied))
+        if self.nameless:
+            check(None, f"{self.nameless} `agent` events of the log name no agent: not seen",
+                  seen=False)
+        every = [*self.steering, *self.agents, *self.native,
+                 *(x for x in self.earlier if isinstance(x, Agent))]
+        by_tool = {tid: a for a in every for tid in a.spawned}
+        for a in self.native:
+            a.parent = by_tool.get(a.meta.get("toolUseId"))
+        agents, outside = split_outside(data, self.steering, self.agents + self.native)
+        return self.steering, agents, self.earlier, outside
 
 
 def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
@@ -573,12 +760,24 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
     # runs the plugin's agent unless that section names another; any other role is a review step
     # a Chief-of-Staff subagent (`for the Chief of Staff`) is audited by its own card, not as a review step
     reviews = {a.role for a in agents if a.role and a.what != CHIEF and a.role not in DRIVERS | WORKERS}
+    tasks = [a for a in agents if a.type == T3_TASK and a.role]
+    if tasks:  # J1's "the plugin's agent": what a Claude subagent's type shows, a T3 task does not
+        check(None, f"{len(tasks)} T3 Code tasks run the plugin's agent for their role, or the "
+                    "project's own: not seen, T3 Code records no agent type for a task", "J1",
+              seen=False)
+    if any(a.type == T3_TASK for a in agents):  # J17's window is the plugin's agent file's
+        check(None, f"{sum(a.type == T3_TASK for a in agents)} T3 Code tasks stay within their "
+                    "context window: not seen, the window is set by the plugin's agent file "
+                    "(`autoCompactWindow`), and a T3 Code task runs none", "J17", seen=False)
     for a in agents:
-        check(a.role is not None, f"{a.id[:10]} ({a.type}) starts with a `chantier <role>` prompt", "J1")
+        task = a.type == T3_TASK  # a T3 Code task: no agent type, its role read from its prompt only
+        check(a.role is not None, f"{a.id[:10]} ({a.type}) starts with a `chantier <role>` prompt"
+              + (" (after T3 Code's prefix)" if task else ""), "J1")
         if a.role:
-            check(a.type == PLUGIN_AGENT.format(role=a.role) or not a.type.startswith("chantier:"),
-                  f"{a.id[:10]} runs the plugin's agent for {a.role}, or the project's own ({a.type})",
-                  "J1")
+            if not task:  # a task's is counted above, not seen
+                check(a.type == PLUGIN_AGENT.format(role=a.role) or not a.type.startswith("chantier:"),
+                      f"{a.id[:10]} runs the plugin's agent for {a.role}, or the project's own "
+                      f"({a.type})", "J1")
             if a.role in ROLES:  # its brief holds the card, and the rules line where one applies
                 check("/chantier/briefs/" in a.prompt and f"-{a.role}.md whole, first." in a.prompt,
                       f"{a.id[:10]} is told to read its brief (`…-{a.role}.md`)", "J1")
@@ -591,7 +790,8 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
             parent_ok = (a.parent in steering) if by_steering else \
                 (a.parent is not None and a.parent.role in DRIVERS)
             check(parent_ok, f"{a.id[:10]} ({a.role}) was started by "
-                             f"{'the steering session' if by_steering else 'a Driver'}", "J2")
+                             f"{'the steering session' if by_steering else 'a Driver'}"
+                  + (f": {a.orphan}" if a.parent is None and a.orphan else ""), "J2")
         if a.role in WORKERS:
             check(re.search(r"^writes:", a.prompt, re.M) is not None,
                   f"{a.id[:10]} ({a.role}) prompt holds a `writes:` line (the plugin guards its writes)",
@@ -947,7 +1147,7 @@ def git_out(*args: str, cwd: Path) -> str:
 def models_lines(data: dict, loaded: tuple) -> list[str]:
     """For the steering session and for each role, the models its transcripts used, with the
     agent count: `cr-driver: claude-sonnet-5-5 (9)`."""
-    if data["host"] != "claude":
+    if data["host"] not in TRANSCRIPT_HOSTS:
         return ["not read"]
     steering, agents, _, _ = loaded
 
@@ -1191,16 +1391,23 @@ def main() -> int:
         raise SystemExit(f"{args.batch} is not the batch in 4-batch/ ({batch})")
     events = list(records(folder / "events.jsonl"))
     rows = scorecard_rows()
-    check = Checks(scored=data["host"] == "claude")
+    host = data["host"]
+    check = Checks(scored=host in TRANSCRIPT_HOSTS)
+    if run is not None:  # a run set up for one host and run on another counts for neither
+        check(run.get("host") == host, f"the run was set up for the batch's host ({host})"
+              if run.get("host") == host else f"the run was set up for {run.get('host') or 'no host'} "
+              f"but the batch ran on {host}: it counts for neither")
     direct = data.get("steering") == "direct"
-    loaded = load_agents(data, args.projects, check) if data["host"] == "claude" else ([], [], [], [])
+    loaded = load_agents(data, args.projects, check) if host == "claude" \
+        else load_t3_agents(data, events, args.projects, check) if host == "t3code" \
+        else ([], [], [], [])
 
     print(f"# Batch {batch} on {data['host']}"
           f"{', steered in direct mode' if direct else ''}{' (sandbox campaign)' if run else ''}\n")
     if run:
         run_table(data, run, ws, loaded)
     facts(data, events)
-    if data["host"] == "claude":
+    if host in TRANSCRIPT_HOSTS:
         claude_checks(data, loaded, check)
         fast_forward_checks(data, loaded, ws, check)
     else:
