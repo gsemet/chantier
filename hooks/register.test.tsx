@@ -190,7 +190,12 @@ function world(on: On, cwd = ROOT) {
   }
 }
 
-const skill = ($: Engine) => $.skill.prompt({ skill: 'chantier', text: 'THE PROMPT' })
+const runBoard = ($: Engine) =>
+  $.command.run({ command: 'chantier-board', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
+// Opens the pane with `/chantier-board` (a shown pane is closed, then opened again), the only way it opens.
+const openBoard = async ($: Engine) => {
+  if ((await runBoard($)).text === 'CR board closed.') await runBoard($)
+}
 const board = ($: Engine) => $.ui.mount({ ...PANE, surface: 'terminal' })
 const words = async (ui: any) =>
   [
@@ -199,34 +204,17 @@ const words = async (ui: any) =>
     ...(await ui.findAll({ type: 'Markdown' })).map((m: any) => m.props.text),
   ].join('\n')
 
-test('the chantier skill opens the pane and returns its prompt unchanged', async ($, on) => {
-  mock.clock(on)
-  const w = world(on)
-  w.put(INDEX, index())
+for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:griller', 'chantier:status', 'another']) {
+  test(`loading the ${name} skill opens no pane and returns its prompt unchanged`, async ($, on) => {
+    mock.clock(on)
+    const w = world(on)
+    w.put(INDEX, index())
 
-  const out = await skill($)
-  expect(out.text).toBe('THE PROMPT')
-  expect(w.calls.open).toBe(1)
-  expect(w.calls.run[0].argv).toEqual(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'])
-  // The first check runs at opening.
-  expect(w.calls.stat).toContain(INDEX)
-
-  await $.skill.prompt({ skill: 'another', text: 'X' })
-  expect(w.calls.open).toBe(1)
-})
-
-test('the chief-of-staff skill opens the pane, the griller skill does not', async ($, on) => {
-  mock.clock(on)
-  const w = world(on)
-  w.put(INDEX, index())
-
-  await $.skill.prompt({ skill: 'chantier:griller', text: 'THE PROMPT' })
-  expect(w.calls.open).toBe(0)
-
-  const out = await $.skill.prompt({ skill: 'chantier:chief-of-staff', text: 'THE PROMPT' })
-  expect(out.text).toBe('THE PROMPT')
-  expect(w.calls.open).toBe(1)
-})
+    const out = await $.skill.prompt({ skill: name, text: 'THE PROMPT' })
+    expect(out.text).toBe('THE PROMPT')
+    expect(w.calls.open).toBe(0)
+  })
+}
 
 test('/chantier-board opens the pane, then closes it', async ($, on) => {
   mock.clock(on)
@@ -257,7 +245,7 @@ test('a session in a worktree reads the main checkout', async ($, on) => {
   w.git(`${ROOT}/.git\n`)
   w.put(INDEX, index())
 
-  await skill($)
+  await openBoard($)
   expect(w.calls.run[0].cwd).toBe('/work/repo.worktrees/cr-1')
   expect(w.calls.stat[0]).toBe(INDEX)
 })
@@ -268,7 +256,7 @@ test('outside a git repository the session folder is the root', async ($, on) =>
   w.git('', 128)
   w.put('/work/plain/.agents/changes/STATUS.json', index())
 
-  await skill($)
+  await openBoard($)
   expect(w.calls.stat[0]).toBe('/work/plain/.agents/changes/STATUS.json')
 })
 
@@ -283,7 +271,7 @@ test('a planning surface shows one section per project, each read from its own f
   w.put(`${ROOT}/projects/demo/changes/STATUS.json`, index())
   w.put(`${ROOT}/projects/other/changes/STATUS.json`, index({ active_crs: 4 }))
 
-  await skill($)
+  await openBoard($)
   expect(w.calls.stat).toContain(`${ROOT}/projects/demo/changes/STATUS.json`)
   expect(w.calls.stat).toContain(`${ROOT}/projects/other/changes/STATUS.json`)
   const ui = await board($)
@@ -330,7 +318,7 @@ for (const [name, file, body] of MATCHES) {
   w.put(SEAT_OF('other'), { session: 'someone-else' })
   w.put(BATCH_OF('other'), { foreman: 'someone-else' })
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('1 live')
@@ -348,7 +336,7 @@ test('two projects that name the session are both drawn, with no line', async ($
   w.put(SEAT_OF('demo'), { session: 'sess-1' })
   w.put(BATCH_OF('other'), { chief_transcripts: ['sess-1'] })
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('1 live')
@@ -364,7 +352,7 @@ test('a session id that cannot be read shows every project, with the error', asy
   w.put(SEAT_OF('demo'), { session: 'sess-1' })
   w.refuseId('session.id is not allowed here')
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('4 live')
@@ -380,7 +368,7 @@ test('a single project with no status and no match says it, in the one-line view
   w.dirs.set(`${ROOT}/projects/demo`, ['changes'])
   w.dirs.set(`${ROOT}/projects/demo/changes`, [])
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('No chantier status here')
@@ -393,7 +381,7 @@ test('a seat written after opening is followed by the next check, which reads no
   const w = world(on)
   surface(w)
 
-  await skill($)
+  await openBoard($)
   let ui = await board($)
   expect(await words(ui)).toContain(NO_SEAT)
   await ui.unmount()
@@ -419,7 +407,7 @@ test('a periodic check keeps the seated project alone from the id held in the si
   surface(w)
   w.put(SEAT_OF('demo'), { session: 'sess-1' })
 
-  await skill($)
+  await openBoard($)
   // The id is held with the site, not in the module: a reload that resets the module loses nothing. Here
   // the session no longer answers, so a check that read it again would show every project.
   w.refuseId('session gone')
@@ -439,7 +427,7 @@ test('a session in the project itself reads no seat and draws no line', async ($
   const w = world(on)
   w.put(INDEX, index())
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).not.toContain('No seat names')
   expect(w.calls.stat.filter(p => p.endsWith('/seat.json') || p.endsWith('/batch.json'))).toEqual([])
@@ -451,7 +439,7 @@ test('a process that is refused is said in one line, with its error', async ($, 
   const w = world(on)
   w.refuseGit('process.run is not allowed here')
 
-  await skill($)
+  await openBoard($)
   expect(w.calls.stat).toEqual([])
   const ui = await board($)
   expect(await words(ui)).toContain('Cannot look for the main checkout: ')
@@ -464,7 +452,7 @@ test('a file whose time did not change is not read again; one that changed is', 
   const w = world(on)
   w.put(INDEX, index())
 
-  await skill($)
+  await openBoard($)
   expect(w.calls.read.filter(p => p === INDEX).length).toBe(1)
 
   await clock.advance(15000)
@@ -480,7 +468,7 @@ test('a closed pane runs no timer', async ($, on) => {
   const clock = mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   await $.command.run({ command: 'chantier-board', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
   const before = w.calls.stat.length
 
@@ -492,7 +480,7 @@ test('without an index the pane says so in one line', async ($, on) => {
   mock.clock(on)
   world(on)
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toBe(`No chantier status here: ${INDEX} not found.\nRefresh`)
   await ui.unmount()
@@ -508,7 +496,7 @@ test('the header says when the last check ran and the period, not the age of the
   const clock = mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
 
   await clock.advance(45000)
@@ -523,7 +511,7 @@ test('a press reads an unchanged file again and the age returns to 0', async ($,
   const clock = mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(reads(w, INDEX)).toBe(1)
 
@@ -539,7 +527,7 @@ test('a press keeps the page shown and the folds, and reads the page again', asy
   const w = world(on)
   w.put(INDEX, index())
   w.put(`${CR_DIR}/STATUS.json`, sheet())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: 'fold-backlog' })
   await ui.press({ key: REST, link: { href: `file://${CR_DIR}` } })
@@ -559,7 +547,7 @@ test('a press keeps a fold turned before it', async ($, on) => {
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: 'fold-backlog' })
   expect(await label(ui, 'fold-backlog')).toContain('▾')
@@ -572,7 +560,7 @@ test('a press keeps a fold turned before it', async ($, on) => {
 test('a press finds a planning folder created after opening, without waiting for the timer', async ($, on) => {
   mock.clock(on)
   const w = world(on)
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('No chantier status here')
 
@@ -585,7 +573,7 @@ test('a press finds a planning folder created after opening, without waiting for
 test('a press finds a project added to a surface after opening', async ($, on) => {
   mock.clock(on)
   const w = world(on)
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('No chantier status here')
 
@@ -608,7 +596,7 @@ test('the Refresh button is on every view', async ($, on) => {
   w.put(`${CR_DIR}/01-intent.md`, '# Intent')
   const has = async (ui: any) => (await ui.findAll({ type: 'Button' })).filter((b: any) => b.props.label === 'Refresh').length
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await has(ui)).toBe(1)
   await ui.press({ key: REST, link: { href: `file://${CR_DIR}` } })
@@ -621,7 +609,7 @@ test('the Refresh button is on every view', async ($, on) => {
 test('the Refresh button is on the one-line view', async ($, on) => {
   mock.clock(on)
   world(on)
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('No chantier status here')
   expect(await ui.find({ key: 'refresh' })).toBeDefined()
@@ -632,7 +620,7 @@ test('presses start no second timer', async ($, on) => {
   const clock = mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   for (let i = 0; i < 4; i++) await ui.press(REFRESH)
 
@@ -646,7 +634,7 @@ test('a file that does not parse keeps the last view; another schema is said alo
   const clock = mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('First change')
 
@@ -672,7 +660,7 @@ test('the board, a sheet and a document open and go back; a path leaving the che
   w.put(`${CR_DIR}/01-intent.md`, '# Intent\n\nSee [the spec](03-change-spec.md) and [site](https://example.com).')
   w.put(`${CR_DIR}/03-change-spec.md`, '# Spec')
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('Waiting for you')
 
@@ -728,7 +716,7 @@ test('the board has a Long gate column, and the sheet a Long gate line, in the C
   )
   w.put(`${CR_DIR}/STATUS.json`, sheet({ gate: covered }))
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const table = await words(ui)
   expect(table).toContain('| CR | Subject | State | Step | PR | Long gate | Cost |')
@@ -744,7 +732,7 @@ test('a paused batch is folded, with its cost on its title line', async ($, on) 
   const w = world(on)
   w.put(INDEX, index({ batches: [batch({ state: 'paused' })] }))
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await label(ui, `fold-batch-${BATCH}`)).toContain('$5.07')
   expect(await words(ui)).not.toContain('Waiting for you')
@@ -759,7 +747,7 @@ for (const [total, empty] of [[0, true], [2, false]] as const) {
     const w = world(on)
     const spent = empty ? { spent_usd: null } : {}
     w.put(INDEX, index({ batches: [batch({ state: 'paused', crs_total: total, crs: [], ...spent })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const title = (await label(ui, `fold-batch-${BATCH}`)) as string
     expect(title.includes('none yet')).toBe(empty)
@@ -780,7 +768,7 @@ test('a batch title line shows the spend age, says it is unknown, or shows none 
   ]
   for (const [over, has, hasNot] of cases) {
     w.put(INDEX, index({ batches: [batch({ state: 'paused', ...over })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const title = (await label(ui, `fold-batch-${BATCH}`)) as string
     for (const x of has) expect(title).toContain(x)
@@ -793,7 +781,7 @@ test('a row draws its severity icon once, in the State column', async ($, on) =>
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const all = (await words(ui)) as string
   expect(all.split('🟡').length - 1).toBe(1)
@@ -806,7 +794,7 @@ test('a row shows its step in the Step column, a dash with none, and an older fi
   const w = world(on)
   const crs = [row({ cr: 'CR-1', phase: 'coder r2' }), row({ cr: 'CR-2', phase: null }), row({ cr: 'CR-3' })]
   w.put(INDEX, index({ batches: [batch({ crs })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const shown = (await words(ui)) as string
   expect(shown).toContain('| Step |')
@@ -832,7 +820,7 @@ test('the board shows each label the CLI draws unchanged, one icon per state', a
   ]
   const crs = labels.map((label, i) => row({ cr: `CR-${i + 1}`, label, silent_minutes: null }))
   w.put(INDEX, index({ batches: [batch({ crs })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const shown = (await words(ui)) as string
   for (const label of labels) expect(shown).toContain(`| ${label} |`)
@@ -845,7 +833,7 @@ test('only a PR ready to merge waits for the user: a draft or a CR ready locally
   const ready = (readiness: string, label: string) => row({ state: 'ready', readiness, label })
   const shownWith = async (r: object) => {
     w.put(INDEX, index({ batches: [batch({ crs: [r] })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const shown = (await words(ui)) as string
     await ui.unmount()
@@ -876,7 +864,7 @@ test('Backlog, Merged and Trashed are folded and open when pressed', async ($, o
     }),
   )
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await label(ui, 'fold-backlog')).toContain('Backlog (2, 1 ready)')
   expect(await label(ui, 'fold-merged')).toContain('Merged (1 of 12)')
@@ -904,7 +892,7 @@ test('a table holds no long text: why a CR is blocked is a fold of its own', asy
   const w = world(on)
   const blocked = row({ state: 'blocked', label: '🔴 blocked Blocked 2/3', blocked: 'needs a restack' })
   w.put(INDEX, index({ batches: [batch({ crs: [blocked] })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const shown = await words(ui)
   expect(shown).toContain('| 🔴 blocked 2/3 |')
@@ -918,7 +906,7 @@ test('a cell escapes backslash and pipe and folds whitespace; a link out of the 
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index({ batches: [batch({ crs: [row({ title: 'a|b\\c\n  d' })] })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('| a\\|b\\\\c d |')
   await ui.press({ key: REST, link: { href: 'file:///work/outside' } })
@@ -930,13 +918,13 @@ test('a batch header shows its slots, and nothing when the index has none', asyn
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index({ batches: [batch({ slots: { taken: 2, total: 3 } })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('Slots 2/3, 1 free')
   await ui.unmount()
 
   w.put(INDEX, index({ batches: [batch()] }))
-  await skill($)
+  await openBoard($)
   const old = await board($)
   expect(await words(old)).not.toContain('Slots')
   await old.unmount()
@@ -954,21 +942,21 @@ test('a batch header ends its slots line with the batch shape, and says unknown 
     ['weird', 'unknown'],
   ] as const) {
     w.put(INDEX, index({ batches: [batch({ slots, mode })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     expect(await words(ui)).toContain(`Slots 0/3, 3 free · ${word}`)
     await ui.unmount()
   }
 
   w.put(INDEX, index({ batches: [batch({ mode: 'stack' })] }))
-  await skill($)
+  await openBoard($)
   const alone = await board($)
   expect(await words(alone)).toContain('stack')
   expect(await words(alone)).not.toContain('Slots')
   await alone.unmount()
 
   w.put(INDEX, index({ batches: [batch({ slots })] }))
-  await skill($)
+  await openBoard($)
   const old = await board($)
   expect(await words(old)).toContain('Slots 0/3, 3 free')
   expect(await words(old)).not.toContain('free ·')
@@ -979,13 +967,13 @@ test('a live batch whose Foreman is silent for long says so', async ($, on) => {
   mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
   const w = world(on)
   w.put(INDEX, index({ batches: [batch({ heartbeat: '2026-11-06T09:10:00Z' })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await words(ui)).toContain('Foreman silent for 50 min')
   await ui.unmount()
 
   w.put(INDEX, index({ batches: [batch({ heartbeat: '2026-11-06T09:55:00Z' })] }))
-  await skill($)
+  await openBoard($)
   const fresh = await board($)
   expect(await words(fresh)).not.toContain('Foreman silent')
   await fresh.unmount()
@@ -1000,7 +988,7 @@ test('an item holding only a sub-folder lists it, and the folder lists its file,
   w.dirs.set(n(dir), ['intake'])
   w.dirs.set(n(`${dir}/intake`), ['request.md'])
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: 'fold-backlog' })
   await ui.press({ key: 'backlog-table', link: { href: `file://${dir}` } })
@@ -1023,7 +1011,7 @@ test('an inbox or backlog item opens as the list of every file it holds', async 
   w.put(`${dir}/01-intent.md`, '# Intent')
   w.dirs.set(n(dir), ['01-intent.md', 'notes.txt', '02-more.md'])
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: 'fold-backlog' })
   await ui.press({ key: 'backlog-table', link: { href: `file://${dir}` } })
@@ -1047,7 +1035,7 @@ test('a document over 200 KB or not UTF-8 is not shown, with one line', async ($
   w.put(`${CR_DIR}/big.md`, 'a'.repeat(200 * 1024 + 1))
   w.put(`${CR_DIR}/bin.md`, 'caf\uFFFD')
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: REST, link: { href: `file://${CR_DIR}` } })
   await ui.press({ key: 'documents', link: { href: `file://${CR_DIR}/big.md` } })
@@ -1068,7 +1056,7 @@ test('an https link stays a link; a relative link opens in the pane', async ($, 
   w.put(`${CR_DIR}/01-intent.md`, 'See [the spec](03-change-spec.md) and [site](https://example.com).')
   w.put(`${CR_DIR}/03-change-spec.md`, '# Spec')
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: REST, link: { href: `file://${CR_DIR}` } })
   await ui.press({ key: 'documents', link: { href: `file://${CR_DIR}/01-intent.md` } })
@@ -1216,7 +1204,7 @@ const write = ($: Engine, agentId: string | undefined, tool: string, file_path: 
   ($.tool.call as any)({ tool, [tool === 'NotebookEdit' ? 'notebook_path' : 'file_path']: file_path, agentId }) as Promise<any>
 /** What the pane says now (the board's note included). */
 const said = async ($: Engine) => {
-  await skill($)
+  await openBoard($)
   return words(await board($))
 }
 
@@ -1594,7 +1582,7 @@ test('a batch whose active CRs are all merged shows its merged CRs, never an emp
     batches: [batch({ ...NEW, crs: [], counts: { merged: 2 }, crs_total: 2, merged: [merged('CR-2', 3, '2026-11-06T09:00:00Z'), merged('CR-1', 1, '2026-11-05T09:00:00Z')] })],
     active_crs: 0,
   }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('CR-2 merged title')
@@ -1619,7 +1607,7 @@ test('each state of the batch is shown with the batch section open, no other fol
       merged: [merged('CR-1', 1, '2026-11-05T09:00:00Z')],
     })],
   }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   for (const x of ['Pending (1)', 'Working (1)', 'Ready to merge (1)', 'Merged (1)', 'queued one', 'working one', 'ready one', 'CR-1 merged title']) expect(text).toContain(x)
@@ -1634,7 +1622,7 @@ test('the figures line shows the CRs per state out of the total, the time since 
   mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
   const w = world(on)
   w.put(INDEX, index({ batches: [batch({ ...NEW, merged: [merged('CR-1', 1, '2026-11-05T09:00:00Z'), merged('CR-2', 3, '2026-11-05T10:00:00Z')] })] }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('6 CRs: 2 merged, 1 ready, 1 working, 1 queued, 1 cancelled')
@@ -1652,7 +1640,7 @@ for (const [over, word] of [
     mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
     const w = world(on)
     w.put(INDEX, index({ batches: [batch({ ...NEW, ...over, merged: [merged('CR-1', 1, '2026-11-05T09:00:00Z')] })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const title = (await label(ui, `fold-batch-${BATCH}`)) as string
     expect(title).toContain(word === 'unknown' ? 'spent unknown' : word)
@@ -1667,7 +1655,7 @@ test('a folded (paused) batch carries its counters on its title; an open one doe
   const w = world(on)
   for (const [state, has] of [['paused', true], ['running', false]] as const) {
     w.put(INDEX, index({ batches: [batch({ ...NEW, state, spent_usd: 12.4 })] }))
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const title = (await label(ui, `fold-batch-${BATCH}`)) as string
     expect(title.includes('$12.40')).toBe(true)
@@ -1687,7 +1675,7 @@ test('Backlog, Merged and Services are folded by default, and Backlog says how m
     ],
     services: services(),
   }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   expect(await label(ui, 'fold-backlog')).toContain('Backlog (3, 2 ready)')
   for (const k of ['fold-backlog', 'fold-merged', 'fold-services']) expect(await label(ui, k)).toContain('▸')
@@ -1700,7 +1688,7 @@ test("the Services fold shows the server, the hub, the writer and this session's
   mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
   const w = world(on)
   w.put(INDEX, index({ services: services({ server: { ...services().server, build_note: 'server runs another build of chantier 0.15.1 (/y)' } }) }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await openServices(ui)
   const text = await words(ui)
@@ -1712,7 +1700,7 @@ test("the Services fold shows the server, the hub, the writer and this session's
   await ui.unmount()
 
   w.put(INDEX, index({ services: services({ server: null, hub: null, writer: null, watchers: ['other'] }) }))
-  await skill($)
+  await openBoard($)
   const again = await board($)
   expect(await label(again, 'fold-services')).toContain('Services (server off, watcher other session)')
   await openServices(again)
@@ -1728,7 +1716,7 @@ test('the board links carry the keys read from server.json, each named; no read_
   const w = world(on)
   w.put(INDEX, index({ services: services() }))
   w.put(SERVER_JSON, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await openServices(ui)
   expect(await links(ui)).toEqual([
@@ -1744,7 +1732,7 @@ test('the board links carry the keys read from server.json, each named; no read_
   await ui.unmount()
 
   w.put(SERVER_JSON, { key: KEY })
-  await skill($)
+  await openBoard($)
   const alone = await board($)
   await openServices(alone)
   expect(await links(alone)).toEqual([`http://192.168.1.5:8765/?k=${KEY}`, `http://127.0.0.1:8765/?k=${KEY}`])
@@ -1756,7 +1744,7 @@ test('with no readable server.json the links carry no key and one line says so',
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index({ services: services({ server: { ...services().server, local_url: null } }) }))
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await openServices(ui)
   expect(await links(ui)).toEqual(['http://192.168.1.5:8765/'])
@@ -1764,7 +1752,7 @@ test('with no readable server.json the links carry no key and one line says so',
   await ui.unmount()
 
   w.put(SERVER_JSON, 'not json')
-  await skill($)
+  await openBoard($)
   const bad = await board($)
   await openServices(bad)
   expect(await links(bad)).toEqual(['http://192.168.1.5:8765/'])
@@ -1776,7 +1764,7 @@ test('an index of the older shape (no merged, counts or services) draws as it di
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('In progress (1)')
@@ -1828,7 +1816,7 @@ for (const origin of ['git@github.com:o/surface.git', 'https://github.com/o/surf
     surfaceAt(w, SURFACE, origin)
     w.put(`${STUDIO_CR}/STATUS.json`, sheet())
 
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const text = await words(ui)
     expect(text).toContain('1 live')
@@ -1853,7 +1841,7 @@ test('a pointer hides the own folder even when it holds a status', async ($, on)
   surfaceAt(w, SURFACE)
   w.put(`${STUDIO}/.agents/changes/STATUS.json`, index({ active_crs: 7 }))
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('1 live')
@@ -1869,7 +1857,7 @@ test('a clone nested in the surface finds the surface among its ancestors', asyn
   studio(w, nested, '\n', ['studio'])
   surfaceAt(w, SURFACE)
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('studio')
@@ -1891,7 +1879,7 @@ for (const [what, beside] of [
     w.put(`${STUDIO}/.agents/changes/STATUS.json`, index({ active_crs: 7 }))
     if (beside) surfaceAt(w, SURFACE, 'https://github.com/o/elsewhere')
 
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const text = await words(ui)
     expect(text).toContain(NO_SURFACE)
@@ -1916,7 +1904,7 @@ test('two checkouts of the surface are named, and none is picked', async ($, on)
   surfaceAt(w, SURFACE)
   surfaceAt(w, `${SURFACE}-copy`)
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain(`Several checkouts of the surface at ${POINTER_URL} hold projects/studio: ${SURFACE}, ${SURFACE}-copy.`)
@@ -1935,7 +1923,7 @@ for (const [what, agents] of [
     w.put(INDEX, index())
     if (agents !== null) w.put(`${ROOT}/AGENTS.md`, agents)
 
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     expect(await words(ui)).toContain('1 live')
     expect(w.calls.stat).toContain(INDEX)
@@ -1951,7 +1939,7 @@ test("the surface's board keys are read from the surface's git folder", async ($
   surfaceAt(w, SURFACE, 'git@github.com:o/surface.git', { services: services() })
   w.put(`${SURFACE}/.git/chantier/server.json`, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   await ui.press({ key: 'fold-studio|services' })
   expect(await links(ui)).toContain(`http://192.168.1.5:8765/?k=${KEY}`)
@@ -1965,7 +1953,7 @@ test('a Windows drive path and a CRLF pointer line find the same board', async (
   studio(w, 'C:/work/studio', '\r\n')
   surfaceAt(w, 'C:/work/surface')
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('studio')
