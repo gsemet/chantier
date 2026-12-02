@@ -1,5 +1,6 @@
 """The planning folder's `STATUS.json`: a batch's merged CRs, its creation time and its CRs per
-status, and the `services` snapshot (no key in it)."""
+status, the `services` snapshot (no key in it), and the project's and the plan's paths (the plan's
+only in a planning surface), which the board's own payload does not carry."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from chantier.core.repo import Repo
 from chantier.hub import autostart, lock, state
 from chantier.lifecycle.stages import stage_layout
 from chantier.status.figures import figures_text
+from chantier.status.views import dashboard_view
 from chantier.status.write import write_dashboard
 
 KEY, READ_KEY = "private-key-text-aaaa", "public-key-text-bbbb"
@@ -215,3 +217,23 @@ def test_status_with_no_server_says_not_running(
     open_batch(repo, chantier, monkeypatch, "One")
     out = status_out(chantier)
     assert "server: not running" in out and "watcher: not running" in out
+
+
+@pytest.mark.parametrize("mode", ["alone", "surface"])
+def test_the_index_names_the_project_and_the_plan_paths_whole(
+    mode: str, repo: Path, request: pytest.FixtureRequest
+) -> None:
+    if mode == "surface":
+        place = request.getfixturevalue("surface")
+        code, plan = place.clone.as_posix(), place.project.as_posix()
+        folder = place.project / "changes"
+    else:
+        code, plan, folder = repo.resolve().as_posix(), None, changes(repo)
+    r = Repo.find()
+    write_dashboard(r, stage_layout(r))
+    data = json.loads((folder / "STATUS.json").read_text("utf-8"))
+    whole = [data["project_path"], data["plan_path"]]
+    assert [p and Path(p).resolve().as_posix() for p in whole] == [code, plan]
+    assert all(p is None or Path(p).is_absolute() for p in whole)
+    board = dashboard_view(r, stage_layout(r))
+    assert "project_path" not in board and "plan_path" not in board

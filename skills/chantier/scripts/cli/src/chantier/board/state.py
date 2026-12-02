@@ -225,8 +225,8 @@ def origin_of(root: Path) -> str:
 
 def project_paths(repo: Repo) -> dict[str, str]:
     """Where a project is: its repository's absolute path and its `origin` URL; and, in a surface,
-    its folder in the surface (`projects/<name>/`) and its `repo:` as `checkout.yml` writes it
-    (`.repo` when it has none)."""
+    its folder in the surface (`projects/<name>/`, and whole as `plan_path`) and its `repo:` as
+    `checkout.yml` writes it (`.repo` when it has none)."""
     where = {"repo_path": repo.root.as_posix(), "origin": origin_of(repo.root)}
     if repo.project_dir is None or repo.surface is None:
         return where
@@ -234,7 +234,7 @@ def project_paths(repo: Repo) -> dict[str, str]:
     written = (
         read_keyed(repo.project_dir / "checkout.yml").get("repo") or ".repo"
     )  # direct: checkout.yml, the project's folder beside the planning folder
-    return {"folder": folder, "repo": written, **where}
+    return {"folder": folder, "repo": written, "plan_path": repo.project_dir.as_posix(), **where}
 
 
 def closed_rev(state: dict[str, Any]) -> str:

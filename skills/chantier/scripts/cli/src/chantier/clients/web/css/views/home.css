@@ -1,4 +1,5 @@
-/* The Home view: attention tiles, then the batch, the open PRs, the activity and the backlog. */
+/* The Home view: attention tiles, then the Project block (the project's and the plan's paths), the
+   batch, the open PRs, the activity and the backlog. */
 .home .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

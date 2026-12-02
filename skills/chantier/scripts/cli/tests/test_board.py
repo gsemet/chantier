@@ -183,6 +183,8 @@ def test_the_board_gives_a_surface_its_root_and_each_project_its_two_paths(
         "alpha": ("projects/alpha/", "../../../code/"),
         "beta": ("projects/beta/", ".repo"),
     }
+    plans = {p["id"]: p["plan_path"] for p in got["projects"]}
+    assert plans == {n: (surface / "projects" / n).resolve().as_posix() for n in ("alpha", "beta")}
 
 
 def test_a_board_started_from_a_code_clone_serves_every_project_of_the_surface(
@@ -262,5 +264,6 @@ def test_the_board_gives_each_project_its_repository_path_and_its_origin(
     got = _board_payload(tmp_path / "solo", monkeypatch)
     (line,) = got["projects"]
     assert line["repo_path"] == (tmp_path / "solo").resolve().as_posix()
+    assert "plan_path" not in line  # the plan is the project itself
     assert line["origin"] == served
     assert got["served_origin"] == served
