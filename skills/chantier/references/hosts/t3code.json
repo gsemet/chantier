@@ -602,7 +602,8 @@
         "release-driver"
       ],
       "means": [
-        "A delegated child stops its own background tasks before returning its final answer to `delegate_task`.",
+        "A thread that completed is not woken by its background task: the command's end and its printed lines reach no one.",
+        "Never end the turn on a background wait: wait inside it with a bounded poll (`help ci`); stop your own background tasks before the final answer.",
         "Follow `delegate_task`'s completion notice instead of polling with `task_status`."
       ],
       "mark": "untested"

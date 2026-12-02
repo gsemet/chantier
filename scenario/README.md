@@ -97,9 +97,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   prints the plugin mode's line; the checkout's `.venv` unchanged across the calls; the mode
   matches the CLI's rule on every cell (unit: parallel)
   (test: test_launcher.py::test_the_mode_matches_the_cli_rule_and_the_print_and_the_run_keep_the_form).
-- help topics: `help lease` prints a topic whole with no batch; every topic resolves on both hosts
+- help topics: `help lease` prints a topic whole with no batch; every topic resolves on every host
   and every topic a CLI line names exists in pytest (unit: parallel)
-  (test: test_help_topics.py::test_every_topic_resolves_on_both_hosts).
+  (test: test_help_topics.py::test_every_topic_resolves_on_every_host).
 - `status --since` and the `state:` line (unit: parallel): only the changed CRs and orders,
   merged CRs as one count, the next sequence on the last line, nothing written; the steering
   watcher's `state:` line

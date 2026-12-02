@@ -36,8 +36,8 @@ def _run(
     return code, out.out.splitlines(), out.err
 
 
-@pytest.mark.parametrize("host", ["claude", "copilot"])
-def test_every_topic_resolves_on_both_hosts(host: str) -> None:
+@pytest.mark.parametrize("host", ["claude", "copilot", "t3code"])
+def test_every_topic_resolves_on_every_host(host: str) -> None:
     topics = load_topics()
     assert topics
     for t in topics.values():
@@ -246,6 +246,46 @@ def test_help_stays_local() -> None:
     assert "help" in remote_wire.NEVER_REMOTE
     cmd, why = judge(SimpleNamespace(argv=["help", "lease"], env={}, project=None, stdin=None))
     assert cmd == "help" and why == "cli.run: help does not run through the server"
+
+
+# A wait's page per host: T3 Code's own words, and the words of today's page on the others.
+WAIT_PAGES = {
+    "ci": ("bounded poll", ("background shell", "wake you")),
+    "ci-beside-gate": ("one after the other", ("in its own background shell", "wakes you")),
+    "stack-gate": ("shell tool's longest timeout", ("at each wake",)),
+    "stack-make": ("shell tool's longest timeout", ("at each wake",)),
+    "trouble-gate": ("is not woken", ("When its end wakes you",)),
+}
+NO_WAKE = ("wakes you", "end your turn", "end the turn", "in its own background shell")
+
+
+@pytest.mark.parametrize("host", ["claude", "copilot", "t3code"])
+@pytest.mark.parametrize("topic", list(WAIT_PAGES))
+def test_a_wait_page_says_the_hosts_own_wait(
+    capsys: pytest.CaptureFixture[str], topic: str, host: str
+) -> None:
+    code, out, err = _run(capsys, "help", topic, "--host", host)
+    assert code == 0, err
+    text, (t3, today) = "\n".join(out), WAIT_PAGES[topic]
+    if host == "t3code":
+        assert t3 in text and not [w for w in NO_WAKE if w in text], topic
+        assert topic != "ci" or "by its id" in text, topic
+    else:
+        assert t3 not in text and all(w in text for w in today), topic
+
+
+SHARED_WAIT_LINES = ("cr-driver.md", "stack-driver.md", "release-driver.md")
+
+
+@pytest.mark.parametrize(
+    "card", [*SHARED_WAIT_LINES, "topics/session-shell.md", "topics/conflicts-early-push.md"]
+)
+def test_no_shared_card_says_a_commands_end_wakes_you(card: str) -> None:
+    text = (REFERENCES / card).read_text(encoding="utf-8")
+    said = ("the end of the command wakes you", "in its own background shell")
+    assert not [w for w in said if w in text], card
+    if card in SHARED_WAIT_LINES:
+        assert "`help ci`" in text and "host end-turn-background" in text, card
 
 
 def _topics_file(tmp_path: Path, reading: Any, **more: Any) -> Path:
