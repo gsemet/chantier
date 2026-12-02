@@ -15,6 +15,7 @@ from conftest import PLUGIN_ROOT, SKILL, Chantier
 from chantier import host_rows
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.host_rows import FILES, UNTESTED, HostRow, HostWay, load_rows, row_lines
+from chantier.playbook.models import MODELS
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
@@ -51,6 +52,17 @@ def test_every_row_has_means_and_a_one_word_mark(name: str) -> None:
         assert MIN_MEANS <= len(r.means) <= MAX_MEANS, r.capability
         assert all(m and len(m) <= MAX_LINE for m in r.means), r.capability
         assert r.mark in ("proved", "untested"), r.capability
+
+
+def test_the_models_rows_list_what_the_host_offers_and_the_skills_rows_name_configure() -> None:
+    """What `/chantier:configure` recommends from rests on data (CR-540)."""
+    means = {name: {r.capability: " ".join(r.means) for r in load_rows(name)} for name in HOSTS}
+    assert all(m.id in means["claude"]["models"] for m in MODELS["claude"])
+    (named,) = re.findall(r"`(skills/[^`]*copilot-models\.json)`", means["copilot"]["models"])
+    assert (PLUGIN_ROOT / named).is_file()
+    assert all("configure" in means[name]["skills"] for name in HOSTS)
+    assert all("five" in means[name]["skills"] for name in ("copilot", "t3code"))
+    assert {r.mark for r in load_rows("t3code") if r.capability == "skills"} == {"untested"}
 
 
 def test_every_copilot_row_is_untested() -> None:

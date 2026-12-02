@@ -56,10 +56,10 @@ under your project's own rules (`AGENTS.md` and what it links rank above chantie
 
 chantier is four things in one repository:
 
-1. **Four skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
+1. **Five skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
    which role the session takes), the cards, the CLI and the assets; the entries
-   [`skills/chief-of-staff/`](skills/chief-of-staff/), [`skills/griller/`](skills/griller/) and
-   [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
+   [`skills/chief-of-staff/`](skills/chief-of-staff/), [`skills/configure/`](skills/configure/),
+   [`skills/griller/`](skills/griller/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
    `floor.md` (the ten rules no role, card, order or message overrides) and `concepts.md` (the shared
    words); one card per role (`chief-of-staff.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
    `release-driver.md`, `stack-driver.md`, `qa-driver.md`, the worker cards `investigator.md`,
@@ -211,6 +211,7 @@ config/                     ← the plugin's shipped defaults (chantier.defaults
 com.github.copilot/agents/  ← Copilot agents, one per role (chantier-<role>)
 skills/chief-of-staff/      ← the Chief of Staff's entry point (thin: it loads the cards below)
 pyproject.toml, uv.lock       ← the CLI's package: the only declaration of its dependencies, and their lock
+skills/configure/           ← `/chantier:configure`, the models and fallbacks by questions in the chat (thin: it loads configure.md)
 skills/griller/             ← the Griller's entry point (thin)
 skills/status/              ← `/chantier:status`, the progress report (thin: it loads status-layout.md)
 skills/chantier/

@@ -50,7 +50,7 @@
         "griller"
       ],
       "means": [
-        "The same four skills, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/griller`, `skills/status`.",
+        "The same five skills, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/status`.",
         "Declared in `.github/plugin/plugin.json`; how Copilot passes the arguments `foreman`, `direct` or `reload` is not known."
       ],
       "mark": "untested"
@@ -65,7 +65,7 @@
       ],
       "means": [
         "Not recorded on this host: which tool loads another skill.",
-        "The four skills are declared in `.github/plugin/plugin.json`."
+        "The five skills are declared in `.github/plugin/plugin.json`."
       ],
       "mark": "untested"
     },
@@ -386,9 +386,9 @@
       ],
       "means": [
         "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.5 or Opus 5.5); it runs when no model is passed.",
-        "Each file sets `model-policy: required` except `chantier-coder`'s; defaults are `config/chantier.defaults.yml`'s unless `hosts.<host>.roles` sets one.",
-        "An identifier is the display name in lower case, spaces as `-`, dots kept; the list comes from `just copilot-models`.",
-        "An escalated role (`coder`, `debugger`, `conflict-resolver`) starts as a generic agent on its model, printed `(generic)`."
+        "Defaults are `config/chantier.defaults.yml`'s unless `hosts.<host>.roles` sets one; each file sets `model-policy: required` but `chantier-coder`'s.",
+        "An escalated role (`coder`, `debugger`, `conflict-resolver`) starts as a generic agent on its model, printed `(generic)`.",
+        "Offered models: `skills/chantier/scripts/cli/src/chantier/playbook/copilot-models.json` (plugin root): each `id` (name in lower case), `name`, status, plans."
       ],
       "mark": "untested"
     },

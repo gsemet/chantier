@@ -52,7 +52,7 @@
         "griller"
       ],
       "means": [
-        "`/chantier:chantier` (the router), `/chantier:chief-of-staff [foreman|direct]`, `/chantier:griller`, `/chantier:status`.",
+        "`/chantier:chantier` (the router), `/chantier:chief-of-staff [foreman|direct]`, `/chantier:configure`, `/chantier:griller`, `/chantier:status`.",
         "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of both role skills reloads the rules."
       ],
       "mark": "untested"
@@ -391,7 +391,8 @@
       "means": [
         "The Spec-writer, the Spec critic and the Retro critic run Opus 5.5; the Foreman, every Driver and the workers run Sonnet 5.5.",
         "Unless the configuration (`hosts.<host>.roles`) sets one; the defaults are `config/chantier.defaults.yml`'s.",
-        "A task under escalation runs the role's `escalation` model, printed by `$CHANTIER playbook` (`coder`, `debugger`, `conflict-resolver`)."
+        "A task under escalation runs the role's `escalation` model, printed by `$CHANTIER playbook` (`coder`, `debugger`, `conflict-resolver`).",
+        "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5` (Claude Sonnet 5.5), `claude-haiku-5-5` (Claude Haiku 5.5); the name works too."
       ],
       "mark": "untested"
     },

@@ -98,11 +98,11 @@ def test_one_launch_two_modes_one_text(tmp_path: Path, monkeypatch: pytest.Monke
     assert shlex.split(command_for(p, git=False, repo=mine) or "") == uvx
 
 
-def test_the_four_skills_hold_one_launch_paragraph() -> None:
-    """The paragraph that defines `$CHANTIER`, the same text in the four SKILL.md files: the dev
+def test_the_five_skills_hold_one_launch_paragraph() -> None:
+    """The paragraph that defines `$CHANTIER`, the same text in the five SKILL.md files: the dev
     mode's second condition, the plugin mode for another project, and the path sentence."""
     paragraphs = []
-    for name in ("chantier", "chief-of-staff", "griller", "status"):
+    for name in ("chantier", "chief-of-staff", "configure", "griller", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         for form in (
             "uv run --no-sync --project",
@@ -119,7 +119,7 @@ def test_the_four_skills_hold_one_launch_paragraph() -> None:
                 if line.startswith("`$CHANTIER` is the CLI, one launch in two modes")
             )
         )
-    assert len(set(paragraphs)) == 1, "the four SKILL.md launch paragraphs differ"
+    assert len(set(paragraphs)) == 1, "the five SKILL.md launch paragraphs differ"
     for phrase in (
         "when the session's project is chantier",
         "projects/chantier",
@@ -201,8 +201,8 @@ SYNC_OFFER_PHRASES = (
 )
 
 
-def test_the_four_skills_hold_the_checked_sync_that_waits_and_never_kills() -> None:
-    for name in ("chantier", "chief-of-staff", "griller", "status"):
+def test_the_five_skills_hold_the_checked_sync_that_waits_and_never_kills() -> None:
+    for name in ("chantier", "chief-of-staff", "configure", "griller", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         paragraph = " ".join(
             next(ln for ln in text.splitlines() if ln.startswith("`$CHANTIER` is the CLI")).split()

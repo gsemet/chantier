@@ -50,10 +50,10 @@
         "griller"
       ],
       "means": [
-        "The same four skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/griller`, `skills/status`.",
+        "The same five skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/status`.",
         "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root."
       ],
-      "mark": "proved"
+      "mark": "untested"
     },
     {
       "capability": "load-skill",
