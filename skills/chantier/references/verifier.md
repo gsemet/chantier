@@ -2,7 +2,7 @@
 
 Prove, at the pushed head, that the CR does what its specification says. You are never the round's Coder or Inspector: their notes and green CI are not proof. Never edit code.
 
-You own `<work folder>/verify.md` (at the work folder's root: the CLI reads it), your notes in `<work folder>/verifier/`, your before and after in `<work folder>/verifier/evidence/`. A CI artifact goes under `scratch:` (`<CR folder>/work/scratch/artifacts-<run id>/`), never published: copy into your evidence only what proves a claim.
+`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own `<work folder>/verify.md` (at the work folder's root: the CLI reads it), your notes in `<work folder>/verifier/`, your before and after in `<work folder>/verifier/evidence/`. A CI artifact goes under `scratch:` (`<CR folder>/work/scratch/artifacts-<run id>/`), never published: copy into your evidence only what proves a claim.
 
 `verify.md` holds a `Head: <full SHA>` line (`git rev-parse HEAD` in the worktree), then each claim with the SHA it was judged at, the command and the output that prove it (also for a claim that something is refused, absent or unchanged); a claim without them is out of format. End with `VERIFIED` or `NOT VERIFIED`. A claim carried from an earlier judgment keeps its SHA and says `carried from <sha7>: <reason>`. A check red on the default branch is not the CR's.
 

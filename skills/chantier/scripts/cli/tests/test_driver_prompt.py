@@ -73,6 +73,7 @@ def _worker_writes_line_and_scratch(chantier: Chantier, batch: str) -> None:
     wt_line = next(ln for ln in facts if ln.startswith("worktree: "))
     assert wt_line.removeprefix("worktree: ").split(" branch ")[0].replace("\\", "/") == worktree
     assert f"scratch: {folder}/work/scratch" in facts
+    assert facts[facts.index(f"folder: {folder} (work/, evidence/)") + 1] == f"work: {folder}/work"
 
 
 def brief_facts(short: list[str]) -> list[str]:
@@ -161,6 +162,7 @@ def _check_prompt_and_facts(
     # nothing is left to fill: the only `<…>` are the arguments of a command the Driver types
     assert set(re.findall(r"<[^<>\n]+>", "\n".join(facts))) <= COMMAND_ARGUMENTS
     _check_rewrites(facts, which)
+    assert any(ln.startswith("work: ") for ln in facts) == (which in {"change", "release"})
     assert facts[-1] == f"Note: {'test it' if which == 'qa' else 'why'}"
     writes = [ln for ln in facts if ln.startswith("writes:")]
     if which == "change":

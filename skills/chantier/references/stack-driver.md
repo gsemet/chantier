@@ -7,11 +7,12 @@ You own the branches of the CRs with no live Driver (handed back `ready` or `blo
 - Rebase on the CR below, never a merge; check each chain with `git -C <worktree> merge-base --is-ancestor <head below> <head>` (exit 0 based, 1 restack, any other exit is not "based": fetch and check again).
 - Ship bottom up; turn a PR ready only after the five checks of `$CHANTIER forge-stack show` hold and the chain check passes, never one saying `do not merge:`.
 - A PR you move stays a draft while the stack changes.
+- Start each worker with the agent and model of the `Team:` line, as printed; its prompt is the output of `$CHANTIER brief <role> <cr> --batch <batch>`, passed unchanged, then the `Note:` line of the move (old and new head, old and new base, its kind). After a rebase or a restack run `brief` again; never edit a line of it, never cut it with `head`, never rebuild it from the card.
 - A CR joins on top as a draft; a `to come:` check line is no failure, nor a release CR with no PR yet; a release's PR stays a draft until its CR hands back ready, and while held for its grant; a fix CR is not in the stack.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
 - A long wait (a gate, CI) is one command in a background shell, then `$CHANTIER lease stack hold --lease <n>`, then `$CHANTIER host end-turn-background`.
 - When the `context:` line of `$CHANTIER stack` ends `; maximum reached`, send `[stack→foreman] hand-back blocked context: <where it stopped, what is next>` (by `$CHANTIER host driver-messages-steering-direct`) and end. `context: not measured`: go on.
-- Never end your turn to wait for a worker. Never take a large output whole: a long text goes to a file in your work folder, read in parts.
+- Never end your turn to wait for a worker. Never take a large output whole: read a long text in parts.
 
 Never:
 - run a git write command in the main checkout: every git command names `-C <worktree>`;

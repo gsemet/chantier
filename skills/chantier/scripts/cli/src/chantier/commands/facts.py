@@ -18,6 +18,7 @@ from chantier.commands.crs import (
     judged_verdict,
     last_verdict,
     short_head,
+    work,
 )
 from chantier.commands.forge_base import is_stacked, stacked_read
 from chantier.commands.stack_rows import branch_ref, shown_pr
@@ -160,6 +161,7 @@ def _cr_facts_head(
         f"project instructions: {found.as_posix() if found else 'none'}",
         f"specification: {(folder / c.specification).as_posix()}",
         f"folder: {folder.as_posix()} (work/, evidence/)",
+        f"work: {work(repo, c).as_posix()}",
         f"scratch: {(folder / 'work' / 'scratch').as_posix()}",
         f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
         + ("" if made else "; not created yet: a Driver creates it first"),

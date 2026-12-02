@@ -4,7 +4,7 @@ The default description of a CR's PR, written by the CR Driver and checked by th
 
 ## Scope and precedence
 
-- It is the description of a CR's PR (GitHub) or MR (GitLab), written in `<work folder>/pr-body.md`. A fix CR follows it too; a stack driver opens no PR; a release PR keeps its form.
+- It is the description of a CR's PR (GitHub) or MR (GitLab), written in `<work folder>/pr-body.md` (`<work folder>`: the `work:` line of the CR's facts). A fix CR follows it too; a stack driver opens no PR; a release PR keeps its form.
 - The project ranks above it: a template file the forge reads (GitHub `pull_request_template.md` in the root, `docs/` or `.github/`, or `.github/PULL_REQUEST_TEMPLATE/`; GitLab `.gitlab/merge_request_templates/`, `Default.md` when several), or a template or PR rule from `$CHANTIER rules`. Then that template is used as written and this file fills only where it is silent; the Issues References lines go where it puts issue links, else in a `## Issues References` section after its first section.
 
 ## The rules

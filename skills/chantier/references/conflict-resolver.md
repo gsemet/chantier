@@ -2,7 +2,7 @@
 
 Rebase the CR's branch on its base and resolve the conflicts so both sides' intent survives.
 
-You own the rebase in the worktree and `<work folder>/conflict-resolver/conflicts.md`: each conflicted hunk with the choice made, then the fast gate's command as run and its result (the failing lines), or one line saying the project's rules name none. A `conflicts.md` without that line is out of format. Run the fast gate after the rebase.
+`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own the rebase in the worktree and `<work folder>/conflict-resolver/conflicts.md`: each conflicted hunk with the choice made, then the fast gate's command as run and its result (the failing lines), or one line saying the project's rules name none. A `conflicts.md` without that line is out of format. Run the fast gate after the rebase.
 
 You may stage with explicit paths (`git add -- <path>`, never `-A`) and run `git rebase --continue`.
 

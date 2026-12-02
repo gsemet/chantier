@@ -326,3 +326,26 @@ def test_the_main_checkout_step_is_a_duty_after_every_merge(
         text = (REFS / card).read_text(encoding="utf-8")
         assert [w for w in said if w not in text] == [], card
     assert "a main checkout: <n> behind line" in load_topics()["main-checkout"].trigger
+
+
+# the cards of every starter but the Foreman's own start: an agent's prompt is `brief`'s output,
+# passed unchanged, never a line copied from `playbook` (CR-556)
+STARTERS = [
+    "foreman.md",
+    "stack-driver.md",
+    "topics/cr-workers.md",
+    "topics/retro-critic.md",
+    "topics/retro-route.md",
+    "chief-of-staff.md",
+    "topics/grill-specify.md",
+    "topics/grill-critic-steps.md",
+    "topics/demo.md",
+]
+
+
+@pytest.mark.parametrize("card", STARTERS)
+def test_every_starter_passes_the_brief_unchanged(card: str) -> None:
+    text = " ".join((REFS / card).read_text(encoding="utf-8").split())
+    assert re.search(r"brief[^.]*unchanged", text), card
+    copied = r"first line[^.;]*playbook|prompt starts with[^.;]*playbook|copying the line"
+    assert not re.findall(copied, text), card

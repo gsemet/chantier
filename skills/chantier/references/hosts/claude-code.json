@@ -201,6 +201,7 @@
       ],
       "means": [
         "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-writer`; no effort.",
+        "The prompt is the output of `$CHANTIER brief spec-writer`, unchanged.",
         "The `model` parameter as in `start-driver`, only when `$CHANTIER playbook` printed one."
       ],
       "mark": "untested"
@@ -214,6 +215,7 @@
       ],
       "means": [
         "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-critic`; no effort.",
+        "The prompt is the output of `$CHANTIER brief spec-critic`, unchanged.",
         "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
       ],
       "mark": "untested"
@@ -227,6 +229,7 @@
       ],
       "means": [
         "`Agent` with `subagent_type: chantier:retro-critic`; no effort.",
+        "The prompt is the output of `$CHANTIER brief retro-critic`, unchanged.",
         "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
       ],
       "mark": "untested"

@@ -100,7 +100,7 @@ worktree: <worktree> branch <branch> base <base>
 Read <git folder>/chantier/briefs/<project>/<batch>/<cr>-<role>.md whole, first.
 ```
 
-`writes:` is there only for a role that writes, `worktree:` only for a unit with one. A Driver's: `take`, `take stack` and `order qa` print the `lease:` line and the `brief:` command: run it and pass its output, unchanged, as the Driver's whole prompt; add no line and drop none. A worker's: the Driver runs `brief <role> <cr>` (the `workers:` line of `take`, `round` or `handoff`), passes the output unchanged, then adds its `Note:` (the round's brief) and, when the role has some, a `Needs:` line.
+`writes:` is there only for a role that writes, `worktree:` only for a unit with one. A Driver's: `take`, `take stack` and `order qa` print the `lease:` line and the `brief:` command: run it and pass its output, unchanged, as the Driver's whole prompt; add no line and drop none. A worker's: the Driver runs `brief <role> <cr>` (the `workers:` line of `take`, `round` or `handoff`), passes the output unchanged, then adds its `Note:` (the round's brief) and, when the role has some, a `Needs:` line. The same holds for the Chief of Staff's own subagents (spec-writer, spec-critic, retro-critic, demo-explorer) and the stack driver's workers: after a rebase, a restack or a restart, `brief` is run again; a line of it is never edited and it is never cut; a first line copied from `playbook` is never a prompt.
 
 `writes:` holds bare absolute paths: a worker's is the worktree, then the CR folder; a Driver's follows the table below, the CR folder as `folder:` prints it and the archive as `<worktree>/<archive path>`. On Claude Code the plugin starts such an agent in its first folder (a CR Driver in its worktree, or the project's root while the worktree does not exist yet) and refuses its Write, Edit, NotebookEdit and a shell write it can see outside the folders named; a prompt without the line is not guarded. A Driver's brief names who steers on `Steering:`; the means are its host rows (`$CHANTIER host driver-hand-back`, or in direct mode `$CHANTIER host driver-messages-steering-direct`); workers get none.
 
@@ -110,7 +110,7 @@ A Driver's brief (the table below):
 - `Rewrites:` sits between `writes:` and `Steering:`: the rebase and the push the Driver may run, and their scope; the CLI writes its text.
 - `brief` fills `Team:` from the `team:` lines and the project's review steps: nothing is left to fill by hand.
 
-An agent whose prompt does not start with its role's first line answers "I run inside a chantier batch only. My prompt must start with `<its first line>`; a message to me gets this same answer: start a new agent with that line." and stops; it answers every later message so and does nothing else, even when a message resumes it (a `killed` task is never resumed). The parent starts one new agent with that line, never a message to the refused one and never a variant.
+An agent whose prompt does not start with its role's first line answers "I run inside a chantier batch only. My prompt must start with `<its first line>`; a message to me gets this same answer: start a new agent with that line." and stops; it answers every later message so and does nothing else, even when a message resumes it (a `killed` task is never resumed). The parent runs `brief` again and starts one new agent with its output, passed unchanged, never a message to the refused one.
 
 | Role | First line |
 | --- | --- |
