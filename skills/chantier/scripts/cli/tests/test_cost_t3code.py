@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+import sqlite3
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import pytest
+from batch_helpers import record, write_record
 from conftest import PLUGIN_ROOT, Chantier
 from cost_world import call_usd, money
 from t3_world import STEER_CALLS, TIED_CALLS, UNTIED_CALLS, T3World, t3_world
 
-from chantier.core.errors import EXIT_EXTERNAL
+from chantier.core.errors import EXIT_BUDGET, EXIT_EXTERNAL
+from chantier.costs import t3code
+from chantier.costs.t3code import STORE_FILE
 
 PRICED = call_usd(300)
 
@@ -88,6 +93,21 @@ def test_a_driver_thread_not_priced_makes_the_spend_a_floor_with_its_cause(
         assert line.startswith(f"{world.ids[0]}: unknown ("), line
 
 
+def test_a_cr_whose_only_driver_is_untied_is_unknown_with_its_cause(world: T3World) -> None:
+    code, out, err = world.run("cost", "--by", "cr")
+    assert code == 0, err
+    line = next(x for x in out if x.startswith(f"{world.ids[1]}:"))
+    assert line.startswith(f"{world.ids[1]}: unknown ("), line
+    assert "agents not tied to a CR: may hold all of it" in line and "$0.00" not in line, line
+    code, out, err = world.run("cost", "--summary")
+    most = next(x for x in out if x.startswith("Most: "))
+    assert f"{world.ids[1]} unknown" in most and "$0.00" not in most, most
+    world.run("status", "--refresh")
+    crs = {c["id"]: c for c in record(world.repo)["crs"]}
+    assert crs[world.ids[1]]["cost_usd"] is None
+    assert crs[world.ids[0]]["cost_usd"] == pytest.approx(TIED_CALLS * PRICED, abs=1e-3)
+
+
 def _steer_gone(w: T3World) -> None:
     w.threads = w.threads[1:]
     w.store()
@@ -117,6 +137,80 @@ def test_a_t3_batch_with_no_steering_read_refuses_with_its_cause(
     code, _, err = world.run("cost")
     assert code == EXIT_EXTERNAL
     assert f"no priced calls in the Foreman transcripts: {cause}" in err, err
+
+
+@contextmanager
+def _locked(w: T3World) -> Iterator[None]:
+    """T3 Code writing: another connection holds the store's exclusive write lock."""
+    db = sqlite3.connect(w.data / STORE_FILE, isolation_level=None)
+    db.execute("BEGIN EXCLUSIVE")
+    try:
+        yield
+    finally:
+        db.rollback()
+        db.close()
+
+
+def _junk(w: T3World) -> None:
+    (w.data / STORE_FILE).write_bytes(b"not a database, made up" * 64)
+
+
+SPENT = (STEER_CALLS + TIED_CALLS + UNTIED_CALLS) * PRICED
+STORED = 0.01  # a figure recorded before the store became unreadable
+
+
+def _budget(w: T3World, budget: float, spent: float | None = None) -> None:
+    d = record(w.repo)
+    d["crs"] = [{k: v for k, v in c.items() if k != "lease"} for c in d["crs"]]  # no lease yet
+    write_record(w.repo, {**d, "budget_usd": budget, "spent_usd": spent, "spent_at": None})
+
+
+def _round(w: T3World) -> tuple[int, list[str], str]:
+    return w.run("round", w.ids[0], "--note", "round 1")
+
+
+@pytest.mark.parametrize(("budget", "refused"), [(SPENT / 2, True), (SPENT * 10, False)])
+def test_status_refresh_records_the_t3_spend_and_the_budget_check_reads_it(
+    world: T3World, budget: float, refused: bool
+) -> None:
+    _budget(world, budget)
+    code, out, err = world.run("status", "--refresh")
+    assert code == 0, (out, err)
+    assert record(world.repo)["spent_usd"] == pytest.approx(SPENT, abs=1e-3)
+    code, out, err = _round(world)
+    assert (code == EXIT_BUDGET) is refused, (code, out, err)
+    assert not any(line.startswith("spend not refreshed") for line in out), out
+
+
+@pytest.mark.parametrize(
+    ("change", "cause"),
+    [
+        (_no_store, "T3 Code's store is not found"),
+        (_junk, "T3 Code's store cannot be read: DatabaseError:"),
+        (None, "T3 Code's store is locked"),
+    ],
+)
+def test_an_unreadable_t3_store_checks_the_budget_on_the_last_recorded_figure(
+    world: T3World,
+    monkeypatch: pytest.MonkeyPatch,
+    change: Callable[[T3World], None] | None,
+    cause: str,
+) -> None:
+    _budget(world, SPENT * 10, STORED)
+    monkeypatch.setattr(t3code, "LOCK_WAIT", 0.05)  # the locked case waits this, not 2 s
+    if change is not None:
+        change(world)
+    with _locked(world) if change is None else nullcontext():
+        code, out, err = world.run("status", "--refresh")
+        assert code == EXIT_EXTERNAL, (out, err)
+        said = f"spend not updated: no priced calls in the Foreman transcripts: {cause}"
+        assert any(line.startswith(said) for line in out), out
+        code, out, err = _round(world)
+    assert code == 0, (out, err)
+    head = f"spend not refreshed: no priced calls in the Foreman transcripts: {cause}"
+    line = next(x for x in out if x.startswith("spend not refreshed: "))
+    assert line.startswith(head) and line.endswith("; budget checked on $0.01 (age unknown)"), line
+    assert record(world.repo)["spent_usd"] == STORED
 
 
 def _closed(w: T3World) -> dict[str, object]:
