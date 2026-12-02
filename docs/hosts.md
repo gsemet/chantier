@@ -8,7 +8,7 @@ For Foreman mode:
 | --- | --- | --- |
 | Claude Desktop | `start_session`, left linked | the configured steering wake (55 minutes by default) |
 | Copilot SDK host | `create_session` + `send_message` | the configured steering wake (4 minutes by default, `/every`) |
-| T3 Code | `t3_thread_launch` + `t3_thread_send` | the configured steering wake (15 minutes by default, `schedule_task`) |
+| T3 Code | `t3_thread_launch` + `t3_thread_send` | the configured steering wake (30 minutes by default, `schedule_task`) |
 
 The heartbeat stops on the first wake that sees no Driver run for 30 minutes or more, whatever the
 wake's interval. On Claude Code the Foreman also runs a watcher of its own, which wakes it on a merge, a red CI, a conflict or a met wait, so the wake is the safety net. The settings are `hosts.<host>.timing` ([your agents and models](agents-and-models.md)).

@@ -16,7 +16,8 @@
 # `cache_ttl` is measured once (Claude Code, 2026-11-17) or unproved (Copilot): see the hosts'
 # cards. The Claude Code `steering_wake` is general: only the session column reads it, and it is
 # 55m so that the Foreman wakes at worst once every 55 minutes, under the session's 1-hour cache
-# (the CLI's bound stays 60 minutes).
+# (the CLI's bound stays 60 minutes). The T3 Code `steering_wake` is the Foreman's heartbeat, and
+# it is 30m: eval run 6 measured 9 of 50 Foreman wakes as 15-minute heartbeats.
 hosts:
   claude:
     timing:
@@ -100,7 +101,7 @@ hosts:
         model: gpt-6.1-terra
   t3code:
     timing:
-      steering_wake: 15m
+      steering_wake: 30m
       cache_ttl: 5m
       ci_reruns: 1
     roles:

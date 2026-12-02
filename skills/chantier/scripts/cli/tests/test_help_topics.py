@@ -234,6 +234,27 @@ def test_help_prints_the_topic_whole_with_no_project(
     assert page.rstrip("\n") in "\n".join(out)
 
 
+def test_help_stack_explains_a_stack_of_one(capsys: pytest.CaptureFixture[str]) -> None:
+    """`help stack` says when a stack is rebuilt and how the one CR left asks, after the stack's
+    other lines."""
+    code, out, err = _run(capsys, "help", "stack")
+    assert code == 0, err
+    page = "\n".join(out)
+    rebuild = page.index("- A stack is rebuilt")
+    assert "only while two PRs or more remain" in page[rebuild:]
+    alone = page.index("When one PR remains")
+    assert page.index("The stack as it stands") < rebuild < alone < page.index("The other asks:")
+    for token in ("`forge-stack rebuild`", "(HTTP 422)"):
+        assert token in page[rebuild:alone]
+    for token in (
+        '`asks "ready-to-merge <cr>"` is refused',
+        "`judge` prints `no ask:`",
+        '`asks "stack-ready-to-merge <cr> <pr>"`',
+        '`--outside-stack "O-<k>: <why>"`',
+    ):
+        assert token in page[alone:]
+
+
 def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
     code, _, err = _run(capsys, "help", "leas")
     assert code == 1 and "no topic leas; did you mean help lease" in err

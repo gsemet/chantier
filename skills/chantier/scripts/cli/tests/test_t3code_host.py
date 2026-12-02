@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import PLUGIN_ROOT, Chantier
+from test_playbook_timing import _timing
 
 from chantier.board import griller_host
 from chantier.board.projects import Project
@@ -211,3 +212,18 @@ def test_install_t3code_skills_script(tmp_path: Path) -> None:
     removed = mod.install_skills(dest, source_root=PLUGIN_ROOT, uninstall=True)
     assert all(line.startswith("removed ") for line in removed)
     assert all(not (dest / name).exists() for name in mod.SKILLS)
+
+
+@pytest.mark.parametrize(("host", "wake"), [("t3code", 1800), ("claude", 3300), ("copilot", 240)])
+def test_the_shipped_wake_agrees_with_the_t3code_row_and_card(host: str, wake: int) -> None:
+    """The shipped default, read through the playbook's loader with no project file; on T3 Code the
+    host row `steering-wake-bound` and the heartbeat card name the same 30 minutes."""
+    resolved = _timing([])[host]
+    assert resolved["general"]["steering_wake"]["value"] == wake
+    if host != "copilot":
+        assert resolved["columns"]["session"]["steering_wake"]["value"] == wake
+    if host == "t3code":
+        (row,) = [r for r in load_rows("t3code") if r.capability == "steering-wake-bound"]
+        assert "default for `t3code` is `30m`." in " ".join(row.means)
+        card = PLUGIN_ROOT / "skills/chantier/references/topics/host-heartbeat-t3code.md"
+        assert "`30m` by default" in card.read_text(encoding="utf-8")
