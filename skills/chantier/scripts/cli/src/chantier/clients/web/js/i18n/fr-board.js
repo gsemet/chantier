@@ -49,7 +49,19 @@ export default {
   'config.files': 'Fichiers lus',
   'config.read_only':
     "Modifiez `chantier.yaml` à la racine du projet à la main : le tableau de bord n'écrit que le fichier d'une surface de planification",
-  'config.next_batch': 'Un batch est ouvert ({batch}) : un changement vaut au prochain batch.',
+  'config.next_batch':
+    "Un batch est ouvert ({batch}) : un changement de modèle vaut au prochain batch ; un changement de liste de repli, dès le prochain démarrage d'un agent.",
+  'config.fallback': 'Modèles de repli',
+  'config.fallback.text':
+    "quand une limite refuse un modèle, un agent démarre sur le suivant de cette liste ; elle vaut pour tous les rôles de l'hôte",
+  'config.fallback.none': 'aucune : une limite refusée arrête le démarrage, comme avant',
+  'config.fallback.add': 'ajouter un modèle',
+  'config.fallback.add_text': 'identifiant du modèle',
+  'config.fallback.add_button': 'Ajouter',
+  'config.fallback.up': 'Monter',
+  'config.fallback.down': 'Descendre',
+  'config.fallback.remove': 'Retirer',
+  'config.fallback.inherit': 'reprendre la valeur héritée',
   'config.save': 'Enregistrer',
   'config.cancel': 'Annuler',
   'config.unreadable': 'La configuration est illisible pour le moment.',

@@ -1,5 +1,6 @@
-// The Configuration view: the roles of each host with their agent, model and escalation, editable in the
-// planning surface's project file, and the rest of the configuration read-only. A change is judged
+// The Configuration view: the roles of each host with their agent, model and escalation, and each
+// host's fallback list (`config-fallback.js`), editable in the planning surface's project file,
+// and the rest of the configuration read-only. A change is judged
 // by a dry run first (the server's answer shows the refusals), then written by Save.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
@@ -9,6 +10,7 @@ import { paint } from '../core/paint.js';
 import { snapshot } from '../core/store.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
+import { clearFallback, fallbackAsked, fallbackBlock } from './config-fallback.js';
 import { limitChange, limitsTab, mineOf } from './config-limits.js';
 import { tabAddress, tabOf, tabs, timingTab } from './config-timing.js';
 
@@ -144,7 +146,7 @@ function hostBlock(hostId, host, writable) {
     hostId === 'copilot'
       ? html`<details class="catalog"><summary>${t('config.copilot_models')}</summary><ul>${host.catalog.map((m) => html`<li>${modelLabel(m)}</li>`)}</ul></details>`
       : '';
-  return html`<section class="host"><h2>${host.name}</h2><div class="cap">${note}</div><div class="scroll"><table><thead><tr><th>${t('config.th_role')}</th><th>${t('config.th_agent')}</th><th>${t('config.th_model')}</th><th>${t('config.th_escalation')}</th><th>${t('config.th_start')}</th></tr></thead><tbody>${rows}</tbody></table></div>${plans}</section>`;
+  return html`<section class="host"><h2>${host.name}</h2><div class="cap">${note}</div><div class="scroll"><table><thead><tr><th>${t('config.th_role')}</th><th>${t('config.th_agent')}</th><th>${t('config.th_model')}</th><th>${t('config.th_escalation')}</th><th>${t('config.th_start')}</th></tr></thead><tbody>${rows}</tbody></table></div>${fallbackBlock(hostId, host, writable)}${plans}</section>`;
 }
 
 function others(view) {
@@ -215,6 +217,7 @@ const isStale = (res) => !res.ok && res.status === 409 && res.data?.stale === tr
 
 // After a refused edit the field shows the value the page still holds, not the refused one.
 function showKept(root, change) {
+  if (change.key === 'fallback' && !change.role) return clearFallback(root, change.host);
   if (!change.host) {
     const el = root.querySelector(`[data-limit="${change.key}"]`);
     const limit = local.view.limits?.[change.key];
@@ -252,6 +255,12 @@ function change(root, el) {
   });
 }
 
+// A control of a host's fallback block: the project's whole new list, judged like any change.
+function fallbackAct(root, el, act, text) {
+  const asked = fallbackAsked(local.view, el, act, text);
+  if (asked) judge(root, asked);
+}
+
 export function mount(root, state) {
   local.pending = [];
   local.lines = [];
@@ -267,6 +276,11 @@ export function mount(root, state) {
     delegate(root, 'click', '[data-inherit]', (_, el) =>
       judge(root, limitChange(el.dataset.inherit, '')),
     ),
+    delegate(root, 'change', '[data-fb-add]', (_, el) => fallbackAct(root, el, 'add', el.value)),
+    delegate(root, 'click', '[data-fb-act]', (_, el) => {
+      const text = el.parentElement.querySelector('[data-fb-text]')?.value;
+      fallbackAct(root, el, el.dataset.fbAct, text);
+    }),
     delegate(root, 'click', '[data-tab]', (_, el) => {
       local.tab = el.dataset.tab;
       history.replaceState(null, '', tabAddress(local.tab));

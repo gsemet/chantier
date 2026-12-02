@@ -1,7 +1,7 @@
-"""The text of the planning surface's project file, changed in place: a role's `agent` or `model`
-or one of the two limits (`specifying.parallel`, `batch.slots`) set or removed, the comments and
-the other keys kept, the file's byte-order mark kept, the line endings LF.
-The checks and the write are `edit.py`'s."""
+"""The text of the planning surface's project file, changed in place: a role's `agent` or `model`,
+a host's `fallback` list (a block sequence) or one of the two limits (`specifying.parallel`,
+`batch.slots`) set or removed, the comments and the other keys kept, the file's byte-order mark
+kept, the line endings LF. The checks and the write are `edit.py`'s."""
 
 from __future__ import annotations
 
@@ -21,7 +21,9 @@ def _is_map(node: object) -> bool:
 
 def _path(change: dict[str, Any]) -> list[str]:
     """The keys from the root to the one a change sets: a role's `hosts.<host>.roles.<role>.<key>`,
-    or a limit's dotted `key` (`batch.slots`)."""
+    a host's fallback list `hosts.<host>.fallback`, or a limit's dotted `key` (`batch.slots`)."""
+    if "host" in change and "role" not in change:
+        return ["hosts", change["host"], change["key"]]
     if "host" in change:
         return ["hosts", change["host"], "roles", change["role"], change["key"]]
     return str(change["key"]).split(".")
@@ -53,7 +55,7 @@ def _remove(data: Any, change: dict[str, Any]) -> None:
 
 
 def _set(data: Any, change: dict[str, Any]) -> None:
-    from ruamel.yaml.comments import CommentedMap
+    from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
     names = _path(change)
     node = data
@@ -61,7 +63,11 @@ def _set(data: Any, change: dict[str, Any]) -> None:
         if not _is_map(node.get(key)):  # absent, or a reset the new value replaces
             node[key] = CommentedMap()
         node = node[key]
-    node[names[-1]] = change["value"]
+    value = change["value"]
+    if isinstance(value, list):  # a fallback list replaces what the key held, whole, in block
+        value = CommentedSeq(value)
+        value.fa.set_block_style()
+    node[names[-1]] = value
 
 
 def _yaml() -> Any:

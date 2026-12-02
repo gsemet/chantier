@@ -570,3 +570,14 @@ A discussion with a Griller, in the file panel, for an item of the inbox, the ba
   for the typed text, `--panel` for the answer) and the hairline all around; no side accent, no new
   component, token or colour; states are words only. Every word is an i18n key of `en-griller.js` and
   `fr-griller.js`.
+
+## The Configuration page, Models tab
+
+Each host's section holds its role table, then the fallback block (`js/views/config-fallback.js`,
+laid out by `css/views/config-fallback.css`): a column of rows, one per model of the project's own
+list (its position, the model, then move up, move down and remove as plain `btn` controls), the add
+control (a select of the host's catalogue, or a text field and a button on an open-model host), the
+weaker layers' list greyed, the inherit control, and the value in effect in the page's `.eff`. It
+adds no component and no token; the sheet only places the existing classes. A new setting of the
+Models tab follows the same block: under the host's role table, its words through `t()`, its change
+sent through the view's `judge`.
