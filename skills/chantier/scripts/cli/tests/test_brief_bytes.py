@@ -35,7 +35,7 @@ BRIEF_BYTES: dict[str, int] = {
     "debugger": 3_900,
     "inspector": 4_600,
     "investigator": 4_100,
-    "verifier": 5_700,
+    "verifier": 6_400,
     "spec-writer": 3_100,
     "spec-critic": 2_900,
     "board-griller": 2_900,

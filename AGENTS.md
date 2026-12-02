@@ -64,9 +64,11 @@
   that a surface would otherwise keep in its own drifting script). The agents do the work, git and the forge included, but for the forge calls named below; a new
   CLI tool comes from measured token-costly behaviour, never from speculation. Named
   exceptions. The end of a batch's last CR (`order merged`, `handback released`, `cancel`,
-  `order drop`, `order abandon`) removes the batch's merged CRs' worktrees and branches whose Driver has ended
+  `order drop`, `order abandon`, and, once every CR of the batch has ended, `pause` and `agents set
+  stack -`, the second of which cleans and does not pause) removes the batch's merged CRs' worktrees and branches whose Driver has ended
   (`git worktree remove`, `git branch -D`, from the main checkout or the project's clone, with no
-  `--force`), then pauses the batch; it does nothing else in git. The surface server, `chantier serve`: the web board's server, for the user on this machine and the local
+  `--force`), then pauses the batch; it does nothing else in git; `order merged` clears the
+  recorded agent of a merged CR that was handed back. The surface server, `chantier serve`: the web board's server, for the user on this machine and the local
   network, behind two keys, a private one that reads and acts and a public one that reads only (either in its
   URL for the web client, in a header or a WebSocket's first message for any other client): the
   public key opens an allow-list of reads and subscriptions and acts on nothing; every other op, a
