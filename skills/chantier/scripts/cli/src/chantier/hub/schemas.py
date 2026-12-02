@@ -7,8 +7,10 @@ upstream brought into a project's inbox or backlog, `via: pull`; the `file` and 
 of another session write it too, `via: session`). The `cli` source's type is `msg@1`, a Driver's
 message to the batch's steering session (`chantier msg`, `schemas_msg.py`).
 
-A published `name@N` never changes (its fields, their JSON types, which are required, its
-patterns); a change is a new `name@N+1`, published beside it. The shipped `schemas.json` is the
+A published `name@N`'s payload never changes (its fields, their JSON types, which are required,
+its patterns); a change is a new `name@N+1`, published beside it. Its duplicate key is the CLI's
+own and may change: `merged@1`'s holds the PR since CR-535 (a CR back with a new PR in the same
+batch gets a line for its new merge). The shipped `schemas.json` is the
 record of each type's JSON Schema: `just journal-schemas` adds the entries it lacks and never
 changes one, and `tests/test_event_types.py` fails when a model's normalized schema (`normalize`)
 differs from its entry. The CLI validates with the models and never reads `schemas.json` at run
@@ -190,7 +192,9 @@ PUBLISHED: dict[str, Entry] = {
         Merged1,
         True,
         merged_text,
-        lambda e: ("merged", e.get("batch"), e.get("cr"), bool(e.get("landed_with"))),
+        # the PR is in the key: a CR that comes back with a new PR in the same batch gets a line
+        # for its new merge (the payload stays as published)
+        lambda e: ("merged", e.get("batch"), e.get("cr"), e.get("pr"), bool(e.get("landed_with"))),
         {
             "batch": "batch-29",
             "cr": "CR-12",

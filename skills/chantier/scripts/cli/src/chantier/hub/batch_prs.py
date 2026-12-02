@@ -15,7 +15,7 @@ from chantier.connectors import connector_for
 from chantier.connectors.base import Facts
 from chantier.core.batch import apply_batch_settings
 from chantier.core.ended import ENDED
-from chantier.core.errors import ChantierError
+from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.repo import Repo
@@ -24,22 +24,34 @@ from chantier.hub.interest import Interest
 from chantier.stack_words import READY_TO_MERGE, ready_word
 
 ALWAYS = frozenset({"state", "checks"})
+UNREADABLE = "batch.json cannot be read: {error}"
 
 
-def followed_batch(repo: Repo) -> BatchRecord | None:
+def read_followed(repo: Repo) -> BatchRecord | None:
     """The batch in `4-batch/` the hub follows: the running batch, or a paused one with open PRs
-    (`to_read`). A closed batch, a paused one with no PR left open, no file or an unreadable one:
-    None. The watcher's "batch in flight" is this same batch."""
+    (`to_read`). A closed batch, a paused one with no PR left open or no file: None. A file that
+    cannot be read raises `ChantierError` naming it (`UNREADABLE`): the hub says so in its entry,
+    never "no batch"."""
     path = repo.batches / "batch.json"
     if not repo.store.is_file(rel_in(repo.store.root, path)):
         return None
     try:
         d = read_batch_json(repo.store, path)
-    except (OSError, ValueError, ChantierError):
-        return None
+    except (OSError, ValueError, ChantierError) as e:
+        said = (str(e).splitlines() or [type(e).__name__])[0]
+        raise ChantierError(UNREADABLE.format(error=said), EXIT_PRECONDITION) from e
     if d.status == "running" or (d.status == "paused" and to_read(d)):
         return d
     return None
+
+
+def followed_batch(repo: Repo) -> BatchRecord | None:
+    """`read_followed`, with None for a file that cannot be read. The watcher's "batch in flight"
+    is this same batch; the hub reads `read_followed` and names an unreadable file."""
+    try:
+        return read_followed(repo)
+    except ChantierError:
+        return None
 
 
 def state_of(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
@@ -88,7 +100,8 @@ class BatchPrs:
     kinds = frozenset({"pr"})
 
     def collect(self, repo: Repo) -> list[Interest]:
-        d = followed_batch(repo)
+        """The PRs of the followed batch; an unreadable `batch.json` raises (`read_followed`)."""
+        d = read_followed(repo)
         if d is None or not to_read(d):
             return []
         return [
@@ -99,15 +112,45 @@ class BatchPrs:
     def judge(
         self, repo: Repo, interests: list[Interest], facts: dict[str, Facts]
     ) -> list[dict[str, Any]]:
-        d = followed_batch(repo)
+        d = read_followed(repo)
         if d is None:
             return []
-        forge: dict[int, Facts] = {}
-        for link, found in facts.items():
-            connector = connector_for(link)
-            if connector is not None:
-                forge[connector.number(link)] = found
-        return events_of(d, state_of(repo, d), forge)
+        return events_of(d, state_of(repo, d), forge_of(facts))
+
+
+def forge_of(facts: dict[str, Facts]) -> dict[int, Facts]:
+    """A read by link, as `prs.rows_of` reads it: by PR number."""
+    forge: dict[int, Facts] = {}
+    for link, found in facts.items():
+        connector = connector_for(link)
+        if connector is not None:
+            forge[connector.number(link)] = found
+    return forge
+
+
+def merged_seen(repo: Repo, facts: dict[str, Facts]) -> list[dict[str, Any]]:
+    """The hub entry's `merged`: one `{"batch", "cr", "pr", "merged_at", "into_cr",
+    "landed_with"}` per PR of the followed batch that the read shows merged on the forge, held
+    merged by the record or not (`status` tells the ones the record and the journal do not hold;
+    `into_cr` and `landed_with`, None for a PR merged into no CR's branch, word it as `merged@1`
+    does)."""
+    d = read_followed(repo)
+    if d is None:
+        return []
+    withpr = state_of(repo, d)
+    branches = {c["branch"]: c["cr"] for c in withpr if c["branch"]}
+    return [
+        {
+            "batch": d.id,
+            "cr": r["cr"],
+            "pr": r["pr"],
+            "merged_at": r["merged_at"],
+            "into_cr": (r["merged_into"] or {}).get("cr"),
+            "landed_with": (r["landed_with"] or {}).get("cr"),
+        }
+        for r in prs.rows_of(withpr, forge_of(facts), branches)
+        if r["state"] == "merged"
+    ]
 
 
 PROVIDER = BatchPrs()

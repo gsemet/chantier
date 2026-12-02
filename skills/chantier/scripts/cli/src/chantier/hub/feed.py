@@ -115,7 +115,8 @@ def spawn(argv: list[str], cwd: Path) -> int:
 
 class Board:
     """The watcher's every reach outside itself: the recorded server, its probe, the seat's
-    registration, the link, the detached start, the clock and the wait."""
+    registration, the link, the detached start, the hub's entry, the server's read of the batch's
+    PRs (`prs.get`, the watcher's net), the clock and the wait."""
 
     def recorded(self, git_dir: Path) -> tuple[dict[str, Any], str] | None:
         return state.live_server(git_dir)
@@ -134,6 +135,19 @@ class Board:
 
     def spawn(self, argv: list[str], cwd: Path) -> int | None:
         return spawn(argv, cwd)
+
+    def hub(self, git_dir: Path) -> dict[str, Any] | None:
+        """The live `hub` entry of `server.json` (the hub's last reads), else None."""
+        return state.live_entry(git_dir, state.HUB)
+
+    def prs(
+        self, entry: dict[str, Any], key: str, project: str, timeout: float
+    ) -> tuple[int, dict[str, Any]]:
+        """The server's `prs.get` for this project's batch in `4-batch/` (no batch id), over
+        HTTP, with this wait: the HTTP status and the answer's body. One ask, no retry; an OSError
+        or a ValueError when nothing answers in `timeout` or the answer is not JSON."""
+        args = {"project": project}
+        return address.call_op(entry["host"], entry["port"], key, "prs.get", timeout, args)
 
     def clock(self) -> float:
         return time.monotonic()

@@ -18,8 +18,8 @@ the published version of the payload. The published types and their payloads are
 `board@1`, `issue@1`, `msg@1`, and the writer's
 `sync-conflict@1`, `sync-blocked@1`, `sync-late@1`, `sync-resumed@1`, and `arrived@1`, a CR that
 reached the inbox or the backlog: `via: pull` by the writer, `via: session` by `file` and `triage`),
-each with its model, wake rule, text, duplicate key and example. A published `name@N` never
-changes; a change is a new
+each with its model, wake rule, text, duplicate key and example. A published `name@N`'s payload
+never changes (its duplicate key, the CLI's own, may); a change is a new
 `name@N+1`, published beside it. Its JSON Schema is in `hub/schemas.json`, written by
 `just journal-schemas`.
 
@@ -257,9 +257,12 @@ def set_aside(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[
     return accepted, refused
 
 
+SKIPPED = "skipped: "  # the start of `skipped`'s error, which the watcher's net tells apart
+
+
 def skipped(refused: list[str]) -> str | None:
     """The error a caller shows for the events it set aside: `skipped: <messages>`, else None."""
-    return f"skipped: {'; '.join(refused)}" if refused else None
+    return f"{SKIPPED}{'; '.join(refused)}" if refused else None
 
 
 def append(repo: Repo, events: list[dict[str, Any]], source: str) -> list[dict[str, Any]]:

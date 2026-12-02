@@ -104,12 +104,15 @@ def register_seat(host: str, port: int, key: str, project: str, session: str) ->
     return True
 
 
-def call_op(host: str, port: int, key: str, op: str, timeout: float) -> tuple[int, dict[str, Any]]:
-    """One op with no arguments, over HTTP, on the board there: the HTTP status and the answer's
-    body (`ok`, `data`, `error`). An OSError or a ValueError when nothing answers in `timeout`
-    seconds or the answer is not JSON."""
+def call_op(  # noqa: PLR0913, PLR0917 - the address, the key, the op, its wait and its arguments
+    host: str, port: int, key: str, op: str, timeout: float, args: dict[str, Any] | None = None
+) -> tuple[int, dict[str, Any]]:
+    """One op (with no arguments, or `args`), over HTTP, on the board there: the HTTP status and
+    the answer's body (`ok`, `data`, `error`). An OSError or a ValueError when nothing answers in
+    `timeout` seconds or the answer is not JSON."""
     try:
-        data = _call(links.base(host, port), key, "POST", f"/api/v1/call/{op}", {}, timeout)
+        route = f"/api/v1/call/{op}"
+        data = _call(links.base(host, port), key, "POST", route, args or {}, timeout)
         status: int = HTTPStatus.OK
     except urllib.error.HTTPError as e:
         status, data = e.code, json.loads(e.read(100_000).decode("utf-8", "replace") or "null")

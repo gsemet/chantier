@@ -47,10 +47,14 @@ never stored. There are three providers:
 ## The budget
 
 The forge hub reads at most once every 20 s, through the connector of its forge, one query per
-project for which the registry holds a PR or MR, and only those: a project nobody waits on is not
+repository of a project for which the registry holds a PR or MR, and only those: a project nobody waits on is not
 read; and only while a client is subscribed to the server (always, for a board started with
 `--forge-always` on a host that cannot run the watcher). The board's PRs page keeps its own read, at most once every 10 s per project and batch shown.
-A project's PRs must sit in one repository: with two, nothing is read and the hub's error says so.
+A query whose error names one of its PRs (`#<n>`, or the query's alias `p<n>` or `m<n>`: not
+shown, a GraphQL error) is made again for each PR alone, so that PR leaves the others read; an
+error that names none (the program missing, the network down) costs that one query; each PR not read, a batch record that cannot
+be read and a provider that fails are named in the hub's error, and one project's failure never
+stops the next project's read.
 
 A link that no connector reads (a PR of another forge) is not read: the hub's error and the PRs
 page's error line say `no connector reads <link>: chantier reads GitHub and GitLab`, and the other

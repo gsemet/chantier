@@ -4,11 +4,14 @@ the pull path (`watch --once --after SEQ`)."""
 from __future__ import annotations
 
 import argparse
+import sys
+import time
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
 from chantier.hub import times as hub_times
-from chantier.hub.watch import Watch, run
+from chantier.hub.watch import EVENTS, Watch
+from chantier.hub.watch_lines import Ended
 from chantier.hub.watch_reads import Rules, checked, once
 from chantier.plugin_files import read_wake_rules
 
@@ -36,3 +39,24 @@ def watch(args: argparse.Namespace) -> list[str] | tuple[list[str], int]:
             ),
         )
     )
+
+
+def run(w: Watch) -> tuple[list[str], int]:
+    """Start the watcher, print its start lines, poll until it ends: its last lines and code.
+    With `--stream`, each block of events is printed in one write as it comes, and it polls on."""
+    try:
+        try:
+            print("\n".join(w.start()), flush=True)
+        except Ended as e:
+            return [e.line], e.code
+        while True:
+            now = time.monotonic()
+            reason = w.poll(now)
+            if reason == EVENTS and w.stream:
+                print("\n".join(w.tell(now)), flush=True)
+            elif reason is not None:
+                return w.lines(reason), w.code(reason)
+            time.sleep(hub_times.poll_s())
+    finally:
+        w.close()
+        sys.stdout.flush()

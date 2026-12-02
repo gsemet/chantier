@@ -17,6 +17,7 @@ from chantier.hub.feed import Board, Feed, Got
 
 PID = 4242  # the board's own process, as `server.json` names it
 KEY = "k"
+NO_ROWS = (200, {"ok": True, "status": 200, "data": {"batch": None, "rows": []}, "error": None})
 
 
 def entry(**changes: Any) -> dict[str, Any]:
@@ -67,8 +68,10 @@ class JournalFeed:
 
 class FakeBoard(Board):
     """The recorded server (`running`: its entry, or None), what the probe answers, and what the
-    watcher asked of it: the starts, the registrations and the links it opened. `starts` is
-    called at each spawn (to record a server, or not); the clock moves only by `sleep`."""
+    watcher asked of it: the starts, the registrations, the links it opened and the net's reads
+    (`asked`: the clock at each). `prs` is what a read answers (an exception is raised), `hub` the
+    hub's entry (None: none, so stale); `starts` is called at each spawn (to record a server, or
+    not); the clock moves only by `sleep`."""
 
     def __init__(
         self,
@@ -86,6 +89,9 @@ class FakeBoard(Board):
         self.spawned: list[list[str]] = []
         self.registered: list[tuple[str, str]] = []
         self.feeds: list[tuple[int, JournalFeed]] = []
+        self.answer_prs: tuple[int, dict[str, Any]] | Exception = NO_ROWS
+        self.hub_entry: dict[str, Any] | None = None
+        self.asked: list[float] = []
 
     def recorded(self, git_dir: Path) -> tuple[dict[str, Any], str] | None:
         return None if self.running is None else (self.running, KEY)
@@ -108,6 +114,17 @@ class FakeBoard(Board):
         if self.starts is not None:
             self.starts(self)
         return PID
+
+    def hub(self, git_dir: Path) -> dict[str, Any] | None:
+        return self.hub_entry
+
+    def prs(
+        self, entry: dict[str, Any], key: str, project: str, timeout: float
+    ) -> tuple[int, dict[str, Any]]:
+        self.asked.append(self.now)
+        if isinstance(self.answer_prs, Exception):
+            raise self.answer_prs
+        return self.answer_prs
 
     def clock(self) -> float:
         return self.now

@@ -1,6 +1,7 @@
 """The watcher confirms that the server which answers its link is the one `server.json` records
 (the one that holds the forge hub), links again after a restart from its cursor, and ends with a
-line that names both PIDs when it cannot; `status` says when the hub sees no subscriber. `FakeBoard`
+line that names both PIDs when it cannot; `status` says when the hub sees no subscriber, when its
+last read is stale, and a merge its last read saw that the journal lacks. `FakeBoard`
 stands for the server."""
 
 from __future__ import annotations
@@ -11,10 +12,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from batch_helpers import changes, open_batch, record, write_record
+from conftest import Chantier
+from forge_world import CYCLE, T1
 from test_watch_board import BOARD, ME, seat
 from watch_fakes import PID, FakeBoard, entry, served
 
-from chantier import __version__
+from chantier import __version__, connectors
 from chantier.board import running
 from chantier.board.projects import project_name
 from chantier.core import clock
@@ -134,3 +138,109 @@ def test_status_says_when_a_watcher_runs_and_the_hub_sees_no_subscriber(
         assert unsubscribed(found) is None and "not subscribed" not in mine
     else:
         assert "not subscribed to the forge hub" in mine and said in mine
+
+
+# CR-535: H7, and what `status` says of the hub's last read (no forge call)
+
+
+def test_h7_a_ready_hand_back_needs_a_pr_recorded(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (a,) = open_batch(repo, chantier, monkeypatch, "Alpha")
+    assert chantier("take", a, "--epoch", 1)[0] == 0
+    assert chantier("agents", "set", a, "agent-x", "--epoch", 1)[0] == 0
+    link = "https://github.com/o/r/pull/1"
+    code, _, err = chantier("handback", a, "ready", link, "--no-gate", "x")
+    assert code != 0 and f"{a}: ready means a PR recorded (`chantier ship`)" in err
+
+
+MISSED = "merged on the forge at {t} in the hub's last read, the journal has no merged line"
+STATUS_CASES = [
+    # (id, hub fields or None for no hub, the entry, the clause's time or None, missed line)
+    ("no hub", None, {}, "none yet", False),
+    ("idle", {"idle": True}, {"read_at": "now"}, "now", False),
+    ("no read yet", {}, {}, "none yet", False),
+    ("old read", {}, {"read_at": "old"}, "old", False),
+    ("recent read, older hub", {}, {"read_at": "now"}, None, False),
+    ("missed", {}, {"read_at": "now", "merged": "mine"}, None, True),
+    ("journal has it", {}, {"read_at": "now", "merged": "mine"}, None, False),
+    ("record has it merged", {}, {"read_at": "now", "merged": "mine"}, None, False),
+    ("another PR", {}, {"read_at": "now", "merged": "other"}, None, False),
+    ("into another CR", {}, {"read_at": "now", "merged": "into"}, None, True),
+]
+THEN = {  # what the steering session does: order merged, or wait for the CR it went into
+    "missed": "check the forge, then order merged {a}",
+    "into another CR": (
+        "check the forge: not landed, tell the user, record nothing until CR-9 lands"
+    ),
+}
+
+
+def _status_hub(
+    found: Repo, data: dict[str, Any], hub: dict[str, Any], fields: dict[str, Any]
+) -> dict[str, str]:
+    """Record the hub with this project's entry; the times it used, by name."""
+    times = {"now": clock.now(), "old": clock.after(-10 * int(CYCLE))}
+    pr = {"mine": "https://github.com/o/r/pull/7", "other": "https://github.com/o/r/pull/8"}
+    pr["into"] = pr["mine"]
+    entry: dict[str, Any] = {"error": None, "error_at": None, "waits_unseen": []}
+    cr = data["crs"][0]["id"]
+    for key, value in fields.items():
+        entry[key] = times[value] if key == "read_at" else [
+            {"batch": data["id"], "cr": cr, "pr": pr[value], "merged_at": T1}
+            | ({"into_cr": "CR-9", "landed_with": None} if value == "into" else {})
+        ]  # fmt: skip
+    record_ = {**state.hub_record(__version__), **hub, "projects": {found.root.name: entry}}
+    state.write_hub(found.git_dir, record_)
+    return times
+
+
+@pytest.mark.parametrize(
+    ("case", "hub", "fields", "stale", "missed"), STATUS_CASES, ids=[c[0] for c in STATUS_CASES]
+)
+def test_status_names_a_merge_the_hub_read_and_the_journal_lacks_and_a_stale_read(  # noqa: PLR0913, PLR0917 - the case's columns and the fixtures
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+    hub: dict[str, Any] | None,
+    fields: dict[str, Any],
+    stale: str | None,
+    missed: bool,
+) -> None:
+    (a,) = open_batch(repo, chantier, monkeypatch, "Alpha")
+    link = "https://github.com/o/r/pull/7"
+    data = record(repo)
+    data["crs"][0].update(pr=link, status="merged" if case == "record has it merged" else "ready")
+    write_record(repo, data)
+    found = Repo.find()
+    times = _status_hub(found, data, hub, fields) if hub is not None else {}
+    if case == "journal has it":
+        line = {"type": "merged@1", "batch": data["id"], "cr": a, "pr": link, "into": "main"}
+        journal.append(found, [{**line, "merged_at": T1, "into_cr": None}], "hub")
+
+    def never(*_a: object, **_k: object) -> None:
+        raise AssertionError("status called the forge")
+
+    monkeypatch.setattr(connectors, "read", never)
+    code, out, err = chantier("status")
+    assert code == 0, err
+    hub_text = next(x for x in out if x.startswith("forge hub: ") and " merged on " not in x)
+    clause = f"; its last read of the forge is {times.get(str(stale), stale)}, so a merge since"
+    assert (clause in hub_text) is (stale is not None), hub_text
+    assert (" not shown here" in hub_text) is (stale is not None)
+    told = [x for x in out if MISSED.format(t=T1) in x]
+    assert told == (
+        [f"forge hub: {a} {link} {MISSED.format(t=T1)} for it; for the steering session: "
+         f"{THEN[case].format(a=a)}"] if missed else []
+    )  # fmt: skip
+
+
+def test_status_names_a_batch_record_it_cannot_read(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_batch(repo, chantier, monkeypatch, "Alpha")
+    (changes(repo) / "4-batch" / "batch.json").write_text("{not json", encoding="utf-8")
+    code, out, err = chantier("status")
+    assert code != 0 and "batch.json is not valid JSON: " in err
+    assert "no batch" not in err + "\n".join(out)

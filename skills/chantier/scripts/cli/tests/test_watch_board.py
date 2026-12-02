@@ -24,7 +24,8 @@ from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.hub import autostart, feed, journal
 from chantier.hub import times as hub_times
-from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, START_S, Watch, run
+from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, START_S, Watch
+from chantier.hub.watch_cmd import run
 from chantier.hub.watch_lines import (
     BAD_KEY,
     IDLE_END,

@@ -1,6 +1,8 @@
 """The Foreman's watcher: a `watch` run by the session the running or paused batch records as its
 Foreman reads only that batch's merge, red-CI and wait-met lines, starts no server and never ends
-on the seat; the `watch: not running` line and `status` name it. No test sleeps."""
+on the seat; the `watch: not running` line and `status` name it. Then CR-535's net, for either
+watcher: a `prs.get` read through the server when the hub may have missed a merge. No test
+sleeps."""
 
 from __future__ import annotations
 
@@ -18,13 +20,17 @@ from watch_fakes import FakeBoard, served
 from chantier import __version__
 from chantier.board.projects import project_name
 from chantier.board.seats import SEAT_CHECK_S
+from chantier.connectors import UNCLAIMED
+from chantier.core import clock
 from chantier.core.repo import Repo
 from chantier.hub import autostart, journal, lock, watch_lines
 from chantier.hub import times as hub_times
 from chantier.hub.autostart import watch_command
+from chantier.hub.feed import Board
+from chantier.hub.lines import STALE_CYCLES
 from chantier.hub.lines import watch_lines as status_watch_lines
 from chantier.hub.schemas import merged_text, red_text
-from chantier.hub.watch import END, EVENTS, IDLE, Watch
+from chantier.hub.watch import END, EVENTS, IDLE, SEAT, Watch
 from chantier.hub.watch_lines import Ended
 from chantier.hub.watch_reads import Rules
 
@@ -223,3 +229,147 @@ def test_order_merged_as_the_foreman_on_a_paused_batch_needs_the_current_epoch(
     write_record(repo, data)
     assert (chantier("order", "merged", cr, "--epoch", epoch)[0] == 0) == (code == 0)
     assert (record(repo)["crs"][0]["status"] == "merged") == (code == 0)
+
+
+# CR-535: the watcher's net, a `prs.get` read through the server (the fake's `prs`, `asked`)
+
+PR1 = "https://github.com/o/r/pull/7"
+CHECK = "watch: forge check: CR-1 " + PR1 + " merged on the forge at t "
+
+
+def prs_row(into_cr: str | None = None) -> dict[str, Any]:
+    into = {"branch": "chantier/b/cr-2", "cr": into_cr} if into_cr else {"branch": "main"}
+    return {"cr": "CR-1", "pr": PR1, "why": "merged", "merged_at": "t", "merged_into": into,
+            "landed_with": None}  # fmt: skip
+
+
+def prs_answer(**data: Any) -> tuple[int, dict[str, Any]]:
+    data = {"batch": "batch-01", "rows": [prs_row()], "closed": False, "error": None} | data
+    return 200, {"ok": True, "status": 200, "data": data, "error": None}
+
+
+NOT_MADE = "watch: forge check not made: "
+# (the case, what the read answers, the net's lines at the IDLE end)
+TOLD = CHECK + "into main, not recorded: check the forge, then order merged CR-1 --epoch <n>"
+NETS: list[Any] = [
+    ("merged", prs_answer(), [TOLD]),
+    ("into a CR", prs_answer(rows=[prs_row("CR-2")]), [CHECK + "into CR-2's branch, not "
+     "recorded: check the forge: not landed, tell the user, record nothing until CR-2 lands"]),
+    ("record has it", prs_answer(), []),
+    ("no row", prs_answer(rows=[]), []),
+    ("closed", prs_answer(closed=True), []),
+    ("no server", prs_answer(rows=[]), [NOT_MADE + "no live recorded server"]),
+    ("timeout", TimeoutError(), [NOT_MADE + "the server at 127.0.0.1:1 did not answer in 30 s"]),
+    ("refused", (401, {"ok": False, "error": "bad key"}),
+     [NOT_MADE + "the server refused: bad key"]),
+    ("forge", prs_answer(error="gh: not found"),
+     [NOT_MADE + "the forge read failed: gh: not found"]),
+    ("skipped", prs_answer(error="skipped: merged@1: bad field"), [TOLD]),
+    ("unclaimed", prs_answer(error=UNCLAIMED.format(link="https://x/1")),
+     [TOLD, NOT_MADE + UNCLAIMED.format(link="https://x/1")]),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("case", "answer", "net"), NETS, ids=[c[0] for c in NETS])
+def test_the_net_tells_at_the_idle_end_a_merge_the_record_lacks_or_why_it_could_not_ask(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, case: str, answer: Any, net: list[str]
+) -> None:
+    monkeypatch.setenv("CHANTIER_HUB_TEST_TIMES", f"{int(CYCLE)}:{int(QUIET)}:30")
+    crs = [{"id": f"CR-{n}", "status": "working", "order": n, "pr": None} for n in (1, 2)]
+    crs[0]["status"] = "merged" if case == "record has it" else "working"
+    folder = repo / ".agents" / "changes" / "4-batch"
+    folder.mkdir(parents=True)
+    data = {"id": "batch-01", "status": "paused", "crs": crs}
+    (folder / "batch.json").write_text(json.dumps(data), encoding="utf-8")
+    found = Repo.find()
+    board = served(found)
+    board.answer_prs = answer
+    w = Watch(found, 0, __version__, board=board)
+    reason = next(r for t in range(60) if (r := w.poll(board.clock() + t)) is not None)
+    assert (reason, board.asked) == (IDLE, [])  # the 30 s idle end comes before the first wake's
+    if case == "no server":
+        board.running = None
+    out = w.lines(reason)
+    w.close()
+    assert [x for x in out if x.startswith("watch: forge check")] == net  # told once
+    assert out[-1].startswith("watch: no event for ") and len(board.asked) == (case != "no server")
+
+
+# (the hub's entry: None for none, else its fields and this project's read; whether a wake asks)
+HUBS: list[Any] = [(None, True), ({"idle": True}, True), ({}, False), ({"old": True}, True)]
+
+
+@pytest.mark.parametrize("stream", [True, False], ids=["stream", "plain"])
+@pytest.mark.parametrize(("hub", "asks"), HUBS, ids=["no hub", "idle", "recent read", "old read"])
+def test_a_wake_asks_only_while_the_hubs_read_is_stale_and_never_tells_a_merge_twice(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, hub: dict[str, Any] | None, asks: bool,
+    stream: bool,
+) -> None:  # fmt: skip
+    folder = repo / ".agents" / "changes" / "4-batch"
+    folder.mkdir(parents=True)
+    crs = [{"id": "CR-1", "status": "ready", "order": 0, "pr": PR1}]
+    data = {"id": "batch-01", "status": "running", "crs": crs}
+    (folder / "batch.json").write_text(json.dumps(data), encoding="utf-8")
+    found = Repo.find()
+    board = served(found)
+    board.answer_prs = prs_answer()
+    if hub is not None:
+        at = clock.after(-10 * int(CYCLE)) if hub.get("old") else clock.now()
+        board.hub_entry = {"pid": 1, "idle": hub.get("idle", False),
+                           "projects": {found.root.name: {"read_at": at}}}  # fmt: skip
+    w = Watch(found, 0, __version__, Rules(stream=stream), board)
+    told: list[str] = []
+    for t in range(int(3 * STALE_CYCLES * CYCLE) + 1):  # three spacings: three asks when stale
+        board.now = float(t)
+        if w.poll(float(t)) == EVENTS:
+            told += w.tell(float(t))
+    spacing = STALE_CYCLES * CYCLE
+    assert board.asked == ([n * spacing for n in (1, 2, 3)] if asks else [])  # none at its start
+    held = w.net.take() if not stream else []
+    w.close()
+    assert sum(x.startswith(CHECK) for x in [*told, *held]) == (1 if asks else 0)
+
+
+def test_the_net_asks_nothing_at_an_events_end_a_seat_end_an_end_or_in_once(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    found = Repo.find()
+    board = served(found)
+    w = Watch(found, 0, __version__, board=board)
+    w.net.at = 0.0  # a check just made: no wake asks
+    assert w.poll(0.0) is None
+    for reason in (EVENTS, SEAT, END):
+        w.lines(reason)
+    w.close()
+
+    def never(*_a: object) -> None:
+        raise AssertionError("the net asked")
+
+    monkeypatch.setattr(FakeBoard, "prs", never)
+    monkeypatch.setattr(Board, "prs", never)
+    assert board.asked == [] and chantier("watch", "--once", "--after", "0")[0] == 0
+
+
+def test_the_foremans_watcher_tells_a_merge_its_net_finds_at_once_and_not_again_at_its_end(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    idle = int(2 * STALE_CYCLES * CYCLE) - 1  # after its first wake's check, before its second
+    monkeypatch.setenv("CHANTIER_HUB_TEST_TIMES", f"{int(CYCLE)}:{int(QUIET)}:{idle}")
+    crs = [{"id": "CR-1", "status": "working", "order": 0, "pr": None}]
+    write_batch(repo, "paused", crs)  # no PR to follow: it ends on idle
+    board = served(Repo.find())
+    board.answer_prs = prs_answer()
+    w = watcher(repo, monkeypatch, board)
+    wake = STALE_CYCLES * CYCLE  # the hub's read is stale: the net asks at its first wake
+    assert w.poll(0.0) is None and w.poll(wake - 1) is None
+    board.now = wake
+    assert w.poll(wake) == EVENTS
+    first = w.tell(wake)
+    assert first[0].startswith(CHECK) and first[0].endswith("order merged CR-1 --epoch <n>")
+    reason = next(r for t in range(int(wake) + 1, 200) if (r := w.poll(float(t))) is not None)
+    board.now = float(idle)
+    out = w.lines(reason)
+    w.close()
+    assert reason == IDLE and board.asked == [wake, float(idle)]
+    assert not any(x.startswith("watch: forge check") for x in out)
+    assert out[-1].startswith("watch: no event for ") and "the Foreman's watcher ended" in out[-1]
