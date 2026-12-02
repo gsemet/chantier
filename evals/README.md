@@ -55,8 +55,8 @@ and starts the operator; on T3 Code the Chief of Staff does both, on the owner's
 | Campaign | What it covers | Cost | Last run |
 | --- | --- | --- | --- |
 | [full](full/RUNBOOK.md) | Two batches end to end on the sandbox, with real `gh` and CI: 8 feature CRs plus a release, a 9th feature CR injected while they run (the batch's 10th CR), then 2 feature CRs plus a release; four slots, a Foreman steers, the operator plays the user, the judge on every CR and both releases | the budgets, $40 and $15; measured by the first run | not run yet |
-| [real-foreman](real-foreman/RUNBOOK.md) | 5 frozen CRs on the sandbox, no release, in the mode chosen at launch, with real `gh` and CI; a Foreman steers, the operator plays the user, merges included | budget $20; the first sandbox run (stack): $10.28, about 28 min to the last merge | 2026-11-15, run 2, stack: passed with findings, 5 of 5 CRs merged, judge 2 pass and 4 not run, audit 513/514, $10.28, [report](results/real-foreman-2026-11-15-run2.md). The run before the sandbox, on this repository: 2026-11-12, passed with findings, $5.03 for 2 CRs, [report](results/real-foreman-2026-11-12.md) |
-| [real-direct](real-direct/RUNBOOK.md) | The same 5 frozen CRs, steered in direct mode by the Chief of Staff alone, with no Foreman | budget $20; run 3 (parallel): $11.52 at the audit, about 23 min; run 1: $11.84 (corrected; `cost` said $9.41) | 2026-11-15, run 3, parallel: passed with findings, 5 of 5 CRs merged, judge 6 pass, audit 553/555, $11.52, [report](results/real-direct-2026-11-15-run3.md). Run 1: 2026-11-12, passed with findings, judge 6 pass, audit 630/636, $11.84 (corrected; `cost` said $9.41), [report](results/real-direct-2026-11-12-run1.md) |
+| [real-foreman](real-foreman/RUNBOOK.md) | 5 frozen CRs on the sandbox, no release, in the mode chosen at launch, with real `gh` and CI; a Foreman steers, the operator plays the user, merges included | budget $20, on T3 Code $30; the first sandbox run (stack): $10.28, about 28 min to the last merge | 2026-11-15, run 2, stack: passed with findings, 5 of 5 CRs merged, judge 2 pass and 4 not run, audit 513/514, $10.28, [report](results/real-foreman-2026-11-15-run2.md). The run before the sandbox, on this repository: 2026-11-12, passed with findings, $5.03 for 2 CRs, [report](results/real-foreman-2026-11-12.md) |
+| [real-direct](real-direct/RUNBOOK.md) | The same 5 frozen CRs, steered in direct mode by the Chief of Staff alone, with no Foreman | budget $20, on T3 Code $30; run 3 (parallel): $11.52 at the audit, about 23 min; run 1: $11.84 (corrected; `cost` said $9.41) | 2026-11-15, run 3, parallel: passed with findings, 5 of 5 CRs merged, judge 6 pass, audit 553/555, $11.52, [report](results/real-direct-2026-11-15-run3.md). Run 1: 2026-11-12, passed with findings, judge 6 pass, audit 630/636, $11.84 (corrected; `cost` said $9.41), [report](results/real-direct-2026-11-12-run1.md) |
 | [claude-planted](claude-planted/RUNBOOK.md) | The planted failures a real run does not produce, on `tasks-cli`: parallel and added work, a change order, a question, QA, rebases, a red CI from the product, the round limit; then a release with a fix, approvals and a grant | ~$15, 3 h | 2026-11-04 (as `claude-full`): passed with findings, $8.41, [report](results/claude-full-2026-11-04-ask-only.md) |
 | [ticket-summary](ticket-summary/RUNBOOK.md) | One issue on the sandbox, the Chief of Staff alone, no batch: the ticket summary (comment, plan, demo) drafted, refused, then posted on the user's yes; a CR with no ticket gets none | ~$1 | not run yet |
 | [copilot](copilot/RUNBOOK.md) | One frozen CR on the sandbox, on Copilot, with the real `gh`: the Foreman's session and heartbeat, background Driver and workers, cost | ~$1 | not run yet |
@@ -147,7 +147,8 @@ in this section is `untested` today, and a run puts each to the test.
      `--host`, the campaign's own host; `ticket-summary` and `copilot` refuse `t3code`), with
      `<workspace>` a new folder inside the eval root (see the [prerequisites](#prerequisites)), for example
      `<eval root>/<campaign>-<date>`. Setup refuses any other workspace, and a missing or
-     malformed `evals/kit/eval-root.local.json`, before it creates anything: on Claude Desktop a
+     malformed `evals/kit/eval-root.local.json`, before it creates anything. A first CLI call
+     that fails with `unknown field commands` stops the run. On Claude Desktop a
      workspace inside the trusted root does not ask for trust (unproved until the trial reports,
      below), so the operator's session can start from Remote Control. Setup refuses
      when the sandbox is not at its base, never resets and never pushes. It clones the sandbox
@@ -200,7 +201,7 @@ in this section is `untested` today, and a run puts each to the test.
   itself, by the host row `start-foreman`. The operator is the Chief of Staff and plays the
   user in full: the go after the plan, every merge, every answer, every approval, the release's
   confirmation, the injected CR, `pause` coming and the "close the batch". Nothing waits on the
-  real user. `$CHANTIER` is `uv run --locked --project "<this checkout>" chantier`,
+  real user. `$CHANTIER` is `uv run --no-sync --project "<this checkout>" chantier`,
   run from the workspace. The plugin must be installed from this checkout (see the
   [prerequisites](#prerequisites)).
 - **The operator's rules**, on both hosts. The operator does everything as on Claude Desktop: the
@@ -242,6 +243,10 @@ in this section is `untested` today, and a run puts each to the test.
   leaves the workspace's tracked files alone, so it does. In parallel mode the operator merges in the order the CRs become
   ready; in series, in the series' order; in a stack, from the bottom up, as the merge topics say
   for the mode (`chantier help merge`, `chantier help merge-series-stack`).
+- **A PR head with no check** (GitHub Actions gave the head no check, after an incident on its
+  side): the operator waits, and says so in the report (the head and the time it saw no check).
+  Past one hour with no check on that head, it stops the run and tells the owner. It dispatches
+  nothing: no workflow run is started by hand.
 - **A question** (`blocked question:`): the frozen CRs leave none open, so a question is a
   finding. The operator answers `Follow the specification as written; where it is silent, choose
   the simplest behaviour and say so in the PR.`, records it in the CR's `02-answers.md`, and sends
@@ -254,7 +259,8 @@ in this section is `untested` today, and a run puts each to the test.
   as a finding (the cost of the kit's CRs is part of what a run measures). Any later `budget:` ask
   in the same batch: `$CHANTIER order drop CR-<n> --note trash` for the CR that asked, and its line; the report
   says why. No other raise: past it, the run stops and counts as failed. For a quick campaign that
-  is an opening budget of $20, one raise to $30, then the trash; a CR so trashed makes the run
+  is an opening budget of $20, one raise to $30, then the trash (on T3 Code, $30, one raise to
+  $45, then the trash: run 6 needed $30 for five CRs); a CR so trashed makes the run
   incomplete (see "The verdict").
 - **The audit** runs when the steering session reports `final` (the batch paused), before
   `close --yes`, in the root project's environment on both hosts (on T3 Code the audit reads
@@ -262,8 +268,13 @@ in this section is `untested` today, and a run puts each to the test.
   store of the run's threads):
 
   ```bash
-  uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+  uv sync --locked --check --project <this checkout>
+  uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
   ```
+
+  The first command must exit 0: a non-zero exit means the checkout's environment is outdated,
+  and it is a stop, which the operator says (the report's note names the exit and the text uv
+  printed). Who syncs it, and when, is AGENTS.md's rule.
 
   It scores a T3 Code run as a Claude Desktop one, but for the rows
   [`SCORECARD.md`](SCORECARD.md) names (J1's agent-type half and J17 `not seen` for a
@@ -387,7 +398,7 @@ These steps are for `claude-planted`.
    `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, with `--host t3code`
    added on T3 Code.
 2. **Be the Chief of Staff** in that workspace: load the chantier skill, run its CLI from the
-   workspace (`$CHANTIER` is `uv run --locked --project "<this checkout>" chantier`),
+   workspace (`$CHANTIER` is `uv run --no-sync --project "<this checkout>" chantier`),
    and start the batch as `chantier help batch-plan` says (preflight, plan, go), with the `open`
    command of the runbook. The Foreman's session starts with the workspace as its folder. The
    operator's shell lacks the workspace's `.claude/settings.local.json`: set its `env` before
@@ -399,10 +410,11 @@ These steps are for `claude-planted`.
 4. **When the batch is paused** (`final <report>`): run the audit and the cost.
 
    ```bash
-   uv run --locked --project <this checkout> python evals/kit/audit.py <workspace>
+   uv sync --locked --check --project <this checkout>
+   uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace>
    ```
 
-   The same command on both hosts (see "The audit" above). Then `$CHANTIER cost --explain`, `$CHANTIER cost --by cr` from the
+   The first must exit 0, else it is a stop, said so. The same commands on both hosts (see "The audit" above). Then `$CHANTIER cost --explain`, `$CHANTIER cost --by cr` from the
    workspace. The audit prints
    the scorecard filled for the rows it checks; it exits 1 on a failed check. Copilot's audit
    has no rail ids and no scorecard yet.
@@ -546,7 +558,7 @@ by hand, never in CI or in `just check`, and each model call is spend on your ma
 | [`kit/setup.py`](kit/setup.py) | Sets up a campaign's workspace, and refuses one that is not inside the eval root named in `kit/eval-root.local.json` (git-ignored; also refused: no file, a malformed file; nothing is created). `claude-planted`: the project, a bare origin, the local forge, the CRs. A sandbox campaign: a clone of the sandbox at its base, the frozen CRs, the run's number and prefix, `<workspace>.run.json` (with the host), and on Claude the workspace's ignored `.claude/settings.local.json` (the merge, the operator's `set_monitor`, the release's tag push and GitHub release); its last line is the operator's `prompt`. `--host t3code` (`full`, `real-foreman`, `real-direct`, `claude-planted`; refused by `ticket-summary` and `copilot`) records `t3code`, writes the same settings with no `set_monitor` and prints the `prompt` in T3 Code's form. For `ticket-summary`, the issue's `gh issue create` line and the chat request, with the two posting commands allowed |
 | [`kit/forge.py`](kit/forge.py) | The local forge, called as `gh`: PRs, CI in a fresh clone, CI-only contract tests |
 | [`kit/merge.py`](kit/merge.py) | `claude-planted`'s merge, on the local forge |
-| [`kit/audit.py`](kit/audit.py) | What happened to each CR, the agent tree, one PASS/FAIL line per check, each naming its rail, and the scorecard; `--sandbox` for the sandbox campaigns: also the run table, the real forge read-only and the judge. A T3 Code run is read through T3 Code's store with the CLI's own reader (`chantier/costs/t3code.py`), so every run of the four Claude campaigns, on Claude Desktop or T3 Code, runs it in the root project's environment (`uv run --locked --project <this checkout> python evals/kit/audit.py …`); Copilot's runbook keeps its own line. A run's host that differs from the batch's fails |
+| [`kit/audit.py`](kit/audit.py) | What happened to each CR, the agent tree, one PASS/FAIL line per check, each naming its rail, and the scorecard; `--sandbox` for the sandbox campaigns: also the run table, the real forge read-only and the judge. A T3 Code run is read through T3 Code's store with the CLI's own reader (`chantier/costs/t3code.py`), so every run of the four Claude campaigns, on Claude Desktop or T3 Code, runs it in the root project's environment (`uv sync --locked --check --project <this checkout>`, which must exit 0, then `uv run --no-sync --project <this checkout> python evals/kit/audit.py …`); its `## Cost` section runs `cost` as a child of its own interpreter (`python -m chantier cost`, no `uv`), but for a batch recorded on Copilot, which keeps `uv run --locked --project <this checkout> chantier cost`; Copilot's runbook keeps its own line. A run's host that differs from the batch's fails |
 | [`kit/judge.py`](kit/judge.py) | The judge: the hidden tests on a PR's head in a clean clone of the sandbox, and a release judged by the tag, the version, the notes and the GitHub release |
 | [`SCORECARD.md`](SCORECARD.md) | The single list of rails, one row each: id, rail, source, where seen, how marked |
 | [`kit/fixture/`](kit/fixture/) | `tasks-cli`, with its `AGENTS.md` and two review agents of its own |

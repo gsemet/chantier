@@ -28,7 +28,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     reset-empty        an empty origin: `reset` refuses and names `publish`
     publish            an empty origin: the plan changes nothing; `--yes` pushes the base and writes `sandbox.local.json`; a second one is refused
     eval-root          setup refuses a workspace outside the eval root (exit 2, the root and the file named, nothing created), with no `eval-root.local.json`, and with a malformed one; a workspace inside goes through with the same allow rules as before and no trust entry
-    setup-prompt       setup's last `prompt` line for each sandbox campaign, and the `set_monitor` rule of the Claude campaigns that open PRs
+    setup-prompt       setup's last `prompt` line for each sandbox campaign, and the `set_monitor` rule of the Claude campaigns that open PRs; through `start`, `CHANTIER =` and `chantier init` with `uv run --no-sync`, the claude budgets
     behaviour          `behaviour.py` on `kit/behaviour-fixture/` (a child process, `python -I`, the login name `fixtureuser`): the figures of `expected.json`, the regressions against a staged previous file, a record before `--since` not counted, each detector of `detectors.json` matching its positive and not its negative example, the privacy guard refusing a leak (exit 1, no file), and `--prune` printing its candidates and writing nothing
     quiz-cases         the shipped `evals/quiz/` cases load and their `rules` resolve (floor-1..10 or a `J` row of `SCORECARD.md`), the floor table holds its 29 cases, and a prepared broken case (a missing `expected`, an `id` that is not the stem) is refused with exit 2, naming the key
     quiz-rule-id       a case whose `rules` name a `J` row of `SCORECARD.md` loads; `X-9999` is refused with exit 2, naming the file and the key
@@ -36,11 +36,12 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     quiz-cap           `--max-usd 0.01` prints the plan then refuses (exit 2); a model with no price, a session role with no `--model`, the judge's model, `--model` on a role that has one and Copilot (`CHANTIER_HOST`) all exit 2; none calls a seam
     quiz-ref           `--cards <ref>` of a head from before the cards were swapped (a prepared repository with a startup manifest) builds the boot from `git archive`: each part equals `git show <ref>:<path>` in LF form, the SHA is the ref's; a ref that does not resolve exits 2
     quiz-folder        `--cards <folder>` boots from `chantier brief coder --cards <folder>` (the folder's own card, the floor, the facts); a folder with no card exits 2
-    t3code-setup       `setup.py <campaign> --host t3code` for full, real-foreman, real-direct (the sandbox) and claude-planted: the run record's host, the skill form of the `prompt` line, the allow rules but the monitor one, the forge first on PATH; ticket-summary and copilot refused in one line, nothing created
-    t3code-clean       the clean batch played on T3 Code (a staged store, `CHANTIER_T3CODE_DATA`): the Foreman recorded by its T3 thread and its Claude session, each Driver a `delegate_task` task opening with T3's prefix (the log's `thread:delegated-task:<key>`, the store's `node:delegated-task:<key>`; the CR Driver's brief line with no final period), a native worker under it; the audit, run as the runbooks run it (`uv run --locked --project`), finds and scores them all, green, with no `Not audited` and no `name no agent` line; a task left out of the store fails the found check
+    t3code-setup       `setup.py <campaign> --host t3code` for full, real-foreman, real-direct (the sandbox) and claude-planted: the run record's host, the skill form of the `prompt` line, the allow rules but the monitor one, the forge first on PATH; ticket-summary and copilot refused in one line, nothing created; through `start`, `CHANTIER =` and `chantier init` with `uv run --no-sync`, `--budget 30` for real-foreman and real-direct
+    t3code-clean       the clean batch played on T3 Code (a staged store, `CHANTIER_T3CODE_DATA`): the Foreman recorded by its T3 thread and its Claude session, each Driver a `delegate_task` task opening with T3's prefix (the log's `thread:delegated-task:<key>`, the store's `node:delegated-task:<key>`; the CR Driver's brief line with no final period), a native worker under it; the audit, run as the runbooks run it (`uv sync --locked --check --project`, exit 0, then `uv run --no-sync --project`), finds and scores them all, green, with no `Not audited` and no `name no agent` line; a task left out of the store fails the found check
     t3code-host-mismatch  a run set up for claude, its batch on t3code: the audit's host check fails
     t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
     t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
+    audit-cost-no-uv   the README and the runbooks at the head (the two audit commands, the T3 Code budget $30/$45, the `one hour` wait, no `gh workflow run`); the cost call's argv, recorded in the process, runs no `uv`; after `uv sync --locked --check` exits 0, with a `uv` shim first on PATH that exits 1 and a staged venv executable held open, the audit of the clean batch on Claude and on T3 Code prints a `## Cost` figure and calls no `uv` for it; in a staged venv lacking `chantier` it prints `not measured (<the child's first line>)` with its own exit code; on Copilot the cost is today's `uv run --locked --project <ROOT> chantier cost` call
 
 Everything lives in one temporary folder, removed at the end unless --keep: a bare repository that
 stands for the sandbox's origin, the workspace, the fake forge's state (`sandbox_forge.py`) and the
@@ -96,7 +97,8 @@ CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock"
          "audit-stack-merge", "audit-cleanup",
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
          "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
-         "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable"]
+         "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable",
+         "audit-cost-no-uv"]
 OK, FAILED, USAGE, EXTERNAL = 0, 1, 2, 4
 SESSION = "local_dry-run-foreman"
 EPOCH = "1"
@@ -167,6 +169,43 @@ def captured(fn, *args):
 # the environment -----------------------------------------------------------------------------------
 
 
+# a shim's body: it appends its call to `$DRY_RUN_SHIM_LOG`, prints `$DRY_RUN_<TOOL>_OUT` (on stderr
+# when it fails) and exits `$DRY_RUN_<TOOL>_EXIT` (0 by default)
+RECORDER = """import json, os, sys
+tool = sys.argv[1]
+with open(os.environ["DRY_RUN_SHIM_LOG"], "a", encoding="utf-8") as log:
+    log.write(json.dumps({"tool": tool, "args": sys.argv[2:]}) + "\\n")
+code = int(os.environ.get(f"DRY_RUN_{tool.upper()}_EXIT", "0"))
+out = os.environ.get(f"DRY_RUN_{tool.upper()}_OUT", "")
+if out:
+    print(out, file=sys.stderr if code else sys.stdout)
+sys.exit(code)
+"""
+
+
+def write_shim(folder: Path, tool: str, recorder: Path) -> None:
+    """`tool` in `folder`: a launcher of the recorder (`<tmp>/bin/recorder.py`, written by `dry_environment`)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        (folder / f"{tool}.cmd").write_bytes(f'@"{sys.executable}" "{recorder}" {tool} %*\r\n'.encode("utf-8"))
+    else:
+        launcher = folder / tool
+        launcher.write_bytes(f'#!/bin/sh\nexec "{sys.executable}" "{recorder}" {tool} "$@"\n'.encode("utf-8"))
+        launcher.chmod(0o755)
+
+
+def shim_calls(tool: str) -> list[list[str]]:
+    """The calls the `tool` shim recorded since the log was last cleared."""
+    log = Path(os.environ["DRY_RUN_SHIM_LOG"])
+    if not log.is_file():
+        return []
+    return [r["args"] for r in map(json.loads, log.read_text(encoding="utf-8").splitlines()) if r["tool"] == tool]
+
+
+def clear_shims() -> None:
+    Path(os.environ["DRY_RUN_SHIM_LOG"]).unlink(missing_ok=True)
+
+
 @contextlib.contextmanager
 def dry_environment(tmp: Path):
     """The dry run's processes: the fake `gh` first on the PATH, only the file protocol for git, no
@@ -184,11 +223,13 @@ def dry_environment(tmp: Path):
         launcher = bin_dir / "gh"
         launcher.write_bytes(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n'.encode("utf-8"))
         launcher.chmod(0o755)
+    (bin_dir / "recorder.py").write_bytes(RECORDER.encode("utf-8"))
     for name in ("VIRTUAL_ENV", "SHELF_DATA", "CHANTIER_ROOT", "CHANTIER_BATCH", "CHANTIER_PLUGIN_ROOT",
                  "COPILOT_AGENT_SESSION_ID"):
         os.environ.pop(name, None)
     os.environ.update({
         "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", ""),
+        "DRY_RUN_SHIM_LOG": str(tmp / "shims.jsonl"),
         "GIT_ALLOW_PROTOCOL": "file", "GIT_TERMINAL_PROMPT": "0",
         "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "core.autocrlf", "GIT_CONFIG_VALUE_0": "false",
@@ -1422,14 +1463,63 @@ def case_publish(run: Run) -> str:
             "`sandbox.local.json`; a second one, and another name, are refused (exit 2)")
 
 
+OPEN_BUDGETS = {("full", "claude"): ["--budget 40 ", "--budget 15 "], ("full", "t3code"): ["--budget 40 ", "--budget 15 "],
+                ("real-foreman", "claude"): ["--budget 20 --default-branch main"],
+                ("real-foreman", "t3code"): ["--budget 30 --default-branch main"],
+                ("real-direct", "claude"): ["--budget 20 --default-branch main --direct"],
+                ("real-direct", "t3code"): ["--budget 30 --default-branch main --direct"]}
+
+
+@contextlib.contextmanager
+def recorded_runs():
+    """`sandbox.run`, setup's runner of git and uv, recording each command it is given."""
+    calls, real = [], sandbox.run
+
+    def run(cmd, *args, **kwargs):
+        calls.append([str(c) for c in cmd])
+        return real(cmd, *args, **kwargs)
+    sandbox.run = run
+    try:
+        yield calls
+    finally:
+        sandbox.run = real
+
+
+def setup_started(campaign: str, ws: Path, host: str | None = None) -> tuple[int, str, str, list]:
+    """`setup.py <campaign> <ws> [--host <host>]` through `start`, as the operator runs it: its exit,
+    output and the commands `sandbox.run` was given."""
+    with recorded_runs() as calls:
+        code, out, err = captured(setup.start, [campaign, str(ws), *(["--host", host] if host else [])])
+    return code, out, err, calls
+
+
+def setup_checks(campaign: str, host: str, out: str, calls: list) -> None:
+    """Setup's `CHANTIER =` line, its `chantier init` and its `open` budgets."""
+    lines, where = out.splitlines(), f"{campaign} on {host}"
+    if campaign == "claude-planted":
+        return
+    chantier = [i for i, line in enumerate(lines) if line.startswith("CHANTIER = ")]
+    need(len(chantier) == 1 and lines[chantier[0]].startswith(f'CHANTIER = uv run --no-sync --project "{setup.ROOT}" chantier'),
+         f"{where}: the `CHANTIER =` line reads `uv run --no-sync --project`", f"{[lines[i] for i in chantier]}")
+    init = [c for c in calls if c[-2:] == ["chantier", "init"]]
+    need(len(init) == 1 and init[0][:5] == ["uv", "run", "--no-sync", "--project", str(setup.ROOT)],
+         f"{where}: setup's `chantier init` runs as `uv run --no-sync --project <ROOT>`", f"{init}")
+    opens = [line for line in lines if line.startswith("batch ") and "$CHANTIER open" in line]
+    want = OPEN_BUDGETS.get((campaign, host))
+    if want:
+        need(len(opens) == len(want) and all(w in o for w, o in zip(want, opens)),
+             f"{where}: the `open` lines carry {', '.join(w.strip() for w in want)}", f"{opens}")
+
+
 def case_setup_prompt(run: Run) -> str:
     world = World(run.tmp, "prompt", run.base())
     seen = []
     for campaign in ("full", "real-foreman", "real-direct", "ticket-summary", "copilot"):
         ws = world.root / f"ws-{campaign}"
-        code, out, err = captured(setup.sandbox_main, campaign, ws)
+        code, out, err, calls = setup_started(campaign, ws)
         need(code == 0, f"`setup.py {campaign}` passes on a sandbox at its base", f"exit {code}",
              (out + err).splitlines()[-10:])
+        setup_checks(campaign, setup.CAMPAIGNS[campaign]["host"], out, calls)
         lines = out.splitlines()
         prompts = [line for line in lines if line.startswith("prompt ")]
         need(len(prompts) == 1 and lines[-1] == prompts[0], f"{campaign}: one `prompt` line, the last",
@@ -1449,7 +1539,9 @@ def case_setup_prompt(run: Run) -> str:
                  f"{campaign}: `{setup.MONITOR_RULE}` is allowed" + (" not" if campaign == "ticket-summary" else ""),
                  f"{rules}")
         seen.append(campaign)
-    return f"the last line of setup is the `prompt` line with the runbook's path ({', '.join(seen)}); the `set_monitor` rule is there except for ticket-summary"
+    return (f"the last line of setup is the `prompt` line with the runbook's path ({', '.join(seen)}); the `set_monitor` "
+            "rule is there except for ticket-summary; `CHANTIER =` and `chantier init` with `uv run --no-sync`, "
+            "the claude budgets")
 
 
 def case_eval_root(run: Run) -> str:
@@ -2070,8 +2162,14 @@ class T3Batch(Batch):
 
 
 def audit_documented(world: World) -> tuple[int, str]:
-    """`audit.py --sandbox` as the runbooks run it on T3 Code: `uv run --locked --project <checkout>`."""
-    done = subprocess.run(["uv", "run", "--locked", "--project", str(ROOT_DIR), "python", str(HERE / "audit.py"),
+    """`audit.py --sandbox` as the runbooks run it, on both hosts: `uv sync --locked --check --project
+    <checkout>`, which must exit 0, then `uv run --no-sync --project <checkout> python evals/kit/audit.py`."""
+    uv = shutil.which("uv") or "uv"
+    check = subprocess.run([uv, "sync", "--locked", "--check", "--project", str(ROOT_DIR)], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+    need(check.returncode == 0, "`uv sync --locked --check --project <checkout>` exits 0 before the audit",
+         f"exit {check.returncode}", (check.stdout + check.stderr).strip().splitlines()[-5:])
+    done = subprocess.run([uv, "run", "--no-sync", "--project", str(ROOT_DIR), "python", str(HERE / "audit.py"),
                            str(world.ws), "--sandbox", "--projects", str(world.projects)], capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     return done.returncode, done.stdout + done.stderr
@@ -2092,9 +2190,10 @@ def case_t3code_setup(run: Run) -> str:
     world = World(run.tmp, "t3setup", run.base())
     for campaign in ("full", "real-foreman", "real-direct"):
         ws = world.root / f"ws-{campaign}"
-        code, out, err = captured(setup.sandbox_main, campaign, ws, "t3code")
+        code, out, err, calls = setup_started(campaign, ws, "t3code")
         need(code == 0, f"`setup.py {campaign} --host t3code` passes on a sandbox at its base", f"exit {code}",
              (out + err).splitlines()[-10:])
+        setup_checks(campaign, "t3code", out, calls)
         record = json.loads(ws.with_name(ws.name + ".run.json").read_text(encoding="utf-8"))
         need(record["host"] == "t3code", f"{campaign}: the run record's host is t3code", record["host"])
         lines = out.splitlines()
@@ -2119,8 +2218,9 @@ def case_t3code_setup(run: Run) -> str:
         need(settings["env"].get(sandbox.CONFIG_HOME_VAR) == setup.config_home_of(ws),
              f"{campaign}: `CHANTIER_CONFIG_HOME` beside the workspace", f"{settings['env']}")
     ws = world.root / "ws-planted"
-    code, out, err = captured(setup.main, "claude-planted", ws, "t3code")
-    need(code is None, "`setup.py claude-planted --host t3code` passes", f"{code}", (out + err).splitlines()[-10:])
+    code, out, err, calls = setup_started("claude-planted", ws, "t3code")
+    need(code == 0, "`setup.py claude-planted --host t3code` passes", f"{code}", (out + err).splitlines()[-10:])
+    setup_checks("claude-planted", "t3code", out, calls)
     env = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))["env"]
     forge = str(ws.with_name(ws.name + ".forge"))
     need(env.get("PATH", "").startswith(forge + os.pathsep) and env.get(sandbox.CONFIG_HOME_VAR),
@@ -2138,7 +2238,8 @@ def case_t3code_setup(run: Run) -> str:
         need(not ws.exists() and not ws.with_name(ws.name + ".run.json").exists(),
              f"{campaign}: nothing is created on the refusal", "a workspace or a record exists")
     return ("full, real-foreman, real-direct on t3code: the record's host, the skill prompt last, the rules but the "
-            "monitor one; claude-planted: the forge first on PATH; ticket-summary and copilot refused in one line")
+            "monitor one, `--budget 30` for the real campaigns, `CHANTIER =` and `chantier init` with `uv run "
+            "--no-sync`; claude-planted: the forge first on PATH; ticket-summary and copilot refused in one line")
 
 
 def case_t3code_clean(run: Run) -> str:
@@ -2201,7 +2302,7 @@ def case_t3code_clean(run: Run) -> str:
                            for line in fails)
          and any("agents the batch's log records are found through T3 Code's store" in line for line in fails),
          f"a task left out of the store fails the found checks, naming {gone}", f"exit {code}", fails or [err[-300:]])
-    return (f"audit (`uv run --locked --project`) exit 0, no failed check, scored on t3code: the Foreman by its two ids, "
+    return (f"audit (`uv sync --locked --check`, exit 0, then `uv run --no-sync --project`) exit 0, no failed check, scored on t3code: the Foreman by its two ids, "
             f"{len(tasks)} Driver tasks (`thread:` in the log, `node:` in the store, one brief line with no final "
             f"period) and {len(workers)} native workers found through the store; judge "
             f"{', '.join(rows.values())}; a task left out of the store fails the found check")
@@ -2349,6 +2450,139 @@ def case_t3code_store_unreadable(run: Run) -> str:
     return f"no store, a missing column: audit exit 1, nothing printed but the cause ({'; '.join(said)})"
 
 
+OLD_AUDIT = "uv run --locked --project <this checkout> python evals/kit/audit.py"
+NEW_AUDIT = ("uv sync --locked --check --project <this checkout>",
+             "uv run --no-sync --project <this checkout> python evals/kit/audit.py")
+# the README and the runbooks at the head: (file, the texts it holds, the texts it does not)
+DOC_CHECKS = [
+    ("README.md", ["$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("full/RUNBOOK.md", [*NEW_AUDIT, "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("real-foreman/RUNBOOK.md", [*NEW_AUDIT, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("real-direct/RUNBOOK.md", [*NEW_AUDIT, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("claude-planted/RUNBOOK.md", [*NEW_AUDIT], [OLD_AUDIT, "gh workflow run"]),
+]
+UV_SHIM_TEXT = "dry run: the uv shim, no rebuild of the checkout's environment"
+
+
+@contextlib.contextmanager
+def recorded_subprocess():
+    """`subprocess.run`, recording each argv it is given (the audit's own calls, in this process)."""
+    argvs, real = [], subprocess.run
+
+    def run(cmd, *args, **kwargs):
+        argvs.append([str(c) for c in cmd])
+        return real(cmd, *args, **kwargs)
+    subprocess.run = run
+    try:
+        yield argvs
+    finally:
+        subprocess.run = real
+
+
+def uv_calls(argvs: list) -> list:
+    """The argvs that run `uv`, by its name as a real run resolves it: a bare `uv`, `uv.exe`, a path to
+    either. The `uv` shim of a Windows host is a `.cmd` that a bare `uv` argv does not find, so the
+    shim's log alone cannot tell; the argv does."""
+    return [a for a in argvs if Path(a[0]).stem.lower() == "uv"]
+
+
+def cost_line(text: str) -> str:
+    return next((line for line in text.splitlines() if line.startswith("- **Cost:**")), "")
+
+
+def case_audit_cost_no_uv(run: Run) -> str:
+    for name, holds, lacks in DOC_CHECKS:
+        text = (ROOT_DIR / "evals" / name).read_text(encoding="utf-8")
+        need(all(t in text for t in holds) and not any(t in text for t in lacks),
+             f"evals/{name} holds {holds} and none of {lacks}",
+             f"missing {[t for t in holds if t not in text]}, present {[t for t in lacks if t in text]}")
+    uv = shutil.which("uv") or "uv"
+    check = subprocess.run([uv, "sync", "--locked", "--check", "--project", str(ROOT_DIR)], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+    need(check.returncode == 0, "`uv sync --locked --check --project <checkout>` exits 0", f"exit {check.returncode}",
+         (check.stdout + check.stderr).strip().splitlines()[-5:])
+    claude, claude_batch = run.clean()
+    t3, t3_batch = run.t3()
+    # the staged environment: a venv with no `chantier`, its `chantier` executable held open for the whole case
+    stage = run.tmp / "no-uv"
+    sh([sys.executable, "-m", "venv", "--without-pip", stage / "venv"])
+    scripts = stage / "venv" / ("Scripts" if sys.platform == "win32" else "bin")
+    staged_python = scripts / ("python.exe" if sys.platform == "win32" else "python")
+    held = scripts / ("chantier.exe" if sys.platform == "win32" else "chantier")
+    held.write_bytes(b"a staged venv executable, held open by the dry run\n")
+    shims = stage / "bin"
+    write_shim(shims, "uv", run.tmp / "bin" / "recorder.py")
+    saved = {k: os.environ.get(k) for k in ("PATH", "DRY_RUN_UV_EXIT", "DRY_RUN_UV_OUT")}
+    os.environ.update({"PATH": str(shims) + os.pathsep + os.environ["PATH"], "DRY_RUN_UV_EXIT": "1",
+                       "DRY_RUN_UV_OUT": UV_SHIM_TEXT})
+    said = []
+    try:
+        with open(held, "rb"):
+            clear_shims()
+            claude.activate()
+            code, text = audit_process(claude)
+            line = cost_line(text)
+            need("## Cost" in text and "$" in line and "not measured" not in line,
+                 "claude: the audit prints `## Cost` with a figure", line or "no cost line", text.splitlines()[-6:])
+            with t3_host(t3):
+                t3_code, out, err = audit_t3_process(t3)
+            line = cost_line(out)
+            need("## Cost" in out and "$" in line and "not measured" not in line,
+                 "t3code: the audit prints `## Cost` with a figure", line or "no cost line", (out + err).splitlines()[-6:])
+            costs = [c for c in shim_calls("uv") if "chantier" in c or str(ROOT_DIR) in c]
+            need(not costs, "no `uv` call runs `chantier` or names the checkout (the cost is a child of the audit's "
+                            "interpreter)", f"{costs}")
+            # the same cost call, in this process, its argv recorded: no `uv`, whatever the shim is called
+            claude.activate()
+            with recorded_subprocess() as argvs:
+                captured(audit.real_cost, claude.ws, "claude", claude_batch.data()["id"], False)
+            need(any(a[:3] == [sys.executable, "-m", "chantier"] for a in argvs) and not uv_calls(argvs),
+                 "claude: the cost is `python -m chantier cost` and no argv runs `uv`", f"{argvs}")
+            with t3_host(t3), recorded_subprocess() as argvs:
+                captured(audit.real_cost, t3.ws, "t3code", t3_batch.data()["id"], False)
+            need(any(a[:3] == [sys.executable, "-m", "chantier"] for a in argvs) and not uv_calls(argvs),
+                 "t3code: the cost is `python -m chantier cost` and no argv runs `uv`", f"{argvs}")
+            if sys.platform == "win32":  # elsewhere the judge's own `uv run --locked pytest` reaches the shim
+                need(not shim_calls("uv"), "the `uv` shim recorded no call", f"{shim_calls('uv')}")
+            said.append(f"claude exit {code}, t3code exit {t3_code}, a figure each")
+            # a planted failure: the audit in the staged venv, whose `python -m chantier` is missing
+            claude.activate()
+            data = claude_batch.data()
+            child = subprocess.run([staged_python, "-m", "chantier", "cost", "--batch", data["id"]], cwd=claude.ws,
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
+            first = (child.stderr + child.stdout).strip().splitlines()[0]
+            planted = subprocess.run([staged_python, str(HERE / "audit.py"), str(claude.ws), "--sandbox", "--projects",
+                                      str(claude.projects)], capture_output=True, text=True, encoding="utf-8",
+                                     errors="replace")
+            line = cost_line(planted.stdout)
+            need(child.returncode != 0 and line.startswith(f"- **Cost:** not measured ({first})"),
+                 "the staged environment lacking `chantier`: `not measured (` the child's first line `)`",
+                 line or "no cost line", planted.stdout.splitlines()[-6:])
+            need(planted.returncode == code, "the cost's failure leaves the audit's own exit code",
+                 f"exit {planted.returncode}, not {code}")
+            said.append(f"planted: `not measured ({first[:60]}…)`")
+            # Copilot keeps today's call: `uv run --locked --project <ROOT> chantier cost`, here the shim
+            clear_shims()
+            scored, out, err = captured(audit.real_cost, claude.ws, "copilot", data["id"], False)
+            want = ["run", "--locked", "--project", str(audit.ROOT), "chantier", "cost", "--batch", data["id"]]
+            need(shim_calls("uv") == [want, [*want, "--by", "cr"]],
+                 "copilot: the shim recorded exactly `run --locked --project <ROOT> chantier cost --batch …` "
+                 "and its `--by cr`", f"{shim_calls('uv')}")
+            need(scored and scored[0].startswith(f"- **Cost:** not measured ({UV_SHIM_TEXT})"),
+                 "copilot: `not measured (` the shim's text `)`", f"{scored[:1]}", err.splitlines()[-3:])
+            said.append("copilot: today's `uv run --locked` call")
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    return (f"README and runbooks at the head: the two audit commands, $30/$45, `one hour`, no `gh workflow run`; "
+            f"`uv sync --locked --check` exit 0; the cost call's argv, recorded in this process, runs no `uv`; "
+            f"a `uv` shim first on PATH and a held venv executable: "
+            f"{'; '.join(said)}")
+
+
 FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "reset-foreign": case_reset_foreign,
              "reset-empty": case_reset_empty, "publish": case_publish, "setup-prompt": case_setup_prompt,
              "ticket-summary-setup": case_ticket_summary_setup, "clean": case_clean, "stray-merge": case_stray, "reset-leftover": case_reset_leftover,
@@ -2363,7 +2597,7 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "audit-stack-merge": case_audit_stack_merge, "audit-cleanup": case_audit_cleanup,
              "t3code-setup": case_t3code_setup, "t3code-clean": case_t3code_clean,
              "t3code-host-mismatch": case_t3code_host_mismatch, "t3code-force-push": case_t3code_force_push,
-             "t3code-store-unreadable": case_t3code_store_unreadable}
+             "t3code-store-unreadable": case_t3code_store_unreadable, "audit-cost-no-uv": case_audit_cost_no_uv}
 
 
 def main(argv=None) -> int:

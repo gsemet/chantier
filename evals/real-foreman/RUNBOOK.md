@@ -14,10 +14,10 @@ CR, the audit, the report) is in [the evals README](../README.md#a-sandbox-campa
 | Setup | `uv run --no-project python evals/kit/setup.py real-foreman <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
 | Host | Claude Desktop or T3 Code; the report names it, and only runs of the same host compare line by line |
 | CRs | `delete-item`, `edit-item`, `status-filter`, `json-api`, `stats-page`: frozen and specified, no grill, no release |
-| Open | `$CHANTIER open 3-ready/delete-item 3-ready/edit-item 3-ready/status-filter 3-ready/json-api 3-ready/stats-page --mode <mode> --slots 3 --budget 20 --default-branch main` (`setup.py` prints it) |
+| Open | `$CHANTIER open 3-ready/delete-item 3-ready/edit-item 3-ready/status-filter 3-ready/json-api 3-ready/stats-page --mode <mode> --slots 3 --budget 20 --default-branch main`, with `--budget 30` on T3 Code (`setup.py` prints it) |
 | Mode | chosen at launch: `stack`, `parallel` or `series`; the same 5 CRs in every mode |
 | Team | the plugin's agents |
-| Cost and time | the budget caps the cost at $20; run 2 (2026-11-15, stack): $10.28 (steering 20%), about 28 min from `open` to the last merge and 36 to the close, [report](../results/real-foreman-2026-11-15-run2.md) |
+| Cost and time | the budget caps the cost at $20, at $30 on T3 Code (one raise to $45 there), since run 6 on T3 Code needed $30 for five CRs where run 4 spent $9.88; run 2 (2026-11-15, stack): $10.28 (steering 20%), about 28 min from `open` to the last merge and 36 to the close, [report](../results/real-foreman-2026-11-15-run2.md) |
 
 The mode is written in the report, so runs of one mode compare with each other, and the modes
 with each other.
@@ -101,8 +101,13 @@ or the record.
    In the chosen mode: parallel in the order
    the CRs become ready, series in the series' order, a stack from the bottom up.
 3. A question, a stuck CR or a `budget:` ask: as the README says (the opening budget is $20; the
-   raise on the first `budget:` ask is to `$30`: `$CHANTIER order budget --note 30`; a later one
-   drops the CR that asked to the trash, which makes the run incomplete; no other raise).
+   raise on the first `budget:` ask is to `$30`: `$CHANTIER order budget --note 30`; on T3 Code
+   the opening budget is $30 and the raise is to `$45`: `$CHANTIER order budget --note 45`; a
+   later one drops the CR that asked to the trash, `$CHANTIER order drop CR-<n> --note trash`,
+   which makes the run incomplete; no other raise).
+   A PR head with no check (GitHub Actions gave it none, after an incident on its side): wait,
+   and say so in the report (the head and the time); past one hour with no check, stop the run
+   and tell the owner. Dispatch nothing.
 4. `final`: the audit, the cost, `close --yes`.
 
 ## If the 10-message limit is reached
@@ -133,8 +138,12 @@ When the steering session reports `final`, before `close --yes`, run the audit f
 on both hosts (on T3 Code, on the machine that holds the run's T3 Code threads):
 
 ```bash
-uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+uv sync --locked --check --project <this checkout>
+uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
 ```
+
+The first must exit 0: a non-zero exit (the checkout's environment is outdated) is a stop, and
+the operator says so, the report's note naming the exit and the text uv printed.
 
 then `$CHANTIER cost --explain` and `$CHANTIER cost --by cr`. The audit prints the run's table,
 the facts, the checks, the judge and the scorecard of [`SCORECARD.md`](../SCORECARD.md); the rows
