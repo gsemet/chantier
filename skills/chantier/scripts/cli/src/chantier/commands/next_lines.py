@@ -9,10 +9,13 @@ import argparse
 from chantier.commands import delivery, driver, orders
 from chantier.commands import gate as gate_command
 from chantier.commands import push as push_command
+from chantier.commands.checkout_line import main_checkout_lag
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
-from chantier.status.advice import first_due, handed_back, next_line, step_after
+from chantier.status.advice import NOTHING_DUE, first_due, handed_back, next_line, step_after
+
+BEHIND = "the main checkout is {n} behind {ref}: `help main-checkout`"
 
 
 def _step(args: argparse.Namespace, out: list[str]) -> list[str]:
@@ -65,4 +68,8 @@ def order(args: argparse.Namespace) -> list[str]:
         return out
     if args.epoch is None and d.steering != "direct":
         return out
-    return [*out, *next_line(out, first_due(repo, d))]
+    text = first_due(repo, d)
+    if args.kind == "merged" and (lag := main_checkout_lag(repo, d)):
+        step = BEHIND.format(n=lag[0], ref=lag[1])
+        text = step if text == NOTHING_DUE else f"{text}; {step}"
+    return [*out, *next_line(out, text)]

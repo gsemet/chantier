@@ -9,8 +9,9 @@ mini-status line (CR-533), and for the Griller by its session title line, start 
 `set-own-title` row (CR-536; the machine's code counts at most 6 characters), and for every brief
 by floor 3's exception and for the Chief of Staff and the Foreman by the `fallback-start` row and
 the own-session sentence (CR-538), and for the QA driver by its `qa blocked context` end past the
-context maximum (CR-548). The paths of the run are counted as one byte each, so the figures hold
-on every machine."""
+context maximum (CR-548), and for the Foreman and the Chief of Staff by the main checkout's step
+after each merge and the eval's launch word (CR-550). The paths of the run are counted as one
+byte each, so the figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -37,9 +38,9 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_800,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_100,
+    "chief-of-staff": 9_300,
     "griller": 5_700,
-    "foreman": 6_800,
+    "foreman": 6_900,
 }
 
 

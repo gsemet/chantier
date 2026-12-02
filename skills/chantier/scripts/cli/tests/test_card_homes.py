@@ -9,6 +9,7 @@ import pytest
 from conftest import PLUGIN_ROOT, SKILL, load_script
 
 from chantier import __version__
+from chantier.cli import main
 from chantier.commands.help import load_topics, section
 from chantier.core.errors import ChantierError
 from chantier.host_rows import load_rows
@@ -293,3 +294,35 @@ def test_the_switch_rule_is_said_once_in_concepts_and_the_foreman_restarts_for_a
     turn_end = " ".join((REFS / "topics" / "host-turn-end.md").read_text("utf-8").split())
     assert "nothing started or restarted" not in turn_end
     assert "For a limit, restart the Foreman on the next model" in turn_end
+
+
+# card -> what it says of the main checkout's step after a merge (CR-550)
+MAIN_CHECKOUT = {
+    "foreman.md": ["- After each merge you record: the main checkout, `help main-checkout`"],
+    "topics/merge.md": ["in every mode, the stack path included: `help main-checkout`"],
+    "topics/stack-merge.md": ["`help main-checkout`"],
+    "chief-of-staff.md": ['"the main checkout must not move for the run\'s length"'],
+    "topics/direct-mode.md": ["written even for a skip"],
+    "topics/steering-reports.md": ["told as a skipped step, not as nothing"],
+}
+
+
+def test_the_main_checkout_step_is_a_duty_after_every_merge(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["help", "main-checkout"]) == 0
+    page = " ".join(capsys.readouterr().out.split())
+    for words in (
+        "Run after every `order merged` you record, on every path",
+        "a skip with no `<why>` is itself a defect",
+        "An eval stops it only on the word of the session that launched it",
+        "only that word stops it",
+        "`main checkout: not fast-forwarded: eval running`",
+        "Without that word the step runs",
+        "`main checkout: <n> behind …`",
+    ):
+        assert words in page, words
+    for card, said in MAIN_CHECKOUT.items():
+        text = (REFS / card).read_text(encoding="utf-8")
+        assert [w for w in said if w not in text] == [], card
+    assert "a main checkout: <n> behind line" in load_topics()["main-checkout"].trigger
