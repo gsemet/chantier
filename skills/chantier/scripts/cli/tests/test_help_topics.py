@@ -194,7 +194,9 @@ def test_the_verifiers_board_stop_names_what_the_code_reads(
 def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], role: str) -> None:
     code, out, _ = _run(capsys, "help", "--for", role)
     assert code == 0
-    assert {ln.partition(":")[0] for ln in out} == {
+    found = roles_data.role(role)
+    assert found is not None and out[0] == f"commands: {', '.join(found.commands)}"
+    assert {ln.partition(":")[0] for ln in out[1:]} == {
         n for n, t in load_topics().items() if role in t.roles
     }
 
@@ -204,7 +206,7 @@ def test_for_a_role_with_no_topic_and_for_an_unknown_role(
 ) -> None:
     assert _run(capsys, "help", "--for", "board-griller")[:2] == (
         0,
-        ["no topic for board-griller; help lists them all"],
+        ["commands: summary, access, rules", "no topic for board-griller; help lists them all"],
     )
     code, _, err = _run(capsys, "help", "--for", "nobody")
     assert code == 1 and "no role nobody; roles: cr-driver" in err

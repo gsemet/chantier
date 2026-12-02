@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
+import textwrap
 from typing import Any, NoReturn
 
 from chantier import __version__, plugin_files
 from chantier.clients import remote as client
+from chantier.commands.registry import GROUPS, OLD_NAMES
 from chantier.core import repo
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.declare import (
     access,
     batch_status,
+    board,
     brief,
     closing,
     conflicts,
@@ -48,7 +52,7 @@ from chantier.declare import (
     watch,
     webui,
 )
-from chantier.near_misses import normalize
+from chantier.near_misses import FOLDS, normalize
 from chantier.writer import lines as writer_lines
 
 MAX_LINES = 10
@@ -141,18 +145,60 @@ _MODULES = (
     sync,
     validate,
     watch,
+    board,  # last: it reuses the server's modules and writes every fold's epilog lines
 )
+HELP_INDENT = 2
+HELP_NAME = 22  # the column of the commands' help texts
 
 
 def _parser(quiet: bool = False) -> argparse.ArgumentParser:
     """The root parser and the options every command shares; each module declares its own."""
     kind = _Quiet if quiet else argparse.ArgumentParser
-    p = kind(prog="chantier", description="The chantier team's CLI.")
+    p = kind(
+        prog="chantier",
+        description="The chantier team's CLI.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     _root_options(p)
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(
+        dest="cmd", required=True, metavar="<command>", help="one of the commands below"
+    )
     for module in _MODULES:
         module.register(sub)
+    p.epilog = _grouped(sub)
     return p
+
+
+def _entry(name: str, help_: str | None, width: int) -> list[str]:
+    """One command of the grouped help: its name, then its help text wrapped beside it."""
+    head = " " * HELP_INDENT + name
+    lines = textwrap.wrap(help_ or "", max(width - HELP_NAME, 20)) or [""]
+    if len(head) >= HELP_NAME:
+        return [head, *(" " * HELP_NAME + line for line in lines)]
+    return [head.ljust(HELP_NAME) + lines[0], *(" " * HELP_NAME + line for line in lines[1:])]
+
+
+def _grouped(sub: argparse._SubParsersAction) -> str:  # type: ignore[type-arg]
+    """`chantier --help`'s commands, in `GROUPS`' six groups (`board` as its actions), then the
+    old names with their new spellings. The subparsers' own list, argparse's one block, is
+    emptied: argparse groups no subcommand."""
+    helps = {a.dest: a.help for a in sub._choices_actions}
+    sub._choices_actions.clear()
+    board_ = sub.choices["board"]._actions  # `next` is a command module here
+    (actions,) = [a for a in board_ if isinstance(a, argparse._SubParsersAction)]
+    inner = {f"board {a.dest}": a.help for a in actions._choices_actions}
+    width = shutil.get_terminal_size().columns - 2
+    out: list[str] = []
+    for title, names in GROUPS:
+        out += ["", f"{title}:"]
+        for name in names:
+            shown = inner if name == "board" else {name: helps[name]}
+            for each, help_ in shown.items():
+                out += _entry(each, help_, width)
+    out += ["", f"{OLD_NAMES}:"]
+    pad = max(len(old) for old, _ in FOLDS)
+    out += [" " * HELP_INDENT + f"{old.ljust(pad)}  = {new}" for old, new in FOLDS]
+    return "\n".join(out[1:])
 
 
 def _root_options(p: argparse.ArgumentParser) -> None:

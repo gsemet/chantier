@@ -14,7 +14,9 @@ def register(sub: Subparsers) -> None:
     """Declare `help`."""
     s = add_command(sub, "help", "chantier.commands.help:show", HELP, NO_BATCH)
     s.add_argument("topic", nargs="?", help="the topic to print whole (none: list them all)")
-    s.add_argument("--for", dest="role", help="list the topics that serve this role")
+    s.add_argument(
+        "--for", dest="role", help="list this role's commands, then the topics that serve it"
+    )
     s.add_argument(
         "--host",
         choices=["claude", "copilot", "t3code"],

@@ -1,6 +1,7 @@
 """`help`: the plugin's help topics, read-only. A topic names the readings of `references/` a
 rare case needs; the command prints one whole, or lists them. It reads no batch, no project, no
-git and no network: only the plugin's own cards, and the roles `--for` takes from `roles.yaml`."""
+git and no network: only the plugin's own cards, and the roles `--for` takes from `roles.yaml`,
+with each role's commands, printed before its topics."""
 
 from __future__ import annotations
 
@@ -139,10 +140,12 @@ def show(args: argparse.Namespace) -> list[str]:
         known = roles_data.names()
         if role not in known:
             raise ChantierError(f"no role {role}; roles: {', '.join(known)}", EXIT_USAGE)
+        found = roles_data.role(role)
+        commands = [f"commands: {', '.join(found.commands)}"] if found else []
         mine = [t for t in topics.values() if role in t.roles]
         if not mine:
-            return [f"no topic for {role}; help lists them all"]
-        return [f"{t.name}: {t.trigger}" for t in mine]
+            return [*commands, f"no topic for {role}; help lists them all"]
+        return [*commands, *(f"{t.name}: {t.trigger}" for t in mine)]
     return [
         f"topics: {len(topics)}; help <topic> prints one, help --for <role> lists a role's",
         *(f"{t.name}: {t.trigger} ({', '.join(t.roles)})" for t in topics.values()),

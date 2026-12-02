@@ -6,6 +6,7 @@ from chantier.commands.registry import (
     ALSO_LEASE,
     BATCH,
     LEASE_ALSO,
+    ReadFirst,
     Subparsers,
     add_command,
     add_lease,
@@ -24,3 +25,11 @@ def register(sub: Subparsers) -> None:
     )
     s.add_argument("cr")
     add_lease(s, how=ALSO_LEASE)
+    s.add_argument(
+        "--log",
+        action=ReadFirst,
+        nargs=0,
+        const="log",
+        default=False,
+        help="the CR's events: runs `log <cr>`",
+    )

@@ -104,3 +104,73 @@ def add_command(  # noqa: PLR0913, PLR0917 - the command's words
             ),
         )
     return s
+
+
+# `chantier --help`'s groups, in order; every name the root parser accepts is in one of them or
+# among the old names (`near_misses.FOLDS`), which its last block lists. `board` is printed as its
+# six actions.
+GROUPS = (
+    (
+        "session",
+        ("preflight", "init", "seat", "rules", "playbook", "host", "help", "brief", "access"),
+    ),
+    ("backlog", ("file", "triage", "summary", "validate")),
+    ("batch", ("open", "order", "status", "asks", "cost", "retro", "close", "cancel")),
+    (
+        "steering",
+        ("foreman", "next", "judge", "conflicts", "agents", "msg", "stack", "forge-stack", "pause"),
+    ),
+    (
+        "unit",
+        (
+            "take",
+            "round",
+            "note",
+            "phase",
+            "gate",
+            "push",
+            "ship",
+            "verdict",
+            "handback",
+            "handoff",
+            "lease",
+            "wait",
+            "release",
+        ),
+    ),
+    ("board", ("board", "sync", "journal")),
+)
+OLD_NAMES = "old names, still accepted"
+
+
+def add_also(s: argparse.ArgumentParser, form: str) -> None:
+    """One more line at the end of a command's "also accepted:" epilog."""
+    s.epilog = f"{s.epilog}\n  {form}" if s.epilog else also_text([form])
+
+
+def new_spelling(old: str, new: str) -> str:
+    """The epilog line of an old name: its new spelling."""
+    return f"`{new}`: the new spelling of `{old}`"
+
+
+def old_name(old: str, new: str) -> str:
+    """The epilog line of a new spelling: the old name it runs."""
+    return f"`{old}`: the old name of `{new}`, still accepted"
+
+
+class ReadFirst(argparse.Action):
+    """An option of a new spelling that `near_misses.normalize` reads before parsing, spelled
+    whole (`triage <item> --abandon`, `const`: the old command it runs): reaching the parser, it
+    was abbreviated or mixed with what the old command does not take, and is refused."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        parser.error(
+            f"argument {self.option_strings[0]}: runs `{self.const}`: spell it whole, with only "
+            f"the options `{self.const}` takes"
+        )

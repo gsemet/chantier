@@ -184,9 +184,19 @@ def test_an_epoch_before_the_command_is_read_and_one_before_handoff_is_refused(
 
 
 def test_the_server_reads_the_same_forms_as_the_cli() -> None:
-    for argv in (["phase", "CR-1", "gate preflight"], ["--epoch", "3", "status"]):
+    for argv, cmd in (
+        (["phase", "CR-1", "gate preflight"], "phase"),
+        (["--epoch", "3", "status"], "status"),
+        (["triage", "x", "--abandon"], "abandon"),
+        (["triage", "x", "--restore"], "restore"),
+        (["order", "park", "CR-1"], "park"),
+        (["msg", "--read"], "inbox"),
+        (["--epoch", "3", "msg", "--read"], "inbox"),
+        (["journal", "interests"], "interests"),
+        (["handoff", "CR-1", "--log"], "log"),
+    ):
         ns = SimpleNamespace(argv=argv, env={}, project=None, stdin=None)
-        assert cli_run.judge(ns) is not None
+        assert cli_run.judge(ns) == (cmd, None), argv
 
 
 # --- S3: `take` without `--epoch` ---------------------------------------------------------------

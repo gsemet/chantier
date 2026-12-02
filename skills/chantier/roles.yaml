@@ -6,7 +6,9 @@
 # kind, user or surface-server); writes (none | worktree | cr-folder); reply (<file>[#<heading>]
 # under references/, or none); card (relative to references/); first (the wrapper's
 # "Prompt starts with:" text, null without a wrapper); unit (cr | order | stack | folder | none);
-# rows (the host rows brief prints, null: every row); hosts.<host>.wrapper and .tools.
+# rows (the host rows brief prints, null: every row); commands (the chantier commands the role
+# runs, as `chantier --help` spells them, which `help --for` prints); hosts.<host>.wrapper and
+# .tools.
 version: 1
 roles:
   - name: cr-driver
@@ -19,6 +21,7 @@ roles:
     description: 'Drives one chantier change request through rounds, ship, CI and hand-back, updating its branch by rebase only. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: cr
     rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    commands: [take, round, note, phase, gate, push, ship, handback, handoff, lease, wait, msg, next, host, help]
     hosts:
       claude:
         wrapper: agents/cr-driver.md
@@ -36,6 +39,7 @@ roles:
     description: 'Runs a chantier release CR by the project''s own release procedure, updating its branch by rebase only; asks the user before each irreversible action. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: cr
     rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    commands: [take, note, phase, gate, push, ship, release, handback, handoff, lease, wait, msg, host, help]
     hosts:
       claude:
         wrapper: agents/release-driver.md
@@ -53,6 +57,7 @@ roles:
     description: 'Orders, restacks by rebase only and ships a chantier stack of pull requests, and makes one stack on the forge, merged in one go. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: stack
     rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    commands: [take, note, gate, push, ship, stack, forge-stack, handback, handoff, lease, msg, next, host, help]
     hosts:
       claude:
         wrapper: agents/stack-driver.md
@@ -70,6 +75,7 @@ roles:
     description: 'Uses the project''s head as its user would and leaves its findings in a work folder. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: order
     rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    commands: [lease, host, help]
     hosts:
       claude:
         wrapper: agents/qa-driver.md
@@ -87,6 +93,7 @@ roles:
     description: 'Implements one round of one chantier CR in its worktree; never commits. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/coder.md
@@ -104,6 +111,7 @@ roles:
     description: 'Rebases one chantier CR branch (never a merge) and resolves its conflicts, keeping both intents. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/conflict-resolver.md
@@ -121,6 +129,7 @@ roles:
     description: 'Finds and proves why a chantier CR''s check is red; hands over a diagnosis, not a fix. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/debugger.md
@@ -138,6 +147,7 @@ roles:
     description: 'Reviews one chantier round''s diff and returns a JSON verdict; read-only. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/inspector.md
@@ -155,6 +165,7 @@ roles:
     description: 'Maps the code a chantier CR touches before its first round; read-only. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/investigator.md
@@ -172,6 +183,7 @@ roles:
     description: 'Proves at the pushed head that a chantier CR does what its specification says. Started by a Driver.'
     unit: cr
     rows: [end-turn-background]
+    commands: [gate, verdict, handoff, help]
     hosts:
       claude:
         wrapper: agents/verifier.md
@@ -189,6 +201,7 @@ roles:
     description: 'Writes one chantier CR''s Change Specification from its grill. Started by the Chief of Staff.'
     unit: folder
     rows: [end-turn-background]
+    commands: [summary, help]
     hosts:
       claude:
         wrapper: agents/spec-writer.md
@@ -206,6 +219,7 @@ roles:
     description: 'Checks one chantier CR''s Change Specification before it is final; read-only. Started by the Chief of Staff or a Griller.'
     unit: folder
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/spec-critic.md
@@ -223,6 +237,7 @@ roles:
     description: 'Grills one chantier CR from the web board, headless. Started only by the surface server, never as a subagent.'
     unit: folder
     rows: []
+    commands: [summary, access, rules]
     hosts:
       claude:
         wrapper: agents/board-griller.md
@@ -240,6 +255,7 @@ roles:
     description: 'Judges the points of a list of changes chantier proposes on its own (a retro, a report''s suggestions), keep, merge or drop; read-only. Started by the Foreman or the Chief of Staff.'
     unit: none
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/retro-critic.md
@@ -257,6 +273,7 @@ roles:
     description: 'Studies a stack ready to merge and writes the demo of what it delivers; read-only on the code. Started by the Chief of Staff.'
     unit: none
     rows: [end-turn-background]
+    commands: [help]
     hosts:
       claude:
         wrapper: agents/demo-explorer.md
@@ -274,6 +291,7 @@ roles:
     description: 'Steers the user''s chantier project: grills, plans and runs its batches. Started by the user.'
     unit: none
     rows: null
+    commands: [init, playbook, brief, open, order, status, asks, note, triage, close, cancel, foreman, next, msg, host, help]
     hosts:
       claude:
         wrapper: null
@@ -291,6 +309,7 @@ roles:
     description: 'Grills one chantier CR with the user until its specification can be written. Started by the user.'
     unit: none
     rows: [start-spec-critic, end-turn-background, compact, reload-after-compact]
+    commands: [seat, access, rules, file, triage, summary, host, help]
     hosts:
       claude:
         wrapper: null
@@ -308,6 +327,7 @@ roles:
     description: 'Runs one chantier batch for the Chief of Staff: starts its Drivers and records their ends. Started by the Chief of Staff.'
     unit: none
     rows: null
+    commands: [foreman, next, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, board watch, host, help]
     hosts:
       claude:
         wrapper: null
