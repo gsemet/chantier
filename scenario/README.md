@@ -647,7 +647,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   (test: test_opening_and_restore.py::test_restore_puts_a_trashed_cr_back_whole_and_refuses_a_clash_or_an_archive);
 - releases: added to a running batch (`order add --release`), each waits for the open CRs and
   the releases before it, a later CR joining the waits of those not started; `order after` changes
-  them before a start only, never dropping an earlier release; no confirmation of the version; two
+  them until the release acts (a CR added after its start gets the `order after` line, and the
+  edit then prints the relay line), never once it has acted, never dropping an earlier release; no confirmation of the version; two
   releases run in turn, in the order added; in a stack or a series a release stands above what it
   waits for, starts on the branch of the open CR under it once those are ready and stacked
   (refused before, naming the CR and its head), `ready` and not blocked while it waits for its

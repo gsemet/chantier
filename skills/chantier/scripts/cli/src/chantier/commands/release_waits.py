@@ -8,8 +8,16 @@ from collections.abc import Iterable
 from chantier.core.batch import Batch
 from chantier.core.ended import ENDED
 from chantier.core.errors import ChantierError
-from chantier.core.records import CrEntry
-from chantier.core.releases import find, fix_apart, open_releases, releases, unstarted
+from chantier.core.records import CrEntry, read_events
+from chantier.core.releases import (
+    acts,
+    find,
+    fix_apart,
+    has_started,
+    open_releases,
+    releases,
+    unstarted,
+)
 
 
 def check_cycles(b: Batch) -> None:
@@ -142,7 +150,8 @@ def void_gained(b: Batch, r: CrEntry, gained: list[str]) -> None:
 def arrive(b: Batch, c: CrEntry) -> list[str]:
     """A CR that arrives (added, back, or a fix whose release left) joins the waits of each
     release not started yet, unless it depends on a CR that release does not wait for; the line
-    that says which and why."""
+    that says which and why, and for each release started that has not acted, the line that names
+    `order after` (it joins no such release by itself)."""
     crs = b.record.crs
     if c.status in ENDED or c.kind == "release" or fix_apart(crs, c):
         return []
@@ -151,15 +160,42 @@ def arrive(b: Batch, c: CrEntry) -> list[str]:
         if c.id in r.after:
             continue
         if blockers := _missing(crs, r, c, [*r.after, c.id]):
-            told.append(
-                f"{r.id} does not wait for {c.id}: it depends on {', '.join(blockers)}, which "
-                f"{r.id} does not wait for"
-            )
+            told.append(_depends_line(r, c, blockers))
             continue
         r.after = [*r.after, c.id]
         b.touch(r)
         _void(b, r, c.id)
+    told += _told_started(b, c)
     check_cycles(b)
+    return told
+
+
+def _depends_line(r: CrEntry, c: CrEntry, blockers: list[str]) -> str:
+    return (
+        f"{r.id} does not wait for {c.id}: it depends on {', '.join(blockers)}, which {r.id} "
+        "does not wait for"
+    )
+
+
+def _told_started(b: Batch, c: CrEntry) -> list[str]:
+    """The open releases that have started and not acted, which `c` does not join by itself: the
+    command that makes one wait for it (release-waits-edit-Q4). Nothing for one that has acted."""
+    crs = b.record.crs
+    started = [r for r in open_releases(crs) if has_started(r) and c.id not in r.after]
+    if not started:
+        return []
+    events = read_events(b.repo.store, b.dir)
+    told = []
+    for r in started:
+        if acts(b.record, r, events):
+            continue
+        if blockers := _missing(crs, r, c, [*r.after, c.id]):
+            told.append(_depends_line(r, c, blockers))
+            continue
+        told.append(
+            f"{r.id} does not wait for {c.id} (it has started and has done nothing that cannot be "
+            f"undone): order after {r.id} --add {c.id} makes it wait"
+        )
     return told
 
 
