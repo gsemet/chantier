@@ -814,6 +814,7 @@ test('the board shows each label the CLI draws unchanged, one icon per state', a
     '🔴 blocked Question 1/3',
     '🟢 ready to merge Notify 1/3',
     '🟤 PR in draft, waits for CR-1',
+    '🟤 PR in draft, CR-1 does not wait for it: order after CR-1 --add CR-2',
     '🟣 ready locally Notify 1/3',
     '✅ merged',
     '⚪ dropped',

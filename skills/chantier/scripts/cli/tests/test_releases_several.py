@@ -10,6 +10,7 @@ from batch_helpers import changes, open_batch
 from conftest import Chantier
 from release_world import PR, after, join, release, releases_after, untouched
 from test_batch_end import patch
+from test_release_waits_edit import log
 
 from chantier.core.errors import EXIT_PRECONDITION
 
@@ -23,8 +24,23 @@ def test_a_second_release_waits_for_the_first_which_does_not_wait_for_it(
     assert after(repo, second) == [a, b, first]
 
 
+def reading(rel: str, cr_id: str) -> str:
+    """The reading of a ready CR a running release does not wait for."""
+    return f"{rel} does not wait for it: order after {rel} --add {cr_id}"
+
+
+def lines_of(chantier: Chantier, cr_id: str) -> tuple[str, str]:
+    """The `handed back:` line `status` prints for the CR, and its `judge` ask."""
+    code, out, err = chantier("status")
+    assert code == 0, err
+    shown = "\n".join(x for x in out if x.startswith("handed back:") and cr_id in x)
+    code, out, err = chantier("judge", cr_id, "--epoch", 1)
+    return shown, "\n".join(out)
+
+
+@pytest.mark.parametrize("case", ["edit", "two", "acted"])
 def test_a_cr_added_after_a_release_started_is_the_later_ones_and_waits_to_be_merged(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     (a,), first = releases_after(repo, chantier, monkeypatch, "Alpha")
     second = release(repo, chantier, "Release two")
@@ -33,11 +49,21 @@ def test_a_cr_added_after_a_release_started_is_the_later_ones_and_waits_to_be_me
     assert after(repo, first) == [a]
     assert after(repo, second) == [a, first, late]
     patch(repo, late, status="ready", pr=PR, pr_draft=False)
-    code, out, err = chantier("status")
+    want = f"do not merge: {reading(first, late)}"
+    if case == "two":  # a second running release that does not wait for it either
+        patch(repo, second, status="working", attempts=1, after=[a, first])
+        want += f"; {reading(second, late)}"
+    if case == "acted":  # the reading names the command whatever the release did
+        log(repo, "release-go", first, action="tag v1", result="go")
+    shown, ask = lines_of(chantier, late)
+    assert want in shown and want in ask
+    assert "waits for" not in shown + ask
+    if case != "edit":
+        return
+    code, _, err = chantier("order", "after", first, "--add", late)
     assert code == 0, err
-    assert f"do not merge: waits for {first}" in "\n".join(x for x in out if late in x)
-    code, out, _ = chantier("judge", late, "--epoch", 1)
-    assert f"do not merge: waits for {first}" in "\n".join(out)
+    shown, ask = lines_of(chantier, late)
+    assert "do not merge" not in shown + ask and "ready to merge" in ask
 
 
 def test_what_a_release_waits_for_changes_until_it_acts(
@@ -151,8 +177,8 @@ def test_a_cr_taken_out_of_a_running_releases_waits_reads_draft_and_do_not_merge
     code, out, err = chantier("status")
     assert code == 0, err
     (line,) = [x for x in out if x.startswith("handed back:") and b in x]
-    assert "PR in draft" in line and f"do not merge: waits for {first}" in line
+    assert "PR in draft" in line and f"do not merge: {reading(first, b)}" in line
     code, out, _ = chantier("judge", b, "--epoch", 1)
     ask = "\n".join(out)
-    assert "PR in draft" in ask and f"do not merge: waits for {first}" in ask
-    assert "ready to merge" not in ask
+    assert "PR in draft" in ask and f"do not merge: {reading(first, b)}" in ask
+    assert "ready to merge" not in ask and "waits for" not in line + ask

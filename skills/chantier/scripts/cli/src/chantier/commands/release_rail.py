@@ -185,4 +185,4 @@ def _refuse_over(release: str, found: Iterable[str]) -> None:
 def refuse_held_draft(d: BatchRecord, c: CrEntry) -> None:
     """`stack --out-of-draft`: a CR held from its merge stays a draft."""
     if reason := held_reason(d, c):
-        raise ChantierError(f"{c.id}: it stays a draft: it {held_words(reason)}", EXIT_PRECONDITION)
+        raise ChantierError(f"{c.id}: it stays a draft: {held_words(reason)}", EXIT_PRECONDITION)

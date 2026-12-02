@@ -11,6 +11,7 @@ from conftest import Chantier
 from release_world import PR, join, releases_after, untouched
 from test_batch_end import patch
 
+from chantier.commands import forge_stack
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import ranked
@@ -102,8 +103,11 @@ def test_out_of_draft_refuses_a_cr_a_running_release_does_not_wait_for(
     patch(repo, c, status="ready", pr=PR, pr_draft=True, stacked=True)
     before = untouched(repo)
     code, _, err = chantier("stack", "--out-of-draft", c)
-    assert code == EXIT_PRECONDITION and f"{c}: it stays a draft: it waits for {rel}" in err
+    reading = f"{rel} does not wait for it: order after {rel} --add {c}"
+    assert code == EXIT_PRECONDITION and f"{c}: it stays a draft: {reading}" in err
     assert untouched(repo) == before
+    d = loaded(repo)  # the row `forge-stack show` reads carries the same reading
+    assert forge_stack._row(d, Repo.find(repo), entry(d, c), "4")["held"] == reading
 
 
 def test_order_mode_places_each_release_by_its_own_waits(

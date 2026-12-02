@@ -654,7 +654,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   (refused before, naming the CR and its head), `ready` and not blocked while it waits for its
   merge, and a CR added after its start sits above it and starts on its branch; in a parallel
   batch it starts once the CRs it waits for are merged, and a ready CR a running release does not
-  wait for reads `do not merge: waits for <release>`; in a stack, two releases at their places
+  wait for reads `do not merge: <release> does not wait for it: order after <release> --add
+  <cr>`, in its line and its label; in a stack, two releases at their places
   (`stack` refusing a CR on the wrong side), a release that never acted leaving to `3-ready` with
   `order drop`, and a release PR its grant covers held a draft (`stack --out-of-draft` refused)
   while the stack under it is merged, then merged alone after `release go`;
