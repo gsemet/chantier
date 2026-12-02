@@ -27,6 +27,7 @@ from forge_world import (
     T2,
     World,
     crs_of,
+    hub_entry,
     merged,
     shape,
     write_batch,
@@ -318,7 +319,8 @@ def test_status_and_the_start_line_name_the_journal_the_hub_and_its_version(
     order = "for the steering session: order merged"
     got = forge_lines()
     last = 5  # the journal's highest seq
-    assert got[0] == "forge hub: none running" and got[-1].startswith("watch: not running:")
+    stale = "; its last read of the forge is none yet, so a merge since then is not shown here"
+    assert got[0] == f"forge hub: none running{stale}" and got[-1].startswith("watch: not running:")
     assert f" watch --after {last} --stream; after the user's no" in got[-1]  # host: claude
     assert got[-1].endswith(f" watch --once --after {last}") and "watch: chantier watch" not in got
     got = got[1:-1]
@@ -333,8 +335,8 @@ def test_status_and_the_start_line_name_the_journal_the_hub_and_its_version(
     )
     assert not any("checks red" in x for x in got)
     state.write_hub(found.git_dir, state.hub_record(__version__))
-    assert (
-        forge_lines()[0] == f"forge hub: PID {os.getpid()}, the surface server, last read none yet"
+    assert forge_lines()[0] == (
+        f"forge hub: PID {os.getpid()}, the surface server, last read none yet{stale}"
     )
     assert (changes(repo) / journal.FILE).is_file()
 
@@ -370,3 +372,21 @@ def test_a_refused_event_is_set_aside_and_named_the_cycle_goes_on(world: World) 
     assert entry["read_at"] and entry["error_at"]
     assert entry["error"].startswith("skipped: journal payload checks-red@1: head")
     assert any(LINK.format("beta", 20) in c for c in world.calls)  # the next project was read
+
+
+# CR-535: the hub's entry keeps the merges of its last read, which `status` reads (the hypotheses'
+# tests are in test_hub_connectors.py, `status`'s in test_watch_confirm.py).
+
+
+def test_the_hub_entry_holds_the_merges_of_its_last_read_and_drops_them_with_the_batch(
+    world: World,
+) -> None:
+    world.forge = {10: merged(MAIN, T1)}
+    world.hub.cycle(0.0)
+    seen: dict[str, str | None] = {"batch": "batch-01", "cr": "CR-1", "merged_at": T1}
+    seen |= {"pr": LINK.format("alpha", 10), "into_cr": None, "landed_with": None}
+    assert hub_entry(world, "alpha")["merged"] == [seen]
+    assert hub_entry(world, "beta")["merged"] == []
+    write_batch(world.project("alpha"), "paused", crs_of("alpha", "merged"))
+    world.hub.cycle(CYCLE)
+    assert hub_entry(world, "alpha")["merged"] == []

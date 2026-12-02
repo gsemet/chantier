@@ -14,7 +14,7 @@ from typing import Any
 
 from chantier import connectors
 from chantier.board.projects import project_name
-from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
 from chantier.hub import batch_prs, issue_refs, waits
 from chantier.hub.interest import ISSUE, PR, Interest, Provider
@@ -38,8 +38,9 @@ def collect_each(
     repo: Repo, kinds: set[str] | frozenset[str]
 ) -> tuple[list[Interest], list[tuple[str, str]]]:
     """`collect`'s interests, in its order, and one `(provider name, first line of the error)` per
-    provider that raised `ChantierError` or `OSError`, whose interests are then absent. Any other
-    exception is a code fault and propagates."""
+    provider that raised, whose interests are then absent: a record it cannot read
+    (`ChantierError`, `OSError`) or a fault of its code (any other exception, named by its type
+    when it says nothing), so one provider never hides the others' interests."""
     found: list[Interest] = []
     failed: list[tuple[str, str]] = []
     for provider in PROVIDERS:
@@ -47,8 +48,9 @@ def collect_each(
             continue
         try:
             found.extend(i for i in provider.collect(repo) if i.kind in kinds)
-        except (ChantierError, OSError) as e:
-            failed.append((provider.name, (str(e).splitlines() or [type(e).__name__])[0]))
+        except Exception as e:  # one provider's failure never hides the others' interests
+            said = (str(e).splitlines() or [""])[0].strip() or type(e).__name__
+            failed.append((provider.name, said))
     return found, failed
 
 

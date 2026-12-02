@@ -172,6 +172,26 @@ def test_a_client_observes_with_a_socket_sub_or_a_recent_long_poll(repo: Path) -
     assert loop.observed(now + 2 * times.hold_s() + 1) is False
 
 
+def test_h4a_a_sink_that_raises_is_unsubscribed_so_the_hub_no_longer_counts_it(
+    repo: Path,
+) -> None:
+    """CR-535 H4(a): a watcher gone (its sink raises, a closed loop's post) holds no subscription,
+    so the hub that cycles only while observed sees it gone, not a ghost."""
+    loop = PushLoop(_ctx())
+    gone: list[bool] = []
+
+    def sink(_e: dict[str, Any]) -> None:
+        if gone:
+            raise RuntimeError("Event loop is closed")
+
+    sub = loop.subscribe("board", {}, sink)
+    assert not isinstance(sub, ops.Result) and loop.observed() is True
+    gone.append(True)
+    sub.last = None  # a new value to send
+    loop._send([sub])
+    assert loop.watching() == 0 and loop.observed() is False
+
+
 @pytest.mark.parametrize(
     ("forge", "told"), [(None, True), ("always", False)], ids=["watcher-board", "forge-board"]
 )

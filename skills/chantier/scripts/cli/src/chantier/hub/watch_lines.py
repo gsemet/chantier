@@ -66,6 +66,12 @@ IDLE_END = (
     "watch: no event for {name} in 2 h; ended, so a session that has ended leaves no board "
     "running (`help watcher`): for the Chief of Staff, start again in the background now: {watch}"
 )
+# the net (`watch_net.py`): a merge the server's read of the batch's PRs shows and the record
+# does not hold, or why that read was not made
+FORGE_CHECK = (
+    "watch: forge check: {cr} {pr} merged on the forge at {at} {into}, not recorded: {then}"
+)
+FORGE_NOT_MADE = "watch: forge check not made: {why}"
 STREAM_TOLD = (
     "watch: {name} told up to cursor {n}; still watching (if this watcher stops, start again: "
     "{watch})"

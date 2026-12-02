@@ -160,7 +160,8 @@
   watcher, `chantier live`), and not otherwise, but for a board started with `--forge-always` by
   the Chief of Staff on a host that cannot run the watcher, which reads it every 20 s with or
   without a client (the user's answer of 2026-11-21), through the connector of its forge (GitHub with `gh`, GitLab with `glab`), one
-  query per project of the surface for which the interest registry holds a PR or MR, and only
+  query per repository of each project of the surface for which the interest registry holds a PR
+  or MR (a query whose error names one of them made again for each alone), and only
   those: today, the PRs of a project's batch that runs, or is paused with open PRs, while one of
   them is not held merged, cancelled or abandoned, and the PRs or MRs that the open approval, pipeline and
   merge waits of that batch's CRs name, in the same query; it appends to that project's

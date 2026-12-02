@@ -71,6 +71,7 @@ BODY = ("## Summary\n\n{title}.\n\n## Deliverables\n\nNone.\n\n## Blast radius\n
 LIVE = {"working"}
 ENDED = {"merged", "cancelled", "abandoned"}
 BACK_NOTES = ("rebase:", "merged:")
+STALE_CLAUSE = "; its last read of the forge is "  # CR-535: the hub line of a followed batch, read absent or stale
 OPENED: dict[str, str] = {}  # the PR the scripted Driver opened for a CR
 
 
@@ -2676,7 +2677,8 @@ def forge_hub(w: World) -> None:
     _, out = sw.chantier("status", expect=None)
     check("`status` of a running batch with no watcher names the hub (none yet) and ends with the "
           "`watch: not running` line and the command to run, no `watch: chantier watch` line",
-          "forge hub: none running" in out and bool(out)
+          ("forge hub: none running; its last read of the forge is none yet, so a merge since then "
+           "is not shown here") in out and bool(out)
           and out[-1] == no_watcher(base) and "--batch" not in out[-1]
           and not any(x.startswith("watch: chantier watch") for x in out), str(out))
     sw.chantier("watch", "--after", base + 5, expect=1)
@@ -2791,7 +2793,7 @@ def forge_hub(w: World) -> None:
         idle = f"forge hub: PID {first_hub}, the surface server, idle (no client subscribed)"
         check("with every watcher ended and no page open, the board A's watcher started still runs "
               "and its hub is idle: `status` says `idle (no client subscribed)`",
-              until(lambda: hub_now() == idle) and surface_alive(sw), hub_now())
+              until(lambda: hub_now().split(STALE_CLAUSE)[0] == idle) and surface_alive(sw), hub_now())
         calls = len(forge_calls(sw))
         time.sleep(4)  # four of the hub's 1 s cycles
         check("the idle hub calls the fake `gh` no more", len(forge_calls(sw)) == calls,
@@ -3959,8 +3961,9 @@ def surface_server(w: World) -> None:
               not (git / "board.json").exists() and not (git / "hub.json").exists(),
               str(list(git.iterdir())))
         check("with no client subscribed, `status` prints the server's PID as the hub, idle",
-              until(lambda: hub_line() == f"forge hub: PID {pid}, the surface server, idle (no client "
-                                          "subscribed)"), hub_line())
+              until(lambda: hub_line().split(STALE_CLAUSE)[0] == f"forge hub: PID {pid}, the surface "
+                                                               "server, idle (no client subscribed)"),
+              hub_line())
         # a move through the board's API with a `project` subscription open: the event within 3 s;
         # on `other`, since the move's `board@1` line goes into that project's journal, and demo's
         # journal holds the hub's lines only, for A's watcher below

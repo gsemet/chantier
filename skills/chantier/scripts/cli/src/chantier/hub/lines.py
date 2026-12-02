@@ -5,12 +5,23 @@ from __future__ import annotations
 from typing import Any
 
 from chantier import __version__
+from chantier.board.crs import link_of
 from chantier.board.projects import project_name
+from chantier.core.clock import age_minutes
+from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.hub import autostart, batch_prs, journal, lock, state
+from chantier.hub import times as hub_times
 from chantier.launch import is_chantier_project
 from chantier.plugin_files import is_dev_checkout
+
+STALE_CYCLES = 3  # a last read older than this many cycles is stale (taken for the owner)
+STALE = "; its last read of the forge is {at}, so a merge since then is not shown here"
+MISSED = (
+    "forge hub: {cr} {pr} merged on the forge at {at} in the hub's last read, the journal has no "
+    "merged line for it; for the steering session: {then}"
+)
 
 
 def watch_lines(repo: Repo, d: BatchRecord) -> list[str]:
@@ -20,7 +31,7 @@ def watch_lines(repo: Repo, d: BatchRecord) -> list[str]:
     board's version when it is not this CLI's. When none of this session runs, `status` ends with
     `not_running_line`."""
     followed = d.status == "running" or (d.status == "paused" and batch_prs.to_read(d))
-    lines = [hub_line(repo)] if followed else []
+    lines = hub_lines(repo, d) if followed else []
     project = project_name(repo)
     if autostart.session_key() in lock.watchers(repo.git_dir, project):
         last = journal.last_seq(journal.read(repo.store, repo.changes)[0])
@@ -103,13 +114,99 @@ def foreign_build_clause(
     return f"board runs another build of chantier {version} ({found}), not this checkout's"
 
 
-def hub_line(repo: Repo) -> str:
-    """The forge hub of this surface on this machine (the surface server): its PID, and its last
-    read of this project, or `idle` while no client is subscribed to it."""
+def hub_lines(repo: Repo, d: BatchRecord) -> list[str]:
+    """For the batch the hub follows: the hub's line, with `STALE` when its last read of this
+    project is absent (no hub, idle, none yet) or older than `STALE_CYCLES` cycles, then one
+    `MISSED` line per CR of its last read's `merged` that the record holds open and the journal
+    holds no `merged@1` for. No forge call: the hub's recorded reads only."""
     record = state.live_entry(repo.git_dir, state.HUB)
+    line = hub_line(repo, record)
+    if (at := stale_at(repo, record)) is not None:
+        line += STALE.format(at=at)
+    return [line, *missed_lines(repo, d, _mine(repo, record))]
+
+
+def stale_at(repo: Repo, record: dict[str, Any] | None) -> str | None:
+    """With `record` the live `hub` entry (None: no hub runs): when the hub's last read of this
+    project is absent (no hub, idle, none yet) or older than `STALE_CYCLES` cycles, that read's
+    time (`none yet` for none); None for a recent read. The watcher's net asks the server for a
+    read on the same bound."""
+    at = _mine(repo, record).get("read_at")
+    age = _age_s(at)
+    if (
+        record is None
+        or record.get("idle")
+        or age is None
+        or age > STALE_CYCLES * hub_times.cycle_s()
+    ):
+        return str(at or "none yet")
+    return None
+
+
+def merged_then(e: dict[str, Any], epoch: str = "") -> str:
+    """What the steering session does on a merge it reads of the forge, as
+    `schemas.merged_text` says: check the forge, then `order merged`, or, merged into another CR's
+    branch that has not landed, tell the user and record nothing."""
+    if e.get("into_cr") and not e.get("landed_with"):
+        return (
+            f"check the forge: not landed, tell the user, record nothing until {e['into_cr']} lands"
+        )
+    return f"check the forge, then order merged {e.get('cr')}{epoch}"
+
+
+def missed_lines(repo: Repo, d: BatchRecord, mine: dict[str, Any]) -> list[str]:
+    """The `MISSED` lines of a hub entry's `merged` (none in an entry an older hub wrote). The
+    journal is read only when there is a candidate."""
+    found = mine.get("merged")
+    if not isinstance(found, list) or not found:
+        return []
+    crs = {c.id: c for c in d.crs}
+    candidates = [
+        m
+        for m in found
+        if isinstance(m, dict)
+        and m.get("batch") == d.id
+        and (c := crs.get(str(m.get("cr")))) is not None
+        and c.status not in ENDED
+        and link_of(c.pr) is not None
+        and m.get("pr") == link_of(c.pr)
+    ]
+    if not candidates:
+        return []
+    seen = journal.seen_merged(journal.read(repo.store, repo.changes)[0], d)
+    return [
+        MISSED.format(
+            cr=m["cr"], pr=m["pr"], at=m.get("merged_at") or "an unknown time", then=merged_then(m)
+        )
+        for m in candidates
+        if m["cr"] not in seen
+    ]
+
+
+def _mine(repo: Repo, record: dict[str, Any] | None) -> dict[str, Any]:
+    """This project's entry in the hub's record, empty for none."""
+    found = ((record or {}).get("projects") or {}).get((repo.project_dir or repo.root).name)
+    return found if isinstance(found, dict) else {}
+
+
+def _age_s(at: object) -> float | None:
+    """How old a recorded read is, in seconds; None for none or an unreadable time."""
+    try:
+        minutes = age_minutes(at) if isinstance(at, str) else None
+    except ValueError:
+        return None
+    return None if minutes is None else minutes * 60
+
+
+def hub_line(repo: Repo, record: dict[str, Any] | None = None) -> str:
+    """The forge hub of this surface on this machine (the surface server): its PID, and its last
+    read of this project, or `idle` while no client is subscribed to it. `record`: the live `hub`
+    entry, read here when not given."""
+    if record is None:
+        record = state.live_entry(repo.git_dir, state.HUB)
     if record is None:
         return "forge hub: none running"
-    mine = (record.get("projects") or {}).get((repo.project_dir or repo.root).name) or {}
+    mine = _mine(repo, record)
     read = (
         "idle (no client subscribed)"
         if record.get("idle")

@@ -318,7 +318,14 @@ class CrSummary(Record):
 def read_batch_json(store: PlanStore, path: Path) -> BatchRecord:
     """A `batch.json`, in today's words. Nothing is written here; the next write through
     `Batch` stores the new words."""
-    data = json.loads(store.read_text(rel_in(store.root, path)))
+    try:
+        text = store.read_text(rel_in(store.root, path))
+    except OSError as e:  # named, never read as "no batch"
+        raise ChantierError(f"{path} cannot be read: {e}") from e
+    try:
+        data = json.loads(text)
+    except ValueError as e:  # named, never read as "no batch"
+        raise ChantierError(f"{path} is not valid JSON: {e}") from e
     if not isinstance(data, dict):
         return BatchRecord()
     try:

@@ -18,13 +18,16 @@ and message lines, starts no server and never ends on the seat. `--once --after 
 path: it prints the journal's lines past SEQ, takes no lock, reaches no server, starts nothing.
 
 At each telling, the steering session's watcher prints its batch's `state:` line just before its
-last line (`watch_reads.steering_state`)."""
+last line (`watch_reads.steering_state`).
+
+Its net (`watch_net.py`): at its `IDLE` end, and, while the hub is idle or its read of the project
+absent or stale, at a `--stream` telling or an `events.wake_every` wake, it asks the server for one
+`prs.get` read and prints a merge it shows that the record does not hold, or why it could not ask
+(a plain watcher holds them for its end). A record it cannot read keeps it up, as a batch would."""
 
 from __future__ import annotations
 
 import contextlib
-import sys
-import time
 from typing import Any
 
 from chantier import __version__
@@ -58,6 +61,7 @@ from chantier.hub.watch_lines import (
     Ended,
     told,
 )
+from chantier.hub.watch_net import Net
 from chantier.hub.watch_reads import (
     Rules,
     foreman_end,
@@ -121,6 +125,7 @@ class Watch:
         self.checked_at: float | None = None  # the last look at the record, while linked
         self.spawned: int | None = None  # the PID of the process this watcher spawned
         self.end: Ended | None = None
+        self.net = Net()
 
     def _command(self) -> str:
         """The command that starts this watcher again from its cursor, in the form it runs."""
@@ -270,6 +275,7 @@ class Watch:
         if self.foreman is not None:  # only its batch's lines it acts on
             mine = foreman_lines(mine, self.foreman)
         self.events += mine
+        self.net.saw(mine)
         self.cursor = int(new[-1]["seq"])  # a line for others is passed, never printed
         if any(journal.waking(e) for e in mine):
             self.last_new = self.woke_at = now
@@ -298,7 +304,10 @@ class Watch:
         """The batch in flight, read at most every `SEAT_CHECK_S`; the last moment it was seen."""
         if self.batch_at is None or now - self.batch_at >= SEAT_CHECK_S:
             self.batch_at = now
-            self.in_flight = batch_prs.followed_batch(self.repo) is not None
+            try:  # a record it cannot read keeps it up: never "no batch"
+                self.in_flight = batch_prs.read_followed(self.repo) is not None
+            except ChantierError:
+                self.in_flight = True
         if self.in_flight:
             self.flight_at = now
 
@@ -331,12 +340,21 @@ class Watch:
             elif seat_moved(self.repo, self.session):
                 return SEAT
         self._flight(now)
-        since = self.started if self.told_at is None else self.told_at
+        return self._wake(now, self.started)
+
+    def _wake(self, now: float, started: float) -> str | None:
+        """Past `events.wake_every`: the events to tell, the idle end, else a wake, where the net
+        may ask (a block to tell with `--stream` when it found something)."""
+        since = started if self.told_at is None else self.told_at
         if now - since < self.wake_every:
             return None
         if self.last_new is not None and now - self.last_new >= hub_times.quiet_s():
             return EVENTS
-        return IDLE if self._idle(now, self.started) else None
+        if self._idle(now, started):
+            return IDLE
+        if self.net.due(self.board, self.repo, now, self.wake_every, started):  # a wake: the net
+            self.net.ask(self.board, self.repo, self.project, now)
+        return EVENTS if self.stream and self.net.waiting() else None
 
     def _told(self) -> list[str]:
         out = [told(e) for e in self.events]
@@ -350,13 +368,17 @@ class Watch:
     def tell(self, now: float) -> list[str]:
         """`--stream`: the block of events gathered and the `still watching` line; the block is
         emptied and the next comes no sooner than `events.wake_every` from now."""
-        out = [*self._told(), *steering_state(self.repo, self.foreman)]
+        if self.net.due(self.board, self.repo, now, self.wake_every, self.started):
+            self.net.ask(self.board, self.repo, self.project, now)
+        out = [*self._told(), *self.net.take(), *steering_state(self.repo, self.foreman)]
         out.append(STREAM_TOLD.format(name=self._name(), n=self.cursor, watch=self._command()))
         self.events, self.last_new, self.told_at = [], None, now
         return out
 
     def lines(self, reason: str) -> list[str]:
-        out = self._told()
+        if reason == IDLE:  # its last word: the net always asks
+            self.net.ask(self.board, self.repo, self.project, self.board.clock())
+        out = [*self._told(), *self.net.take()]
         if reason == END and self.end is not None:
             return [*out, self.end.line]
         if reason == SEAT:
@@ -376,24 +398,3 @@ class Watch:
             self.feed.close()
             self.feed = None
         self.own.release()
-
-
-def run(w: Watch) -> tuple[list[str], int]:
-    """Start the watcher, print its start lines, poll until it ends: its last lines and code.
-    With `--stream`, each block of events is printed in one write as it comes, and it polls on."""
-    try:
-        try:
-            print("\n".join(w.start()), flush=True)
-        except Ended as e:
-            return [e.line], e.code
-        while True:
-            now = time.monotonic()
-            reason = w.poll(now)
-            if reason == EVENTS and w.stream:
-                print("\n".join(w.tell(now)), flush=True)
-            elif reason is not None:
-                return w.lines(reason), w.code(reason)
-            time.sleep(hub_times.poll_s())
-    finally:
-        w.close()
-        sys.stdout.flush()

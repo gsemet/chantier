@@ -12,7 +12,7 @@ import pytest
 from chantier import connectors
 from chantier.commands.forge_stack_gh import pr_parts
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.hub import journal, state
 from chantier.hub.cycle import Hub
 
 if TYPE_CHECKING:
@@ -110,3 +110,24 @@ def shape(entries: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
         (e["seq"], e["source"], e["type"], e["cr"], e.get("landed_with") or e.get("head"))
         for e in entries
     ]
+
+
+def hub_entry(world: World, name: str) -> dict[str, Any]:
+    """The forge hub's entry for one project, in `server.json`."""
+    mine = state.live_entry(world.repo("alpha").git_dir, state.HUB)
+    assert mine is not None
+    found: dict[str, Any] = mine["projects"][name]
+    return found
+
+
+def told(world: World, name: str) -> list[tuple[str, str]]:
+    """(type, cr) of the project's `merged@1` lines."""
+    return [(e["type"], e["cr"]) for e in world.journal(name) if e["type"] == "merged@1"]
+
+
+def raw_lines(world: World, name: str, lines: list[dict[str, Any]]) -> None:
+    """Lines another build wrote, put in the journal as they are (no model of this build)."""
+    path = world.repo(name).changes / journal.FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = {"t": T1, "audience": ["project"]}
+    path.write_text("".join(json.dumps({**head, **x}) + "\n" for x in lines), encoding="utf-8")
