@@ -1,6 +1,6 @@
 # The reports
 
-The shape of a Progress report and of a Completion report. The user follows a batch through them, often on a phone, at a glance: a report in another shape is a defect. Read this whole before every report, as the Chief of Staff and `/chantier:status` do.
+The shape of a Progress report and of a Completion report. The user follows a batch through them, often on a phone, at a glance: a report in another shape is a defect. A wake's mini status (`help wake-status`) is a third message with its own shape, not a report; this layout does not govern it. Read this whole before every report, as the Chief of Staff and `/chantier:status` do.
 
 `$CHANTIER` is the CLI of the prompt or the skill that sent you here.
 

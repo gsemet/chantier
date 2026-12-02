@@ -509,8 +509,8 @@
       "means": [
         "Use the first way below whose tool is in this session's own tool list; with none, the last.",
         "While a batch runs or is paused and your heartbeat is not armed, keep one 30-minute `schedule_task` (`bindToCurrentThread: true`) and its `scheduledTaskId`.",
-        "Its prompt runs `$CHANTIER status`, starts the watcher by this row on its `watch: not running` line, and deletes the task when no batch runs or is paused.",
-        "Delete it with `delete_scheduled_task` when you arm your heartbeat, at your `final` (Foreman) and at the batch's close: never two tasks of yours at once."
+        "Its prompt runs `$CHANTIER status`, starts the watcher by this row on its `watch: not running` line, and answers with the mini status (`help wake-status`).",
+        "Delete it (`delete_scheduled_task`) once no batch runs or is paused, when you arm your heartbeat, at your `final` (Foreman): never two tasks of yours at once."
       ],
       "ways": [
         {
