@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from chantier.commands.registry import NO_BATCH, PATH_FORMS, Subparsers, add_command
+from chantier.commands.registry import NO_BATCH, PATH_FORMS, ReadFirst, Subparsers, add_command
 
 
 def register(sub: Subparsers) -> None:
@@ -33,7 +33,8 @@ def register(sub: Subparsers) -> None:
         "triage",
         "chantier.commands.intake:triage",
         "move an inbox, backlog or 3-ready CR to a priority of the backlog, to 3-ready, or back "
-        "to the inbox; or mark a grilled CR for the running batch",
+        "to the inbox; or mark a grilled CR for the running batch; --abandon and --restore run "
+        "abandon and restore",
         NO_BATCH,
         PATH_FORMS,
     )
@@ -63,6 +64,23 @@ def _register_triage_choices(s: argparse.ArgumentParser) -> None:
         action="store_true",
         help="mark a grilled inbox or backlog CR for the open batch (work/running-batch); it "
         "moves nothing, and joins by `order add` once its specification is final",
+    )
+    g.add_argument(
+        "--abandon",
+        action=ReadFirst,
+        nargs=0,
+        const="abandon",
+        default=False,
+        help="move an explicitly abandoned CR to trash: runs `abandon <item>`",
+    )
+    g.add_argument(
+        "--restore",
+        action=ReadFirst,
+        nargs=0,
+        const="restore",
+        default=False,
+        help="bring a trashed CR (6-trash/<item>) back to the inbox: runs `restore <item>`, "
+        "with its --slug S (accepted with --restore only)",
     )
 
 

@@ -1,6 +1,8 @@
 """The forms argparse would refuse that can mean only one thing, rewritten to the canonical form
-before it parses: `phase <cr> "gate preflight"` (one quoted word holding the step and its detail)
-and `--epoch N` before the command's name. Every other argv comes back unchanged. Light: it imports
+before it parses: `phase <cr> "gate preflight"` (one quoted word holding the step and its detail),
+`--epoch N` before the command's name, and the new spellings of an old command (`FOLDS`), read as
+the old command itself (`triage <item> --abandon` as `abandon <item>`). Every other argv comes back
+unchanged. Light: it imports
 no command and no model, so start-up time does not change."""
 
 from __future__ import annotations
@@ -30,6 +32,36 @@ EPOCH_COMMANDS = (
 )
 ROOT_VALUE_OPTIONS = ("--project", "--profile", "--skill")
 VALUE_OPTIONS = (*ROOT_VALUE_OPTIONS, "--lease", "--batch")
+# The options of `order` that take a value, skipped to find its kind (`order park`).
+ORDER_VALUE_OPTIONS = (
+    *VALUE_OPTIONS,
+    "--epoch",
+    "--note",
+    "--add",
+    "--remove",
+    "--fix-for",
+    "--follow-up",
+    "--wait",
+)
+# `triage`'s one-of group: `--abandon` or `--restore` is read as its old command only alone in it.
+TRIAGE_CHOICES = ("--priority", "--ready", "--inbox", "--running-batch")
+# The old names that a new spelling runs, with that spelling (`--help` and `chantier --help`'s
+# last block print them). The `board` six are real nested parsers (`declare/board.py`); the other
+# six are rewritten here, before parsing, to the old command's own argv.
+FOLDS = (
+    ("abandon <item>", "triage <item> --abandon"),
+    ("restore <item> [--slug S]", "triage <item> --restore [--slug S]"),
+    ("park <cr>", "order park <cr>"),
+    ("inbox [--read SEQ|all]", "msg --read [SEQ|all]"),
+    ("interests", "journal interests"),
+    ("log <cr>", "handoff <cr> --log"),
+    ("serve", "board serve"),
+    ("webui", "board webui"),
+    ("live", "board live"),
+    ("login", "board login"),
+    ("logout", "board logout"),
+    ("watch", "board watch"),
+)
 
 
 def _epoch_before(argv: list[str]) -> tuple[int | None, list[int]]:
@@ -82,11 +114,81 @@ def _phase(argv: list[str], name: int) -> list[str]:
     return [*argv[:at], first, *([rest] if rest.strip() else []), *argv[at + 1 :]]
 
 
+def _first_positional(argv: list[str], after: int) -> int | None:
+    """The place of the first positional after the command's name (`order`'s kind)."""
+    i = after + 1
+    while i < len(argv) and argv[i] != "--":
+        t = argv[i]
+        if t in ORDER_VALUE_OPTIONS:
+            i += 2
+        elif t.startswith("-"):
+            i += 1
+        else:
+            return i
+    return None
+
+
+def _flag(argv: list[str], after: int, flag: str) -> int | None:
+    """The place of `flag`, spelled whole, after the command's name and before a bare `--`."""
+    for i in range(after + 1, len(argv)):
+        if argv[i] == "--":
+            return None
+        if argv[i] == flag:
+            return i
+    return None
+
+
+def _renamed(argv: list[str], name: int, old: str, drop: list[int]) -> list[str]:
+    return [old if i == name else t for i, t in enumerate(argv) if i not in drop]
+
+
+def _triage(argv: list[str], name: int) -> list[str]:
+    rest = argv[name + 1 :]
+    if any(t.split("=", 1)[0] in TRIAGE_CHOICES for t in rest):
+        return argv  # the parser refuses two choices of the group
+    found = {f: _flag(argv, name, f) for f in ("--abandon", "--restore")}
+    if (found["--abandon"] is None) == (found["--restore"] is None):
+        return argv
+    old = "abandon" if found["--abandon"] is not None else "restore"
+    return _renamed(argv, name, old, [found[f"--{old}"]])  # type: ignore[list-item]
+
+
+def _msg(argv: list[str], name: int) -> list[str]:
+    for i in range(name + 1, len(argv)):
+        t = argv[i]
+        if t == "--":
+            return argv
+        if t.startswith("--read="):
+            return _renamed(argv, name, "inbox", [])
+        if t == "--read":
+            value = i + 1 < len(argv) and not argv[i + 1].startswith("-")
+            return _renamed(argv, name, "inbox", [] if value else [i])
+    return argv
+
+
+def _folded(argv: list[str], name: int) -> list[str]:
+    """A new spelling (`FOLDS`, but `board`'s) rewritten to its old command's argv."""
+    cmd = argv[name]
+    if cmd == "triage":
+        return _triage(argv, name)
+    if cmd == "msg":
+        return _msg(argv, name)
+    if cmd == "handoff" and (at := _flag(argv, name, "--log")) is not None:
+        return _renamed(argv, name, "log", [at])
+    if cmd in ("order", "journal"):
+        at = _first_positional(argv, name)
+        old = {"order": "park", "journal": "interests"}[cmd]
+        if at is not None and argv[at] == old:
+            return _renamed(argv, name, old, [at])
+    return argv
+
+
 def normalize(argv: list[str]) -> list[str]:
     """`argv` with the near-miss forms rewritten; any other argv, unchanged."""
     name, epoch = _epoch_before(argv)
     if name is None:
         return argv
+    argv = _folded(argv, name)
     if epoch and argv[name] in EPOCH_COMMANDS:
         moved = [argv[i] for i in epoch]
         rest = [t for i, t in enumerate(argv) if i not in epoch]

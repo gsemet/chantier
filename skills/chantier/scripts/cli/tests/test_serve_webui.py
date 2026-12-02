@@ -66,12 +66,14 @@ def test_the_watcher_starts_serve_and_find_pid_knows_serve_and_board(
     assert running.find_pid(77) == found
 
 
-def test_a_command_named_board_is_an_invalid_choice(
+def test_board_with_no_action_is_refused_with_its_usage(
     chantier: Chantier, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as stopped:
         chantier("board", "--port", "0")
-    assert stopped.value.code == USAGE and "invalid choice: 'board'" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert stopped.value.code == USAGE and "usage: chantier board" in err and "serve" in err
+    assert "invalid choice: 'board'" not in err
 
 
 def _hold(count: int = 1) -> tuple[list[socket.socket], int]:

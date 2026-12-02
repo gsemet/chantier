@@ -8,7 +8,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[5]
-TEXT = re.compile(r"\$CHANTIER board|`chantier board[ `]|`board --")
+# The old command was `board` with options or none; `board serve` and the other five actions are
+# the new spellings of the surface server's commands, and allowed.
+TEXT = re.compile(
+    r"\$CHANTIER board(?! (?:serve|webui|live|login|logout|watch)\b)"
+    r"|`chantier board(?: -|`)|`board --"
+)
 WEB = re.compile(r"chantier board -")
 SAID = {
     "dollar": "run `$CHANTIER board --seat <id>` now",
@@ -16,6 +21,7 @@ SAID = {
     "closed": "start `chantier board` first",
     "flag": "pass `board --seat <id>` now",
 }
+NEW = ("run `chantier board serve` now", "run `$CHANTIER board watch --once` now")
 
 
 def _texts() -> list[Path]:
@@ -38,6 +44,11 @@ def _web() -> list[Path]:
 def test_the_check_finds_each_old_form(form: str) -> None:
     assert TEXT.search(SAID[form])
     assert WEB.search("chantier board --new-key")
+
+
+@pytest.mark.parametrize("said", NEW)
+def test_the_check_lets_the_new_spellings_pass(said: str) -> None:
+    assert not TEXT.search(said) and not WEB.search(said)
 
 
 def test_the_tree_names_the_old_command_nowhere() -> None:

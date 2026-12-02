@@ -4,6 +4,7 @@ shipped files are read at the head under test; a prepared copy holds only the mi
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import re
 import shutil
@@ -14,6 +15,7 @@ import pytest
 from conftest import PLUGIN_ROOT, SKILL, load_script
 from test_plugin_files import ALL_ROLES, agent_file
 
+from chantier.cli import _parser as chantier_parser
 from chantier.cli import main as chantier_main
 from chantier.roles_data import KINDS, WRITES, load_roles
 
@@ -92,7 +94,16 @@ CASES = {
         (DATA, "kind: review-step", "kind: reviewer"),
         "roles: roles.yaml: role inspector: kind: 'reviewer' is not one of",
     ),
+    "no-commands": (
+        (DATA, "    commands: [take, round, note, phase, gate, push, ship, handback, ", "    x: ["),
+        "roles: roles.yaml: role cr-driver: no field commands",
+    ),
+    "empty-commands": (
+        (DATA, "    commands: [lease, host, help]", "    commands: []"),
+        "roles: roles.yaml: role qa-driver: commands: a non-empty list of commands expected",
+    ),
 }
+LOAD_ERRORS = ("kind", "no-commands", "empty-commands")  # one line: the data does not load
 
 
 @pytest.mark.parametrize("case", list(CASES))
@@ -109,7 +120,7 @@ def test_a_prepared_mismatch_is_refused(
         (root / COPILOT).unlink()
     code, out = _run(capsys, "--root", str(root))
     assert code == 1 and expected in out, out
-    assert re.search(r"^roles: \d+ problem\(s\)$", out, re.M) or case == "kind", out
+    assert re.search(r"^roles: \d+ problem\(s\)$", out, re.M) or case in LOAD_ERRORS, out
 
 
 def _tracked() -> dict[str, bytes]:
@@ -142,6 +153,54 @@ def test_write_prints_each_committed_wrapper_and_writes_nothing(
 def test_no_cli_command_is_named_roles(capsys: pytest.CaptureFixture[str]) -> None:
     with contextlib.suppress(SystemExit):
         chantier_main(["--help"])
-    commands = re.search(r"\{([a-z,-]+)\}", capsys.readouterr().out)
-    assert commands is not None and "roles" not in commands[1].split(",")
+    text = capsys.readouterr().out
+    named = {ln.split()[0] for ln in text.splitlines() if ln.startswith("  ") and ln[2] != " "}
+    assert "help" in named and "roles" not in named
     assert (SKILL / "roles.yaml").is_file()
+
+
+def _parsers() -> dict[str, argparse.ArgumentParser]:
+    """Every command's parser by its spelling: `board serve` and the other actions included."""
+
+    def subs(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
+        found = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+        return dict(found[0].choices) if found else {}
+
+    root = subs(chantier_parser())
+    return root | {f"board {a}": p for a, p in subs(root["board"]).items()}
+
+
+def test_each_role_lists_commands_the_cli_takes() -> None:
+    parsers = _parsers()
+    for role in load_roles():
+        assert role.commands, role.name
+        for entry in role.commands:
+            words = entry.split()
+            name = " ".join(words[:2]) if words[0] == "board" else words[0]
+            assert name in parsers and name != "board", (role.name, entry)
+            taken = {o for a in parsers[name]._actions for o in a.option_strings}
+            for option in (w for w in words if w.startswith("--")):
+                assert option in taken, (role.name, entry, option)
+
+
+# A card's `$CHANTIER <old>` is listed by its new spelling.
+NEW_SPELLING = {
+    "abandon": "triage",
+    "restore": "triage",
+    "park": "order",
+    "inbox": "msg --read",
+    "interests": "journal interests",
+    "log": "handoff --log",
+    **{n: f"board {n}" for n in ("serve", "webui", "live", "login", "logout", "watch")},
+}
+
+
+def test_each_command_a_role_card_runs_is_in_its_list() -> None:
+    for role in load_roles():
+        card = (SKILL / "references" / role.card).read_text(encoding="utf-8")
+        for name in sorted(set(re.findall(r"\$CHANTIER ([a-z][a-z-]*)", card))):
+            spelled = NEW_SPELLING.get(name, name)
+            assert spelled in role.commands or spelled.split()[0] in role.commands, (
+                role.name,
+                name,
+            )

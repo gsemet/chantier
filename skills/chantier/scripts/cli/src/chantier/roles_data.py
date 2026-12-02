@@ -28,6 +28,7 @@ FIELDS = (
     "description",
     "unit",
     "rows",
+    "commands",
     "hosts",
 )
 OUT_OF_STEP = "the plugin files are out of step"
@@ -46,7 +47,8 @@ class HostSpec:
 class Role:
     """One role of `roles.yaml`. `first` is the wrapper's first-line template (`None` without a
     wrapper); `rows` the capability ids of the host rows `brief` prints whole for a worker and
-    names for the other roles (`None`: every row)."""
+    names for the other roles (`None`: every row); `commands` the chantier commands the role
+    runs, spelled as `chantier --help` prints them, which `help --for` lists."""
 
     name: str
     kind: str
@@ -58,6 +60,7 @@ class Role:
     description: str
     unit: str
     rows: tuple[str, ...] | None
+    commands: tuple[str, ...]
     hosts: dict[str, HostSpec]
 
 
@@ -72,6 +75,12 @@ def _bad(where: str, problem: str) -> ChantierError:
 def _strings(where: str, field: str, value: Any) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
         raise _bad(where, f"{field}: a list of names expected")
+    return tuple(value)
+
+
+def _commands(where: str, value: Any) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value or not all(isinstance(v, str) and v for v in value):
+        raise _bad(where, "commands: a non-empty list of commands expected")
     return tuple(value)
 
 
@@ -120,6 +129,7 @@ def _role(index: int, raw: Any) -> Role:
         description=_text(where, "description", raw["description"]),
         unit=_text(where, "unit", raw["unit"], UNITS),
         rows=None if rows is None else _strings(where, "rows", rows),
+        commands=_commands(where, raw["commands"]),
         hosts={h: _host(where, h, hosts[h]) for h in HOSTS},
     )
 
