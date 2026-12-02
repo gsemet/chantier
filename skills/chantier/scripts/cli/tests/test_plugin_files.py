@@ -309,8 +309,8 @@ def test_skill_and_references_links_resolve() -> None:
                 assert (page.parent / link).exists(), f"{page.name}: {link}"
 
 
-def test_four_skills_the_router_and_three_thin_ones_listed_by_copilot() -> None:
-    names = ("chantier", "chief-of-staff", "griller", "status")
+def test_five_skills_the_router_and_four_thin_ones_listed_by_copilot() -> None:
+    names = ("chantier", "chief-of-staff", "configure", "griller", "status")
     for name in names:
         front, _ = _front(PLUGIN_ROOT / "skills" / name / "SKILL.md")
         assert front["name"] == name
@@ -383,7 +383,7 @@ def test_the_check_line_is_one_text_in_the_skills_the_command_and_the_p10_rule(
     )
     command = sync_check_command(Repo(project, project / ".git", {}))
     line = 'uv sync --locked --check --project "<plugin root>"'
-    for name in ("chantier", "chief-of-staff", "griller", "status"):
+    for name in ("chantier", "chief-of-staff", "configure", "griller", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         assert f"`{line}`" in text, name
     assert command == line.replace("<plugin root>", root.resolve().as_posix())

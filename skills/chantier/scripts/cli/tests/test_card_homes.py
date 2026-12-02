@@ -3,9 +3,12 @@ host row keeps its home there. A key is the test file that first held the pins."
 
 from __future__ import annotations
 
-import pytest
-from conftest import SKILL
+import re
 
+import pytest
+from conftest import PLUGIN_ROOT, SKILL, load_script
+
+from chantier import __version__
 from chantier.commands.help import load_topics, section
 from chantier.core.errors import ChantierError
 from chantier.host_rows import load_rows
@@ -228,6 +231,50 @@ def test_no_fallback_states_the_users_list_where_the_exception_applies(
     assert bool(bare) == kept, name
     if not kept:
         assert "fallback` list" in text or "own list" in text, name
+
+
+def test_every_skill_is_stamped_and_configure_carries_the_version() -> None:
+    """A skill with no `TARGETS` entry would keep an old `chantier-version:` (CR-540)."""
+    stamped = {
+        p
+        for p, pattern, _ in load_script("version", PLUGIN_ROOT / "scripts" / "version.py").TARGETS
+        if "chantier-version" in pattern
+    }
+    skills = set((ROOT / "skills").glob("*/SKILL.md"))
+    assert skills == stamped
+    text = (ROOT / "skills" / "configure" / "SKILL.md").read_text(encoding="utf-8")
+    assert re.findall(r"^chantier-version: (\S+)$", text, re.M) == [__version__]
+
+
+CONFIGURE_WORDS = (
+    "`$CHANTIER playbook`",
+    "`$CHANTIER host models`",
+    "`$CHANTIER host ask-questions`",
+    "`hosts.<host>.fallback`",
+    "`hosts.<host>.roles.<role>.model`",
+    "`default`",
+    "`$CHANTIER access`",
+    "One restatement of every change",
+    "explicit yes",
+    "next batch",
+    "started from now on",
+)
+
+
+def test_the_configure_card_names_what_the_session_reads_asks_and_writes() -> None:
+    text = " ".join((SKILL / "references" / "configure.md").read_text(encoding="utf-8").split())
+    assert [w for w in CONFIGURE_WORDS if w not in text] == []
+    assert text.index("One restatement of every change") < text.index("## 4. Write")
+    assert "configure.md" in (ROOT / "skills" / "configure" / "SKILL.md").read_text("utf-8")
+
+
+def test_the_rules_name_the_configure_session_and_no_page_says_four_skills() -> None:
+    agents = " ".join((ROOT / "AGENTS.md").read_text(encoding="utf-8").split())
+    assert "`/chantier:configure` session's own edit of the project's `chantier.yaml`" in agents
+    for name in ("README.md", "docs/tutorial-claude-code.md", "docs/hosts.md", "CONTRIBUTING.md"):
+        text = " ".join((ROOT / name).read_text(encoding="utf-8").lower().split())
+        assert "four skills" not in text, name
+        assert "configure" in text or name == "docs/hosts.md", name
 
 
 def test_the_switch_rule_is_said_once_in_concepts_and_the_foreman_restarts_for_a_limit() -> None:

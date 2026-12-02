@@ -147,6 +147,9 @@ that runs your own agent cannot fall back (your agent cannot start with a model)
 `chantier playbook` says so on its `fallback:` line. Your own sessions (the Chief of Staff, a
 Griller) never switch: the Chief of Staff names the first model of the list for you to resume on.
 
+To set the models and this list from the chat, with recommendations from what your host offers, run
+`/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.
+
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its

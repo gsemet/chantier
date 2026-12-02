@@ -42,7 +42,7 @@ Claude and Copilot environment variables so threads running Claude or Copilot in
 Code's MCP orchestration; `CHANTIER_HOST` overrides it). Roles run through `delegate_task` with
 their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory; all roles default to
 `model: inherit` in `config/chantier.defaults.yml` and accept `<model>` or `<provider>/<model>`
-under `hosts.t3code.roles` in `chantier.yaml`. Expose the four skills in `~/.agents/skills/` with
+under `hosts.t3code.roles` in `chantier.yaml`. Expose the five skills in `~/.agents/skills/` with
 `just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by
 leases (like Copilot); the cost of a batch is read for threads on the Claude provider; a thread of
 another provider is shown as unknown; the headless board Griller is not implemented on T3 Code

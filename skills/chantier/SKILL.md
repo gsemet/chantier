@@ -5,7 +5,7 @@ color: yellow
 description: >-
   The entry that asks which role you want in this session: the Chief of Staff or a Griller,
   then loads that skill. Use when the user addresses chantier
-  without a role, and when the user says "chantier reload". `/chantier:chief-of-staff`, `/chantier:griller` start a role; `/chantier:status` gives the progress report.
+  without a role, and when the user says "chantier reload". `/chantier:chief-of-staff`, `/chantier:griller` start a role; `/chantier:status` gives the progress report; `/chantier:configure` sets up the models and fallbacks.
 ---
 
 # chantier: the router

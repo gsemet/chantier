@@ -1,4 +1,4 @@
-"""Expose chantier's four skills in `~/.agents/skills/` for T3 Code sessions.
+"""Expose chantier's five skills in `~/.agents/skills/` for T3 Code sessions.
 
 Creates symlinks pointing into this checkout's `skills/<name>` folders so each skill's
 `<skill>/../..` still resolves cleanly to the plugin root.
@@ -9,14 +9,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-SKILLS = ("chantier", "chief-of-staff", "griller", "status")
+SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "status")
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 
 
 def install_skills(
     dest: Path, *, source_root: Path = PLUGIN_ROOT, uninstall: bool = False, dry_run: bool = False
 ) -> list[str]:
-    """Install or remove symlinks for chantier's four skills in `dest`."""
+    """Install or remove symlinks for chantier's five skills in `dest`."""
     lines: list[str] = []
     if not uninstall and not dry_run:
         dest.mkdir(parents=True, exist_ok=True)

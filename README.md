@@ -266,7 +266,7 @@ copilot plugin marketplace add https://github.com/gsemet/chantier.git
 copilot plugin install chantier@chantier
 ```
 
-On T3 Code (from a local checkout, symlinking the four skills into `~/.agents/skills/`):
+On T3 Code (from a local checkout, symlinking the five skills into `~/.agents/skills/`):
 
 ```bash
 just install-t3code-skills
@@ -286,7 +286,7 @@ Then restart the session and type one of the entries (on Claude Code, `/chantier
 `/chantier` asks Chief of Staff or Griller, `/chief-of-staff` makes it the Chief of Staff, its
 mode following the surface (`/chief-of-staff foreman` or `/chief-of-staff direct` to force one),
 `/griller` makes it a Griller, a session that
-refines the inbox and the backlog while the Chief of Staff runs batches, and `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's. Besides
+refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which model each role runs and which fallback models take over when a limit refuses one, then writes the project's `chantier.yaml` after your yes. Besides
 the plugin, the only thing to install is [`uv`](https://docs.astral.sh/uv/); as a plugin the CLI runs from the plugin's own folder (`uvx --from`), so
 its first run only fetches the CLI's Python packages: it needs the network once, and uv's cache is
 enough after that; working on a
@@ -308,6 +308,7 @@ Talk to the Chief of Staff in plain language:
 | "become chief of staff" (`/chief-of-staff`) | this session takes the seat: the one session that opens and runs batches in the repository |
 | "you are a griller" (`/griller`) | this session refines the inbox and the backlog, never opens a batch; the Chief of Staff picks up what it files |
 | "status?" (`/chantier:status`) | the progress report: the table of CRs, their state, their PR and the cost; it changes nothing |
+| "configure", "set the models" (`/chantier:configure`) | questions in the chat about each role's model and the fallback models for a limit, with recommendations from what your host offers; it writes the project's `chantier.yaml` after your yes and shows the result |
 | "chantier reload" (`/chantier:chantier reload`, `/chantier:chief-of-staff reload`, `/chantier:griller reload`) | the session reads chantier's rules again, typically after a compaction; on Claude Code the plugin also tells the session, at every compaction, to call its role skill again with `reload` |
 | "file this idea" | a CR folder in the inbox; it can be refined at any stage |
 | "make it a P2" | it moves into the prioritized backlog |
