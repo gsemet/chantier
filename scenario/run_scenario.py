@@ -3083,6 +3083,52 @@ def forge_hub(w: World) -> None:
               "line stays in the journal for it",
               any(x.startswith("not delivered: no watcher subscribed") for x in out)
               and last["type"] == "msg@1" and last["audience"] == ["session:uuid-fm-2"], str(out))
+        # 14. a stack left overdue (CR-554): two CRs ready with a PR, no stack driver, their ready
+        # hand-backs 31 minutes old; the Chief of Staff's watcher tells it once, the Foreman's none
+        fourth = sw.surface / "projects" / "fourth"
+        fourth.mkdir(parents=True)
+        (fourth / "checkout.yml").write_text("repo: ../../../code2\nworktrees: ../../../wt4\n")
+        (fourth / "project.md").write_text(f"# fourth\n\n- Remote: {sw.root / 'origin.git'}\n")
+        sw.chantier("init", project="fourth")
+        items = [sw.prepare(f"Hub S{n}", project="fourth") for n in (1, 2)]
+        _, out = sw.chantier("open", *items, "--mode", "stack", "--direct", "--slots", 2,
+                             *FROM_AGENTS_MD, project="fourth")
+        s_batch = out[0].split()[1]
+        whole = batch("fourth")
+        whole.update(status="running", foreman_transcript="uuid-fm4", steering="foreman")
+        (folder("fourth") / "4-batch" / "batch.json").write_text(json.dumps(whole, indent=2))
+        s = [x["id"] for x in batch("fourth")["crs"]]
+        for cr, number in zip(s, (950, 951)):
+            edit("fourth", cr, status="ready", pr=url(number), pr_draft=False)
+        then = (datetime.now(timezone.utc) - timedelta(minutes=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with (folder("fourth") / "4-batch" / "events.jsonl").open("a", encoding="utf-8") as f:
+            for cr in s:
+                f.write(json.dumps({"t": then, "actor": "driver", "kind": "handback", "cr": cr,
+                                    "result": "ready"}) + "\n")
+        sw.chantier("seat", "take", "sess-s", project="fourth")
+        sw.chantier("status", expect=None, project="fourth")  # tells the setup's arrivals
+        base_s = len(journal("fourth", raw=True))
+        ws4 = watcher("fourth", "--after", base_s, "--stream", env={"CHANTIER_HUB_TEST_TIMES": "1:4:6"})
+        wf4 = watcher("fourth", "--after", base_s, "--stream",
+                      env={"CHANTIER_HUB_TEST_TIMES": "1:4:6", "CLAUDE_CODE_SESSION_ID": "uuid-fm4"})
+        started(ws4)
+        started(wf4)
+        got = block(ws4)
+        late = [x for x in got if x.startswith("watch: stack overdue: ")]
+        check("the Chief of Staff's watcher tells the stack overdue in one block, for the Foreman",
+              len(late) == 1 and late[0].endswith("; for the Chief of Staff: tell the Foreman that a "
+                                                  "`take stack` is due; ask the owner nothing")
+              and f"{s[0]}, {s[1]} ({url(950)}, {url(951)})" in late[0] and ws4.p.poll() is None, str(got))
+        again = ws4.line(12)
+        check("it tells it once per CR and run", again is None or "stack overdue" not in again, str(again))
+        heard = []
+        while (x := wf4.line(2)) is not None:
+            heard.append(x)
+        check("the Foreman's watcher prints no stack overdue line",
+              not any("stack overdue" in x for x in heard) and wf4.p.poll() is None, str(heard))
+        _, out = sw.chantier("status", "--batch", s_batch, project="fourth", expect=None)
+        words = late[0].removeprefix("watch: ").split("; for the Chief of Staff:")[0] if late else "?"
+        check("`status` prints the same words", words in out, str(out))
     finally:
         surface_kill(sw)
         for proc in reversed(procs):
