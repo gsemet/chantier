@@ -50,6 +50,8 @@ export type ChantierBatch = {
   /** UTC time of the last write of spent_usd; absent from an older file. */
   spent_at?: string | null
   budget_usd: number | null
+  /** Model -> calls left out of spent_usd (the spend is then a floor, `at least`); absent from an older file. */
+  unpriced?: Record<string, number> | null
   /** The CRs the batch ever held, ended ones included; absent from an older STATUS.json. */
   crs_total?: number
   asks_unread: number

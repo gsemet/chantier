@@ -145,6 +145,12 @@ function countsText(b: ChantierBatch): string {
   return `${total} CRs: ${names.filter(k => (counts[k] ?? 0) > 0).map(k => `${counts[k]} ${k}`).join(', ') || 'none'}`
 }
 
+/** The batch's spend as `status` words it (`spent_text`): `unknown` until measured, never a false $0.00; `at least` while calls are not priced. */
+function spentText(b: ChantierBatch): string {
+  if (b.spent_usd === null) return (b.crs_total ?? b.crs.length) === 0 ? 'none yet' : 'unknown'
+  return `${b.unpriced && Object.keys(b.unpriced).length > 0 ? 'at least ' : ''}${money(b.spent_usd)}`
+}
+
 /** The mean cost of the batch's merged CRs that have one; null when none is priced. */
 function perMerged(b: ChantierBatch): number | null {
   const costs = (b.merged ?? []).flatMap(p => (p.cost_usd === null || p.cost_usd === undefined ? [] : [p.cost_usd]))
@@ -1191,7 +1197,8 @@ export const register: Register = on => {
 
     const Batch = (b: ChantierBatch) => {
       const noCr = b.state === 'paused' && b.crs_total === 0 // opened with no CR, none joined yet
-      const spent = noCr && b.spent_usd === null ? 'none yet' : money(b.spent_usd)
+      const spentWord = spentText(b)
+      const spent = spentWord === 'unknown' ? 'spent unknown' : spentWord
       const budget = b.budget_usd === null ? '' : ` / $${+b.budget_usd.toFixed(2)}`
       const waiting = b.crs.filter(isWaiting)
       const rest = b.crs.filter(r => !isWaiting(r))
@@ -1215,15 +1222,19 @@ export const register: Register = on => {
         .filter(g => g.count > 0)
       const started = minutesSince(b.created ?? null, now)
       const mean = perMerged(b)
+      // the `figures:` content of `status`, in its words and order (status/figures.py)
       const figures = [
         countsText(b),
         started === null ? null : `started ${span(started)} ago`,
+        `spent ${spentWord}`,
         mean === null ? 'no merged CR priced yet' : `${money(mean)} per merged CR`,
       ]
         .filter(x => x !== null)
-        .join(' · ')
+        .join('; ')
       const spentOld = b.spent_usd == null ? '' : spentAge === null ? ' · age unknown' : ` · ${spentAge} min old`
-      return Section(key, shown, `${b.batch}  ${spent}${budget}${noCr ? ' · paused, no CR yet' : ' ' + gauge(b.spent_usd, b.budget_usd)}${spentOld}`, () => noCr ? (
+      // a folded batch says what it holds: its merged CRs out of all it held
+      const held = !shown && !noCr && b.counts !== undefined ? ` · ${b.counts.merged ?? 0} merged of ${b.crs_total ?? 0}` : ''
+      return Section(key, shown, `${b.batch}  ${spent}${budget}${noCr ? ' · paused, no CR yet' : ' ' + gauge(b.spent_usd, b.budget_usd)}${spentOld}${held}`, () => noCr ? (
         <Box flexDirection="column" paddingLeft={2}>
           <Text dimColor>No CR yet.</Text>
         </Box>
