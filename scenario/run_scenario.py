@@ -12452,9 +12452,7 @@ def summary_status_bytes(w: World, ready: Path) -> None:
     def read(project: Path, name: str) -> str:
         # the minute of each rewrite differs, and the index's `project_path` names each copy's own root
         text = (project / ".agents" / "changes" / name).read_text(encoding="utf-8")
-        for form in sorted({f for p in (project, project.resolve()) for f in
-                            (p.as_posix(), json.dumps(p.as_posix())[1:-1])}, key=len, reverse=True):
-            text = text.replace(form, "<project>")
+        text = re.sub(r'"project_path": "[^"]*"', '"project_path": "<project>"', text)
         return re.sub(r"\d{4}-\d\d-\d\dT[\d:.+Z-]+", "T", text)
 
     same = [n for n in names if read(w.work, n) == read(twin, n)]
