@@ -27,7 +27,7 @@ TEXT_MAX = 300  # as `hub/journal_add.py`'s
 WAKES = ("anomaly", "blocked")
 NOT_DELIVERED = (
     "not delivered: no watcher subscribed; the steering session reads it with inbox; reach it by "
-    "your host's means (chantier host) or hand back"
+    "your host's means (`chantier host driver-messages-steering-direct`) or hand back"
 )
 
 

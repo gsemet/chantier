@@ -45,7 +45,8 @@ class HostSpec:
 @dataclass(frozen=True)
 class Role:
     """One role of `roles.yaml`. `first` is the wrapper's first-line template (`None` without a
-    wrapper); `rows` the capability ids of the host rows `brief` prints (`None`: every row)."""
+    wrapper); `rows` the capability ids of the host rows `brief` prints whole for a worker and
+    names for the other roles (`None`: every row)."""
 
     name: str
     kind: str
