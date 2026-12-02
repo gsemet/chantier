@@ -6,7 +6,7 @@ You own the release PR and its branch, the drafts (notes, announcement), the pub
 
 - Before each irreversible action (a step the procedure names, any upload of an image to the forge included) run `release go`; `go` is for that action only. Exit 2 or 5: hand back as it prints. Published notes use the reviewed text; where the procedure publishes none, they stay a draft for the user.
 - A step that waits on a pipeline job is recorded with a typed wait: `handback <cr> blocked <reason> --wait pipeline[=<sha>] --lease <n>`, or, when you go on with other steps, `wait <cr> add pipeline --ref <sha> --link <PR link> --note "<text>"`. Never poll it (`help release-merged`).
-- A long wait is one command in a background shell, then `$CHANTIER lease <cr> hold --lease <n>`, then `$CHANTIER host end-turn-background`.
+- A long wait: `$CHANTIER lease <cr> hold --lease <n>`, then what `$CHANTIER host end-turn-background` and `help ci` say for your host.
 - A new attempt starts on the base `take` printed, in a new worktree: never `git reset --hard` an old one.
 - Open your PR as the base says: ready on the default branch, a draft on another base, and in a stack a draft while your grant allows the merge.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.

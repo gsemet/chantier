@@ -184,6 +184,16 @@ def test_the_claude_watcher_row_names_the_timeout_and_the_re_arm() -> None:
     assert "while a batch runs or is paused" in means
 
 
+def test_the_t3code_turn_never_ends_on_a_background_wait_and_its_proof_says_what_was_seen() -> None:
+    (row,) = [r for r in load_rows("t3code") if r.capability == "end-turn-background"]
+    means = " ".join(row.means)
+    assert row.mark == "untested" and "not woken" in means and "Never end the turn" in means
+    text = (PLUGIN_ROOT / "docs" / "proofs" / "t3code.md").read_text(encoding="utf-8")
+    story = " ".join(text.split("## end-turn-background", 1)[1].split("\n## ", 1)[0].split())
+    told = ("Untested.", "didn't finish before the previous session ended", "another T3 Code")
+    assert all(w in story for w in (*told, "while its parent is still in", "t3_background_wait"))
+
+
 @pytest.mark.parametrize("name", HOSTS)
 def test_every_capability_is_a_heading_in_the_proof_file(name: str) -> None:
     text = (PLUGIN_ROOT / "docs" / "proofs" / f"{CARDS[name]}.md").read_text(encoding="utf-8")

@@ -282,7 +282,15 @@ Untested for `t3_thread_send`. Observed on `send_to_user`: 4,000-character hard 
 
 ## end-turn-background
 
-Untested.
+Untested. The bounded in-turn poll the row names has not been run on T3 Code. Observations only,
+none a proof:
+
+- Seen (eval run 6, T3 Code): a Driver that ended its turn on a background CI wait was not woken
+  when the command ended; the notice "Background shell command didn't finish before the previous
+  session ended" was lost, three times in one Driver.
+- Not tried: another T3 Code version; a background task that ends while its parent is still in a
+  turn.
+- Not tried: `t3_background_wait`. The cards do not name it; they say to poll only.
 
 ## subagent-stops
 

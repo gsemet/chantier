@@ -184,7 +184,11 @@
     },
     "trouble-gate": {
       "readings": [
-        "topics/trouble-gate.md"
+        {
+          "claude": "topics/trouble-gate.md",
+          "copilot": "topics/trouble-gate.md",
+          "t3code": "topics/trouble-gate-t3code.md"
+        }
       ],
       "roles": [
         "cr-driver",
@@ -208,9 +212,18 @@
     },
     "ci": {
       "readings": [
+        {
+          "claude": "topics/ci-wait.md",
+          "copilot": "topics/ci-wait.md",
+          "t3code": "topics/ci-wait-t3code.md"
+        },
         "topics/ci.md",
         "topics/ci-no-check.md",
-        "topics/ci-beside-gate.md"
+        {
+          "claude": "topics/ci-beside-gate.md",
+          "copilot": "topics/ci-beside-gate.md",
+          "t3code": "topics/ci-beside-gate-t3code.md"
+        }
       ],
       "roles": [
         "cr-driver",
@@ -232,7 +245,11 @@
     },
     "ci-beside-gate": {
       "readings": [
-        "topics/ci-beside-gate.md"
+        {
+          "claude": "topics/ci-beside-gate.md",
+          "copilot": "topics/ci-beside-gate.md",
+          "t3code": "topics/ci-beside-gate-t3code.md"
+        }
       ],
       "roles": [
         "cr-driver",
@@ -428,7 +445,11 @@
     "stack-make": {
       "readings": [
         "topics/stack-make.md",
-        "topics/stack-gate.md"
+        {
+          "claude": "topics/stack-gate.md",
+          "copilot": "topics/stack-gate.md",
+          "t3code": "topics/stack-gate-t3code.md"
+        }
       ],
       "roles": [
         "stack-driver"
@@ -527,7 +548,11 @@
     },
     "stack-gate": {
       "readings": [
-        "topics/stack-gate.md"
+        {
+          "claude": "topics/stack-gate.md",
+          "copilot": "topics/stack-gate.md",
+          "t3code": "topics/stack-gate-t3code.md"
+        }
       ],
       "roles": [
         "stack-driver"

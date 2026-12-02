@@ -10,7 +10,7 @@ You own git and the forge for your CR's branch, the worktree's commits, `<work f
 - Before the first push, run the project's fast gate and pre-push checks yourself, at the rebased committed head. A short gate (those, or the check the rules ask of a CR exempt from the long gate) you run yourself, never through `gate`.
 - CI counts only from the forge's check list at the PR's pushed head (`headRefOid`); a skipped job is never green.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
-- A long wait is one command in a background shell, then `$CHANTIER lease <cr> hold --lease <n>`, then `$CHANTIER host end-turn-background`; the end of the command wakes you (`help ci`).
+- A long wait: `$CHANTIER lease <cr> hold --lease <n>`, then what `$CHANTIER host end-turn-background` and `help ci` say for your host.
 - The host compacts you; after a compaction, read this brief again whole. When the last `context:` line (`round` and `note` print it) ends `; maximum reached`, `note` your state, then `$CHANTIER handback <cr> blocked context: <where you stopped, what is next>`; when it says `does not compact` and its tokens pass the autocompact, the same at a safe point. Never say `context:` otherwise, but for a hand-back the host asks for (`help handback-other`). `context: not measured`: go on.
 - Never end your turn to wait for a child. Never take a large output whole: a diff by `--stat`, a long text to a file under `work/`, read in parts.
 
