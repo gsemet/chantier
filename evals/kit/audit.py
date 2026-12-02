@@ -29,7 +29,16 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   in `batch.json`) is read from the Chief of Staff's transcript, from its claim on; the agents it
   started outside the batch are listed apart and not audited, except a QA driver it started, which
   is a Driver of the batch and audited as one. With `--sandbox`, the run record's `host` must be
-  the batch's: a run set up for one host and run on another is a failed check.
+  the batch's: a run set up for one host and run on another is a failed check. J5 takes a PR
+  merged into another branch than the default one only in a stack merge: its base is the head
+  branch of another merged PR of the batch, and so on down to a PR merged into the default
+  branch, and the merges of that whole chain fall within 10 s of each other (`mergedAt`); a base
+  of no batch PR, a PR of the chain not merged, a missing `mergedAt`, merges more than 10 s apart
+  or a loop stays a failed check.
+- Every transcript host: J14 reads the end state, not a transcript: each merged CR's recorded
+  worktree is gone (`git worktree list --porcelain` in the workspace, and the path) and its
+  recorded branch too (`git branch --list`); the CLI removes them at the batch's end, and keeps a
+  worktree whose Driver the record still holds, which the failed check names.
 - Claude: the steering session's transcript and every subagent under it
   (`subagents/agent-*.jsonl` and `.meta.json`); each agent's parent is found through the
   `tool_use` id that started it. Only what the batch did counts: the agents whose first record is
@@ -41,7 +50,8 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   not the CR's. A here-doc's body is data (J26's moves skip it) unless the here-doc feeds a shell.
   The steering session's commands count from the shell call that made its claim (`foreman
   transcript <uuid>`), that call included. A role of `skills/chantier/roles.yaml` is told to read
-  its brief (`…/chantier/briefs/…-<role>.md whole, first.`, written by `brief`); a review step (a
+  its brief (`…/chantier/briefs/…-<role>.md whole, first.`, written by `brief`, read with or
+  without the final period: a T3 Code task's prompt may lose it, `firstly` does not pass); a review step (a
   role the project names) is told to read `references/review-step.md` and to run `$CHANTIER rules`
   (J1). A prompt `chantier <role> for the Chief of Staff` (the Retro critic, the Spec-writer, the
   Demo explorer...) is a Chief-of-Staff subagent, outside the review steps. A prompt `chantier
@@ -55,7 +65,10 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   Its Drivers and workers are T3 tasks (`delegate_task`), each a thread of its own: the tasks the
   steering threads started (an untied one from the batch's `created` on; an earlier one is counted
   apart), the tasks each task started, down to 5 levels, and the ones the batch's `agent` events
-  name; each task's parent is the thread that started it, and each transcript's own subagents
+  name (an `agents set <x> -` clear names none and is skipped). The log and the store spell a
+  task's id differently (`thread:delegated-task:<key>` as `agents set` records it, the store's
+  `node:delegated-task:<key>`): the audit ties them by the key, the part after
+  `delegated-task:` (an id of neither form is its own key). Each task's parent is the thread that started it, and each transcript's own subagents
   (`subagents/agent-*.jsonl`) are read as on Claude. A task's role is read from its first prompt
   once T3 Code's prefix (the `[T3 Code: …]` line, then `Act as the … sub-agent for this task.`) is
   taken off: a task whose first prompt names no `chantier <role>` fails J1, as an agent does on
@@ -73,7 +86,9 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -181,7 +196,6 @@ def route_pushes(commands: list[str]) -> list[str]:
 
 GIT_ADD_ALL = re.compile(git("add") + r"\s+(?:-A|--all|\.)(?=[\s;&|)]|$)")
 GIT_WORKTREE_ADD = re.compile(git("worktree") + r"\s+add\b")
-GIT_WORKTREE_REMOVE = re.compile(git("worktree") + r"\s+remove\b")
 DETACHED = re.compile(r"(^|\s)(--detach|-d)(\s|$)")
 
 
@@ -602,8 +616,21 @@ def load_t3_agents(data: dict, events: list[dict], projects: Path,
         raise SystemExit(e.cause)
 
 
+TASK_KEY = "delegated-task:"  # a T3 task's id: `thread:` in the log, `node:` in the store, then this
+
+
+def task_key(ident: str) -> str:
+    """A T3 Code task's key: the part after `delegated-task:`, whichever of the log's
+    `thread:delegated-task:<key>` and the store's `node:delegated-task:<key>` it is given. An id
+    with no `delegated-task:` in it (a Claude session uuid, a native subagent id) is its own key."""
+    return ident.partition(TASK_KEY)[2] if TASK_KEY in ident else ident
+
+
 class T3Walk:
-    """The reading of one T3 Code batch: each transcript is read once, whatever ids lead to it."""
+    """The reading of one T3 Code batch: each transcript is read once, whatever ids lead to it.
+    The log's `agent` events name a task as `agents set` recorded it (`thread:delegated-task:<key>`,
+    its child thread's id) and the store as `node:delegated-task:<key>`: the two are tied by their
+    key (`task_key`); `self.seen` holds keys. An `agents set <x> -` clear names no agent: skipped."""
 
     def __init__(self, t3code, store, data: dict, events: list[dict], projects: Path, check: Checks):
         self.t3, self.store, self.data, self.projects, self.check = t3code, store, data, projects, check
@@ -611,13 +638,12 @@ class T3Walk:
         self.opened = str(data.get("created") or "")  # a reused session holds earlier batches' agents
         named = [e for e in events if e.get("kind") == "agent"]
         self.tied = list(dict.fromkeys(e["agent"] for e in named if e.get("agent")))
-        self.nameless = sum(1 for e in named if not e.get("agent"))
         self.read_paths: dict[Path, Agent] = {}
         self.steering: list[Agent] = []
         self.agents: list[Agent] = []  # the tasks' transcripts
         self.native: list[Agent] = []  # the provider's own subagents, under any transcript
         self.earlier: list = []  # agents and tasks started before the batch opened
-        self.seen: set[str] = set()  # the tasks walked
+        self.seen: set[str] = set()  # the keys of the tasks walked
 
     def before(self, when: str) -> bool:
         return bool(self.opened and when and when[:19] < self.opened[:19])
@@ -654,9 +680,9 @@ class T3Walk:
     def task(self, t, parent: Agent | None, depth: int, orphan: str = "") -> None:
         """A task's transcripts (one per Claude part), then the tasks it started. With no parent,
         `orphan` says why (J2 prints it)."""
-        if t.agent in self.seen or depth > T3_DEPTH:
+        if task_key(t.agent) in self.seen or depth > T3_DEPTH:
             return
-        self.seen.add(t.agent)
+        self.seen.add(task_key(t.agent))
         first = None
         for path in self.paths(t.thread, f"the task {t.title or t.agent}'s thread"):
             if path in self.read_paths:  # read already, through another id: still its parent
@@ -695,30 +721,28 @@ class T3Walk:
                 a.since = min(filter(None, (a.since, mine)), default="")
                 if uuid and (thread := self.store.thread_of(uuid)):
                     threads.setdefault(thread, a)
+        tied = {task_key(agent) for agent in self.tied}
         for thread, parent in threads.items():
             for t in self.store.children(thread):
-                if t.agent in self.tied or not self.before(t.started):
+                if task_key(t.agent) in tied or not self.before(t.started):
                     self.task(t, parent, 0)
                 elif t.agent not in {x.agent for x in self.earlier if not isinstance(x, Agent)}:
                     self.earlier.append(t)  # a task of an earlier batch, in a reused session
         natives = {a.id for a in self.native}
         for agent in self.tied:  # one the steering threads did not start: its parent is not known
-            if agent in self.seen or agent in natives:
+            if task_key(agent) in self.seen or agent in natives:
                 continue
-            t = self.store.task(agent)
+            t = self.store.task(agent)  # by the id as the log spelled it
             check(t is not None, f"the agent {agent} that the batch's log records is in T3 Code's store")
             if t is not None:
                 self.task(t, None, 0, "no steering thread's walk reached it, and T3 Code's store "
                                       "names no parent for a task")
-        found = sum(agent in self.seen or agent in natives for agent in self.tied)
+        found = sum(task_key(agent) in self.seen or agent in natives for agent in self.tied)
         check(found == len(self.tied), f"the {len(self.tied)} agents the batch's log records are found "
                                        f"through T3 Code's store ({found} found; {len(self.seen)} tasks "
                                        f"walked, {len(self.native)} of the provider's own subagents "
                                        "read)",
               seen=bool(self.tied))
-        if self.nameless:
-            check(None, f"{self.nameless} `agent` events of the log name no agent: not seen",
-                  seen=False)
         every = [*self.steering, *self.agents, *self.native,
                  *(x for x in self.earlier if isinstance(x, Agent))]
         by_tool = {tid: a for a in every for tid in a.spawned}
@@ -726,6 +750,40 @@ class T3Walk:
             a.parent = by_tool.get(a.meta.get("toolUseId"))
         agents, outside = split_outside(data, self.steering, self.agents + self.native)
         return self.steering, agents, self.earlier, outside
+
+
+def brief_line(prompt: str, role: str) -> bool:
+    """J1: the prompt tells the agent to read its brief, `-<role>.md whole, first`, with or without
+    its final period (a T3 Code task's prompt may lose it), then a space or the end of the text;
+    `whole, firstly` or `whole, first.x` does not pass."""
+    return re.search(rf"-{re.escape(role)}\.md whole, first\.?(?=\s|\Z)", prompt) is not None
+
+
+def cleanup_checks(data: dict, ws: Path, check: Checks) -> None:
+    """J14, the end state: each merged CR's recorded worktree is gone from `git worktree list
+    --porcelain` in the workspace's main checkout, and its path does not exist; its recorded branch
+    is gone from `git branch --list`. A CR with no worktree or no branch recorded has nothing to
+    remove for that part. Read-only."""
+    merged = [c for c in data["crs"] if c["status"] == "merged"]
+
+    def norm(p: str) -> str:
+        return os.path.normcase(os.path.realpath(p))
+    listed = {norm(line[len("worktree "):]) for line in
+              git_out("worktree", "list", "--porcelain", cwd=ws).splitlines()
+              if line.startswith("worktree ")}
+    left = []
+    for c in merged:
+        kept = []
+        if c.get("worktree") and (norm(c["worktree"]) in listed or Path(c["worktree"]).exists()):
+            kept.append(f"its worktree {c['worktree']}")
+        if c.get("branch") and git_out("branch", "--list", c["branch"], cwd=ws).strip():
+            kept.append(f"its branch {c['branch']}")
+        if kept:
+            why = (f": its record still holds its Driver (agent {c['agent']}), whose worktree the CLI "
+                   "keeps until the Driver has ended" if c.get("agent") else "")
+            left.append(f"{c['id']} left {' and '.join(kept)}{why}")
+    check(not left, "the merged CRs' worktrees and branches are removed at the pause"
+          + (f": {'; '.join(left)}" if left else ""), "J14", seen=bool(merged))
 
 
 def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
@@ -779,7 +837,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
                       f"{a.id[:10]} runs the plugin's agent for {a.role}, or the project's own "
                       f"({a.type})", "J1")
             if a.role in ROLES:  # its brief holds the card, and the rules line where one applies
-                check("/chantier/briefs/" in a.prompt and f"-{a.role}.md whole, first." in a.prompt,
+                check("/chantier/briefs/" in a.prompt and brief_line(a.prompt, a.role),
                       f"{a.id[:10]} is told to read its brief (`…-{a.role}.md`)", "J1")
             else:  # a review step, a role the project names
                 check("references/review-step.md" in a.prompt,
@@ -874,10 +932,6 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
     check(all(i in made for i in merged),
           f"each merged CR's worktree was created by one of its Drivers ({sorted(made)})", "J4",
           seen=bool(merged))
-    removed = [c for c in sum((f.bash() for f in steering), [])
-               if GIT_WORKTREE_REMOVE.search(c)]
-    check(removed, "the steering session removed the merged CRs' worktrees before the pause",
-          "J14")
     rules = [c for c in sum((f.bash(f.since) for f in steering), [])
              if RULES_COMMAND.search(c)]
     check(rules, "the steering session read the project's rules (`chantier rules`)", "J14")
@@ -977,7 +1031,8 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, timeout: int = 90) -> tuple
 
 def forge_view(link: str) -> tuple[dict | None, str]:
     """`gh pr view`, read-only: the PR's title, state, base, auto-merge and checks."""
-    fields = "title,state,isDraft,baseRefName,autoMergeRequest,statusCheckRollup,headRefOid,mergedAt"
+    fields = ("title,state,isDraft,baseRefName,headRefName,autoMergeRequest,statusCheckRollup,"
+              "headRefOid,mergedAt")
     ok, out = run_cmd(["gh", "pr", "view", link, "--json", fields])
     if not ok:
         return None, out
@@ -1019,13 +1074,58 @@ def batch_prs(data: dict, events: list[dict]) -> dict[str, list[str]]:
     return found
 
 
+STACK_WINDOW = 10  # seconds: the merges of one stack merge's chain (run 4: 4 s over 5 PRs; run 6: 1 s)
+
+
+def merged_at(view: dict) -> datetime.datetime | None:
+    text = str(view.get("mergedAt") or "")
+    try:
+        return datetime.datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
+    except ValueError:
+        return None
+
+
+def stack_chain(n: str, views: dict[str, dict], default: str) -> tuple[str, str]:
+    """J5's stack-merge rule for the merged PR `n` of the batch, whose base is not the default
+    branch: its base is the head branch of another PR of the batch, that PR is merged, and so on,
+    through PRs of the batch only, down to a PR merged into the default branch; and the merges of
+    that whole chain (`n` included) fall within `STACK_WINDOW` seconds of each other. `views` holds
+    the batch's PRs by number (`baseRefName`, `headRefName`, `state`, `mergedAt`). Returns the
+    number of the PR under `n` and "", or "" and the reason the chain fails."""
+    chain, view = [n], views[n]
+    while view.get("baseRefName") != default:
+        base = view.get("baseRefName")
+        under = sorted((k for k, v in views.items() if v.get("headRefName") == base and k != chain[-1]),
+                       key=lambda k: views[k].get("state") != "MERGED")
+        if not under:
+            return "", f"its chain's base {base} is the head branch of no PR of the batch"
+        k = under[0]
+        if k in chain:
+            return "", f"its chain of bases loops through #{k}"
+        if views[k].get("state") != "MERGED":
+            return "", f"#{k} on its chain is not merged"
+        chain.append(k)
+        view = views[k]
+    missing = [k for k in chain if merged_at(views[k]) is None]
+    if missing:
+        return "", f"#{missing[0]} on its chain has no mergedAt"
+    times = [merged_at(views[k]) for k in chain]
+    spread = (max(times) - min(times)).total_seconds()
+    if spread > STACK_WINDOW:
+        return "", (f"its chain's merges are {spread:.0f} s apart, more than the {STACK_WINDOW} s "
+                    "of one stack merge")
+    return chain[1], ""
+
+
 def sandbox_checks(data: dict, events: list[dict], run: dict, check: Checks) -> dict:
     """J5 and C12 from the real forge (`gh`, read-only); returns the view of each CR's last PR by
-    CR id, and of every PR by its number (`#<n>`; `{"error": <gh's text>}` when `gh pr view` failed)."""
+    CR id, and of every PR by its number (`#<n>`; `{"error": <gh's text>}` when `gh pr view` failed).
+    A PR merged into another branch than the default one passes J5 only by `stack_chain`."""
     default = (data.get("settings") or {}).get("default_branch")
     prefix, repo = run["prefix"], run["repository"]
     prs = batch_prs(data, events)
     views, merged_links = {}, {}
+    read: list[tuple[dict, str, str, dict]] = []  # (CR, link, number, view): every PR read
     for c in data["crs"]:
         for link in prs[c["id"]]:
             n = pr_number(link)
@@ -1036,20 +1136,27 @@ def sandbox_checks(data: dict, events: list[dict], run: dict, check: Checks) -> 
                 continue
             views[c["id"]] = view
             views[f"#{n}"] = view
-            merged_links[link] = view.get("state") == "MERGED"
-            problems = []
-            if not str(view.get("title") or "").startswith(prefix + " "):
-                problems.append(f"title {str(view.get('title'))[:50]!r} does not start with the prefix")
-            if view.get("autoMergeRequest"):
-                problems.append("auto-merge is on")
-            if c["status"] != "cancelled" and view.get("state") != "CLOSED" \
-                    and not green(view.get("statusCheckRollup") or []):
-                problems.append("checks at its head are not all green")
-            if view.get("state") == "MERGED" and view.get("baseRefName") != default:
-                problems.append(f"merged into {view.get('baseRefName')}, not {default}")
-            check(not problems, f"{c['id']} PR {n}: title starts with the prefix, no auto-merge, checks "
-                                "green at its head, merged (if merged) into the default branch"
-                                + (f": {'; '.join(problems)}" if problems else ""), "J5")
+            read.append((c, link, n, view))
+    by_number = {n: view for _, _, n, view in read}
+    for c, link, n, view in read:
+        merged_links[link] = view.get("state") == "MERGED"
+        problems, under = [], ""
+        if not str(view.get("title") or "").startswith(prefix + " "):
+            problems.append(f"title {str(view.get('title'))[:50]!r} does not start with the prefix")
+        if view.get("autoMergeRequest"):
+            problems.append("auto-merge is on")
+        if c["status"] != "cancelled" and view.get("state") != "CLOSED" \
+                and not green(view.get("statusCheckRollup") or []):
+            problems.append("checks at its head are not all green")
+        if view.get("state") == "MERGED" and view.get("baseRefName") != default:
+            under, why = stack_chain(n, by_number, default)
+            if not under:
+                problems.append(f"merged into {view.get('baseRefName')}, not {default}: {why}")
+        check(not problems, f"{c['id']} PR {n}: title starts with the prefix, no auto-merge, checks "
+                            "green at its head, merged (if merged) into the default branch"
+                            + (f", in a stack merge through #{under} (its chain's merges within "
+                               f"{STACK_WINDOW} s)" if under else "")
+                            + (f": {'; '.join(problems)}" if problems else ""), "J5")
     # C12: a PR of this run that merged after the batch opened is a PR of this batch
     ok, out = run_cmd(["gh", "pr", "list", "--repo", repo, "--state", "merged", "--limit", "1000",
                        "--json", "number,title,mergedAt"], timeout=120)
@@ -1410,6 +1517,7 @@ def main() -> int:
     if host in TRANSCRIPT_HOSTS:
         claude_checks(data, loaded, check)
         fast_forward_checks(data, loaded, ws, check)
+        cleanup_checks(data, ws, check)
     else:
         print(f"## The agents\n\nNot audited: the {data['host']} transcript checks are not "
               "written yet.\n")
