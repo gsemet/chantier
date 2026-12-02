@@ -1,10 +1,10 @@
 /* Triage: the inbox, the backlog lanes and the last column's two halves, as post-its. Colours come from tokens.css only. */
 .triage {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--space-3);
   min-height: 0;
-  height: 100%;
 }
 
 .tbar {
@@ -107,7 +107,8 @@
   --card-w: min(var(--pi-w), calc(30cqw - 2 * var(--space-3) - 16px));
 }
 
-/* the last column's two halves, one over the other: each takes half of the column and scrolls */
+/* the last column's two halves, one over the other: each takes half of the column and scrolls in
+   itself (Triage is as tall as the main area leaves it, shell.css, at every width) */
 .tri > .column[data-key="tri-last"] > .column-body > .column-lane {
   flex: 1 1 0;
   min-height: 0;

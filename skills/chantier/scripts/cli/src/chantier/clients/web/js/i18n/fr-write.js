@@ -85,10 +85,6 @@ export default {
   'journal.tip':
     'Changements enregistrés par ce board depuis ton dernier « rescan » : ouvre pour les voir et savoir quoi dire au Chief of Staff.',
 
-  'home.written': 'Écrit par le board',
-  'home.written_sub': 'depuis ton dernier « rescan » au CoS',
-  'home.written_none': 'rien depuis ton dernier « rescan »',
-
   'new.button': '+ Nouveau',
   'new.title': 'Une nouvelle idée',
   'new.idea': 'Ta nouvelle idée',

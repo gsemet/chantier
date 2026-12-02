@@ -143,12 +143,64 @@
   font-size: var(--text-small);
 }
 
+/* on a phone the page is tight: the head on two lines, each filter on one scrolling line, the four
+   counts on one row over the cost, and a row on two lines (time, chip, CR and title, then its facts) */
 @media (max-width: 760px) {
+  .histview .hhead {
+    gap: var(--space-2);
+    margin: var(--space-1) 0 var(--space-2);
+  }
+
+  .histview .hname {
+    flex: 1 1 100%;
+    font-size: var(--text-off-16);
+  }
+
+  .histview .hmoves {
+    margin-left: auto;
+  }
+
+  .histview .hfilters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+  }
+
+  .histview .hfilters .lfil {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .histview .hfilters .lfil > * {
+    flex: none;
+  }
+
   .histview .hkpis {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .histview .hkpis .kpi:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .histview .hday {
+    margin-bottom: var(--space-2);
+  }
+
+  .histview .hday h3 {
+    margin: var(--space-2) 0 var(--space-1);
   }
 
   .histview .hrow {
-    grid-template-columns: 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-off-2) var(--space-2);
+    padding: var(--space-off-6) var(--space-3);
+  }
+
+  .histview .hrow .facts {
+    grid-column: 1 / -1;
   }
 }

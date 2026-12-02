@@ -242,9 +242,24 @@
 }
 
 @media (max-width: 760px) {
+  /* the four attention tiles on one row, so they take the least height */
   .home .tiles {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-off-10);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  /* Home's four tiles only: a tighter figure card, so four fit at 375px (other pages' cards keep
+     their size) */
+  .home .tiles .kpi {
+    gap: var(--space-off-2);
+    padding: var(--space-2) var(--space-off-10);
+  }
+
+  .home .tiles .kpi .l,
+  .home .tiles .kpi .sub {
+    font-size: var(--text-badge);
+    overflow-wrap: anywhere;
   }
 
   .home .blocks {

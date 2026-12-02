@@ -5,8 +5,10 @@
 // `state.historyPage`. On All projects the answer holds every project's events, each with its
 // `project`, and each row shows the project's mark. Top to bottom: the head (period, choices,
 // previous, next, Today), the filters (the kinds of event, and the projects on All projects), five
-// figures, the events grouped by local day, and the foot's quiet lines. The filters are the page's
-// state for the session; they apply here, to the answer of the whole period (history-filter.js).
+// figures, the events grouped by local day (Chronological) or by state (By state: merged, PR opened,
+// dropped, then releases), and the foot's quiet lines. The filters are the page's state for the
+// session; they apply here, to the answer of the whole period (history-filter.js). The view's
+// switch and the By state groups are history-view.js's.
 //   render(state) returns the view's markup; mount(root) returns a cleanup.
 
 import { delegate, html } from '../core/dom.js';
@@ -21,8 +23,10 @@ import { empty, kpi, mark, stateIcon, tag } from '../ui/parts.js';
 import { projectsOf } from '../ui/picker.js';
 import { askedKey, startFeed } from './history-feed.js';
 import { KINDS as FILTER_KINDS, filtered, VARIANT } from './history-filter.js';
+import { bindView, stateBlocks, viewOf, viewSwitch } from './history-view.js';
 
 const KINDS = ['merged', 'dropped', 'opened', 'releases'];
+
 const COUNT_WORDS = {
   merged: 'history.n_merged',
   dropped: 'history.n_dropped',
@@ -54,7 +58,7 @@ function head(answer, state) {
   const prev = html`<button type="button" class="btn" data-hd="${answer.prev}" data-key="hd-prev" aria-label="${t('history.prev')}" title="${t('history.prev')}">‹</button>`;
   const next = html`<button type="button" class="btn" data-hd="${answer.next ?? ''}" data-key="hd-next" aria-label="${t('history.next')}" title="${t('history.next')}" ${off}>›</button>`;
   const today = html`<button type="button" class="btn" data-today data-key="hd-today">${t('history.today')}</button>`;
-  return html`<div class="hhead"><h2 class="hname">${name(answer)}</h2><div class="hchoices" role="group" aria-label="${t('history.period')}">${chips}</div><div class="hmoves">${prev}${next}${today}</div></div>`;
+  return html`<div class="hhead"><h2 class="hname">${name(answer)}</h2><div class="hchoices" role="group" aria-label="${t('history.period')}">${chips}</div>${viewSwitch(state)}<div class="hmoves">${prev}${next}${today}</div></div>`;
 }
 
 // The five figures; the cost carries the note and the link to Costs.
@@ -192,9 +196,11 @@ function body(state) {
   const raw = state.historyPage;
   if (raw.unread) return problem(raw);
   const page = filtered(raw, { kinds: state.historyOffKinds, projects: state.historyOffProjects });
-  const list = page.days.length
-    ? html`${page.days.map((d) => dayBlock(d, state))}`
-    : empty(t('history.empty'));
+  const byState = viewOf(state) === 'state';
+  const blocks = byState
+    ? stateBlocks(page, (e) => event(e, state))
+    : page.days.map((d) => dayBlock(d, state));
+  const list = page.days.length ? html`${blocks}` : empty(t('history.empty'));
   return html`${head(page, state)}${filters(state)}${problem(page)}${totals(page)}${list}${foot(page)}`;
 }
 
@@ -238,6 +244,7 @@ export function mount(root) {
     if (el.dataset.hd) go({ hd: el.dataset.hd });
   });
   const offToday = delegate(root, 'click', '[data-today]', () => go({ hd: null }));
+  const offView = bindView(root);
   let key = askedKey(snapshot().project, periodOf(snapshot()), snapshot().historyDate);
   let stop = () => {};
   // Another period's answer never stays under the shown period's name: loading, then a read.
@@ -264,6 +271,7 @@ export function mount(root) {
       offPeriod,
       offMove,
       offToday,
+      offView,
     ])
       off();
     unsub();
