@@ -61,6 +61,7 @@ def _ready(note: str = "", **kw: Any) -> EventRecord:
 
 
 PASS = _event(head=HEAD, result="pass", run=1)
+VERIFIED = _event("verdict", head=HEAD, result="VERIFIED")
 
 
 def _lines(
@@ -145,7 +146,7 @@ def test_an_open_long_gate_is_owed_by_the_one_the_host_shows(
     monkeypatch.setattr(ready_line, "ended_unrecorded", lambda *a: not kw.get("live", True))
     extra = {"host": kw["host"]} if "host" in kw else {}
     d = _batch(_cr(agent=kw.get("agent")), steering=steering, **extra)
-    line = _one(d)
+    line = _one(d, [VERIFIED])
     assert f" | owed before the merge: its long gate passes at abc1234 ({who}) | " in line
     assert "do not merge before" not in line
     assert f"long gate owed: CR-1 ({who})" in batch_line(REPO, d, [], set())
@@ -165,17 +166,17 @@ def test_orders_not_applied_are_owed_and_applied_ones_are_not() -> None:
         OrderRecord(id="O-24", kind="note", cr="CR-2"),
     ]
     d = _batch(_cr(), _cr(2, pr=None, pr_draft=None), orders=orders)
-    line = _lines(d, [PASS])[0]
+    line = _lines(d, [PASS, VERIFIED])[0]
     assert " | owed before the merge: O-21 note is applied (the Foreman) | " in line
     assert "O-22" not in line
     assert "O-23" not in line
     assert "O-24" not in line
-    both = _one(_batch(_cr(), orders=orders[:1]), [])
+    both = _one(_batch(_cr(), orders=orders[:1]), [VERIFIED])
     assert "(the Foreman); O-21 note is applied (the Foreman) | " in both
 
 
 def test_no_open_step_gives_no_owed_segment() -> None:
-    assert "owed before" not in _one(_batch(_cr()), [PASS])
+    assert "owed before" not in _one(_batch(_cr()), [PASS, VERIFIED])
 
 
 @pytest.mark.parametrize("status", ["queued", "working", "blocked", "merged", "cancelled"])
@@ -242,3 +243,27 @@ def test_the_batch_line_is_the_second_line_of_status(
     assert len(ready) == 1
     assert out.index(ready[0]) > max(i for i, x in enumerate(out) if x.startswith("CR-"))
     assert f"{URL} | " in ready[0]
+
+
+RESTACKED = _event("verdict", head=FROM, result="VERIFIED")
+
+
+@pytest.mark.parametrize(
+    ("cr", "events", "owes"),
+    [
+        ({}, [], True),
+        ({}, [_event("carry", head=HEAD, verdict_from=FROM)], False),
+        ({}, [VERIFIED], False),
+        ({}, [_event("verdict", head=HEAD, result="NOT VERIFIED")], True),
+        ({}, [VERIFIED, _event("verdict", head=HEAD, result="NOT VERIFIED")], True),
+        ({"kind": "release"}, [], False),
+        ({}, [_event("verdict", cr="CR-2", head=HEAD, result="VERIFIED")], True),
+    ],
+)
+def test_a_ready_cr_with_no_verdict_at_its_head_owes_one(
+    cr: dict[str, Any], events: list[EventRecord], owes: bool
+) -> None:
+    line = _one(_batch(_cr(**cr)), [PASS, RESTACKED, *events])
+    item = "no verdict VERIFIED at abc1234"
+    assert (f" | owed before the merge: {item} | " in line) is owes
+    assert (item in line) is owes

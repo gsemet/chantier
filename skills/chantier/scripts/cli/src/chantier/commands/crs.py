@@ -81,12 +81,16 @@ class Judged(NamedTuple):
 
 
 def conflict_cut(events: list[EventRecord]) -> int:
-    """The index of the CR's last `ship` that resolved a conflict, else -1. What was judged or
-    carried before it never carries again."""
+    """The index of the CR's last `ship` that resolved a conflict at a head no earlier `ship
+    --conflict` had, else -1. What was judged or carried before it never carries again; a second
+    `ship --conflict` at the same head cuts nothing more."""
     cut = -1
+    cut_heads: list[str | None] = []
     for i, e in enumerate(events):
         if e.kind == "ship" and e.conflict:
-            cut = i
+            if not any(same_head(h, e.head) for h in cut_heads):
+                cut = i
+            cut_heads.append(e.head)
     return cut
 
 

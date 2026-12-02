@@ -42,8 +42,10 @@ def register(sub: Subparsers) -> None:
     s.add_argument(
         "--conflict",
         action="store_true",
-        help="the rebase this ship follows resolved a conflict (whoever resolved it): no pass and "
-        "no verdict from before carries, here or later; the ship event records `conflict: true`",
+        help="the rebase this ship follows resolved a conflict (whoever resolved it): the first "
+        "ship with `--conflict` at a head cuts, so no pass and no verdict from before carries, "
+        "here or later; a later one at the same head cuts nothing more; the ship event records "
+        "`conflict: true`",
     )
     add_lease(s, required=True)
 

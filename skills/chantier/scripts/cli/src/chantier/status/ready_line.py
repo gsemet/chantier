@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
+from chantier.commands.crs import carry_at, last_verdict
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
 from chantier.core.releases import grant_of, releases
@@ -71,12 +72,26 @@ def gate_owed(
     return "its Driver" if _driver_live(repo, d, c, stopped) else _steering(d)
 
 
+def verdict_owed(c: CrEntry, events: list[EventRecord]) -> bool:
+    """A ready CR's head has no verdict VERIFIED: neither the last verdict recorded there is
+    VERIFIED nor a verdict was carried to it (the test `next` makes). A release CR with a PR
+    needs none. Read from the events only: no git, no forge."""
+    if c.status != "ready" or not c.head or (c.kind == "release" and c.pr):
+        return False
+    mine = [e for e in events if e.cr == c.id]
+    if last_verdict(mine, c.head) == "VERIFIED":
+        return False
+    return carry_at(mine, c.head, "verdict_from") is None
+
+
 def owed(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], stopped: set[str]
 ) -> list[str]:
     items = []
     if (who := gate_owed(repo, d, c, events, stopped)) and c.head:
         items.append(f"its long gate passes at {c.head[:7]} ({who})")
+    if verdict_owed(c, events) and c.head:
+        items.append(f"no verdict VERIFIED at {c.head[:7]}")
     items += [
         f"{o.id} {o.kind} is applied ({_steering(d)})"
         for o in d.orders

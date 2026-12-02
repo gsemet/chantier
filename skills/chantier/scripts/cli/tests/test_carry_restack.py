@@ -1,5 +1,6 @@
 """A clean restack carries the pass and the verdict even when the gate recorded a base below the
-CR below (the judged commits then hold that CR's own): in-process on a prepared repository."""
+CR below (the judged commits then hold that CR's own): in-process on a prepared repository. A
+second `ship --conflict` at the same head voids nothing more (CR-558), on the events alone."""
 
 from __future__ import annotations
 
@@ -18,6 +19,10 @@ from test_carry_ship import (  # noqa: F401  (stack3 is a fixture)
     stack3,
 )
 from test_gate_carry import commit, git_at
+
+from chantier.commands import driver_checks
+from chantier.commands.crs import carry_at, judged_verdict
+from chantier.core.records import CrEntry, EventRecord
 
 World = tuple[Path, Chantier, list[dict[str, Any]]]
 
@@ -69,3 +74,42 @@ def test_a_clean_restack_carries_when_the_judged_base_is_below_the_cr_below(
     remote(repo, b["branch"], sh("git", "rev-parse", "HEAD", cwd=wb))  # pushed
     code, _, err = chantier("handback", b["id"], "ready", PR)
     assert code == 0, err
+
+
+A_HEAD = "a" * 40
+B_HEAD = "b" * 40
+OLD = "c" * 40
+
+
+@pytest.mark.parametrize(("second", "stands"), [(A_HEAD, True), (B_HEAD, False)])
+def test_a_second_conflict_ship_at_the_same_head_voids_nothing_more(
+    monkeypatch: pytest.MonkeyPatch, second: str, stands: bool
+) -> None:
+    def ev(kind: str, head: str, **kw: Any) -> EventRecord:
+        return EventRecord(
+            t="2026-12-02T10:00:00Z", actor="driver", kind=kind, cr="CR-1", head=head, **kw
+        )
+
+    monkeypatch.setattr(
+        driver_checks, "_carry_why", lambda r, b, c, j, w: (j.origin, "") if j else ("", "")
+    )
+    before = [
+        ev("ship", A_HEAD, conflict=True),
+        ev("verdict", A_HEAD, result="VERIFIED"),
+        ev("carry", A_HEAD, verdict_from=OLD),
+    ]
+    after = [*before, ev("ship", second, conflict=True)]
+    seen = [
+        (
+            judged_verdict(e),
+            carry_at(e, A_HEAD, "verdict_from"),
+            driver_checks._verdict_missing(None, None, CrEntry(id="CR-1", head=h), e),  # type: ignore[arg-type]
+        )
+        for e, h in ((before, A_HEAD), (after, second))
+    ]
+    assert seen[0][0] is not None and seen[0][1] is not None and seen[0][2][0] == ""
+    if stands:
+        assert seen[1] == seen[0]
+    else:
+        assert seen[1][0] is None and seen[1][1] is None
+        assert "does not carry" in seen[1][2][0]
