@@ -1,6 +1,6 @@
 # Claims of v0.16.0
 
-Since v0.15.1, at 9b5b859 (origin/main). Runs: real-foreman-2026-12-03-run8.md, real-foreman-2026-12-04-run9.md, real-foreman-2026-12-04-run10.md.
+Since v0.15.1, at de41fde (origin/main). Runs: real-foreman-2026-12-03-run8.md, real-foreman-2026-12-04-run9.md, real-foreman-2026-12-04-run10.md.
 
 Three eval runs, none of which counts. The first: real-foreman, run 8, 2026-12-03, T3 Code, in stack mode. **Run 8 failed its audit (exit 1), so it does not count toward the release**; this table says what it brought to the test. A claim is `exercised` only when run 8 marked its Rail `seen, right` or `seen, wrong` and the claim's own situation came up. A claim that a changed check of `just test` or `just scenario` proves is `scenario only`; its evidence names the test or scenario files the commit changed that are still in the tree (not each case, and not run by the eval's operator). Every other claim is `not exercised`.
 
