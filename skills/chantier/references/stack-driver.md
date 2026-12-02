@@ -10,7 +10,7 @@ You own the branches of the CRs with no live Driver (handed back `ready` or `blo
 - Start each worker with the agent and model of the `Team:` line, as printed; its prompt is the output of `$CHANTIER brief <role> <cr> --batch <batch>`, passed unchanged, then the `Note:` line of the move (old and new head, old and new base, its kind). After a rebase or a restack run `brief` again; never edit a line of it, never cut it with `head`, never rebuild it from the card.
 - A CR joins on top as a draft; a `to come:` check line is no failure, nor a release CR with no PR yet; a release's PR stays a draft until its CR hands back ready, and while held for its grant; a fix CR is not in the stack.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
-- A long wait (a gate, CI): `$CHANTIER lease stack hold --lease <n>`, then as `$CHANTIER host end-turn-background`, `help ci` and `help stack-gate` say.
+- A long wait: `$CHANTIER lease stack hold --lease <n>`, then `help ci`, `help stack-gate`, `host end-turn-background`.
 - When the `context:` line of `$CHANTIER stack` ends `; maximum reached`, send `[stack→foreman] hand-back blocked context: <where it stopped, what is next>` (by `$CHANTIER host driver-messages-steering-direct`) and end. `context: not measured`: go on.
 - Never end your turn to wait for a worker. Never take a large output whole: read a long text in parts.
 
