@@ -16,8 +16,8 @@ while it runs, and a CR that is not ready waits for the pause.
 
 | Configuration | Where it runs | Use cases |
 | --- | --- | --- |
-| Foreman mode | Claude Desktop (nested session), a Copilot agent session | [Foreman mode](use-cases-foreman.md) |
-| Direct mode | any Claude Code entry point (the Desktop app, the terminal, VS Code, a Remote Control session), a Copilot agent session | [Direct mode](use-cases-direct.md) |
+| Foreman mode | Claude Desktop (nested session), a Copilot agent session, a T3 Code thread | [Foreman mode](use-cases-foreman.md) |
+| Direct mode | any Claude Code entry point (the Desktop app, the terminal, VS Code, a Remote Control session), a Copilot agent session, a T3 Code thread | [Direct mode](use-cases-direct.md) |
 
 GitHub Copilot is not a third configuration: each document ends with its own "On GitHub Copilot"
 section.
@@ -186,6 +186,14 @@ another round.
 The Chief of Staff writes the team in `chantier.yaml` (the review steps stay in the `chantier`
 section of `AGENTS.md`), so your colleagues get the same one. The next batch uses it; a running batch keeps the team it started with.
 
+> "Set the models." (`/chantier:configure`)
+
+In any session, with or without a batch, it asks in the chat which model each role runs on this
+host and which fallback models take over when a limit refuses one, recommends from what the host
+offers, restates every change and writes the project's `chantier.yaml` only after your yes
+([fallbacks](agents-and-models.md#fallbacks)). A model change applies from the next batch; the
+fallback list applies to every agent started afterwards, even in a running batch.
+
 ## Know what it costs
 
 > "What did tonight's batch cost?" · "Who cost the most?"
@@ -201,6 +209,7 @@ restarted Drivers.
 
 On a batch with no recorded steering transcript yet (no Foreman started, or the Chief of Staff's
 steering not claimed), `cost` and `close` both refuse: `close` deletes nothing it cannot price.
+On T3 Code, a steering thread `close` cannot read closes the batch with `Spent: unknown: <cause>`.
 Once a batch is paused, `status` and `cost` without `--batch` read the only paused batch by
 themselves; a command that would act on a paused batch without `--batch` names it and `--batch <name>`.
 
@@ -212,7 +221,7 @@ Drivers and workers, the costliest CRs).
 
 chantier stops instead of improvising: in a linked worktree, unattended, without project
 instructions, with a missing agent, a refused tool or an unknown model. Foreman mode also needs
-the Desktop app or a Copilot agent session; with no argument, direct mode is used where the host
+the Claude Desktop app, the Copilot App or a T3 Code thread ([supported hosts](hosts.md)); with no argument, direct mode is used where the host
 cannot start a Foreman session, and a forced `foreman` there is refused with the reason. On a planning surface, a command that
 writes the plan is refused while no surface server runs, and nothing is written: it says to start
 the surface server. It tells you which condition failed and what you can do; it

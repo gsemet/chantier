@@ -84,7 +84,7 @@ Claude Code their transcripts; on Copilot, until `copilot-close-end-event` lands
 ## Where it runs, and the preflight
 
 Direct mode runs on any Claude Code entry point (the Desktop app, the terminal, VS Code, a Remote
-Control session) and in a Copilot agent session. `chantier preflight
+Control session), in a Copilot agent session and in a T3 Code thread. `chantier preflight
 --direct` checks it: the host check passes on all of them; an unattended run, a linked worktree,
 missing project instructions or an unauthenticated forge are refused, as in Foreman mode.
 

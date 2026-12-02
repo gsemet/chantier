@@ -7,7 +7,8 @@ How to run your own agents in a role, which model each role runs, the fallback m
 Any role can run one of your agents, with a model of your choice and the skills it needs. Tell
 the Chief of Staff, and it writes them in an optional `chantier.yaml` at your project's root,
 shared with your team (with none, every role runs the plugin's agent). Every role setting is per
-host: it goes under `hosts: claude: roles:` or `hosts: copilot: roles:`, never for all hosts:
+host: it goes under `hosts: claude: roles:`, `hosts: copilot: roles:` or `hosts: t3code: roles:`,
+never for all hosts:
 
 ```yaml
 hosts:
@@ -79,6 +80,10 @@ probe shows it does (`evals/copilot/RUNBOOK.md`, "Models"). A Spec-writer or Spe
 generic, or as your own agent, is counted with the Chief of Staff's steering, not on the grill line
 of `chantier cost` (`cost --explain` says so).
 
+On T3 Code every role starts through `delegate_task` with its `brief` prompt, with no agent file of
+the plugin; its model is `inherit` (the thread's own) by default, or the `<model>` or
+`<provider>/<model>` you set under `hosts.t3code.roles` ([supported hosts](hosts.md)).
+
 ### The file's keys
 
 `hosts.<host>.timing` sets three settings: `steering_wake` (how often the Foreman, or the Chief of
@@ -88,18 +93,19 @@ keeps a prefix; the CLI warns when a wake is longer than it, as each wake then s
 more). Durations are `<n>s`, `<n>m` or `<n>h`, at least one minute. Written directly under
 `timing:`, a setting is the general value; under a column it is that column's. Claude Code's
 columns are `subagent` (a Driver: reads `cache_ttl` and `ci_reruns`) and `session` (the Foreman or
-the Chief of Staff: reads `steering_wake` and `cache_ttl`); Copilot's are `claude` and `gpt`, the
+the Chief of Staff: reads `steering_wake` and `cache_ttl`), and T3 Code's the same two; Copilot's are `claude` and `gpt`, the
 model family, each reading all three, and the general value serves every other model. A setting
 under a column that does not read it is refused. Bounds: on Claude Code `steering_wake` is at most
 60 minutes; on Copilot a duration is whole minutes. The shipped defaults are today's behaviour:
 Claude Code `steering_wake` 55m, `cache_ttl` 1h for a session and 5m for a subagent, `ci_reruns` 1;
-Copilot `steering_wake` 4m, `cache_ttl` 5m, `ci_reruns` 1. A column's value beats the general one
+Copilot `steering_wake` 4m, `cache_ttl` 5m, `ci_reruns` 1; T3 Code `steering_wake` 15m, `cache_ttl` 5m,
+`ci_reruns` 1. A column's value beats the general one
 within a layer, and a stronger layer beats a weaker one, whatever the key. `chantier playbook`
 prints the result as `timing:` lines; a running batch keeps the timing it opened with. The
 [web board](web-board.md)'s Configuration page has a Timing tab for it.
 
 The file's other keys are `prices`, `board` (where [the web board](web-board.md) listens: `host`
-and `port`), `specifying` (`parallel`: the most CRs specified at once on the project, 4 by default), `batch` (`slots`: the slots `open` gives a batch when no `--slots` is given, 4 by default), `events` (`wake_every`: a session's watcher ends no sooner than this after its start, 20 s by default), `ci` (`beside_gate: true`: a CR's CI runs while its local long gate runs; it spends CI
+and `port`), `specifying` (`parallel`: the most CRs specified at once on the project, 4 by default), `batch` (`slots`: the slots `open` gives a batch when no `--slots` is given, 4 by default), `events` (`wake_every`: a session's watcher tells its events no sooner than this after its start or its last telling, 20 s by default), `ci` (`beside_gate: true`: a CR's CI runs while its local long gate runs; it spends CI
 minutes on every approved round, off by default) and `long_gate` (`parallel`: how many long gates may run at once; `commands`: the long gate's names and their commands, read only from the code repository's root `chantier.yaml`; [your gates](gates.md)). Only the `chantier` CLI reads these files: it refuses an unknown role, key or model, and an
 incomplete price entry, with the line, and turns a model name into an exact identifier
 (`chantier playbook` shows the result); the agents pass it as printed. On Copilot the names it
@@ -153,7 +159,7 @@ To set the models and this list from the chat, with recommendations from what yo
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
-agent file's.
+agent file's. On T3 Code every role's default is `inherit`: the model of the thread that starts it.
 
 | Role | Claude | Copilot |
 | --- | --- | --- |

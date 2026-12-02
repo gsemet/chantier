@@ -2,6 +2,18 @@
 
 The construction site for your Software Factory.
 
+chantier runs a team of agents on your project's Change Requests (CRs), in batches, on Claude Code,
+GitHub Copilot or T3 Code ([supported hosts](docs/hosts.md)). You talk to one session, the Chief of
+Staff, and rarely open another: it keeps the backlog, asks the questions a change needs and opens a
+batch on your go. A Foreman, or the Chief of Staff itself in direct mode, steers the batch; one
+Driver per CR runs its workers (coder, inspector, verifier...) in the CR's own worktree, up to a
+pull request that you merge. The `chantier` CLI keeps the record (orders, asks, waits, leases, the
+seat) and the rails: it refuses a step out of turn and advises the next one, but never decides a
+merge; the agents judge. The steering session wakes on a timer (the steering wake) and, where the
+host runs one, on a watcher's events (a merge, a red CI, a PR in conflict, a write on the board).
+To see all of it from outside, without asking an agent, open the board
+([seeing it from outside](#seeing-it-from-outside)).
+
 - **Change Requests beside your tracker.** A Change Request (CR) is one more level over your
   tracker's issues: small requests are accepted and prioritised here, without entering the
   tracker ([more](#change-requests-lifecycle)). A CR is a folder whose content varies, from one
@@ -21,10 +33,12 @@ The construction site for your Software Factory.
   topics with the Chief of Staff naturally while the Foreman runs the batch.
 - **Respect the project's rules.** Your changes must be able to land without chantier: chantier is
   there to industrialise. Your `AGENTS.md`, and an optional `chantier.yaml` (the project's, and its planning surface's;
-  the agent and model of each role, the skills it needs), are the only configuration. Everything
+  the agent and model of each role, the skills it needs, the fallback models for a limit), are the
+  only configuration. Everything
   chantier writes is Markdown and JSON in the planning folder: `.agents/changes/` in your project,
   or the project's folder of an [external planning surface](docs/planning-modes.md) (and, from the
-  board, a project's `chantier.yaml` in its planning surface); in a planning surface, the surface
+  board, a project's `chantier.yaml` in its planning surface, and the project's `chantier.yaml` that
+  `/chantier:configure` edits after your yes); in a planning surface, the surface
   server commits and pushes the plan.
 
 ## How Chantier works
@@ -58,6 +72,38 @@ you to a separate Griller session (`/chantier:griller`).
 The difference that matters most: in direct mode the Chief of Staff, busy steering, holds no
 grill while the batch runs; in Foreman mode it stays free to grill. In both, a new CR can join
 the running batch and waits for a free slot.
+
+## Seeing it from outside
+
+The board shows what the agents are doing with no question asked of any of them: the batch and each
+CR's state, round and cost; what waits for you (Notifications: a question, an approval, a PR to
+merge, a blocked CR); the PRs as the forge says they are; the backlog and the grill; the costs and
+the history of the batches. Four ways show it:
+
+- **The web board**, `chantier serve`, which `chantier webui` starts when none runs and whose link
+  it prints. Every view is in [the web board](docs/web-board.md).
+- **The pane in Claude Code**, read-only, `/chantier-board`. It is a Claude Code mod, so it is in
+  Claude Code only (nothing of it on Copilot), and it is not shown in a Remote Control view
+  ([boards](docs/boards.md)).
+- **The terminal view**, `chantier live`, which watches one to four running boards.
+- **The progress report**, `/chantier:status`, in any session: the table of the CRs, their state,
+  their PR and the cost.
+
+The board is a window, not a control surface. It reads the planning folder and reads the forge,
+read-only, with your own `gh` or `glab`; it writes only in the backlog (a new idea, triage between
+the inbox, the priorities, the next batch and the running batch's mark, labels, groups, a backlog
+item's Markdown) and in the
+project's configuration. It never touches a batch and sends no agent a message: you answer, approve
+and merge in your session. The board's Grill button is not shown in this version.
+
+![The web board: a batch in stack mode, its CRs in the Kanban tab by stage, the PRs to review and the drafts](docs/web-board/batch-pc.png)
+
+*The web board with a batch running, on a made-up project.* It updates live, and it is one client
+of the server's published API ([server API](docs/server-api.md)), which a script or another app can
+use too ([the server, drawn](docs/surface-server.svg)). It serves this machine by default, and your
+phone or any device of the local network once you open it to the network, behind two keys: a
+private one that reads and acts, and a public one that only reads, so a read-only link can be
+shared.
 
 ## Planning modes
 
@@ -227,19 +273,6 @@ for the marketplace to publish (about ten minutes on the VS Code marketplace, an
 publishes the release notes and the announcement thread on X/Twitter, then holds a retro that
 improves the procedure, which stays written and maintained in the project.
 
-## The CR board
-
-`chantier serve` serves the CR board as a web page, on this machine by default, and on the phone or
-any device of the local network once you open it to the network: the live batches, what waits
-for you, the backlog and the merged CRs, and, once opened, it lets you triage the backlog from your phone, and grill an item with the board's Griller. `chantier webui` prints its link and starts it when none runs; a second, read-only key can be shared and acts on nothing.
-
-![The web board: a batch in stack mode, its CRs in the Kanban tab by stage, the PRs to review and the drafts](docs/web-board/batch-pc.png)
-
-*The web board with a batch running, on a made-up project.* It updates live, and it is one client of the server's published API ([server API](docs/server-api.md)), which a script or another app can use too ([the server, drawn](docs/surface-server.svg)). On Claude Code, a read-only pane shows
-the same record beside it; open it with `/chantier-board`. See
-[boards](docs/boards.md) for the pane and [the web board](docs/web-board.md) for every view, with
-pictures.
-
 ## Install
 
 chantier is a [Claude Code plugin](https://code.claude.com/docs/en/plugins), a GitHub Copilot
@@ -340,6 +373,8 @@ Talk to the Chief of Staff in plain language:
 - [Planning modes](docs/planning-modes.md): plan in the project or outside it.
 - [Use cases](docs/use-cases.md): [Foreman mode](docs/use-cases-foreman.md) and [direct mode](docs/use-cases-direct.md).
 - [The release process](docs/release-process.md): how a release is cut.
+- [Protective rules](docs/protective-rules.md): the rules that protect you and your repository, and where each one lives.
+- [Incidents](docs/incidents.md): the stories behind rules the cards state without their reason.
 
 ## Develop
 
