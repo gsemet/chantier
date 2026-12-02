@@ -9859,6 +9859,7 @@ def release_last(w: World) -> None:
     _, version = prepare_cr(w, "Release v1.5.0")
     _, other = prepare_cr(w, "Release v1.6.0")
     _, after_start = prepare_cr(w, "After the start")
+    _, joins = prepare_cr(w, "Joins the second release")
     _, fix_one = prepare_cr(w, "Fix one")
     _, fix_two = prepare_cr(w, "Fix two")
     w.reset()
@@ -9945,8 +9946,11 @@ def release_last(w: World) -> None:
           x in w.cr(rel_two)["after"] and x not in w.cr(rel)["after"]
           and w.cr(rel)["procedure"] == "v1.5.0, with the third change dropped", str(w.cr(rel)))
     w.chantier("order", "after", rel, "--note", work, expect=2)
-    check("what a release waits for is changed only before it starts",
-          "has started" in w.last_stderr, w.last_stderr)
+    check("what a release waits for is changed only before it acts: the user's procedure word "
+          "is an act, which the refusal names",
+          "has started" in w.last_stderr and "has acted" in w.last_stderr
+          and "procedure word: v1.5.0, with the third change dropped" in w.last_stderr,
+          w.last_stderr)
     w.chantier("order", "confirm", rel, "--note", "again")
     check("the user's word is accepted once the release has started, its CRs being merged",
           w.cr(rel)["procedure"] == "again", str(w.cr(rel)))
@@ -9986,6 +9990,26 @@ def release_last(w: World) -> None:
     w.chantier("order", "merged", x)
     check("two releases in turn: the second starts once the first finished and its own CRs "
           "merged", w.cr(rel)["status"] == "merged" and fm.take(rel_two) == 0, w.last_stderr)
+    w.chantier("order", "slots", "--note", "2")
+    _, out = w.chantier("order", "add", "--note", str(joins))
+    y = w.batch()["crs"][-1]["id"]
+    check("a CR added once the second release started, before it acted: `order add` names "
+          "`order after` and adds nothing to its waits",
+          y not in w.cr(rel_two)["after"]
+          and f"{rel_two} does not wait for {y} (it has started and has done nothing that cannot "
+          f"be undone): order after {rel_two} --add {y} makes it wait" in out, str(out))
+    check("the CR added after the start starts", fm.take(y) == 0)
+    driver_round(w, y, "joins.py", "JOINS = True\n")
+    w.ready(y, w.cr(y)["pr"])
+    _, out = w.chantier("order", "after", rel_two, "--add", y)
+    check("a release started with no act takes `order after --add`, and says the steering "
+          "session relays the new wait to its Driver",
+          y in w.cr(rel_two)["after"]
+          and f"{rel_two} has started: the steering session relays the new wait to its Driver "
+          "(this command sends it nothing)" in out, str(out))
+    _, out = w.chantier("status")
+    check("the CR the started release now waits for is no longer held by it",
+          not any(y in ln and "do not merge" in ln for ln in out), str(out))
 
     w.reset()
     _, alone = prepare_cr(w, "Release v1.7.0")
@@ -10128,12 +10152,14 @@ def release_on_stack(w: World) -> None:
           and not any("🔴" in lb for lb in drawn(w, r)[0]), str(out))
     extra = prepare_cr(w, "Late piece")[1]
     fixed = prepare_cr(w, "Urgent fix")[1]
-    w.chantier("order", "add", "--note", str(extra))
+    _, told = w.chantier("order", "add", "--note", str(extra))
     above = w.batch()["crs"][-1]["id"]
     check("7. `order add` is accepted once the release has started: the CR sits above it, and "
-          "the release does not wait for it",
-          above not in w.cr(r)["after"] and w.cr(above)["order"] > w.cr(r)["order"],
-          str(w.cr(above)))
+          "the release does not wait for it; having acted (its PR, its approval), the release "
+          "gets no `order after` line",
+          above not in w.cr(r)["after"] and w.cr(above)["order"] > w.cr(r)["order"]
+          and not any(f"{r} does not wait for {above}" in ln for ln in told),
+          str(w.cr(above)) + str(told))
     w.chantier("order", "drop", above, "--note", "trash")
     w.chantier("order", "add", "--note", str(fixed), "--fix-for", r)
     fix = w.batch()["crs"][-1]["id"]

@@ -10,11 +10,10 @@ from chantier.core.batch import Batch
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.release_records import Carry
-from chantier.core.releases import fix_apart, has_started, ranked
+from chantier.core.releases import HEAD_EVENTS, fix_apart, has_started, ranked
 from chantier.stacks import stacked_on
 
 ORDERED = frozenset({"stack", "series"})
-HEAD_EVENTS = frozenset({"ship", "push"})
 
 
 def recorded_heads(b: Batch, r: CrEntry) -> list[str]:

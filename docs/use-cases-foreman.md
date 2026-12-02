@@ -133,7 +133,9 @@ in the inbox: an ordinary item you triage, which holds no CR back. It takes a sl
 
 Say "release v1.4.0" along with the work, best in a stack batch. A release is a CR of the batch:
 by default it waits for every other CR of the batch, those that join before it starts included (you
-can change that until it starts), starts once they are all handed back ready, and in a stack or a
+can change that until it acts: until it has a PR, a pushed branch, an approval, the procedure word,
+a `go`, a publication or a merged release PR), starts once they are all handed back ready, and in a
+stack or a
 series its PR sits above them and below what it does not wait for. A batch may hold several releases:
 they run one at a time, in the order you added them, and while one runs a ready CR it does not wait
 for is not to be merged. You review the work and the release together, and merge the stack in one

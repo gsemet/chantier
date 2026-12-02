@@ -14,7 +14,8 @@ def _release_options(s: argparse.ArgumentParser) -> None:
         type=int,
         metavar="N",
         help="the item number of a release CR; by default it waits for every other CR (`order "
-        "after` changes it until it starts): prepared above them in a stack or a series once they "
+        "after` changes it until it acts: a PR, a pushed branch, an approval, the procedure "
+        "word, a go, a publication): prepared above them in a stack or a series once they "
         "are handed back ready, after the merges in a parallel batch; its PR is the user's to "
         "merge unless its grant allows it",
     )

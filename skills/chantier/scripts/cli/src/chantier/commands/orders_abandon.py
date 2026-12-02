@@ -12,8 +12,8 @@ from chantier.core import leases
 from chantier.core.batch import Batch
 from chantier.core.ended import ABANDONED, ENDED
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
-from chantier.core.records import LIVE, CrEntry, read_events
-from chantier.core.releases import done_actions, lapse
+from chantier.core.records import CrEntry, read_events
+from chantier.core.releases import abandon_waits_for_handback, done_actions, lapse
 from chantier.lifecycle.moveout import pr_clause
 from chantier.lifecycle.stages import abandoned_cr
 from chantier.rails import apart
@@ -38,7 +38,7 @@ def _check(b: Batch, c: CrEntry) -> list[str]:
             f"`order drop {c.id} --note trash|ready|P1..P4`",
             EXIT_PRECONDITION,
         )
-    if c.status in LIVE:
+    if abandon_waits_for_handback(c):
         raise ChantierError(
             f"{c.id} is working: abandon is taken once its Driver has handed it back",
             EXIT_PRECONDITION,

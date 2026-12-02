@@ -40,7 +40,7 @@ def test_a_cr_added_after_a_release_started_is_the_later_ones_and_waits_to_be_me
     assert f"do not merge: waits for {first}" in "\n".join(out)
 
 
-def test_what_a_release_waits_for_changes_before_its_start_only(
+def test_what_a_release_waits_for_changes_until_it_acts(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (a, b), first = releases_after(repo, chantier, monkeypatch, "Alpha", "Beta")
@@ -53,14 +53,19 @@ def test_what_a_release_waits_for_changes_before_its_start_only(
     assert after(repo, first) == [a]
     other, _ = join(repo, chantier, "Other")
     assert after(repo, first) == [a, other], "a replaced list is added to as well"
-    patch(repo, first, status="working", attempts=1)
-    before = untouched(repo)
-    for args in (("--add", b), ("--remove", a), ("--note", b)):
+    patch(repo, first, status="working", attempts=1)  # started, nothing done: still editable
+    for args, waits in (
+        (("--add", b), [a, other, b]),
+        (("--remove", a), [other, b]),
+        (("--note", f"{a},{b}"), [a, b]),
+    ):
         code, _, err = chantier("order", "after", first, *args)
-        assert code == EXIT_PRECONDITION and f"{first} has started" in err
-    assert untouched(repo) == before
-    join(repo, chantier, "Last")
-    assert after(repo, first) == [a, other], "a started release gets nothing"
+        assert code == 0, err
+        assert after(repo, first) == waits
+    last, _ = join(repo, chantier, "Last")
+    assert after(repo, first) == [a, b], "a started release gets nothing by itself"
+    assert chantier("order", "after", first, "--add", last)[0] == 0
+    assert after(repo, first) == [a, b, last]
 
 
 @pytest.mark.parametrize(

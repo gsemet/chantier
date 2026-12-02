@@ -11,7 +11,7 @@ from chantier.core.batch import Batch
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import LIVE, TRASH, BatchRecord, CrEntry, read_events
-from chantier.core.releases import done_actions
+from chantier.core.releases import done_actions, drop_waits_for_handback
 from chantier.lifecycle.moveout import check_drop_free, leave_batch, pr_clause
 from chantier.rails import apart, is_parked
 from chantier.stack_apart import dependents
@@ -36,7 +36,7 @@ def _check_drop(b: Batch, c: CrEntry, to: str) -> None:
         raise ChantierError(f"cannot drop {c.id}: it is abandoned", EXIT_PRECONDITION)
     if c.status == "cancelled":
         raise ChantierError(f"{c.id} is already dropped: {c.path}", EXIT_PRECONDITION)
-    if c.kind == "release" and c.status in LIVE and c.pr:
+    if drop_waits_for_handback(c):
         raise ChantierError(
             f"{c.id} is working with its release PR {c.pr} open: drop is taken once its Driver "
             "has handed it back",

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from chantier.core.ended import ABANDONED, ENDED
-from chantier.core.records import BatchRecord, CrEntry, EventRecord
+from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.release_records import ReleaseGrant
 
 
@@ -194,6 +194,40 @@ def done_actions(d: BatchRecord, c: CrEntry, events: Iterable[EventRecord]) -> l
         published.append(f"published: {g.published - len(published)} counted by the grant")
     found += published
     return found + [x for x in c.release_actions if x not in found]
+
+
+HEAD_EVENTS = frozenset({"ship", "push"})  # the events that record a CR's pushed head
+
+
+def acts(d: BatchRecord, c: CrEntry, events: Iterable[EventRecord]) -> list[str]:
+    """What a release did that cannot be undone or that holds the user's word: what
+    `done_actions` finds, its recorded PR, its branch pushed (a `push` or a `ship` event), its
+    approvals and the procedure word. Nothing for a release that has not acted, nor for any other
+    CR. A grant set but unspent and a refused `release go` are no act."""
+    if c.kind != "release":
+        return []
+    found = list(events)
+    out = done_actions(d, c, found)
+    if c.pr:
+        out.append(f"PR {c.pr}")
+    pushed = next((e for e in found if e.cr == c.id and e.kind in HEAD_EVENTS), None)
+    if pushed is not None:
+        out.append(f"pushed branch {pushed.branch or c.branch or '?'}")
+    out += [f"approval: {a}" for a in c.approvals]
+    if c.procedure:
+        out.append(f"procedure word: {c.procedure}")
+    return out
+
+
+def drop_waits_for_handback(c: CrEntry) -> bool:
+    """`order drop` of this release is taken only once its Driver has handed it back: it is live
+    with its release PR recorded."""
+    return c.kind == "release" and c.status in LIVE and bool(c.pr)
+
+
+def abandon_waits_for_handback(c: CrEntry) -> bool:
+    """`order abandon` of this release is taken only once its Driver has handed it back."""
+    return c.status in LIVE
 
 
 LAPSING = ("approved:", "procedure:", "wait:")  # the notes that carried what lapses

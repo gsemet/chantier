@@ -1,11 +1,14 @@
-"""`order after`: what a queued CR, or a release that has not started, waits for, replaced
+"""`order after`: what a queued CR, or a release that has not acted, waits for, replaced
 (`--note`) or changed by one ref (`--add`, `--remove`); a ref names a CR of the batch by its id,
-its folder slug or its path."""
+its folder slug or its path. A release that has started and not acted takes the change with no
+voiding, but a CR that already stands on it in a stack or a series; the steering session relays
+the new wait to its Driver."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from chantier.commands import carries
 from chantier.commands.orders_word import Word, target
 from chantier.commands.release_waits import (
     check_cycles,
@@ -18,17 +21,25 @@ from chantier.core.batch import Batch
 from chantier.core.ended import ENDED
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
-from chantier.core.records import CrEntry
-from chantier.core.releases import has_started
+from chantier.core.records import CrEntry, read_events
+from chantier.core.releases import (
+    abandon_waits_for_handback,
+    acts,
+    done_actions,
+    drop_waits_for_handback,
+    has_started,
+    is_open_release,
+)
 from chantier.lifecycle.filing import slugify
 from chantier.lifecycle.stages import cr_slug
 from chantier.rails import is_release
-from chantier.stacks import in_order
+from chantier.stacks import in_order, stack_base
 
 USAGE = (
     'order after <cr> --note "<refs>" (replaces the list; - for none) | --add "<refs>" | '
-    '--remove "<refs>"; a ref is a CR of the batch: its id (CR-447, 447), its folder slug, or '
-    "its path (3-ready/<slug>, 4-batch/1-pending/<n>-<slug>), comma separated"
+    '--remove "<refs>", for a queued CR, or a release that has not acted; a ref is a CR of the '
+    "batch: its id (CR-447, 447), its folder slug, or its path (3-ready/<slug>, "
+    "4-batch/1-pending/<n>-<slug>), comma separated"
 )
 _FORMS = (
     "its id (CR-447, 447), its folder slug, or its path "
@@ -111,26 +122,78 @@ def _check_earlier(b: Batch, c: CrEntry, gone: set[str]) -> None:
             )
 
 
-def _check_open(b: Batch, c: CrEntry) -> None:
-    """What may still change: a queued CR; a release that has not started."""
-    if is_release(c) and c.status not in ENDED and has_started(c):
-        raise ChantierError(
-            f"order after: {c.id} has started: what a release waits for is changed only "
-            "before it starts"
+def _route(c: CrEntry, did_undoable: bool) -> str:
+    """The way left to a release that has acted, as the command it names takes it
+    (release-waits-edit-Q11)."""
+    if did_undoable:
+        cmd = f'`order abandon {c.id} --note "<the user\'s words>"`'
+        if abandon_waits_for_handback(c):
+            return (
+                f"{cmd}, taken once its Driver has handed it back (`order drop` is refused: it did "
+                "what cannot be undone)"
+            )
+        return f"{cmd} (the release stays until released or abandoned; `order drop` is refused)"
+    cmd = f"`order drop {c.id} --note trash|ready|P1..P4`"
+    if drop_waits_for_handback(c):
+        return (
+            f"{cmd}, taken once its Driver has handed it back: a drop is refused while its PR "
+            f"{c.pr} is open (`order abandon` is refused: it did nothing that cannot be undone)"
         )
+    return (
+        f"{cmd} (it leaves the batch and joins again with `order add --release`; `order abandon` "
+        "is refused: it did nothing that cannot be undone)"
+    )
+
+
+def _check_open(b: Batch, c: CrEntry) -> bool:
+    """What may still change: a queued CR; a release that has not acted. True for an open release
+    that has started and has not acted."""
+    if is_release(c) and c.status not in ENDED and has_started(c):
+        if not is_open_release(c):
+            raise ChantierError(
+                f"order after: {c.id} has started: what a release waits for is changed only "
+                "before it starts"
+            )
+        events = read_events(b.repo.store, b.dir)
+        if done := acts(b.record, c, events):
+            route = _route(c, bool(done_actions(b.record, c, events)))
+            raise ChantierError(
+                f"order after: {c.id} has started and has acted ({'; '.join(done)}): what a "
+                f"release waits for is changed only before it acts. Left: {route}."
+            )
+        return True
     if c.status != "queued":
         stack = "; in a stack, its place and base are set by `stack`"
         raise ChantierError(
             f"cannot change what {c.id} waits for: it is {c.status}, not queued"
             + (stack if b.record.mode == "stack" else "")
         )
+    return False
+
+
+def _check_standing(b: Batch, r: CrEntry, added: list[str]) -> None:
+    """In a stack or a series, nothing is put under a started release that a started CR already
+    stands on (release-waits-edit-Q12)."""
+    if b.record.mode not in carries.ORDERED or not added:
+        return
+    standing = [x.id for x in carries.above(b.record, r)]
+    for i in added:
+        if i in standing:
+            raise ChantierError(
+                f"order after: {i} has started and stands on {r.id} (standing on it: "
+                f"{', '.join(standing)}): nothing is put under a release that already carries a "
+                "CR's commits"
+            )
 
 
 def after(w: Word) -> list[str]:
     b, c, cr_id = w.b, target(w), w.cr_id
-    _check_open(b, c)
+    started = _check_open(b, c)
     ids = _wanted(w, c)
     previous = list(c.after)
+    added = [x for x in ids if x not in previous]
+    if started:
+        _check_standing(b, c, added)
     if is_release(c):
         check_split(b.record.crs, c, ids)
     before = depends(b.record.crs, c)
@@ -146,11 +209,23 @@ def after(w: Word) -> list[str]:
     b.touch(c)
     moved = [i for i, under in _places(b).items() if places.get(i, under) != under]
     b.log("depends", cr_id, after=ids, **({"moved": moved} if moved else {}))
-    if is_release(c):
-        void_gained(b, c, [x for x in ids if x not in previous])
+    if is_release(c) and not started:
+        void_gained(b, c, added)
     w.recorded = ", ".join(ids) if ids else "-"
     line = f"{cr_id} now waits for {', '.join(ids)}" if ids else f"{cr_id} waits for nothing"
-    return [line + (" (unchanged)" if ids == previous else "")]
+    out = [line + (" (unchanged)" if ids == previous else "")]
+    if started and added:
+        out.append(
+            f"{cr_id} has started: the steering session relays the new wait to its Driver (this "
+            "command sends it nothing)"
+        )
+    if started and b.record.mode in carries.ORDERED and c.id in moved:
+        base = stack_base(b.record, c, b.repo, planned=True)
+        out.append(
+            f"{cr_id}'s place and base follow its waits: it now stands on {base}; the stack "
+            "driver restacks it (`help stack-restack`)"
+        )
+    return out
 
 
 def _places(b: Batch) -> dict[str, str]:
