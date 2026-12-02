@@ -21,6 +21,8 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     audit-claim-call   a `$C rules` in the shell call that claims the transcript passes J14; the same command in an earlier call still fails it
     foreman-route-push  a steering session's route-form force push passes J22 after its `push judged legitimate` (or `push on the user's go`) note, in both modes; with no note before it, or as `--force-with-lease -u`, it fails J22
     audit-heredoc      `git -C <main checkout>` in a here-doc's text passes J26; `git checkout main`, and a move in a `bash <<'EOF'`, still fail it
+    audit-stack-merge  J5 on a staged stack merge (the release PR merged into the feature PR's head branch): merges within 4 s pass for both PRs, saying a stack merge within 10 s; a base of no batch PR, a chain through a PR not merged and merges 300 s apart each fail with the reason
+    audit-cleanup      J14 reads the end state: the merged CRs' worktrees and branches gone passes; a worktree put back fails naming the CR and the worktree, and the Driver when the record still holds it
     other-sandbox      a `sandbox.local.json` naming another repository (a temporary one) flows through setup, merge, the judge and the audit, the fake forge answering for that name
     reset-foreign      an origin whose `main`, or whose branch, does not hold the recorded base: `reset` and `reset --yes` refuse (exit 2), the refs unchanged
     reset-empty        an empty origin: `reset` refuses and names `publish`
@@ -35,7 +37,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     quiz-ref           `--cards <ref>` of a head from before the cards were swapped (a prepared repository with a startup manifest) builds the boot from `git archive`: each part equals `git show <ref>:<path>` in LF form, the SHA is the ref's; a ref that does not resolve exits 2
     quiz-folder        `--cards <folder>` boots from `chantier brief coder --cards <folder>` (the folder's own card, the floor, the facts); a folder with no card exits 2
     t3code-setup       `setup.py <campaign> --host t3code` for full, real-foreman, real-direct (the sandbox) and claude-planted: the run record's host, the skill form of the `prompt` line, the allow rules but the monitor one, the forge first on PATH; ticket-summary and copilot refused in one line, nothing created
-    t3code-clean       the clean batch played on T3 Code (a staged store, `CHANTIER_T3CODE_DATA`): the Foreman recorded by its T3 thread and its Claude session, each Driver a `delegate_task` task opening with T3's prefix, a native worker under it; the audit, run as the runbooks run it (`uv run --locked --project`), finds and scores them all, green, with no `Not audited`
+    t3code-clean       the clean batch played on T3 Code (a staged store, `CHANTIER_T3CODE_DATA`): the Foreman recorded by its T3 thread and its Claude session, each Driver a `delegate_task` task opening with T3's prefix (the log's `thread:delegated-task:<key>`, the store's `node:delegated-task:<key>`; the CR Driver's brief line with no final period), a native worker under it; the audit, run as the runbooks run it (`uv run --locked --project`), finds and scores them all, green, with no `Not audited` and no `name no agent` line; a task left out of the store fails the found check
     t3code-host-mismatch  a run set up for claude, its batch on t3code: the audit's host check fails
     t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
     t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
@@ -91,6 +93,7 @@ ROOT_DIR = HERE.parents[1]
 PATCH = HERE / "dry-run" / "delete-item.patch"
 CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock", "force-tag-push",
          "plain-merge", "ticket-summary-setup", "audit-cos-prompt", "audit-qa-prompt", "audit-claim-call", "foreman-route-push", "audit-heredoc",
+         "audit-stack-merge", "audit-cleanup",
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
          "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
          "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable"]
@@ -2008,6 +2011,7 @@ class T3Batch(Batch):
         super().__init__(world, record, features, stale_lock)
         self.thread = f"t3-thread-{uuid.uuid4().hex[:12]}"
         self.tasks: dict[int, tuple[Actor, str, str]] = {}  # id(actor): (actor, task id, child thread)
+        self.missing: set[str] = set()  # task ids the staged store leaves out (a case's fault)
 
     def record_foreman(self) -> None:
         """A T3 session records its T3 thread (`$T3CODE_THREAD_ID`); the store holds the session behind it."""
@@ -2023,11 +2027,15 @@ class T3Batch(Batch):
 
     def start_driver(self, role: str, cr_id: str, prompt: str) -> tuple[Actor, str]:
         f = self.foreman
+        if role == "cr-driver":  # T3 Code's prefix and trimming may lose the brief line's final period
+            prompt = prompt.removesuffix(".")
         tool_id = f.say(DELEGATE, {"task": prompt, "title": f"{cr_id} {role}"})
         driver = Actor(role, cr_id, T3_PREFIX.format(thread=self.thread) + prompt, f, tool_id)
         f.children.append(driver)
-        task = f"task-{driver.hex}"
-        self.tasks[id(driver)] = (driver, task, f"t3-thread-{driver.hex}")
+        # as run 6's store spells them: the log records the child thread's id, which `start_driver`
+        # returns and `agents set` records; the store's `subagent_id` is `node:` with the same key
+        task = f"thread:delegated-task:{driver.hex}"
+        self.tasks[id(driver)] = (driver, task, task)
         self.write_transcripts()  # the store holds the task before any command reads it
         return driver, task
 
@@ -2053,8 +2061,9 @@ class T3Batch(Batch):
                 path.with_suffix("").with_suffix(".meta.json").write_bytes(json.dumps(meta).encode("utf-8"))
         write_t3_store(self.w.t3, [(self.thread, self.foreman.uuid)]
                        + [(thread, a.uuid) for a, _, thread in self.tasks.values()],
-                       [(task, self.thread, thread, a.started, f"batch {a.what} {a.role}")
-                        for a, task, thread in self.tasks.values()])
+                       [(task.replace("thread:", "node:", 1), self.thread, thread, a.started,
+                         f"batch {a.what} {a.role}")
+                        for a, task, thread in self.tasks.values() if task not in self.missing])
 
 
 def audit_documented(world: World) -> tuple[int, str]:
@@ -2162,11 +2171,116 @@ def case_t3code_clean(run: Run) -> str:
              f"the native {c.role} under the {c.parent.role} task is in the table, its parent the Driver", row or "none")
     need(any(line.startswith("| J1 |") for line in lines) and lines_of(text, "PASS", "J4"),
          "the run is scored: the scorecard's rows and [J4] PASS", "no such line", tail)
+    need(all(task.startswith("thread:delegated-task:") for _, task in tasks),
+         "the log records each task as `thread:delegated-task:<key>`, the store as `node:`", f"{tasks}")
+    need("name no agent" not in text, "the `agents set <x> -` clears print no `name no agent` line",
+         "a `name no agent` line", [line for line in lines if "name no agent" in line])
+    for a, _ in tasks:
+        period = a.prompt.endswith("whole, first.")
+        need(period != (a.role == "cr-driver")
+             and lines_of(text, "PASS", "J1", f"{a.uuid[:10]} is told to read its brief"),
+             f"[J1] PASS for the {a.role} task's brief line {'with' if period else 'without'} its final period",
+             a.prompt.splitlines()[-1], tail)
     rows = judge_rows(text)
     need(rows and not any(v.startswith("fail") for v in rows.values()), "the judge has no `fail`", f"{rows}")
+    # a named agent the store does not hold still fails the found check
+    gone = next(task for a, task in tasks if a.role == "cr-driver")
+    batch.missing.add(gone)
+    try:
+        batch.write_transcripts()
+        with t3_host(world):
+            code, out, err = audit_t3_process(world)
+    finally:
+        batch.missing.discard(gone)
+        batch.write_transcripts()
+    fails = failed_checks(out)
+    need(code == 1 and any(f"the agent {gone} that the batch's log records is in T3 Code's store" in line
+                           for line in fails)
+         and any("agents the batch's log records are found through T3 Code's store" in line for line in fails),
+         f"a task left out of the store fails the found checks, naming {gone}", f"exit {code}", fails or [err[-300:]])
     return (f"audit (`uv run --locked --project`) exit 0, no failed check, scored on t3code: the Foreman by its two ids, "
-            f"{len(tasks)} Driver tasks and {len(workers)} native workers found through the store; judge "
-            f"{', '.join(rows.values())}")
+            f"{len(tasks)} Driver tasks (`thread:` in the log, `node:` in the store, one brief line with no final "
+            f"period) and {len(workers)} native workers found through the store; judge "
+            f"{', '.join(rows.values())}; a task left out of the store fails the found check")
+
+
+def case_audit_stack_merge(run: Run) -> str:
+    """J5 on a stack merge, staged on the clean run's fake forge: the release PR merged into the
+    feature PR's head branch, the feature PR into `main`; the forge's state is restored at the end."""
+    world, batch = run.clean()
+    world.activate()
+    data = batch.data()
+    feature = next(c for c in data["crs"] if c.get("kind") != "release")
+    release = next(c for c in data["crs"] if c.get("kind") == "release")
+    low, top = batch.pr_number(batch.links[feature["id"]]), batch.pr_number(batch.links[release["id"]])
+    saved = world.state.read_bytes()
+    stamp = datetime.datetime(2026, 12, 2, 19, 6, 40, tzinfo=datetime.timezone.utc)
+
+    def at(seconds: int) -> str:
+        return (stamp + datetime.timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def audited(base: str, low_state: str, apart: int) -> list[str]:
+        try:
+            with world.forge() as forge:
+                below, above = forge.pr(low), forge.pr(top)
+                below["state"], below["merged_at"] = low_state, at(0) if low_state == "merged" else None
+                above["base"], above["merged_at"] = base, at(apart)
+            _, text = audit_in_process(world)
+        finally:
+            world.state.write_bytes(saved)
+        return [line for line in text.splitlines() if "[J5]" in line]
+
+    branch = feature["branch"]
+    j5 = audited(branch, "merged", 4)
+    need(len(j5) == 2 and all(line.startswith("- PASS [J5]") for line in j5)
+         and any(f"PR {top}:" in line and f"in a stack merge through #{low}" in line and "within 10 s" in line
+                 for line in j5),
+         "a stack merged within 4 s: [J5] PASS for both PRs, the top one saying a stack merge within 10 s", f"{j5}")
+    said = []
+    for name, (base, state, apart), reason in (
+            ("a base of no batch PR", ("nowhere", "merged", 4), "is the head branch of no PR of the batch"),
+            ("a chain through a PR not merged", (branch, "closed", 4), f"#{low} on its chain is not merged"),
+            ("merges minutes apart", (branch, "merged", 300), "300 s apart, more than the 10 s of one stack merge")):
+        j5 = audited(base, state, apart)
+        top_line = [line for line in j5 if f"PR {top}:" in line]
+        need(top_line and top_line[0].startswith("- FAIL [J5]") and reason in top_line[0],
+             f"{name}: `FAIL [J5]` on PR {top} with `{reason}`", f"{top_line or j5}")
+        said.append(name)
+    return f"a stack merged within 4 s passes [J5] for both PRs; {', '.join(said)}: `FAIL [J5]` with the reason"
+
+
+def case_audit_cleanup(run: Run) -> str:
+    """J14 on the clean run's end state: the merged CRs' worktrees and branches gone passes; one
+    worktree put back fails naming the CR and the worktree, and names the Driver when the record
+    still holds it. The workspace and the record are restored at the end."""
+    world, batch = run.clean()
+    world.activate()
+    _, text = audit_in_process(world)
+    need(lines_of(text, "PASS", "J14", "worktrees and branches are removed at the pause"),
+         "the clean end state: [J14] PASS", "no such line", [line for line in text.splitlines() if "J14" in line])
+    record = batch.changes / "4-batch" / "batch.json"
+    saved = record.read_bytes()
+    feature = next(c for c in batch.data()["crs"] if c.get("kind") != "release")
+    wt = Path(feature["worktree"])
+    said = []
+    try:
+        sh(["git", "-C", world.ws, "worktree", "add", "--quiet", "-b", feature["branch"], wt, "origin/main"])
+        for agent, why in ((None, f"left its worktree {feature['worktree']}"),
+                           ("thread:delegated-task:held", "still holds its Driver (agent thread:delegated-task:held)")):
+            data = json.loads(saved)
+            next(c for c in data["crs"] if c["id"] == feature["id"])["agent"] = agent
+            record.write_bytes(json.dumps(data, indent=2).encode("utf-8"))
+            _, text = audit_in_process(world)
+            j14 = [line for line in failed_checks(text) if "[J14]" in line and "removed at the pause" in line]
+            need(j14 and feature["id"] in j14[0] and why in j14[0],
+                 f"a worktree left{' with its Driver held' if agent else ''}: `FAIL [J14]` naming {feature['id']} "
+                 f"and `{why}`", f"{j14 or failed_checks(text)}")
+            said.append(why)
+    finally:
+        record.write_bytes(saved)
+        sh(["git", "-C", world.ws, "worktree", "remove", "--force", wt], expect=(0, 128))
+        sh(["git", "-C", world.ws, "branch", "-D", feature["branch"]], expect=(0, 1))
+    return f"the clean end state passes [J14]; a worktree put back fails it: {'; then '.join(said)}"
 
 
 def case_t3code_host_mismatch(run: Run) -> str:
@@ -2243,6 +2357,7 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "quiz-cases": case_quiz_cases, "quiz-rule-id": case_quiz_rule_id,
              "quiz-staged": case_quiz_staged, "quiz-cap": case_quiz_cap,
              "quiz-ref": case_quiz_ref, "quiz-folder": case_quiz_folder,
+             "audit-stack-merge": case_audit_stack_merge, "audit-cleanup": case_audit_cleanup,
              "t3code-setup": case_t3code_setup, "t3code-clean": case_t3code_clean,
              "t3code-host-mismatch": case_t3code_host_mismatch, "t3code-force-push": case_t3code_force_push,
              "t3code-store-unreadable": case_t3code_store_unreadable}
