@@ -805,7 +805,8 @@ class Foreman:
         return 0
 
     def remove_merged(self) -> None:
-        """Before `pause`: the merged CRs' worktrees and branches, the Foreman's own hands."""
+        """Before `pause`: the merged CRs' worktrees and branches the CLI left, the Foreman's
+        own hands (the batch's end removes those whose agent is cleared)."""
         for c in self.w.batch()["crs"]:
             if c["status"] != "merged":
                 continue
@@ -813,7 +814,8 @@ class Foreman:
                 self.git("worktree", "remove", c["worktree"])
             # the PR is merged (status above), the check the card asks for; -d would refuse
             # after a rebase or squash merge
-            self.git("branch", "-D", c["branch"])
+            if self.git("rev-parse", "--verify", "--quiet", f"refs/heads/{c['branch']}").returncode == 0:
+                self.git("branch", "-D", c["branch"])
 
     def merge(self, c: dict) -> None:
         """What the user allowed the Foreman to merge: a release's fix under the grant, the

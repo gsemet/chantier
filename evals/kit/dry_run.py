@@ -572,13 +572,16 @@ class Batch:
             self.tool(coder, ["uv", "lock", "--offline"], cwd=wt)
 
     def finish(self) -> None:
-        """The Foreman's cleanup: the merged CRs' worktrees and branches, then the pause."""
+        """The Foreman's cleanup of what the CLI left: the merged CRs' worktrees and branches still
+        there (the batch's end removes those whose agent is cleared), then the pause."""
         f = self.foreman
         for c in self.data()["crs"]:
             if c["status"] == "merged":
                 if Path(c["worktree"]).is_dir():
                     self.tool(f, ["git", "worktree", "remove", c["worktree"]])
-                self.tool(f, ["git", "branch", "-D", c["branch"]])
+                ref = f"refs/heads/{c['branch']}"
+                if self.tool(f, ["git", "rev-parse", "--verify", "--quiet", ref], expect=(0, 1)).returncode == 0:
+                    self.tool(f, ["git", "branch", "-D", c["branch"]])
         if self.data()["status"] != "paused":  # the CLI pauses the batch itself at its last end
             self.cli(f, "pause", "--epoch", EPOCH)
 
