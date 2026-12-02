@@ -93,9 +93,3 @@
   height: 13px;
   vertical-align: -2px;
 }
-
-@media (max-width: 760px) {
-  .batch .prs {
-    order: -1;
-  }
-}

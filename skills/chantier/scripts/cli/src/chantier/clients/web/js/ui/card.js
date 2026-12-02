@@ -3,7 +3,8 @@
 //   as        'div' (default), 'section' or 'a' (with `href`: it opens in a new tab)
 //   classes   page hooks (`pi`, `node`...), `attrs`: markup of attributes (opener, drag, data-*)
 //   variants  names of card.css variants: sel, pick-up, picked, drag, pending, dim, highlight,
-//             draft, flush, compact, clamp, paper (the Batch time card)
+//             draft, flush, compact, clamp, paper (the Batch time card), lite (the Batch graph's:
+//             on a phone its priority chip and its band go, but the band's foot)
 //   priority  a bucket or a batch folder: its chip is first in the top row; `picked` puts the check mark after it
 //   top       the rest of the top row; `title` (in a `heading` tag when it is one), `labels`,
 //             `desc` (shown when given, even empty), `body` (a free block)
@@ -20,16 +21,19 @@ const given = (markup) => textOf(markup) !== '';
 const check = html`<span class="card-check" aria-hidden="true">${icon('check')}</span>`;
 
 // The top row: the priority chip first, then the check mark of a picked card, then the rest.
-function topRow({ priority, picked, top }) {
-  const chip = priority ? priorityChip(priority) : '';
+// A `lite` card's chip, and its band when it has no foot, carry `card-drop`, which its sheet hides on
+// a phone; with a foot, the sheet hides there the band's items up to its end, the foot following it.
+function topRow({ priority, picked, top, lite }) {
+  const chip = priority ? priorityChip(priority, { also: lite ? ' card-drop' : '' }) : '';
   const first = html`${chip}${chip && picked ? check : ''}${top}`;
   return given(first) ? html`<div class="card-top">${first}</div>` : '';
 }
 
-function band({ meta, end, foot }) {
+function band({ meta, end, foot, lite }) {
   if (!given(html`${meta}${end}${foot}`)) return '';
   const last = given(end) ? html`<span class="card-end">${end}</span>` : '';
-  return html`<div class="card-meta">${meta}${last}${foot}</div>`;
+  const drop = lite && !given(foot) ? ' card-drop' : '';
+  return html`<div class="card-meta${drop}">${meta}${last}${foot}</div>`;
 }
 
 const stamp = ({ kind, text }) => html`<span class="card-stamp card-stamp-${kind}">${text}</span>`;
@@ -50,7 +54,8 @@ export function card(parts = {}) {
   const link = as === 'a' ? html` href="${href}" target="_blank" rel="noopener"` : '';
   const text = desc === null ? '' : html`<div class="card-desc">${desc}</div>`;
   const block = given(body) ? html`<div class="card-body">${body}</div>` : '';
-  const inner = html`${topRow(parts)}${heading({ title: parts.title, tag })}${labels}${text}${block}${band(parts)}${(parts.stamps ?? []).map(stamp)}`;
+  const lite = variants.includes('lite');
+  const inner = html`${topRow({ ...parts, lite })}${heading({ title: parts.title, tag })}${labels}${text}${block}${band({ ...parts, lite })}${(parts.stamps ?? []).map(stamp)}`;
   return html`${raw(`<${as}`)} class="${names}"${link} ${attrs}>${inner}${raw(`</${as}>`)}`;
 }
 

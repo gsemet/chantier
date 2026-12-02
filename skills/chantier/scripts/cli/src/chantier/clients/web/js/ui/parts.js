@@ -11,10 +11,10 @@ export const tag = (kind, text, { badge = false } = {}) =>
 
 // The priority chip, the one of every card that has a priority: `bucket` is `inbox`, P1 to P4,
 // 3-ready or, for a CR of the batch, its batch folder (1-pending, 2-actives, 3-done). `button` draws it as a toggle (`on`: filled, else the `off` look); `attrs`
-// is the toggle's markup of attributes.
-export const priorityChip = (bucket, { button = false, on = true, attrs = '' } = {}) => {
+// is the toggle's markup of attributes; `also`, more classes (a lite card's, from card.js).
+export const priorityChip = (bucket, { button = false, on = true, attrs = '', also = '' } = {}) => {
   const name = bucket === 'inbox' ? t('priority.inbox') : bucket;
-  if (!button) return tag(`pri-${bucket}`, name);
+  if (!button) return tag(`pri-${bucket}${also}`, name);
   return html`<button type="button" class="tag pri-${bucket}${on ? '' : ' off'}" aria-pressed="${on}" ${attrs}>${name}</button>`;
 };
 

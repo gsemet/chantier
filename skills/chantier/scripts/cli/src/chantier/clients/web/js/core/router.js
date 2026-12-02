@@ -4,9 +4,10 @@
 // &hp=<period>&hd=<YYYY-MM-DD> (each only when not the default), on the Help view &h=<topic> (its
 // open topic), and the browser's history.
 // With no `t=`, the Batch view opens the tab
-// last shown on this device (the preference `batchTab`). With the store, this module is the only one
+// last shown on this device (the preference `batchTab`), else the width's default (`defaultTab`:
+// the Graph on a phone, the Kanban otherwise). With the store, this module is the only one
 // that writes the URL. `transport=http` (the HTTP binding, forced) is kept in every address.
-import { pref, setPref, snapshot, update } from './store.js';
+import { defaultTab, pref, setPref, snapshot, update } from './store.js';
 
 export const ALL = '*';
 const LAST = 'last';
@@ -18,7 +19,7 @@ export const PRS_SORTS = ['opened', 'activity', 'cr']; // its sort (absent: the 
 export const DASH_TABS = ['productivity', 'spending']; // the Dashboard's tabs, the first is the default
 export const DASH_RANGES = ['10', '20', 'all']; // its range of closed batches, the first is the default
 export const HISTORY_PERIODS = ['day', 'week', 'month']; // the History view's periods, the first is the default
-export const TABS = ['kanban', 'graph', 'gantt', 'cards']; // the Batch view's tabs, the first is the default
+export const TABS = ['kanban', 'graph', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
 
 // A `YYYY-MM-DD` that is a real calendar date.
 const isDate = (text) => {
@@ -43,8 +44,8 @@ const known = (view) => (rules.views.includes(view) ? view : rules.views[0]);
 // The last real project (never "All projects"), against the ones the board lists.
 const lastOf = (ids) => [pref(LAST), ids[0]].find((id) => ids.includes(id)) ?? null;
 
-// The tab kept on this device: the preference when it is one of the tabs, else the Kanban.
-const keptTab = () => (TABS.includes(pref('batchTab')) ? pref('batchTab') : TABS[0]);
+// The tab kept on this device: the preference when it is one of the tabs, else the width's default.
+const keptTab = () => (TABS.includes(pref('batchTab')) ? pref('batchTab') : defaultTab());
 
 // Where the address says to be, against the projects the board serves.
 export function resolve(projects, search = location.search) {
@@ -61,7 +62,7 @@ export function resolve(projects, search = location.search) {
   const st = only('st', PRS_STATES);
   const sort = only('sort', PRS_SORTS);
   const tab =
-    view !== 'batch' ? TABS[0] : TABS.includes(asked.get('t')) ? asked.get('t') : keptTab();
+    view !== 'batch' ? defaultTab() : TABS.includes(asked.get('t')) ? asked.get('t') : keptTab();
   return { project: wanted ?? lastOf(ids), view, batch, tab, st, sort, ...askedKeys(view, asked) };
 }
 
@@ -80,10 +81,12 @@ function askedKeys(view, asked) {
 function settle(place) {
   const ids = (snapshot().board?.projects ?? []).map((p) => p.id);
   const next =
-    place.project === ALL ? { ...place, batch: null, tab: TABS[0], st: null, sort: null } : place;
+    place.project === ALL
+      ? { ...place, batch: null, tab: defaultTab(), st: null, sort: null }
+      : place;
   if (place.project === ALL && !rules.overview.includes(place.view)) {
     const { dt, dr } = place;
-    const tab = place.view === 'batch' ? keptTab() : TABS[0];
+    const tab = place.view === 'batch' ? keptTab() : defaultTab();
     return { ...next, project: lastOf(ids), tab, dt, dr };
   }
   return next;
@@ -119,7 +122,7 @@ const closed = { panel: null, panelTree: null, panelFile: null, editing: null };
 function keep({ project, view, tab }) {
   if (project) setPref(CHOSEN, project);
   if (project && project !== ALL) setPref(LAST, project);
-  if (view === 'batch') setPref('batchTab', tab ?? TABS[0]);
+  if (view === 'batch') setPref('batchTab', tab ?? defaultTab());
 }
 
 function apply(place) {
@@ -134,7 +137,7 @@ function apply(place) {
     project,
     view,
     batchId: batch ?? null,
-    batchTab: tab ?? TABS[0],
+    batchTab: tab ?? defaultTab(),
     prsState: st ?? null,
     prsSort: sort ?? null,
     ...viewState(place),
@@ -227,9 +230,9 @@ export function historyOf(place, now, project, view) {
 
 // The Batch view's tab after a move: the place's own, else the current one while the page stays on
 // the Batch view of the same project (the batch navigator keeps it), else the one kept on this
-// device (the Kanban the first time); the first tab on any other view.
+// device (the width's default the first time); the width's default on any other view.
 export function tabOf(place, now, project, view) {
-  if (view !== 'batch') return TABS[0];
+  if (view !== 'batch') return defaultTab();
   if (place.tab) return place.tab;
   return now.view === 'batch' && project === now.project ? now.batchTab : keptTab();
 }

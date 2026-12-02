@@ -1,6 +1,7 @@
-"""The Batch graph's arrows and the mode switch's tooltips (`clients/web/DESIGN.md`), read from the
-shipped files: one head per waiting CR, the lit arrows drawn again above the cards, a tip on each
-mode word of a live batch."""
+"""The Batch graph and the mode switch's tooltips (`clients/web/DESIGN.md`), read from the shipped
+files: one column in bands by state, the open waits only, one head per waiting CR, the lit arrows
+drawn again above the cards, the Batch page's phone rules, a tip on each mode word of a live
+batch."""
 
 from __future__ import annotations
 
@@ -37,8 +38,8 @@ def test_the_graph_draws_one_head_per_cr_and_the_lit_arrows_on_top() -> None:
     assert 'marker-end="url(#ar)"' in _read("js", "views", "batch-gantt.js")
 
     css = _read("css", "views", "batch-graph.css")
-    top, lvl = _rule(css, ".batch svg.edges.top"), _rule(css, ".batch .lvl")
-    assert int(_number(top, "z-index")) > int(_number(lvl, "z-index"))
+    top, band = _rule(css, ".batch svg.edges.top"), _rule(css, ".batch .band")
+    assert int(_number(top, "z-index")) > int(_number(band, "z-index"))
     hl = _rule(css, ".batch svg.edges .head.hl")
     assert "fill: var(--accent)" in hl and "stroke: none" in hl
     assert _number(_rule(css, ".batch svg.edges .head.dim"), "opacity") == _number(
@@ -102,32 +103,68 @@ def test_each_mode_word_of_a_live_batch_has_a_tip_in_both_languages() -> None:
     assert english in _read("js", "i18n", "en.js")
 
 
-def test_the_graph_draws_the_reduction_folds_the_done_and_fits_the_column() -> None:
+def test_the_graph_draws_one_column_in_bands_and_the_open_waits_only() -> None:
     semantics = _read("js", "model", "semantics.js")
-    assert (
-        "export function reducedEdges(" in semantics and "export function orderLevels(" in semantics
-    )
+    assert "export function reducedEdges(" in semantics and "export function levels(" in semantics
+    assert "orderLevels" not in semantics
 
     graph = _read("js", "views", "batch-graph.js")
     drawn = graph[
         graph.index("export function drawEdges") : graph.index("export function bindLight")
     ]
     assert "reducedEdges(" in drawn and "edges(" not in drawn.replace("reducedEdges(", "")
-    block = graph[graph.index("const foldBar") : graph.index("const TAIL")]
-    assert "orderLevels(" in block and "data-fold" in block and "aria-expanded" in block
+    assert "rows.filter(isOpen)" in drawn  # no arrow leaves or reaches a finished CR
     assert "edges(" in _read("js", "views", "batch-gantt.js")
+    block = graph[graph.index("const BANDS") : graph.index("const LANE")]
+    for band in ("finished", "progress", "coming"):
+        assert f"'{band}'" in block and f"'batch.band_{band}'" in block, band
+    assert "levels(rows)" in block and 'data-band="' in block
+    for old in ("orderLevels", "data-fold", "toggleFold", "unfolded", "gbar", "lvl"):
+        assert old not in graph, old
+    assert "data-fold" not in _read("js", "views", "batch.js")
+    assert "toggleFold" not in _read("js", "views", "batch.js")
 
     css = _read("css", "views", "batch-graph.css")
-    lvl = _rule(css, ".batch .lvl")
-    assert "flex: 1 1 0" in lvl and "min-width" in lvl and "max-width" in lvl
-    assert "container: graph-level" in lvl
-    assert "max-content" not in _rule(css, ".batch .graph")
-    chip = _read("css", "components", "chip.css")
-    assert re.search(r"@container graph-level \([^)]*\)\s*\{[^}]*\.sbw", chip)
+    assert "max-width: var(--graph-width)" in _rule(css, ".batch .graph")
+    assert "overflow-x: hidden" in _rule(css, ".batch .gscroll")
+    assert ".lvl" not in css and ".gbar" not in css and "graph-level" not in css
+    assert "graph-level" not in _read("css", "components", "chip.css")
+    gantt = _read("css", "views", "batch-gantt.css")
+    assert "overflow-x: auto" in _rule(gantt, '.batch .gscroll[data-scroll="gantt"]')
 
-    keys = ("fold_merged", "fold_cancelled", "fold_show", "fold_hide", "waits_for")
     for lang in ("en", "fr"):
         words = _read("js", "i18n", f"{lang}.js")
-        for key in keys:
+        for key in ("band_finished", "band_progress", "band_coming", "waits_for"):
             assert f"'batch.{key}':" in words, (lang, key)
+        for key in ("no_dep", "level", "fold_merged", "fold_cancelled", "fold_show", "fold_hide"):
+            assert f"'batch.{key}':" not in words, (lang, key)
         assert re.search(r"'batch\.arrow':\s*['\"][^\n]*;", words), lang
+        assert "'batch.fold_abandoned':" in _read("js", "i18n", f"{lang}-batch.js"), lang
+
+
+def test_the_batch_page_on_a_phone_opens_on_the_graph_with_one_row_of_figures() -> None:
+    router, store = _read("js", "core", "router.js"), _read("js", "core", "store.js")
+    assert "matchMedia('(max-width: 760px)').matches ? 'graph' : 'kanban'" in store
+    assert "batchTab: defaultTab()," in store
+    assert "defaultTab" in router and not re.search(r"(?<!DASH_)TABS\[0\]", router)
+
+    batch = _read("css", "views", "batch.css")
+    phone = batch[batch.index("@media (max-width: 760px)") :]
+    assert "1fr 1fr" not in phone and ".gcol" not in phone.split("/* the Kanban tab")[0]
+    kpi = _read("css", "components.css")
+    small = kpi[kpi.index(".batch .bhead .kpi") :]
+    assert ".batch .bhead .kpi .sub" in small and ".batch .bhead .kpi .meter" in small
+
+    card = _read("css", "components", "card.css")
+    assert ".card-lite :is(.card-drop, .card-meta > :not(.card-end ~ *))" in card
+    graph = _read("js", "views", "batch-graph.js")
+    assert graph.count("variants: ['compact', 'lite']") == graph.count("variants:") > 1
+    once = _read("js", "views", "batch.js")
+    assert "let opened = false;" in once and once.count("scrollIntoView") == 1
+    # the opening's scroll counts the sticky bar: the heading lands below it, and the PR column
+    # comes after the open tab on a phone (and from 1100px down)
+    assert "viewTop()" in once and "viewBottom()" in once
+    css = _read("css", "views", "batch-graph.css")
+    assert "scroll-margin-top: calc(var(--crumb-height) + var(--space-3));" in css
+    assert not re.search(r"(?<![-\w])order:", _read("css", "views", "batch-prs.css"))
+    assert "@media (max-width: 1100px)" in batch

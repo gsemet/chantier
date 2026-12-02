@@ -1,13 +1,16 @@
-// The batch graph: the CRs in levels, each CR in its level, ordered within it by a barycentre pass of
-// the drawn arrows (its place changes when a wait changes or, while folded, when a CR ends: merged,
-// cancelled or abandoned), with an arrow from a CR to the one that waits for it. Only the transitive reduction of
-// the waits is drawn, and the done CRs are folded behind one chip on a live batch. The arrows are an
-// SVG layer measured from the nodes and redrawn after every paint, on a resize and once the font is
-// loaded. A hover (or a focus) lights a CR, what it waits for and what waits for it, on the graph
-// and on the Gantt (any element that carries a `data-id`). A CR that changed state in the last
-// ten minutes carries a small burst. An arrow is a line only: one head is drawn per waiting CR,
-// where all its arrows meet, and the lit arrows and heads are drawn again in a layer above the
-// cards (`svg.edges.top`), so an arrow that skips a level can be followed end to end.
+// The batch graph: one column of CRs in up to three bands by state, top to bottom: Finished (merged,
+// cancelled, abandoned), In progress (open, not queued), Coming (queued); a band with no CR is not
+// drawn. Within a band a CR comes after the CRs it waits for (its dependency level over all the
+// rows), ties in the record's order. An arrow goes from a CR to the one that waits for it, only while
+// neither is finished (the open waits), and only the transitive reduction of those waits is drawn;
+// every arrow leaves its CR's right edge, runs in a lane beside the column and enters the waiting
+// CR's right edge, so it crosses no card. The arrows are an SVG layer measured from the nodes and
+// redrawn after every paint, on a resize and once the font is loaded. A hover (or a focus) lights a
+// CR, what it waits for and what waits for it, on the graph and on the Gantt (any element that
+// carries a `data-id`), the met waits included. A CR that changed state in the last ten minutes
+// carries a small burst. An arrow is a line only: one head is drawn per waiting CR, where all its
+// arrows meet, and the lit arrows and heads are drawn again in a layer above the cards
+// (`svg.edges.top`), so an arrow can be followed end to end.
 import { $, $$, delegate, html, setHtml } from '../core/dom.js';
 import { age, slug, title, usd } from '../core/format.js';
 import { gateWords } from '../model/gate.js';
@@ -15,7 +18,6 @@ import {
   isOpen,
   levels,
   mergedAt,
-  orderLevels,
   reducedEdges,
   related,
   roundText,
@@ -43,6 +45,7 @@ function mergedBand(c, now) {
 }
 
 // A CR of a closed record: its folder, title, badge, rounds, cost and "PR"; no opener, no phase.
+// The graph's cards are `lite`: on a phone they drop their folder chip and their band but its foot.
 const deps = (c) =>
   c.after?.length
     ? html`<span title="${t('batch.waits_for', { list: c.after.join(', ') })}">${icon('dep')} ${c.after.length}</span>`
@@ -52,7 +55,7 @@ const prMark = (c) => (c.pr ? html`<span>${t('pr.tag')}</span>` : '');
 const recordedNode = (c) =>
   card({
     classes: 'node',
-    variants: ['compact'],
+    variants: ['compact', 'lite'],
     attrs: html`data-id="${c.cr}" data-key="node-${c.cr}" tabindex="0"`,
     top: html`<span class="tag cr">${c.cr}</span><span class="lbl">${slug(c.folder)}</span>${badge(c)}`,
     title: title(c.title),
@@ -73,7 +76,7 @@ function spark(c, now) {
 const node = (c, batch, now) =>
   card({
     classes: 'node',
-    variants: ['compact'],
+    variants: ['compact', 'lite'],
     priority: c.stage,
     attrs: html`data-id="${c.cr}" ${opener(crKey(c), 'node-')}`,
     top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span>${spark(c, now)}${badge(c)}`,
@@ -84,73 +87,88 @@ const node = (c, batch, now) =>
     foot: mergedBand(c, now),
   });
 
-const level = (rows, i, draw) => {
-  const head = i === 0 ? t('batch.no_dep') : t('batch.level', { i });
-  return html`<div class="lvl"><div class="lvlh">${head}</div>${rows.map(draw)}</div>`;
-};
+// The three bands, top to bottom: the state's test and the heading's key.
+const BANDS = [
+  ['finished', (c) => !isOpen(c), 'batch.band_finished'],
+  ['progress', (c) => isOpen(c) && c.state !== 'queued', 'batch.band_progress'],
+  ['coming', (c) => isOpen(c) && c.state === 'queued', 'batch.band_coming'],
+];
 
-const done = (c) => !isOpen(c);
-
-let unfolded = false; // the done CRs are folded at every page load
-
-export function toggleFold() {
-  unfolded = !unfolded;
+// The rows in dependency order: a CR after the CRs it waits for (its level over all the rows), ties
+// in the record's order (the sort is stable).
+function ordered(rows) {
+  const at = new Map();
+  for (const [i, col] of levels(rows).entries()) for (const c of col ?? []) at.set(c.cr, i);
+  return [...rows].sort((a, b) => at.get(a.cr) - at.get(b.cr));
 }
 
-// The bar above the graph: the toggle chip, filled while the done CRs are drawn, outlined while folded.
-const foldBar = (rows) => {
-  const count = (state) => rows.filter((c) => c.state === state).length;
-  const others = [
-    ['batch.fold_cancelled', count('cancelled')],
-    ['batch.fold_abandoned', count('abandoned')],
-  ].filter(([, n]) => n);
-  const text = [['batch.fold_merged', count('merged')], ...others]
-    .map(([key, n]) => t(key, { n }))
-    .join(' · ');
-  const hint = t(unfolded ? 'batch.fold_hide' : 'batch.fold_show');
-  return html`<div class="gbar"><button type="button" class="tag st merged${unfolded ? '' : ' off'}" data-fold aria-expanded="${unfolded}" title="${hint}">${text}</button></div>`;
-};
+const band = ([id, , key], rows, draw) =>
+  html`<section class="band" data-band="${id}"><div class="bandh">${t(key)}</div>${rows.map(draw)}</section>`;
 
 // The graph of the live batch's rows, or of a closed record's (`recorded`: rows from `recordRows`).
 export function graphBlock(rows, batch, now, recorded = false) {
   const draw = recorded ? recordedNode : (c) => node(c, batch, now);
   const hint = recorded ? '' : html`<p class="note">${t('batch.hover')}</p>`;
-  const foldable = !recorded && rows.some(done) && rows.some((c) => !done(c));
-  const shown = foldable && !unfolded ? rows.filter((c) => !done(c)) : rows;
-  const cols = orderLevels(levels(shown), reducedEdges(shown));
-  const bar = foldable ? foldBar(rows) : '';
-  return html`${bar}<div class="gscroll"><div class="graph" data-key="graph"><svg class="edges" aria-hidden="true"></svg>${cols.map((r, i) => level(r, i, draw))}<svg class="edges top" aria-hidden="true"></svg></div></div>${hint}`;
+  const all = ordered(rows);
+  const bands = BANDS.map((b) => [b, all.filter(b[1])]).filter(([, r]) => r.length);
+  return html`<div class="gscroll"><div class="graph" data-key="graph"><svg class="edges" aria-hidden="true"></svg>${bands.map(([b, r]) => band(b, r, draw))}<svg class="edges top" aria-hidden="true"></svg></div></div>${hint}`;
 }
 
-const TAIL = 12; // the last, straight stretch of an arrow, along which its head points
+const LANE = 10; // the room between two lanes of arrows, at most
+const OUT = 8; // the room between the column's edge and its first lane
+const CORNER = 6; // the radius of an arrow's turns
 
-// One arrow, from the right edge of a CR to the left edge of the one that waits for it: a curve
-// that ends level, then a short straight segment that ends on the card's edge, where the head is.
-function path(graph, from, to) {
-  const g = graph.getBoundingClientRect();
+// Where an arrow leaves its CR and where it enters the waiting one, measured from the graph: it
+// leaves near the bottom of the right edge and enters the middle of the right edge, where the head is.
+function ends(g, from, to) {
   const a = from.getBoundingClientRect();
   const b = to.getBoundingClientRect();
-  const x1 = a.right - g.left;
-  const y1 = a.top + a.height / 2 - g.top;
-  const x2 = b.left - g.left;
-  const y2 = b.top + b.height / 2 - g.top;
-  const tail = Math.min(TAIL, Math.max(4, (x2 - x1) / 3));
-  const mid = (x1 + x2 - tail) / 2;
-  const d = `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2 - tail},${y2} L${x2},${y2}`;
+  return {
+    x1: a.right - g.left,
+    y1: a.bottom - Math.min(12, a.height / 4) - g.top,
+    x2: b.right - g.left,
+    y2: b.top + b.height / 2 - g.top,
+  };
+}
+
+// One arrow, from the right edge of a CR to the right edge of the one that waits for it: out to its
+// lane beside the column (`x`), along it, and back in, turning with round corners.
+function path(from, to, { x1, y1, x2, y2 }, x) {
+  const s = Math.sign(y2 - y1) || 1;
+  const r = Math.max(0, Math.min(CORNER, Math.abs(y2 - y1) / 2, x - Math.max(x1, x2)));
+  const d = `M${x1},${y1} H${x - r} Q${x},${y1} ${x},${y1 + s * r} V${y2 - s * r} Q${x},${y2} ${x - r},${y2} H${x2}`;
   return html`<path data-from="${from.dataset.id}" data-to="${to.dataset.id}" d="${d}"></path>`;
 }
 
 const HEAD = 8; // the head's length and height
 
 // The head of a waiting CR: a triangle whose tip is where its arrows end, the middle of its card's
-// left edge, and whose base is 8 px to the left.
+// right edge, and whose base is 8 px to the right, in the lanes' side.
 function head(graph, to) {
   const g = graph.getBoundingClientRect();
   const b = to.getBoundingClientRect();
-  const x = b.left - g.left;
+  const x = b.right - g.left;
   const y = b.top + b.height / 2 - g.top;
-  const d = `M${x - HEAD},${y - HEAD / 2} L${x},${y} L${x - HEAD},${y + HEAD / 2} z`;
+  const d = `M${x + HEAD},${y - HEAD / 2} L${x},${y} L${x + HEAD},${y + HEAD / 2} z`;
   return html`<path class="head" data-to="${to.dataset.id}" d="${d}"></path>`;
+}
+
+// Each arrow's lane: the shortest arrows nearest the column, and two arrows whose spans overlap
+// never in the same lane. Returns the lane's index of each arrow, in the order given.
+function lanes(spans) {
+  const taken = []; // per lane, the spans it holds
+  const out = new Array(spans.length);
+  const order = spans
+    .map((_s, i) => i)
+    .sort((i, j) => spans[i][1] - spans[i][0] - (spans[j][1] - spans[j][0]));
+  for (const i of order) {
+    const [lo, hi] = spans[i];
+    let k = taken.findIndex((held) => held.every(([a, b]) => hi < a || lo > b));
+    if (k < 0) k = taken.push([]) - 1;
+    taken[k].push(spans[i]);
+    out[i] = k;
+  }
+  return out;
 }
 
 export const marker = () =>
@@ -195,17 +213,18 @@ export function relight(root, rows) {
   if (lit) light(root, rows, lit);
 }
 
-// Draw the arrows for the batch's rows; the light in force is put back.
+// Draw the arrows of the open waits, the reduction of the waits among the CRs not finished; the
+// light in force is put back.
 export function drawEdges(root, rows) {
   const graph = $('.graph', root);
   const svg = $('svg.edges:not(.top)', root);
   if (!graph || !svg) return;
   const found = (id) => $(`.node[data-id="${CSS.escape(id)}"]`, graph);
-  const shown = rows.filter((c) => found(c.cr));
-  const paths = reducedEdges(shown)
+  const shown = rows.filter(isOpen).filter((c) => found(c.cr));
+  const pairs = reducedEdges(shown)
     .map(([a, b]) => [found(a), found(b)])
     .filter(([a, b]) => a && b);
-  const targets = [...new Set(paths.map(([, b]) => b))];
+  const targets = [...new Set(pairs.map(([, b]) => b))];
   const layers = $$('svg.edges', root);
   // measured from zero: the layers are children of `.graph` and would otherwise count in its size
   for (const layer of layers) {
@@ -218,9 +237,21 @@ export function drawEdges(root, rows) {
   }
   const top = $('svg.edges.top', root);
   if (top) top.replaceChildren();
+  // the lanes sit in the room between the column's right edge and the graph's
+  const g = graph.getBoundingClientRect();
+  const at = pairs.map(([a, b]) => ends(g, a, b));
+  const edge = Math.max(
+    0,
+    ...$$('.node', graph).map((n) => n.getBoundingClientRect().right - g.left),
+  );
+  const lane = lanes(at.map(({ y1, y2 }) => [Math.min(y1, y2), Math.max(y1, y2)]));
+  const count = Math.max(1, ...lane.map((k) => k + 1));
+  const room = graph.clientWidth - edge - OUT - HEAD;
+  const step = Math.max(2, Math.min(LANE, room / count));
+  const x = (k) => edge + OUT + HEAD + k * step;
   setHtml(
     svg,
-    html`${paths.map(([a, b]) => path(graph, a, b))}${targets.map((b) => head(graph, b))}`,
+    html`${pairs.map(([a, b], i) => path(a, b, at[i], x(lane[i])))}${targets.map((b) => head(graph, b))}`,
   );
   if (lit) light(root, rows, lit);
 }
