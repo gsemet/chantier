@@ -426,7 +426,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
     `watch: <batch> still running: for the Chief of Staff, start again in the background now:
     <command> watch --after 1 --stream`, the merge written once (`source: hub`); B's watcher keeps running
     and the board keeps reading the forge; neither project's record changes (unit: surface-board)
-    (test: test_forge_hub.py::test_a_hub_cycle_writes_each_event_once,
+    (test: test_forge_hub_cycle.py::test_a_hub_cycle_writes_each_event_once,
     test_watch_events.py::test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes);
   - two of A's merges within the quiet give one end with both lines, for a `--for role:griller`
     watcher too; a watcher restarted with `--after <n>` subscribes, starts no board and replays
@@ -492,7 +492,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
     open, a board write in the same window is not printed and the forge's merge of that PR gives a
     second block; a record naming another Foreman ends it with its line (unit: surface-board)
     (test:
-    test_watch_foreman.py::test_the_foremans_watcher_tells_its_batchs_three_kinds_and_runs_on,
+    test_watch_foreman.py::test_the_foremans_watcher_tells_its_batchs_four_kinds_and_runs_on,
     test_watch_foreman.py::test_the_foremans_watcher_ends_with_its_line_when_the_batch_no_longer_records_it);
   - a Driver's message to the steering session (CR-497), on the same Foreman's watcher: a
     `msg steering note` is delivered to it and wakes nothing, a `msg steering blocked` wakes it and

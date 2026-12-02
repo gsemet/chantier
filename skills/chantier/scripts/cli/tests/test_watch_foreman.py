@@ -1,7 +1,7 @@
 """The Foreman's watcher: a `watch` run by the session the running or paused batch records as its
-Foreman reads only that batch's merge, red-CI and wait-met lines, starts no server and never ends
-on the seat; the `watch: not running` line and `status` name it. Then CR-535's net, for either
-watcher: a `prs.get` read through the server when the hub may have missed a merge. No test
+Foreman reads only that batch's merge, red-CI, conflict and wait-met lines, starts no server and
+never ends on the seat; the `watch: not running` line and `status` name it. Then CR-535's net, for
+either watcher: a `prs.get` read through the server when the hub may have missed a merge. No test
 sleeps."""
 
 from __future__ import annotations
@@ -30,11 +30,12 @@ from chantier.hub.feed import Board
 from chantier.hub.lines import STALE_CYCLES
 from chantier.hub.lines import watch_lines as status_watch_lines
 from chantier.hub.schemas import merged_text, red_text
+from chantier.hub.schemas_forge import conflict_event, conflict_text
 from chantier.hub.watch import END, EVENTS, IDLE, SEAT, Watch
 from chantier.hub.watch_lines import Ended
 from chantier.hub.watch_reads import Rules
 
-KINDS = 3  # then the "still watching" line
+KINDS = 4  # then the "still watching" line
 FM, COS = "fm-1", "cos-1"
 BATCH = "batch-01"
 MERGED = {
@@ -47,6 +48,7 @@ MERGED = {
     "merged_at": "t",
 }
 RED = journal.red_event(BATCH, "CR-1", "P", "c" * 40)
+CONFLICT = conflict_event(BATCH, "CR-1", "P", "d" * 40)
 MET = {
     "type": "wait-cleared@1",
     "batch": BATCH,
@@ -67,8 +69,8 @@ ARRIVED = {
 }
 CONFIG = {"type": "config@1", "key": "batch.slots", "old": 1, "new": 2, "batch": None}
 OTHER_BATCH = {**MERGED, "batch": "batch-02"}
-WAKING: list[dict[str, Any]] = [MERGED, RED, MET]
-QUIETLY: list[dict[str, Any]] = [BOARD_LINE, CONFIG, OTHER_BATCH]
+WAKING: list[dict[str, Any]] = [MERGED, RED, CONFLICT, MET]
+QUIETLY: list[dict[str, Any]] = [BOARD_LINE, CONFIG, OTHER_BATCH, {**CONFLICT, "batch": "batch-02"}]
 
 
 def write_batch(
@@ -95,7 +97,7 @@ def watcher(
 
 
 @pytest.mark.parametrize("status", ["running", "paused"])
-def test_the_foremans_watcher_tells_its_batchs_three_kinds_and_runs_on(
+def test_the_foremans_watcher_tells_its_batchs_four_kinds_and_runs_on(
     repo: Path, monkeypatch: pytest.MonkeyPatch, status: str
 ) -> None:
     write_batch(repo, status, paused_crs("open"))
@@ -114,9 +116,9 @@ def test_the_foremans_watcher_tells_its_batchs_three_kinds_and_runs_on(
             told.append(w.tell(float(t)))
     w.close()
     first, second = told
-    assert first[:2] == [merged_text(MERGED), red_text(RED)] and len(first) == KINDS + 2
-    assert first[-2].startswith("state: ")
-    assert first[2].startswith("forge saw pipeline met: CR-1 w1")
+    assert first[:3] == [merged_text(MERGED), red_text(RED), conflict_text(CONFLICT)]
+    assert len(first) == KINDS + 2 and first[-2].startswith("state: ")
+    assert first[3].startswith("forge saw pipeline met: CR-1 w1")
     assert second[0].startswith("forge saw merged: CR-2") and "still watching" in second[-1]
     assert second[-1].endswith(f"{watch_command(found, w.cursor, True)})") and w.cursor > len(first)
 

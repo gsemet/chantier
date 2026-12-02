@@ -954,7 +954,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "a `forge saw …` line, a `checks red` line"
+      "trigger": "a `forge saw …` line, a `checks red` line, a `forge saw conflict` line"
     },
     "refused-push-run": {
       "readings": [

@@ -18,10 +18,10 @@ HELP = (
     "runs and none is paused with an open PR, 2 h after the latest of its start, its last event "
     "that wakes and the last moment such a batch ran or was paused so; run by the session that "
     "the running or paused batch records as its Foreman, it is the Foreman's watcher: it reads "
-    "only that batch's merge, red-CI and wait-met lines, starts no server (it ends at once when "
-    "none runs), and never ends on the seat but when the batch records another Foreman or "
-    "closes; the server alone reads the forge, every 20 s while observed; --once --after SEQ "
-    "prints the journal's lines for it past SEQ and exits"
+    "only that batch's merge, red-CI, conflict and wait-met lines, starts no server (it ends at "
+    "once when none runs), and never ends on the seat but when the batch records another "
+    "Foreman or closes; the server alone reads the forge, every 20 s while observed; --once "
+    "--after SEQ prints the journal's lines for it past SEQ and exits"
 )
 
 

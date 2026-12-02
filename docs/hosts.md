@@ -11,7 +11,7 @@ For Foreman mode:
 | T3 Code | `t3_thread_launch` + `t3_thread_send` | the configured steering wake (15 minutes by default, `schedule_task`) |
 
 The heartbeat stops on the first wake that sees no Driver run for 30 minutes or more, whatever the
-wake's interval. On Claude Code the Foreman also runs a watcher of its own, which wakes it on a merge, a red CI or a met wait, so the wake is the safety net. The settings are `hosts.<host>.timing` ([your agents and models](agents-and-models.md)).
+wake's interval. On Claude Code the Foreman also runs a watcher of its own, which wakes it on a merge, a red CI, a conflict or a met wait, so the wake is the safety net. The settings are `hosts.<host>.timing` ([your agents and models](agents-and-models.md)).
 
 Foreman mode refuses every other host (a VS Code tab, the terminal, ...): with no argument the
 batches are direct mode there, and a forced `foreman` is refused with the reason. An unattended run and a linked worktree are refused in both modes, with no

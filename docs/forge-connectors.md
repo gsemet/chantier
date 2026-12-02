@@ -28,7 +28,10 @@ judges them against what the forge said. The registry is derived at each cycle f
 never stored. There are three providers:
 
 - `batch`, of kind `pr`: the PRs of a project's running batch, while one of them is not held
-  merged, cancelled or abandoned. The forge hub reads them.
+  merged, cancelled or abandoned. The forge hub reads them and journals a merge the record does
+  not hold (`merged@1`), a red CI on a PR ready to merge (`checks-red@1`) and an open or draft PR
+  of a CR not ended that the forge shows in conflict with its base (`pr-conflicting@1`, once per
+  PR and head; a state the forge has not computed yet gives no line).
 - `waits`, of kind `pr`: the PRs or MRs that the open approval, pipeline and merge waits of the
   running batch's CRs name (`by` is `<batch> <cr> <wait id>`), which join the same query: a wait
   met (the PR merged, the head's checks green, the review approved) becomes one `wait-cleared@1`

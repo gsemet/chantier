@@ -22,6 +22,7 @@ SHIPPED = Path(__file__).resolve().parents[1] / "src" / "chantier" / "hub" / "sc
 HEAD = ["v", "seq", "t", "type", "source", "audience"]
 MERGED = schemas.PUBLISHED["merged@1"].example
 RED = schemas.PUBLISHED["checks-red@1"].example
+CONFLICT = schemas.PUBLISHED["pr-conflicting@1"].example
 UNKNOWN, REFUSED, BOARDS, TOLD = 6, 7, 2, 3  # in the prepared journal
 SLOTS = {"type": "config@1", "key": "batch.slots", "old": 3, "new": 4, "batch": "b"}
 
@@ -120,6 +121,9 @@ def test_the_recipe_adds_a_missing_entry_keeps_a_differing_one_and_changes_nothi
         ("checks-red@1", {**RED, "cr": "x"}, False),
         ("checks-red@1", {**RED, "head": "f" * 64}, True),
         ("checks-red@1", {**RED, "head": "abc1234"}, False),
+        ("pr-conflicting@1", CONFLICT, True),
+        ("pr-conflicting@1", {**CONFLICT, "cr": "x"}, False),
+        ("pr-conflicting@1", {**CONFLICT, "head": "abc1234"}, False),
         ("board@1", {**schemas.PUBLISHED["board@1"].example, "action": "archive"}, True),
         ("config@1", {**SLOTS, "key": "x.y"}, True),
     ],
@@ -154,6 +158,24 @@ def test_every_published_type_appends_in_order_refuses_a_bad_payload_and_keeps_i
     assert path.read_bytes() == before
     again = journal.append(found, [event], "hub")
     assert (len(again) == 1) is (entry.key is None)
+
+
+@pytest.mark.parametrize(
+    ("name", "change", "written"),
+    [
+        ("checks-red@1", {"head": "c" * 40}, 1),
+        ("pr-conflicting@1", {}, 0),
+        ("pr-conflicting@1", {"head": "c" * 40}, 1),
+        ("pr-conflicting@1", {"pr": "#89"}, 1),
+    ],
+)
+def test_a_line_keyed_on_its_head_is_written_again_for_another_head(
+    repo: Path, name: str, change: dict[str, Any], written: int
+) -> None:
+    found = Repo.find()
+    event = {"type": name, **schemas.PUBLISHED[name].example}
+    journal.append(found, [event], "hub")
+    assert len(journal.append(found, [{**event, **change}], "hub")) == written
 
 
 def test_a_cli_event_that_is_refused_is_a_code_fault_and_writes_nothing(repo: Path) -> None:
