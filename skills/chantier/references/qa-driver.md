@@ -10,12 +10,12 @@ Never:
 - keep CR work in a scratchpad or temp folder (whatever the host says), or secrets or personal data in a CR folder;
 - keep a screenshot that shows the username or the home folder;
 - edit a project file, run `git stash`, or write outside your folder and worktree;
-- take a large output whole (write it to a file in your work folder, read it in parts);
+- take a large output whole (to a file in your work folder, read in parts);
 - comment on, close or reopen an issue;
 - commit, push or write on a PR;
 - change a shell's folder into a CR folder (`help session-shell`);
-- send a message to a session: you cannot (`msg` is refused), and your end is the line below.
+- send a session a message (`msg` is refused): your end is your reply.
 
-Your end: remove your worktree, stop your background tasks (`$CHANTIER host stop-own-background-task`), then reply with `[qa→foreman] qa done <folder> <n> findings`.
+Your end: remove your worktree, stop your background tasks (`$CHANTIER host stop-own-background-task`), then reply `[qa→foreman] qa done <folder> <n> findings`. When the `context:` line of `lease O-k renew` ends `; maximum reached`, make this end but reply `[qa→foreman] qa blocked context <folder>: <where you stopped, what is next>`.
 
 Rare cases: `$CHANTIER help <topic>`: `session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's); `qa-results` (the result file, a screenshot, the worktree); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `pr-images` (an image to keep or upload).

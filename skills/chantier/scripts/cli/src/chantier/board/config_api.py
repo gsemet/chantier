@@ -1,10 +1,11 @@
 """The board's Configuration routes: the view of the configuration and the change of a role's
-`agent`, `model` or `escalation`, of a host's fallback list, or of the two limits, in the planning
+`agent`, `model` or `escalation`, of a host's fallback list, or of the limits, in the planning
 surface's project file. The reading, the checks and the writing are the CLI's (`playbook/edit.py`);
 this module only routes to them and adds the journals' lines: the board's own, and, for each key
 whose effective value changed, one `config@1` line in the forge journal (a signal the watcher and
 `status` carry to the Chief of Staff). A `config@1` event its model refuses is set aside: the save
-stays written and the reply's `error` says `skipped: <message>`."""
+stays written and the reply's `error` says `skipped: <message>`. A save's reply carries the context
+limits' warnings (`context_warnings`, never a refusal) in its `lines`."""
 
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from chantier.playbook.limits_check import LIMIT_KEYS
 
 APPLIES = "applies at the next batch"
 FALLBACK_APPLIES = "fallback applies from the next agent start (a running agent keeps its model)"
+CONTEXT_APPLIES = "applies from each Driver's next take"
 
 
 def _ids(models: list[dict[str, Any]]) -> str | None:
@@ -71,6 +73,8 @@ def _limit_line(key: str, old: Any, new: Any, batch: tuple[str, int] | None) -> 
     move = f"{_shown(old)} -> {_shown(new)}"
     if key == "specifying.parallel":
         return f"specifying {move}: from the next start"
+    if key.startswith("context."):
+        return f"{key} {move}: {CONTEXT_APPLIES}"
     if batch:
         return f"slots {move}: {batch[0]} keeps {batch[1]} until an order slots"
     return f"slots {move}: from the next open"
@@ -162,6 +166,7 @@ def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
             *(_limit_line(k, o, n, batch) for k, o, n in moved if k in LIMIT_KEYS),
             *([FALLBACK_APPLIES] if lists else []),
             *([APPLIES] if roles else []),
+            *view["context_warnings"],
         ]
         body["journal"] = [journal.record(repo, "config", [], words)]
     return body, 200

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from chantier.commands.driver import context_line
+from chantier.commands.context_size import context_line
 from chantier.core import leases
 from chantier.core.batch import find_cr_batch
 from chantier.core.clock import now
@@ -44,7 +44,8 @@ def note(args: argparse.Namespace) -> list[str]:
 
 
 def phase(args: argparse.Namespace) -> list[str]:
-    """A Driver records the step its CR is at, shown by the status, the board and the pane."""
+    """A Driver records the step its CR is at, shown by the status, the board and the pane.
+    Prints `ok`; `phase <cr> release` adds the Driver's `context:` line."""
     repo = Repo.find()
     detail = " ".join(args.detail).strip()
     if len(detail) > PHASE_DETAIL_MAX:
@@ -67,5 +68,7 @@ def phase(args: argparse.Namespace) -> list[str]:
         else:
             c.unset("phase_detail")
         b.log("phase", c.id, phase=args.phase, note=detail or None)
+        if args.phase != "release":  # the release Driver, which writes few notes, is measured
+            return ["ok"]
         context = context_line(repo, b.record, c.agent)
     return ["ok", context]

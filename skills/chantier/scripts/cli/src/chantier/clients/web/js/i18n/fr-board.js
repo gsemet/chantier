@@ -74,6 +74,12 @@ export default {
   'config.limits.slots': "Slots d'un nouveau batch",
   'config.limits.slots.text':
     'un batch en cours garde ses slots tant que le Chief of Staff ne commande pas de changement',
+  'config.limits.autocompact': 'Compaction automatique des Drivers (tokens)',
+  'config.limits.autocompact.text':
+    "la taille de contexte à laquelle l'hôte compacte un Driver ; s'applique à la prochaine prise de chaque Driver. Sur Claude Code, cette valeur n'agit que par le fichier de votre propre agent Driver ; les Drivers du plugin gardent la valeur livrée.",
+  'config.limits.maximum': 'Maximum des Drivers (tokens)',
+  'config.limits.maximum.text':
+    "le filet de sécurité si la compaction automatique manque ou est mal réglée : un Driver qui le dépasse rend la main ; s'applique à la prochaine prise de chaque Driver",
   'config.limits.inherit': 'reprendre la valeur héritée',
   'config.limits.unset': 'non défini',
   'config.limits.overridden':

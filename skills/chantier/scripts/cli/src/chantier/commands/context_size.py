@@ -1,0 +1,136 @@
+"""A Driver's `context:` line, and the context limits a `take` records for it.
+
+`take`, `take stack` and `agents set O-k` record `context_limits: {autocompact, maximum, layer}`
+(the layer is the maximum's) on the CR entry, the batch record or the QA order, so a changed setting
+applies from a Driver's next take. `context_line` prints the measured size with those limits:
+
+    context: <n> tokens (agent <id>); autocompact <w> (<host> compacts), maximum <m>[ [<layer>]]
+    [; maximum reached]
+
+`<w>` is the window the Driver really compacts at: on Claude Code, for a role that runs the
+plugin's agent, that agent file's `autoCompactWindow`; else the recorded autocompact. A unit with
+no recorded limits (taken before this version) reads the current settings and says so."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from chantier.core.errors import ChantierError
+from chantier.core.record_base import Record
+from chantier.core.records import BatchRecord
+from chantier.core.repo import Repo
+from chantier.playbook.context import agent_window, role_agents
+from chantier.playbook.models import HOST_NAMES
+from chantier.plugin_files import read_limits
+
+KEY = "context_limits"
+# The hosts that measure a Driver's context but cannot compact it: none today. The host references
+# carry no capability flag for it (every host's `compact` row says the host compacts), so the list
+# lives here; a host added to it gets `does not compact` on its `context:` line.
+NO_COMPACT: frozenset[str] = frozenset()
+
+
+def current_limits(repo: Repo) -> dict[str, Any] | None:
+    """`{autocompact, maximum, layer}` read live, the layer being the maximum's; None when the
+    settings cannot be read (a take is never refused for it)."""
+    try:
+        found, problems = read_limits(repo)
+    except ChantierError:
+        return None
+    if problems:
+        return None
+    auto, most = found.get("context.autocompact") or {}, found.get("context.maximum") or {}
+    return {
+        "autocompact": auto.get("value"),
+        "maximum": most.get("value"),
+        "layer": most.get("layer"),
+    }
+
+
+def record_limits(repo: Repo, rec: Record) -> None:
+    """Record the current limits on a CR entry, a batch record (the stack) or a QA order; with
+    the settings unreadable, drop an older record, so the line reads the current settings."""
+    limits = current_limits(repo)
+    if limits is None:
+        rec.unset(KEY)
+    else:
+        setattr(rec, KEY, limits)
+
+
+def _unit(d: BatchRecord, agent: str | None) -> tuple[str, Record | None]:
+    """The Driver role of the unit an agent runs, and the record holding its limits: a CR, the
+    stack, then a QA order; with no agent, the CR Driver's role and no record."""
+    if agent:
+        for c in d.crs:
+            if c.agent == agent:
+                return ("release-driver" if c.kind == "release" else "cr-driver"), c
+        if d.stack_agent == agent:
+            return "stack-driver", d
+        for o in d.orders:
+            if o.agent == agent:
+                return "qa-driver", o
+    return "cr-driver", None
+
+
+def _window(d: BatchRecord, role: str, setting: int | None) -> int | None:
+    """The window the role's Driver compacts at: the plugin's agent file's on Claude Code when the
+    role runs the plugin's agent, else the setting."""
+    if d.host == "claude" and role_agents(d.playbook, d.host)[role] is None:
+        window = agent_window(role)
+        if window is not None:
+            return window
+    return setting
+
+
+def _shown(value: int | None) -> str:
+    return "not set" if value is None else str(value)
+
+
+def limits_text(repo: Repo, d: BatchRecord, agent: str | None, tokens: int | None) -> str:
+    """The limits part of the `context:` line, after `; `."""
+    role, rec = _unit(d, agent)
+    held = getattr(rec, KEY, None) if rec is not None else None
+    limits = held if isinstance(held, dict) else current_limits(repo)
+    current = " (current settings)" if held is None else ""
+    if limits is None:
+        return f"limits not readable{current}"
+    auto, most, layer = limits.get("autocompact"), limits.get("maximum"), limits.get("layer")
+    window = _window(d, role, auto)
+    host = HOST_NAMES.get(d.host, d.host or "the host")
+    compacts = "does not compact" if d.host in NO_COMPACT else "compacts"
+    text = f"autocompact {_shown(window)} ({host} {compacts})"
+    if auto is not None and window != auto:
+        text += f" (setting {auto} does not reach this agent)"
+    text += f", maximum {_shown(most)}"
+    if layer and layer != "defaults":
+        text += f" [{layer}]"
+    text += current
+    if tokens is not None and isinstance(most, int) and tokens > most:
+        text += "; maximum reached"
+    return text
+
+
+def _measure(repo: Repo, d: BatchRecord, agent: str | None) -> tuple[str, int | None]:
+    """The head of the line, and the tokens when measured."""
+    from chantier.commands.cost.sessions import foreman_uuid  # noqa: PLC0415 - slow import
+    from chantier.costs.sessions import agent_context  # noqa: PLC0415 - slow import
+
+    if not agent:
+        return "context: not measured (no agent recorded)", None
+    if d.host in ("copilot", "t3code"):
+        return f"context: not measured ({HOST_NAMES[d.host]} gives no per-agent record)", None
+    try:
+        sessions = foreman_uuid(d)
+    except ChantierError:
+        return "context: not measured (no steering transcript recorded)", None
+    n = agent_context(repo.session_root, sessions, agent)
+    if n is None:
+        return f"context: not measured (no transcript found for agent {agent})", None
+    return f"context: {n} tokens (agent {agent})", n
+
+
+def context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
+    """Context size of an agent, read from its transcript (not an error when unmeasured), with
+    the limits recorded at its take."""
+    head, n = _measure(repo, d, agent)
+    return f"{head}; {limits_text(repo, d, agent, n)}"

@@ -13,7 +13,7 @@ from chantier.playbook.board_check import board_key
 from chantier.playbook.ci_check import ci_key
 from chantier.playbook.events_check import events_key
 from chantier.playbook.fallback_check import check_fallback
-from chantier.playbook.limits_check import batch_key, specifying_key
+from chantier.playbook.limits_check import batch_key, context_key, specifying_key
 from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, resolve
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
@@ -84,7 +84,7 @@ def check(
             bad(
                 kline,
                 f'unknown key "{key}": the top-level keys are "hosts", "prices", "board", "ci", '
-                '"long_gate", "specifying", "batch" and "events"',
+                '"long_gate", "specifying", "batch", "context" and "events"',
             )
 
 
@@ -312,6 +312,7 @@ _KEYED: dict[str, Callable[[Node, int, Bad], Any]] = {
     "long_gate": _long_gate,
     "specifying": specifying_key,
     "batch": batch_key,
+    "context": context_key,
     "events": events_key,
 }
 

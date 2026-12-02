@@ -7,8 +7,8 @@ true, v2.1.290+) compacts after about an hour idle; the prompt cache lasts 1 h o
 API key (`promptCacheTtl`). `/compact` continues the same conversation.
 
 Recommendation: keep `idleCompaction` on and set `autoCompactWindow` to 300000 in
-`~/.claude/settings.json` for the Chief of Staff's and the Foreman's sessions (the plugin's agents
-carry 200000); whether 300000 holds is **unproved** (read it back with `/autocompact`).
+`~/.claude/settings.json` for the Chief of Staff's and the Foreman's sessions (the plugin's Drivers
+carry the shipped `context.autocompact`; the other agents 200000); whether 300000 holds is **unproved** (read it back with `/autocompact`).
 
 ```json
 { "idleCompaction": true, "autoCompactWindow": 300000 }

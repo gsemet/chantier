@@ -38,3 +38,8 @@ def register(sub: Subparsers) -> None:
         choices=["claude", "copilot"],
         help="the host to resolve for (default: the detected host); ignored with --batch",
     )
+    s.add_argument(
+        "--context",
+        action="store_true",
+        help="the Drivers' context limits only: value and source, the agent windows, the warnings",
+    )

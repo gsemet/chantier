@@ -19,6 +19,7 @@ from chantier.board.projects import Projects
 from chantier.board.seats import Seats
 from chantier.core.repo import Repo
 from chantier.hub import journal as forge_journal
+from chantier.hub.schemas import config_text
 from chantier.playbook import models
 
 OK, BAD, CONFLICT = 200, 400, 409
@@ -29,6 +30,7 @@ MINE_FILE = "# mine\nboard:\n  port: 8123 # kept\n"
 BOTH = {"project": "board:\n  port: 1\n", "yml": "board:\n  port: 2\n"}
 FALLBACK_FILE = MINE_FILE + "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol] # mine too\n"
 FALLBACK_TWICE = "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol, gpt-6.1-sol]\n"
+SHIPPED_MAXIMUM = 400000
 RESETS = (
     "hosts:\n  copilot:\n    roles:\n      coder:\n        model: default\n"
     "      inspector:\n        model: ~\n"
@@ -125,6 +127,8 @@ SAVES = [
     ("slots", "batch.slots", [7, 8]),
     ("parallel", "specifying.parallel", [3, 4]),
     ("fallback", "hosts.copilot.fallback", [[TERRA], [TERRA, "gpt-6.1-sol"]]),
+    ("autocompact", "context.autocompact", [250000, 260000]),
+    ("maximum", "context.maximum", [500000, 600000]),
 ]  # fmt: skip
 
 
@@ -141,7 +145,7 @@ def test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none(
         ]
 
     def change(value: Any) -> dict[str, Any]:
-        if name in ("slots", "parallel"):
+        if "." in key and not key.startswith("hosts."):
             return {"key": key, "value": value}
         if name == "fallback":
             return {"host": "copilot", "key": "fallback", "value": value}
@@ -245,3 +249,29 @@ def test_a_config_event_its_model_refuses_leaves_the_save_and_names_the_skipped_
     assert [
         e for e in forge_journal.read(found.store, found.changes)[0] if e["type"] == "config@1"
     ] == []
+
+
+def test_the_limits_hold_the_context_keys_and_a_save_says_when_they_apply_and_warns(
+    surface: Surface, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    call = _on_surface(monkeypatch)
+    _, view = call("GET")
+    assert set(view["limits"]) == {
+        "specifying.parallel",
+        "batch.slots",
+        "context.autocompact",
+        "context.maximum",
+    }
+    assert view["limits"]["context.maximum"]["effective"] == SHIPPED_MAXIMUM
+    assert view["context_warnings"] == []
+    change = {"key": "context.maximum", "value": 200000}
+    code, answer = call("PUT", {"changes": [change], "base_sha256": view["sha256"]})
+    assert code == OK, answer
+    assert answer["lines"][1] == (
+        "context.maximum 400000 -> 200000: applies from each Driver's next take"
+    )
+    (warned,) = answer["view"]["context_warnings"]
+    assert warned.startswith("context warning: autocompact 300000 is at or above maximum 200000")
+    assert answer["lines"][-1] == warned
+    told = config_text({"key": "context.maximum", "old": 400000, "new": 200000})
+    assert told.endswith("; applies from each Driver's next take; tell the user, act on nothing")

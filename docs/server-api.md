@@ -117,8 +117,8 @@ refused (400).
 | `backlog.next_batch` | `project` | `next-batch.json` written from `3-ready` |
 | `journal.get` | `project` | the board's journal, as `rescan` reads it |
 | `journal.rescan` | `project` | the board's journal emptied |
-| `config.get` | `project` | the configuration page's data: each role's agent, model and escalation, per host, each host's `fallback` (`layers`, `effective` as `[{id, name}]`, `layer`, `overridden_by`), the two limits, and the file's `sha256` |
-| `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}`, `{host, key: "fallback", value}` (a list of one or more models, or `null` to inherit) or `{key, value}` for a limit; 409 when `base_sha256` is stale |
+| `config.get` | `project` | the configuration page's data: each role's agent, model and escalation, per host, each host's `fallback` (`layers`, `effective` as `[{id, name}]`, `layer`, `overridden_by`), the limits (`specifying.parallel`, `batch.slots`, `context.autocompact`, `context.maximum`), `context_warnings` (the context limits' warnings, one line each, never a refusal), and the file's `sha256` |
+| `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}`, `{host, key: "fallback", value}` (a list of one or more models, or `null` to inherit) or `{key, value}` for a limit; 409 when `base_sha256` is stale; a save's `lines` say when each changed limit applies (a context limit: `applies from each Driver's next take`) and end with the `context_warnings` |
 | `writer.sync` | none | the writer's state after one sync round |
 | `server.stop` | none | `{stopping, pid}`, then the board stops by Ctrl-C's path (its writer's last cycle runs first); refused while a client's `cli.run` command runs (private key only) |
 | `cli.run` | `argv`, `project`?, `env`?, `stdin`? | one chantier command run on the server's machine: `code`, `stdout`, `stderr`, `version`, `launch` (private key only; see Remote commands, below) |

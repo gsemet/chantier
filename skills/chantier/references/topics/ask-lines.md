@@ -15,5 +15,6 @@ A hand-back or note saying an image with the username or home folder was uploade
 `question` and `blocked` asks are never superseded; ready asks are (the CLI prints
 `superseded by A-<k>`). Send the line `judge` or `asks` prints first, never an earlier ask again;
 after a release finishes (`release done:`), judge and ask anew. On a QA's `qa done`: `order done`
-and the ask `qa <folder> <n> findings`. Others: `stack-ready-to-merge` (`help stack-asks`),
+and the ask `qa <folder> <n> findings`. On `qa blocked context`: no ask; relaunch the QA order
+(a new QA driver, `agents set O-k <id>` anew, a new lease). Others: `stack-ready-to-merge` (`help stack-asks`),
 `heavy-ci` (`help stack-drop`), `conflict` (`help conflict-check`).

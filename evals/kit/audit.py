@@ -88,7 +88,20 @@ DIRECT_EPOCH_COMMANDS = re.compile(CLI_CALL + r"(cancel|pause|take)\b"
 # carries no epoch (status-layout.md), and the command alone cannot tell it from a wake (C10 reads that)
 RULES_COMMAND = re.compile(CLI_CALL + r"rules\b", re.I | re.M)
 PLUGIN_AGENT = "chantier:{role}"  # the Claude plugin's agent for a role; a project names its own
-WINDOW = 200_000  # the plugin agents' `autoCompactWindow`: past it, the agent compacts
+WINDOW_KEY = re.compile(r"^autoCompactWindow:\s*([0-9]+)\s*$", re.M)
+
+
+def agent_window(agent_type: str) -> int | None:
+    """The `autoCompactWindow` of a plugin agent's file (`chantier:<role>` read in `agents/<role>.md`,
+    the frontmatter only): past it, the agent compacts. None for a file or a key not there."""
+    path = ROOT / "agents" / f"{agent_type.removeprefix('chantier:')}.md"
+    if not path.is_file():
+        return None
+    head = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+    found = WINDOW_KEY.search(head)
+    return int(found[1]) if found else None
+
+
 FORGE_ALLOWED = (["pr", "create"], ["pr", "edit"], ["pr", "checks"], ["pr", "view"],
                  ["pr", "ready"], ["run", "list"], ["run", "view"], ["run", "rerun"], ["auth", "status"])
 ARG = r"(?:\"[^\"]*\"|'[^']*'|\(\s*Resolve-Path\s+[^)]*\)|[^\s;&|,)]+)"  # one shell argument
@@ -617,8 +630,9 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
                 + a.shell_writes()
             check(not outside_files, f"{a.id[:10]} ({a.role}) edits nothing but its notes and proof"
                   + (f": {outside_files[:2]}" if outside_files else ""), "J3")
-        if a.type.startswith("chantier:"):
-            check(a.peak <= WINDOW, f"{a.id[:10]} ({a.type}) stays within its {WINDOW:,}-token "
+        window = agent_window(a.type) if a.type.startswith("chantier:") else None
+        if window is not None:
+            check(a.peak <= window, f"{a.id[:10]} ({a.type}) stays within its {window:,}-token "
                                     f"window (peak {a.peak:,})", "J17")
         if a.role in DRIVERS:
             # the Release driver writes what the procedure says (a changelog), never the code

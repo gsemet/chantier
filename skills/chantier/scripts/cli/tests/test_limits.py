@@ -1,5 +1,6 @@
-"""The two limits `specifying.parallel` and `batch.slots`: their checks, the layers, `open`, the
-playbook's `limits:` line, the board's save with its forge-journal line, and `status`."""
+"""The limits `specifying.parallel`, `batch.slots` and `context.*`: their checks; for the first
+two, the layers, `open`, the playbook's `limits:` line, the board's save with its forge-journal
+line, and `status`."""
 
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ DEFAULTS = PLUGIN_ROOT / "config" / "chantier.defaults.yml"
 SECTION = {"batch.slots": "batch", "specifying.parallel": "specifying"}
 SPECIFYING_BAD = 'specifying: "parallel" is a whole number, 1 or more, found "{}"'
 BATCH_BAD = 'batch: "slots" is a whole number, 0 or more, found "{}"'
+CONTEXT_BAD = 'context: "{}" is a whole number, 1 or more, found "{}"'
 
 
 def _problems(text: str) -> list[str]:
@@ -46,9 +48,14 @@ def _problems(text: str) -> list[str]:
         ("specifying:\n  parallel: two\n", SPECIFYING_BAD.format("two")),
         ("batch:\n  slots: -1\n", BATCH_BAD.format("-1")),
         ("batch:\n  slots: 2.5\n", BATCH_BAD.format("2.5")),
+        ("context:\n  autocompact: 250000\n  maximum: default\n", None),
+        ("context:\n  autocompact: 0\n", CONTEXT_BAD.format("autocompact", "0")),
+        ("context:\n  maximum: 4e5\n", CONTEXT_BAD.format("maximum", "4e5")),
+        ("context:\n  window: 1\n", 'context: unknown key "window": one of autocompact, maximum'),
+        ("context: 300000\n", '"context" holds its keys: `autocompact:`, `maximum:`'),
     ],
 )
-def test_the_two_limits_are_checked_like_long_gate(text: str, expected: str | None) -> None:
+def test_the_limits_are_checked_like_long_gate(text: str, expected: str | None) -> None:
     problems = _problems(text)
     if expected is None:
         assert problems == []

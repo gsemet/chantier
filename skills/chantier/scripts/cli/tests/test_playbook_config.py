@@ -217,7 +217,7 @@ REFUSALS = [
         2,
         'ci: "beside_gate" is true or false, found "maybe"',
     ),
-    ("an unknown top-level key", "colour: red\n", 1, '"batch" and "events"'),
+    ("an unknown top-level key", "colour: red\n", 1, '"batch", "context" and "events"'),
     ("a price missing", PRICES + FOUR, 2, "missing output"),
     (
         "a price that is not a number",

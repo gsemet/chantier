@@ -327,11 +327,24 @@ first compaction recorded here. Drivers of batch-18 and of both eval runs of 202
 
 **Recommendation**, not a proved fact: keep `idleCompaction` on (its default), and set
 `autoCompactWindow` to 300000 in `~/.claude/settings.json` for the Chief of Staff's and the
-Foreman's sessions (the plugin's agents carry 200,000 in their files). Why: long sessions with
+Foreman's sessions (the plugin's Drivers carry the shipped `context.autocompact` in their files,
+the other agents 200,000). Why: long sessions with
 pauses past the cache's life. The window is capped at the model's context window (documented,
 above): if Sonnet 5.5's window is below 300K, the cap applies. Whether 300000 holds, given the
 measured 165 to 170k compaction above (which concerns this very value), is unproved: the same
 trial settles the recommendation and records the cap.
+
+**The Drivers' window** (CR-548): the four Driver agent files (`cr-driver`, `stack-driver`,
+`release-driver`, `qa-driver`) carry `autoCompactWindow: 300000`, the shipped
+`context.autocompact`; a test keeps them equal. chantier writes no agent file: a value set in
+`chantier.yaml` or on the board's Limits tab reaches only a Driver run by the user's own agent,
+whose file the user sets ("On Claude Code this value acts only through your own Driver agent's
+file; the plugin's Drivers carry the shipped value."). `context.maximum` (400000 shipped) is the
+safety net: a Driver whose `context:` line ends `; maximum reached` hands back `blocked context`.
+Known gap, unproved: whether `claude-sonnet-5-5` accepts a 300,000 or 400,000 window. With the
+measured compaction near 165 to 170k at 300000 above, the model's window may cap both, so the
+maximum may never be reached. Trial: one Driver past 200k on Claude Code, its compaction point
+read from its session file and recorded here.
 
 ## reload-after-compact
 

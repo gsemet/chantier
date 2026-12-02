@@ -6,6 +6,8 @@ import argparse
 from pathlib import Path
 
 from chantier.commands.carry import head_base
+from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
+from chantier.commands.context_size import record_limits
 from chantier.commands.crs import (
     batch_cr,
     cr_events,
@@ -110,6 +112,7 @@ def _take_stack(
     reopened = _reopen(b)
     leases.reclaim(b, "stack", old)
     lease = leases.start(d, "stack")
+    record_limits(repo, d)  # the context limits apply from this take
     b.log("take", None, note=note, lease=lease.n)
     block, [head, *rows] = stack_block(repo, batch, d, lease.n, note)
     watch = not_running_line(repo) if reopened else []
@@ -155,6 +158,7 @@ def _record_take(
     if c.status == "queued" and (start_on := start_on_for(d, c, landed)):
         c.start_on = start_on  # the start base is fixed at the first take
     b.touch(c, status="working", blocked_reason=None)
+    record_limits(repo, c)  # the context limits apply from this take
     c.clear_phase()
     b.log(
         "take",
@@ -241,26 +245,6 @@ def round_(args: argparse.Namespace) -> list[str]:
         facts = cr_facts(repo, batch, b.record, c)
         context = context_line(repo, b.record, c.agent)
     return [f"round {c.round} of {limit} for {c.id}", *facts, context, *fresh]
-
-
-def context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
-    """Context size of an agent, read from its transcript (not an error when unmeasured)."""
-    from chantier.commands.cost.sessions import foreman_uuid  # noqa: PLC0415 - slow import
-    from chantier.costs.sessions import agent_context  # noqa: PLC0415 - slow import
-
-    if not agent:
-        return "context: not measured (no agent recorded)"
-    if d.host in ("copilot", "t3code"):
-        who = "Copilot" if d.host == "copilot" else "T3 Code"
-        return f"context: not measured ({who} gives no per-agent record)"
-    try:
-        sessions = foreman_uuid(d)
-    except ChantierError:
-        return "context: not measured (no steering transcript recorded)"
-    n = agent_context(repo.session_root, sessions, agent)
-    if n is None:
-        return f"context: not measured (no transcript found for agent {agent})"
-    return f"context: {n} tokens (agent {agent})"
 
 
 def handback(args: argparse.Namespace) -> list[str]:

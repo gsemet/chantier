@@ -321,9 +321,10 @@ def read_timing(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]
 
 
 def read_limits(repo: Repo) -> tuple[dict[str, dict[str, Any]], list[str]]:
-    """The two limits (`specifying.parallel`, `batch.slots`), each `{value, layer, src, layers}`,
-    from the user's files and the shipped defaults; with no plugin, from the user's files alone
-    (a limit none sets has a None value). The problems found come back instead."""
+    """The limits (`specifying.parallel`, `batch.slots`, `context.autocompact`,
+    `context.maximum`), each `{value, layer, src, layers}`, from the user's files and the shipped
+    defaults; with no plugin, from the user's files alone (a limit none sets has a None value).
+    The problems found come back instead."""
     found, problems = limits.load_limits(repo, _by_host(), defaults_file())
     return found or {}, problems
 

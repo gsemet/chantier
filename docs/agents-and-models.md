@@ -156,6 +156,66 @@ Griller) never switch: the Chief of Staff names the first model of the list for 
 To set the models and this list from the chat, with recommendations from what your host offers, run
 `/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.
 
+## The Drivers' context limits
+
+Two settings say how large a Driver's context grows (the CR, stack, release and QA Drivers alike):
+
+```yaml
+context:
+  # The window at which the host compacts a Driver (Claude Code: autoCompactWindow).
+  autocompact: 300000
+  # Safety net for a missing or badly configured autocompact: a Driver past it hands back.
+  maximum: 400000
+```
+
+- `context.autocompact` (300,000 tokens shipped): the window at which the host compacts a Driver,
+  which then reads its brief again and carries on in the same session.
+- `context.maximum` (400,000 tokens shipped): the safety net for a missing or badly configured
+  autocompact. A Driver whose `context:` line ends `; maximum reached` ends itself by a
+  `blocked context` hand-back; the steering session stops nothing.
+
+Each is a whole number of 1 or more, set in any layer ([The layers](#the-layers)) or on the board's
+Limits tab, and `default` takes it back. `chantier playbook --context` lists both with their value
+and source file, the Driver agents' windows and any warning; plain `chantier playbook` prints one
+`context:` line after `limits:`. A change applies from each Driver's next `take`: a Driver at work
+keeps the values its `take` recorded.
+
+On Claude Code the autocompact's limit is stated wherever the field appears: "On Claude Code this
+value acts only through your own Driver agent's file; the plugin's Drivers carry the shipped
+value." chantier writes no agent file: the plugin's four Driver files carry
+`autoCompactWindow: 300000`, so a value you set reaches a Driver only when its role runs your own
+agent (its `agent:` key), whose file you set.
+
+| Host | Who compacts | Window set by | `context:` line | Maximum applies |
+| --- | --- | --- | --- | --- |
+| Claude Code, plugin's Drivers | The host | The agent files, 300000 shipped; your value does not reach them | Measured | Yes |
+| Claude Code, your own Driver agent | The host | Your agent file, which carries the value | Measured | Yes |
+| Copilot | The host's own, unproved | Not set by chantier | `not measured`, with the limits | No (not measured) |
+| T3 Code | The host's own, unproved | Not set by chantier | `not measured`, with the limits | No (not measured) |
+| A host that measures but cannot compact (none today) | Nobody | - | `does not compact` | Yes, and the autocompact acts as the hand-back point |
+
+A setting that looks wrong is warned about, never refused, by `playbook --context`, plain
+`playbook`, `open` (after its `next:` line), the board's Limits tab and the reply to a save:
+
+- the autocompact is at or above the maximum (the maximum would end a Driver before its host
+  compacts it);
+- on Claude Code, a Driver role runs the plugin's agent and the autocompact differs from that
+  agent file's window (silent for a role that runs your own agent);
+- on Claude Code, the autocompact is outside 100,000 to 1,000,000 (the host's documented range,
+  capped at the model's window).
+
+Known gaps:
+
+- Not measured: that the Drivers' model and host accept a 300,000 or 400,000 window. Both may be
+  above the model's window (agents set to 300000 were measured compacting near 165k to 170k), so
+  the maximum may never be reached: a Driver ends at the maximum or at the window, whichever comes
+  first. The trial: a Driver past 200k on Claude Code, its compaction point read from its session
+  file ([the proof page](proofs/claude-code.md#compact)).
+- Not proved: that a compacted Driver notices its compaction and reads its brief again.
+- The autocompact moves no compaction on Claude Code for the plugin's Drivers: it acts through
+  your own agent file.
+- Not proved: Copilot's and T3 Code's own compaction.
+
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
