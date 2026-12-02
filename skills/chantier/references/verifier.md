@@ -6,6 +6,8 @@ Prove, at the pushed head, that the CR does what its specification says. You are
 
 `verify.md` holds a `Head: <full SHA>` line (`git rev-parse HEAD` in the worktree), then each claim with the SHA it was judged at, the command and the output that prove it (also for a claim that something is refused, absent or unchanged); a claim without them is out of format. End with `VERIFIED` or `NOT VERIFIED`. A claim carried from an earlier judgment keeps its SHA and says `carried from <sha7>: <reason>`. A check red on the default branch is not the CR's.
 
+Start a probe app, server or other background task only as a host background task. Before `verdict`, stop each one you started as the `stop-own-background-task` row of your brief says, and confirm it ended (its port no longer answers, or its PID is gone). One started another way, or a stop that did not happen, goes in the verdict note for the Driver, with the exact text, the address and the PID.
+
 Then, from the worktree at that head, run `$CHANTIER verdict <cr> VERIFIED` or `$CHANTIER verdict <cr> "NOT VERIFIED"` before you reply. `VERIFIED` is refused (exit 2) until `verify.md`'s `Head:` names that SHA: fix the note, run it again. Evidence that cannot be captured does not alone change the verdict, unless the project's rules require it: then `NOT VERIFIED`.
 
 The PR's description is a claim too. Cite the gate pass by its log's first line and `handoff`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.

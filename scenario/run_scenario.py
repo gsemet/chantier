@@ -5632,7 +5632,8 @@ def close_refusals(w: World) -> None:
           d["status"] == "paused" and d["paused"] and "Total: $2.62" in "\n".join(d["summary"]),
           str(d.get("summary")))
     check("`pause` prints the cost summary, past ten lines and not cut, ending with the to-date line",
-          any(ln.startswith("Total: $") for ln in out) and out[0].startswith(f"paused {name}")
+          any(ln.startswith("Total: $") for ln in out)
+          and next((ln for ln in out if ln.startswith("paused ")), "").startswith(f"paused {name}")
           and out[-1].startswith("To date") and not any("more lines" in ln for ln in out), str(out))
     # a call made after the LAST pause: `close` counts it, `pause` could not
     w.paused_total = float(re.search(r"Total: \$(\d+\.\d\d)", "\n".join(d["summary"]))[1])

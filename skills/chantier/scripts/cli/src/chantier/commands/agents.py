@@ -4,13 +4,23 @@ from __future__ import annotations
 
 import argparse
 
+from chantier.commands import tidy
 from chantier.commands.context_size import record_limits
 from chantier.core import leases
-from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
+from chantier.core.batch import (
+    Batch,
+    check_epoch,
+    find_cr_batch,
+    read_batch,
+    require_epoch,
+    resolve_batch,
+)
+from chantier.core.endblockers import end_blockers
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.records import OrderRecord
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
+from chantier.rails import all_merged
 
 
 def agents(args: argparse.Namespace) -> list[str]:
@@ -44,7 +54,20 @@ def agents(args: argparse.Namespace) -> list[str]:
         if args.agent is None:  # the steering session cleared it after the agent's reported end
             _end_live_lease(b, args.cr)
         b.log("agent", args.cr, agent=args.agent)
+    if args.cr == "stack" and args.agent is None:
+        return [f"{args.cr} → {args.agent}", *_stack_ended(repo, batch)]
     return [f"{args.cr} → {args.agent}", *extra]
+
+
+def _stack_ended(repo: Repo, batch: str) -> list[str]:
+    """The stack driver cleared: once every CR of the running batch has ended and nothing else
+    keeps it open, its merged CRs are cleaned (outside the lock); it is not paused, `pause` is
+    typed next. Otherwise nothing more is said."""
+    d = read_batch(repo, batch)
+    if d.status == "paused" or not all_merged(d) or end_blockers(d):
+        return []
+    lines, kept = tidy.clean_merged(repo, d)
+    return [*lines, *kept]
 
 
 def _end_live_lease(b: Batch, unit: str) -> None:

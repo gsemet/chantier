@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from chantier.commands import tidy
 from chantier.commands.batch_status import record_costs
 from chantier.commands.close_archive import Closing, archive_and_delete, batch_files, final_rows
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
@@ -73,36 +74,57 @@ def record_born_paused(b: RenderedBatch) -> None:
     b.log("pause", None, trigger="open, no CR")
 
 
+def _pause_refusals(b: RenderedBatch, epoch: int | None) -> None:
+    """What refuses a pause: a stale epoch, a batch already paused, or anything left in it (live,
+    queued, not merged, an order pending, a stack driver recorded)."""
+    check_epoch(b, epoch)
+    batch = b.id
+    if b.record.status == "paused":
+        raise ChantierError(
+            f"{batch} is already paused (at {b.record.paused}): "
+            "`order add` adds work, the first `take` sets it running again, "
+            "then `pause --epoch <n>` runs again"
+        )
+    live_ids = [c.id for c in b.record.crs if c.status in LIVE]
+    pending = [o.id for o in b.record.orders if not o.done]
+    queued = [c.id for c in b.record.crs if c.status == "queued"]
+    open_ = [c.id for c in b.record.crs if c.status in {"ready", "blocked"}]
+    if live_ids or pending or queued or open_ or b.record.stack_agent:
+        raise ChantierError(
+            f"cannot pause {batch}: live {', '.join(live_ids) or '-'}, "
+            f"queued {', '.join(queued) or '-'}, "
+            f"not merged {', '.join(open_) or '-'}, orders pending "
+            f"{', '.join(pending) or '-'} (the Foreman ends each with "
+            "`order done <O-k> --epoch <n>`), "
+            f"stack driver {b.record.stack_agent or 'none'}"
+        )
+
+
 def pause(args: argparse.Namespace) -> list[str]:
-    """The batch's end of work: it is paused, and the cost to date is computed and printed;
-    `close` prices the final one. A paused batch is not paused again: `order add` adds work,
-    the first `take` sets it running, then `pause` runs again."""
+    """The batch's end of work: its merged CRs' worktrees and branches are removed (outside the
+    batch lock, as at the end of its last CR), then it is paused, and the cost to date is
+    computed and printed; `close` prices the final one. A paused batch is not paused again:
+    `order add` adds work, the first `take` sets it running, then `pause` runs again."""
     require_epoch(args.epoch, "pause --epoch <n>")
     repo = Repo.find()
     batch = resolve_batch(repo, args.batch)
     with RenderedBatch(repo, batch, actor="foreman") as b:
-        check_epoch(b, args.epoch)
-        if b.record.status == "paused":
-            raise ChantierError(
-                f"{batch} is already paused (at {b.record.paused}): "
-                "`order add` adds work, the first `take` sets it running again, "
-                "then `pause --epoch <n>` runs again"
-            )
-        live_ids = [c.id for c in b.record.crs if c.status in LIVE]
-        pending = [o.id for o in b.record.orders if not o.done]
-        queued = [c.id for c in b.record.crs if c.status == "queued"]
-        open_ = [c.id for c in b.record.crs if c.status in {"ready", "blocked"}]
-        if live_ids or pending or queued or open_ or b.record.stack_agent:
-            raise ChantierError(
-                f"cannot pause {batch}: live {', '.join(live_ids) or '-'}, "
-                f"queued {', '.join(queued) or '-'}, "
-                f"not merged {', '.join(open_) or '-'}, orders pending "
-                f"{', '.join(pending) or '-'} (the Foreman ends each with "
-                "`order done <O-k> --epoch <n>`), "
-                f"stack driver {b.record.stack_agent or 'none'}"
-            )
+        _pause_refusals(b, args.epoch)
+        seen = b.record  # the CR entries as checked; the lock writes nothing here
+    lines, kept = tidy.clean_merged(repo, seen)
+    with RenderedBatch(repo, batch, actor="foreman") as b:
+        try:  # it may have changed while we cleaned
+            _pause_refusals(b, args.epoch)
+        except ChantierError as e:
+            raise ChantierError("\n".join([*lines, str(e)]), e.code) from e
         summary = record_pause(repo, b, "pause --epoch")
-    return [f"paused {batch}: cost to date below", f"report: {b.dir / 'STATUS.md'}", *summary]
+    return [
+        *lines,
+        *kept,
+        f"paused {batch}: cost to date below",
+        f"report: {b.dir / 'STATUS.md'}",
+        *summary,
+    ]
 
 
 def _close_target(

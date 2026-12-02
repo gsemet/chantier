@@ -333,11 +333,12 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
-        "release-driver"
+        "release-driver",
+        "verifier"
       ],
       "means": [
         "The host's stop of a background shell, within the agent's `execute` tool set.",
-        "A Driver stops its CI watch before its hand-back."
+        "A Driver stops its CI watch before its hand-back; the Verifier stops its probe app before its verdict."
       ],
       "mark": "untested"
     },

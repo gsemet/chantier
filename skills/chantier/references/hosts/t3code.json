@@ -331,11 +331,13 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
-        "release-driver"
+        "release-driver",
+        "verifier"
       ],
       "means": [
-        "Use the provider's own background-task stop tool (e.g. `manage_task` `kill` on Antigravity) to stop a background shell.",
-        "A Driver stops its CI watch before its hand-back."
+        "A child whose provider is Claude stops a background `Bash` or `PowerShell` task, or a `Monitor`, with `TaskStop` and the id the start returned.",
+        "On another provider, use its own background-task stop tool (e.g. `manage_task` `kill` on Antigravity).",
+        "The Verifier stops its probe app before its verdict; a Driver stops its CI watch before its hand-back."
       ],
       "mark": "untested"
     },

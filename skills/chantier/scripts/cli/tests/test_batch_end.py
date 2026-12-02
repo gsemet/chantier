@@ -1,5 +1,6 @@
 """The end of a batch's last CR: the merged CRs' worktrees and branches are removed and the batch
-is paused by the CLI (`order merged`, `handback released`, `cancel`, `order drop`)."""
+is paused by the CLI (`order merged`, `handback released`, `cancel`, `order drop`); `pause` and
+`agents set stack -` clean the same way once every CR has ended."""
 
 from __future__ import annotations
 
@@ -104,19 +105,27 @@ def test_the_end_of_the_last_cr_cleans_the_merged_crs_and_pauses_the_batch(
         assert exists(repo, last) == (False, False)
 
 
+def handed_back(repo: Path, cr_id: str) -> None:
+    """The CR's Driver handed back: its lease ended (what `handback` records)."""
+    patch(repo, cr_id, lease={**cr(repo, cr_id)["lease"], "ended": "2026-01-01T00:00:00Z"})
+
+
 def test_a_merged_cr_whose_driver_is_still_held_is_kept_and_the_batch_is_paused(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    first, last = started(repo, chantier, monkeypatch, 2, 2)
+    back, held, last = started(repo, chantier, monkeypatch, 3, 3)
     patch(repo, last, kind="release")
-    for cr_id in (first, last):
+    for cr_id in (back, held, last):
         assert chantier("agents", "set", cr_id, f"agent-{cr_id}", "--epoch", 1)[0] == 0
-    assert merge(chantier, first)[0] == 0
+    handed_back(repo, back)
+    assert merge(chantier, back)[0] == 0 and merge(chantier, held)[0] == 0
     code, out, _ = chantier("handback", last, "ready", "v1.0.0")
     assert code == 0 and record(repo)["status"] == "paused"
-    assert f"cleanup: {first} kept: agent agent-{first} still held" in out
+    assert any(line.startswith(f"cleanup: {back} worktree") and "removed" in line for line in out)
+    assert f"cleanup: {held} kept: agent agent-{held} still held" in out
     assert f"cleanup: {last} kept: agent agent-{last} still held" in out
-    assert exists(repo, first) == (True, True) and exists(repo, last) == (True, True)
+    assert exists(repo, back) == (False, False)
+    assert exists(repo, held) == (True, True) and exists(repo, last) == (True, True)
     assert any(line.startswith("kept: remove them") for line in out)
 
 

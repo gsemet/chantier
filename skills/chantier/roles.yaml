@@ -182,12 +182,12 @@ roles:
     first: 'chantier verifier for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Proves at the pushed head that a chantier CR does what its specification says. Started by a Driver.'
     unit: cr
-    rows: [end-turn-background]
+    rows: [end-turn-background, stop-own-background-task]
     commands: [gate, verdict, handoff, help]
     hosts:
       claude:
         wrapper: agents/verifier.md
-        tools: [Bash, PowerShell, Read, Write, Grep, Glob]
+        tools: [Bash, PowerShell, Read, Write, Grep, Glob, TaskStop]
       copilot:
         wrapper: com.github.copilot/agents/chantier-verifier.agent.md
         tools: [execute, read, edit, search]

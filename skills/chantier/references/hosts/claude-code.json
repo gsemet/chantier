@@ -337,11 +337,12 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
-        "release-driver"
+        "release-driver",
+        "verifier"
       ],
       "means": [
         "`TaskStop` with the id the start returned (`Bash` or `PowerShell` with `run_in_background: true`, or `Monitor`).",
-        "The Driver agents list `TaskStop` in their tools for it."
+        "The Driver agents and the Verifier list `TaskStop` in their tools for it."
       ],
       "mark": "untested"
     },

@@ -25,9 +25,16 @@ def merge_done(b: Batch, c: CrEntry) -> list[str]:
     """The PR is merged: the folder goes to `3-done`, where it stays until `close` archives it.
     Returns what the Foreman should hear (the merge, then a line per link the move could not
     remove); the end of the batch's last CR is the caller's (`endpause.end_of_batch`, once its
-    locks are released)."""
+    locks are released). A CR whose Driver handed back (its lease ended) has its agent cleared,
+    so the cleanup does not keep it for a Driver that has ended."""
     kept = done_cr(b, c)
-    b.touch(c, status="merged")
+    if c.lease is not None and c.lease.ended is not None:
+        held = c.agent
+        b.touch(c, status="merged", agent=None)
+        if held:
+            b.log("agent", c.id, agent=None)
+    else:
+        b.touch(c, status="merged")
     return [f"merged {c.id}: moved to 3-done", *kept]
 
 

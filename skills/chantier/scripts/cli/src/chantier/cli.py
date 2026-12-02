@@ -67,6 +67,7 @@ FULL_OUTPUT = {
     "asks",
     "close",
     "pause",
+    "agents",  # `agents set stack -` at the batch's end prints its cleanup
     "order",  # the end of the last CR prints its cleanup and the pause
     "handback",
     "cancel",
