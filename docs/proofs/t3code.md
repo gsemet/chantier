@@ -7,8 +7,14 @@ real trial covers it.
 
 ## start-foreman
 
-Untested. Intended path: `t3_thread_launch` with `workspaceStrategy: {"type": "root"}` and
-`title` / `message`.
+Proved (2026-12-02, Windows, T3 Code on the Claude provider, `claude-sonnet-5-5`; eval real-foreman
+run 6):
+
+- The operator's thread called `t3_thread_launch` with `title`, `message` and
+  `workspaceStrategy: {"type": "root"}` (no `projectId`: the project of the calling thread was
+  inherited). The result carried `threadId`, `link`, `projectId` and `status: "preparing"`.
+- The Foreman claimed epoch 1, read its brief and sent `ready batch-01`; it steered the batch to
+  `final` over about 2 h 30 min on that one thread.
 
 ## own-session-id
 
@@ -53,7 +59,13 @@ Proved (2026-11-29, macOS, T3 Code):
 
 ## message-session
 
-Untested. Intended path: `t3_thread_send(threadId=..., message=..., mode="auto")`.
+Proved (2026-12-02, Windows, T3 Code on the Claude provider; eval real-foreman run 6):
+
+- `t3_thread_send(threadId=..., message=..., mode="auto")` was called 7 times by the operator to
+  the Foreman (order lines `merged CR-<n>`, the budget raise, notes) and once to the Chief of
+  Staff that launched the run. Every call returned `delivery: "started"` and the target answered in
+  its next turn; none was refused. Not seen: a send to a thread that is mid-turn queueing instead
+  of steering (the result's `mode` was not read).
 
 ## session-link
 
@@ -199,7 +211,12 @@ cleanly with a one-line message pointing to the Griller skill in a T3 Code threa
 
 ## workspace-trust
 
-Untested for paths outside the attached workspace folders.
+Proved for the project folder, its `.agents/changes` planning folder and the sibling folder of the
+CR worktrees (2026-12-02, Windows, T3 Code on the Claude provider; eval real-foreman run 6): the
+workspace sits inside the trusted eval root; T3 Code asked nothing at the operator's start, at the
+Foreman's start or at any Driver's, and no read or write of the Foreman, the Drivers or the
+workers was refused for trust (the audit's J13 and J21 read the writes). Untested for paths outside
+the attached workspace folders.
 
 ## move-session
 
@@ -219,7 +236,14 @@ Untested. Intended path: `schedule_task` / `delete_scheduled_task` (or native `s
 
 ## run-watcher
 
-The row and both its ways are untested. What was seen of the tools they name:
+The row and both its ways stay untested. A Chief of Staff in Foreman mode ran its watcher under
+`Monitor` for a whole run (Windows, Claude provider, 2026-12-02, eval real-foreman run 6): the
+printed command with ` --stream`, timeout 1,800,000 ms. Seen: each event block woke the thread; at
+each of the 5 expiries ("Monitor expired after 30m with N events delivered") the command was run
+again with the cursor of the last `still watching` line, and each start printed `started the board
+(PID ...)`, a new PID every time: the board and its forge hub were down between an expiry and the
+re-arm, and the Foreman saw "forge hub: none running" for that gap. The row's `schedule_task`
+fallback was not armed in that run. What was seen of the tools they name:
 
 - `Monitor`: offered by the Claude Code harness on the Claude provider, not by the `t3-code`
   server; capped at 30 minutes (5 by default) by its description there. Its expiry was tried with a
