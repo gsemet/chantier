@@ -1,8 +1,10 @@
-/* The shell: the grid, the main area with its sticky breadcrumb bar and page title, the phone's bar. */
+/* The shell: the grid, the main area with its sticky breadcrumb bar and page title, the phone's bar.
+   The shell is as tall as the visible viewport (`dvh`: a phone's browser toolbar shown or hidden), never
+   the large one (`vh`), so the main area's end, and its last item, are on the screen. */
 .app {
   display: grid;
   grid-template-columns: var(--side-width) 1fr;
-  height: 100vh;
+  height: 100dvh;
 }
 
 /* the main area scrolls; the breadcrumb bar sticks to its top, a light shadow once it has scrolled */
@@ -97,6 +99,14 @@
   padding: var(--space-4) var(--gap-main) var(--space-5);
 }
 
+/* a view whose columns scroll in themselves (Triage) is as tall as the main area leaves it, at every
+   width: the page does not grow with its columns */
+.view:has(> .triage) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
 /* the phone's project button and bottom bar exist on the phone only */
 .phonebar,
 .bnav {
@@ -104,16 +114,23 @@
 }
 
 @media (max-width: 760px) {
+  /* the page is a column: the shell takes what the bottom bar leaves, the bar its own room in the
+     flow, so the main area ends at the bar's top whatever the bar's height */
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
   .app {
     grid-template-columns: 1fr;
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
   }
 
   .side {
     display: none;
-  }
-
-  .main {
-    padding-bottom: var(--bar-height);
   }
 
   .head {
@@ -149,18 +166,20 @@
     padding: var(--space-3);
   }
 
+  /* the bar is as tall as `--bar-height`, its one source: the layers that float above it (the toast,
+     the selection bar) are offset by the same token, so they clear it */
   .bnav {
     display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    flex: none;
+    height: var(--bar-height);
+    position: relative;
     z-index: 6;
     justify-content: space-around;
     background: var(--panel);
     border-top: 1px solid var(--line);
     padding: var(--space-off-6) 0 var(--space-off-10);
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .bnav .n {

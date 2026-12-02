@@ -32,12 +32,19 @@
   border-color: var(--drop-edge);
 }
 
+/* a head stays in view while the cards under it scroll: a lane's head (a Backlog row, a half of
+   Triage's last column) sticks to the top of the column's scrolling body, over the body's padding,
+   on the lane's own fill */
 .column-head {
+  position: sticky;
+  top: calc(-1 * var(--space-2));
+  z-index: 1;
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-off-6);
   min-width: 0;
+  background: inherit;
 }
 
 .column-head h2 {

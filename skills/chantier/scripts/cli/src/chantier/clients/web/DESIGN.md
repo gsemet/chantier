@@ -49,6 +49,21 @@ fails when the table and `tokens.css` disagree.
   and the long-poll) when the socket never opens or the address says `?transport=http`, which the
   sidebar footer shows as " (HTTP)". A view names a published op or topic and no address; no file
   but the transport's three opens a socket (test).
+- **A redraw keeps the place.** `js/core/paint.js` is the one place that keeps the viewport across a
+  redraw: it keeps the scroll of the painted element, of every scroller that holds it (`.main`) and
+  of every element of the markup scrolled above 0, and puts each back where it was. An element is
+  found again by its `data-scroll` (a name that wins, kept where it is written), else its
+  `data-key`, else its place (its tag and classes, and its rank under its nearest `data-key`
+  ancestor), as focus is. A view needs no `data-scroll` and adds no scroll rule of its own for it;
+  only a move to another view or project goes to the top (`js/main.js`).
+- **The shell's height.** The shell (`.app`, `css/shell.css`) is as tall as the visible viewport
+  (`100dvh`, a phone's browser toolbar shown or hidden), never `100vh`; `html` and `body` do not
+  scroll, `.main` does. On a phone the page is a column: the shell takes what the bottom bar
+  (`.bnav`) leaves and the bar takes its own room in the flow, so the main area, and its last item,
+  end at the bar's top. The bar is as tall as `--bar-height`, its one source, and every layer that
+  floats above it (the toast, `css/dialog.css`; the selection bar, `css/views/postit.css`) is offset
+  by that token, so it clears the bar. A view whose columns scroll in themselves
+  (Triage, `.view:has(> .triage)`) is as tall as the main area leaves it, at every width.
 - **The reference look.** This file describes the column, the card and the chip in words only; no
   picture ships in the package, and a pull request's screenshots are the visual record.
 
@@ -58,6 +73,13 @@ fails when the table and `tokens.css` disagree.
   every mode, with or without a batch.
 - Each half is a named lane of `js/ui/column.js`, with its head (name, count, grill counts) and its
   own one-line sub-line; `css/views/triage.css` only places the two halves.
+- Triage is as tall as the main area leaves it (the shell's rule), so its columns scroll in
+  themselves and the page does not grow with them, at every width. The two halves take half of
+  the column each and each scrolls in itself, on a phone too, so "next batch" is in view as soon as
+  the last column is.
+- A head stays in view while the cards under it scroll: a lane's head (a Backlog row, a half of
+  the last column) is sticky at the top of the column's scrolling body, on the lane's fill
+  (`css/components/column.css`, the column's own sheet; no page rule).
 - The top half is greyed (`column-idle`, existing tokens only) with "no running batch" when no
   batch is open; it stays a drop target, and a drop on it goes to `3-ready`.
 - A CR marked for the open batch (`running_batch` on its item) is drawn in the top half only, as a
@@ -240,7 +262,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--panel-width`        | `680px`                                                                                                                                                                 | size   | a frame's size                                                  |
 | `--panel-share`        | `45vw`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--pi-w`               | `320px`                                                                                                                                                                 | size   | a frame's size                                                  |
-| `--bar-height`         | `62px`                                                                                                                                                                  | size   | a frame's size                                                  |
+| `--bar-height`         | `73px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--crumb-height`       | `58px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--nav-height`         | `36px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--gap-main`           | `32px`                                                                                                                                                                  | space  | the gap between a page's main regions                           |
@@ -449,6 +471,14 @@ computed from the closed batch records and apart from the drawing: the views com
   `en-dashboard.js` and `fr-dashboard.js`.
 - No protected feature is added; the Costs page and its protected features are untouched.
 
+## Home's attention tiles
+
+Four tiles (`js/views/home.js`'s `TILES`): to review, waiting for you, in grill, next batch. On a
+phone they sit on one row (`css/views/home.css`), and there only, a scoped rule of that sheet
+(`.home .tiles .kpi`) makes the figure card tight (smaller padding, its label and sub-line at the
+badge size), so four fit at 375px; the figure cards of other pages keep their size. What
+the board wrote since the last rescan is Triage's journal button and panel, not a tile.
+
 ## The Inbox page
 
 Shown as "Notifications" (`nav.inbox`; the view's id, files and classes keep `inbox`). The second view, after Home: what waits for the user, in one list, newest first. It reads only the
@@ -486,6 +516,19 @@ its CR in the side panel, its batch name goes to the Batch view and its PR numbe
 is no chart (charts are not this page's), and no new component or colour (the filters reuse the chip): `css/views/history.css`
 only lays things out. Its every word is an i18n key of `js/i18n/en-history.js` and `fr-history.js`.
 
+- **Chronological or by state.** A switch of two buttons in the head, "Chronological" and "By state"
+  (`data-hv`, the period chips' shape: `.lab.lbtn`, `aria-pressed`). Chronological is one block per
+  day. By state shows the same events, after the same filters, under four groups in this order:
+  merged, PR opened, dropped (each headed by the state chip's word, `history.kind.*`) and Releases
+  (`history.releases`), each with its count, its rows the same rows in the same order of time; a
+  group with no event is not drawn. On "All projects" it acts on the whole answer, as the filters do.
+- **The switch's memory** is the device's preference `historyView` (`core/store.js`'s `pref` and
+  `setPref`, the store's `historyView` so the page redraws): `state`, any other value reads as
+  chronological. It is not an address key (`hp`, `hd` stay what they are) nor a session filter.
+- **On a phone** the page is tight: the head on two lines (the period's name, then the chips, the
+  switch and the moves), each filter on one line that scrolls sideways, the four counts on one row
+  over the cost, and a row on two lines (time, chip, CR and the one-line title, then its facts).
+
 ## Triage: folded rows and the writes count
 
 Each Backlog row, P1 to P4, folds on a click on its head: `lane(parts)`'s `fold`, `folded` and
@@ -493,7 +536,10 @@ Each Backlog row, P1 to P4, folds on a click on its head: `lane(parts)`'s `fold`
 `aria-expanded` and a label in both languages. A folded row keeps its head (priority chip, count and
 grill-state counts), hides its post-its, groups and empty-row text, stays a drop target and is open by
 default. The choice is the device's preference `triageFolded`, the same for every project; a value
-that cannot be read reads as open. No other column or lane folds, and nothing folds by itself.
+that cannot be read reads as open. No other column or lane folds, and nothing folds by itself. A fold
+or an unfold keeps the place: the page's scroll, the swiped column (`.tri`'s sideways scroll) and the
+column's own scroll come back where they were, through the redraw rule ("A redraw keeps the place");
+Triage adds no rule of its own for it.
 
 The journal panel opens on three lines (what the count is, why the Chief of Staff may not know of
 those writes, what to type), then the list; the button carries a one-sentence tooltip. No new colour,

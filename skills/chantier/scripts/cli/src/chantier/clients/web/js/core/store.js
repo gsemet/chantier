@@ -38,6 +38,7 @@ const data = {
   historyPeriod: null, // History: the period ('week', 'month'), null for the day
   historyDate: null, // History: the date asked (YYYY-MM-DD), null for today
   historyPage: null, // History: the `history` topic's last value, kept across a failed read
+  historyView: null, // History: 'chronological' or 'state', read from the device's preference on first use
   copying: false, // Costs: the receipt is being copied as an image
   recomputing: false, // Costs: a recompute was asked and its figure has not arrived
   spendBy: 'model', // Costs: the card's switch, by 'model' or by 'role'

@@ -1,5 +1,5 @@
 // Draw markup into an element so that a refresh is not felt: nothing is redrawn when the markup is
-// the one already there, and a redraw keeps the scroll positions and the keyboard focus.
+// the one already there, and a redraw keeps every scroll position and the keyboard focus.
 import { $, $$, applyVars, setHtml, textOf } from './dom.js';
 
 const SEEN = new WeakMap();
@@ -12,17 +12,49 @@ function focusOf(root) {
   return { key: active.dataset.key ?? null, index: $$(FOCUSABLE, root).indexOf(active) };
 }
 
-// A scrolled element is named by its `data-scroll`; the root itself by the empty name.
-const scrollsOf = (root) =>
-  [root, ...$$('[data-scroll]', root)].map((el) => ({
-    name: el === root ? '' : el.dataset.scroll,
-    top: el.scrollTop,
-    left: el.scrollLeft,
-  }));
+const scrolled = (el) => el.scrollTop > 0 || el.scrollLeft > 0;
 
-function restore(root, focus, scrolls) {
-  for (const { name, top, left } of scrolls) {
-    const el = name ? $(`[data-scroll="${CSS.escape(name)}"]`, root) : root;
+// What finds a scrolled element of the markup again after a redraw: its `data-scroll` (a name that
+// wins), else its own `data-key`, else its place: its tag and classes, and its rank among the
+// elements alike under its nearest `data-key` ancestor (the root when none), as focus is found.
+function nameOf(el, root) {
+  if (el.dataset.scroll) return { scroll: el.dataset.scroll };
+  if (el.dataset.key) return { key: el.dataset.key };
+  const holder = el.parentElement.closest('[data-key]');
+  const anchor = holder && holder !== root && root.contains(holder) ? holder : null;
+  const like = [el.tagName.toLowerCase(), ...[...el.classList].map((c) => `.${CSS.escape(c)}`)];
+  const selector = like.join('');
+  return {
+    anchor: anchor?.dataset.key ?? null,
+    selector,
+    index: $$(selector, anchor ?? root).indexOf(el),
+  };
+}
+
+function find(name, root) {
+  if (name.scroll) return $(`[data-scroll="${CSS.escape(name.scroll)}"]`, root);
+  if (name.key) return $(`[data-key="${CSS.escape(name.key)}"]`, root);
+  const anchor = name.anchor ? $(`[data-key="${CSS.escape(name.anchor)}"]`, root) : root;
+  return anchor ? $$(name.selector, anchor)[name.index] : null;
+}
+
+// Every scroll a redraw could lose: the root, the scrollers that hold it (`.main`, kept by
+// reference: they are not replaced) and every element of the markup scrolled above 0, named or not.
+function scrollsOf(root) {
+  const held = [{ el: root, top: root.scrollTop, left: root.scrollLeft }];
+  for (let up = root.parentElement; up; up = up.parentElement) {
+    if (scrolled(up)) held.push({ el: up, top: up.scrollTop, left: up.scrollLeft });
+  }
+  const inner = $$('*', root)
+    .filter(scrolled)
+    .map((el) => ({ name: nameOf(el, root), top: el.scrollTop, left: el.scrollLeft }));
+  return { held, inner };
+}
+
+function restore(root, focus, { held, inner }) {
+  for (const { el, top, left } of held) Object.assign(el, { scrollTop: top, scrollLeft: left });
+  for (const { name, top, left } of inner) {
+    const el = find(name, root);
     if (el) Object.assign(el, { scrollTop: top, scrollLeft: left });
   }
   if (!focus) return;

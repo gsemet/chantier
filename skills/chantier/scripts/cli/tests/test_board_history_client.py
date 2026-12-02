@@ -34,9 +34,8 @@ def test_history_words_are_the_same_keys_in_both_languages_and_merged() -> None:
     for lang, nav in (("en", "History"), ("fr", "Historique")):
         text = _read("js", "i18n", f"{lang}.js")
         assert f"'nav.history': '{nav}'" in text and "...history," in text
-    used = set(
-        re.findall(r"""\bt[n]?\(\s*'(history\.[\w.]+)'""", _read("js", "views", "history.js"))
-    )
+    views = _read("js", "views", "history.js") + _read("js", "views", "history-view.js")
+    used = set(re.findall(r"""\bt[n]?\(\s*'(history\.[\w.]+)'""", views))
     assert used <= set(keys["en"]) | {"history.rounds", "history.undated", "history.unreadable"}
 
 

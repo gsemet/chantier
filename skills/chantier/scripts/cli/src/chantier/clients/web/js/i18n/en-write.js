@@ -85,10 +85,6 @@ export default {
   'journal.tip':
     'Changes saved by this board since your last ‘rescan’: open to see them and what to tell the Chief of Staff.',
 
-  'home.written': 'Written by the board',
-  'home.written_sub': 'since your last ‘rescan’ to the CoS',
-  'home.written_none': 'nothing since your last ‘rescan’',
-
   'new.button': '+ New',
   'new.title': 'A new idea',
   'new.idea': 'Your new idea',
