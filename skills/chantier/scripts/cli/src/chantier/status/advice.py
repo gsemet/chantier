@@ -158,6 +158,9 @@ def cr_step(
     return driver_step(d, c, events, f or read_facts(repo, c))
 
 
+NOTHING_DUE = "nothing due: wait"
+
+
 def next_line(out: list[str], text: str) -> list[str]:
     """`next: <text>`, or none when the output already holds a `next:` line."""
     return [] if any(x.startswith("next: ") for x in out) else [f"next: {text}"]
@@ -179,7 +182,7 @@ def first_due(repo: Repo, d: BatchRecord) -> str:
     """The first due item, and how many more `next --epoch` lists; `nothing due: wait`."""
     items = due(repo, d, read_events(repo.store, repo.batch_dir(d.id)))
     if not items:
-        return "nothing due: wait"
+        return NOTHING_DUE
     more = len(items) - 1
     rest = f" (+{more} more: `next --epoch {d.foreman_epoch}`)" if more else ""
     return items[0].text + rest

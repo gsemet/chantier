@@ -562,7 +562,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "the main checkout after a merge, a sync of the checkout"
+      "trigger": "the main checkout after a merge, a sync of the checkout, a main checkout: <n> behind line"
     },
     "sync": {
       "readings": [

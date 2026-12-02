@@ -713,8 +713,8 @@ class Foreman:
                               encoding="utf-8")
 
     def fast_forward(self, cr: str) -> str:
-        """`help main-checkout`: steps 2 to 5 (step 1 reads the rules,
-        which say nothing against it here), then the `main checkout:` note on the CR."""
+        """`help main-checkout`: steps 2 to 5 (step 1 stops nothing here: no eval's word, no
+        worktree, no rule against it), then the `main checkout:` note on the CR."""
         remote, default = "origin", "main"
         why = None
         branch = self.git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()

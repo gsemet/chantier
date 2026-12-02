@@ -13,6 +13,7 @@ from chantier.commands.batch_status_rows import (
     _seen_lines,
     _unpaused_line,
 )
+from chantier.commands.checkout_line import main_checkout_line
 from chantier.core.ended import ABANDONED, ENDED
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord, EventRecord
@@ -94,6 +95,7 @@ def since_lines(  # noqa: PLR0913, PLR0917 - the record, its events numbered, th
         lines.append(f"no change since {since}")
     lines += _unpaused_line(d)
     lines += watch_lines(repo, d)
+    lines += main_checkout_line(repo, d)
     lines += _seen_lines(repo, d)
     if unread := sum(1 for a in d.asks if not a.read):
         lines.append(f"{unread} asks unread: `chantier asks`")

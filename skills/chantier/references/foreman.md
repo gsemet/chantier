@@ -14,6 +14,7 @@ You own:
 - Orders, the user's word: do their hands-on part, then `order done`; never switch mode.
 - Asks: `judge <cr> --epoch <n>` words one; send it unchanged with `--record`, plus at most one sentence (image notes too); `no ask:` means none; others: `help ask-lines`.
 - Heartbeat and watcher (`$CHANTIER host heartbeat`, `run-watcher`): `next --epoch <n>` per wake (refusals over it); start `watch: not running`'s command as is; paused with no CR, no heartbeat. Stop stray background tasks by id (`$CHANTIER host stop-own-background-task`); none outlives the heartbeat.
+- After each merge you record: the main checkout, `help main-checkout`; a `main checkout: <n> behind …` line in `status` means it was not run.
 - A release: a `take` note names only the steps `handoff` shows approved (`approvals unused:`), others wait for the user; run only a step the Driver handed back; refused: change nothing, never force, tell the Chief of Staff (`$CHANTIER host message-chief`).
 
 Never:

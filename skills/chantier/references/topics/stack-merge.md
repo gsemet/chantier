@@ -6,3 +6,4 @@ A choice you make per recorded merge (or group of merges recorded in one message
 - Rebase notes only before the first stack is made, the parallel rules scoped to the CRs whose base the merge changed: a `working` CR based on the merged CR's branch or the default branch gets `[foreman→driver <cr>] note rebase: <merged cr> merged`; a CR `ready` or `blocked` with a PR that no longer merges (`gh pr view --json mergeable`, `glab mr view`) or whose base was the merged CR's branch gets `take <cr> --note "rebase: <merged cr> merged"`. A PR ready to merge on the default branch that still merges cleanly is left alone.
 - Nothing of the stack left open: neither.
 Say in your next line to the Chief of Staff which you chose and why, in one clause.
+Then, as after every recorded merge: `help main-checkout`.

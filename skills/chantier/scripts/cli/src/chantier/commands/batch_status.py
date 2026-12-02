@@ -17,6 +17,7 @@ from chantier.commands.batch_status_rows import (
     age_text,
 )
 from chantier.commands.batch_status_since import check_since, since_lines
+from chantier.commands.checkout_line import main_checkout_line
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
 from chantier.commands.cost.pricing import TO_DATE, sum_unpriced
 from chantier.commands.cost.sessions import chief_line, cost_rows, foreman_uuid
@@ -218,6 +219,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     lines += _unpaused_line(d)
     lines.append(last_closed_text(last_closed(repo)))
     lines += watch_lines(repo, d)
+    lines += main_checkout_line(repo, d)
     lines += status_block(repo, d)
     lines += [
         _cr_row(repo, d, c, args.notes, (events, stopped))
