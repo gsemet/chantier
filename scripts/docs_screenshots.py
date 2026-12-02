@@ -239,7 +239,7 @@ def views(page: Page, url: str, size: str) -> None:
     shot(page, "help", size)
     goto(page, url, "batch", "shop-api")
     shot(page, "batch", size)
-    # on a phone the PR column comes first
+    # on a phone the page opens on the Graph tab (batch-phone.png); the other tabs at pc size only
     for tab in ("graph", "gantt", "cards") if size == "pc" else ():
         goto(page, url, "batch&t=" + tab, "shop-api")
         page.wait_for_selector(

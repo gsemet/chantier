@@ -1,5 +1,5 @@
 // The Batch view: four figures, four tabs on the same batch (the Kanban of its three folders, the
-// graph of the CRs by dependency, the Gantt, the time cards) and the PR column. The mode and the
+// graph of the CRs in bands by state, the Gantt, the time cards) and the PR column. The mode and the
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
 // view. The graph's arrows are
 // measured, so they are drawn in `after` and on a resize. The Gantt and the time cards are modules
@@ -18,7 +18,7 @@ import { spentAge } from '../model/spend-age.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty, kpi, meter } from '../ui/parts.js';
-import { bindLight, drawEdges, graphBlock, toggleFold } from './batch-graph.js';
+import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
 import { kanbanBlock } from './batch-kanban.js';
 import { bindGateLinks } from './batch-pr-card.js';
 import { prsBlock } from './batch-prs.js';
@@ -94,8 +94,8 @@ function recordFigures(rec) {
 
 const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };
 
-// The Batch page on a closed batch: its graph from the record, with its arrows; no PR column. Its
-// record keeps no events, so the Gantt and the time cards show only a note (nothing is imported).
+// The Batch page on a closed batch: its graph from the record, all its CRs finished, so with no
+// arrow (a hover still lights a CR's waits); no PR column. Its record keeps no events, so the Gantt and the time cards show only a note (nothing is imported).
 function recorded(rec, state) {
   const line = DEPS_LINE[rec.after_source];
   const note = line ? html`<p class="note">${t(line)}</p>` : '';
@@ -133,6 +133,34 @@ function rowsNow() {
   return record ? recordRows(record) : (data?.batch?.crs ?? []);
 }
 
+// The one scroll of the graph: the first time it is shown in a page load, the page scrolls so that
+// the In progress band is in view, when it is not already; never again (no scroll on a live update,
+// a resize, a tab re-entry or another batch), and none when no CR is in progress.
+let opened = false;
+
+function openOnProgress(root) {
+  if (opened || !$('.graph', root)) return;
+  opened = true;
+  const band = $('[data-band="progress"]', root);
+  if (!band) return;
+  const box = band.getBoundingClientRect();
+  if (box.top >= viewTop() && box.bottom <= viewBottom()) return;
+  band.scrollIntoView({ block: 'start' });
+}
+
+// The part of the window the page shows: below the sticky breadcrumb bar, and above the phone's
+// fixed bottom bar when it is shown.
+function viewTop() {
+  const head = $('.main > .head');
+  return head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+}
+
+function viewBottom() {
+  const bar = $('.bnav');
+  const box = bar?.getBoundingClientRect();
+  return box?.height ? Math.min(window.innerHeight, box.top) : window.innerHeight;
+}
+
 // The graph tab: the arrows follow the layout, a resize redraws them once per frame, and a hover
 // lights a CR.
 const graphTab = {
@@ -147,19 +175,17 @@ const graphTab = {
     let alive = true;
     document.fonts?.ready.then(() => alive && onResize());
     const stop = bindLight(root, rowsNow);
-    const stopFold = delegate(root, 'click', '[data-fold]', () => {
-      toggleFold();
-      update({});
-    });
     return () => {
-      stopFold();
       alive = false;
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(frame);
       stop();
     };
   },
-  after: (root) => drawEdges(root, rowsNow()),
+  after: (root) => {
+    drawEdges(root, rowsNow());
+    openOnProgress(root);
+  },
 };
 
 // The module of the open tab: the graph, the Gantt or the time cards once loaded; none while one is

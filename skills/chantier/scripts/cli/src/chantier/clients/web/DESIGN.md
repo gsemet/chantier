@@ -34,7 +34,7 @@ fails when the table and `tokens.css` disagree.
   `css/components/chip.css`; the priority chip is Triage's, filled with the priority colour, on
   every card that has a priority (inbox, P1 to P4, 3-ready); a card of a CR in the batch shows in
   that place its batch folder (1-pending, 2-actives, 3-done) in a neutral grey chip, never a
-  priority; a chip used as a filter toggle (Triage's priorities, the Inbox's kinds) is the
+  priority (the Batch graph's card hides it on a phone, where its band says it); a chip used as a filter toggle (Triage's priorities, the Inbox's kinds) is the
   same chip, filled when on, outlined grey when off (`.tag.st.off`), the same size in both states. A lane, built by
   the same module (`lane(parts)`), sits in a column's body and has no dot: a Backlog lane's head is
   its priority chip, its count, its grill counts and its fold chevron; Triage's last column holds two named lanes,
@@ -246,6 +246,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--gap-main`           | `32px`                                                                                                                                                                  | space  | the gap between a page's main regions                           |
 | `--phone-max`          | `760px`                                                                                                                                                                 | size   | a frame's size                                                  |
 | `--chart-height`       | `160px`                                                                                                                                                                 | size   | a chart's plot height                                           |
+| `--graph-width`        | `720px`                                                                                                                                                                 | size   | the Batch graph's column                                        |
 
 ### Off-scale values, kept as they were
 
@@ -343,36 +344,62 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
 
 ## The Batch graph's arrows
 
-- An arrow goes from the right edge of a CR to the middle of the left edge of the CR that waits for
-  it, and arrives level.
+- An arrow goes from a CR to the CR that waits for it: it leaves the right edge of the CR, runs in a
+  lane beside the column (at its right) and enters the middle of the right edge of the CR that
+  waits for it, so it crosses no card, whether the two are neighbours in the column or not; a wait
+  that points upward is drawn upward as it is.
+- Two arrows whose spans overlap run in two lanes, the shortest nearest the column.
 - All of a CR's arrows share that point, under one arrowhead drawn once per CR
   (`path.head[data-to]`), never one per arrow.
 - Unlit arrows are drawn behind the cards.
 - On hover or focus, the lit arrows and their heads are drawn again in `--accent` in a layer above
-  the cards (`svg.edges.top`, `z-index` 2, no pointer events), so an arrow that skips a level can
-  be followed end to end.
-- No routing around cards, and no new colour, size or token.
-- Only the transitive reduction of the waits among the drawn CRs is drawn (`reducedEdges`); the
-  Gantt keeps every declared wait.
-- A hover still lights every declared wait's card, the implied ones included.
+  the cards (`svg.edges.top`, `z-index` 2, no pointer events), so an arrow can be followed end to
+  end.
+- Only the open waits are drawn: the waits between CRs that are not finished (no arrow leaves or
+  reaches a merged, cancelled or abandoned CR), and of those only the transitive reduction
+  (`reducedEdges` over the CRs not finished); a closed batch's record draws no arrow. The Gantt
+  keeps every declared wait.
+- A hover still lights every declared wait's card, the met and the implied ones included (a
+  finished CR it waited for is lit as a card, with no arrow).
 - A node's wait count holds every declared wait, and names them in its `title`.
 - The Gantt keeps its own markers.
+- No new colour.
 
 ## The Batch graph's layout
 
-- The levels share the central column (`flex: 1 1 0`, 180px to 300px, 30px apart); the box scrolls
-  sideways only when they do not fit.
-- The canvas is measured from zero at each draw, so it is as tall as the tallest drawn level.
-- Within a level, cards follow a three-pass barycentre order of the drawn arrows, ties in record
-  order, never a state or a time.
-- A card's place changes when a wait changes or, while folded, when a CR ends (merged, cancelled or
-  abandoned); the rule that each CR keeps one place for its whole life no longer holds.
-- On a live batch the ended CRs are folded behind the "N merged" toggle chip (`.gbar`), which counts
-  the cancelled and the abandoned ones beside the merged, unfolded back into today's levels; a closed
-  record has no fold.
-- On a level narrower than 240px the state badge shows its icon only (`graph-level` container,
-  `chip.css`).
-- No new colour, size or token.
+- One column of CRs, at every width, in up to three bands by state, top to bottom, each under its
+  heading: Finished (merged, cancelled, abandoned), In progress (an open CR that is not queued) and
+  Coming (a queued CR); a band with no CR is not drawn. The mode (stack, series, parallel) changes
+  nothing in the bands, and a closed batch's record draws its CRs in Finished.
+- Within a band a CR comes after the CRs it waits for (its dependency level over all the batch's
+  CRs), ties in record order, never a time.
+- The Finished band is always drawn unfolded: no fold chip.
+- The column is centred, at most `--graph-width` (720px) wide on desktop, and fills the width on a
+  phone; the lane of arrows sits in its right padding. The box never scrolls sideways.
+- The canvas is measured from zero at each draw, so it is as tall as the drawn column.
+- The state badge shows its word.
+- The first time the Graph tab is shown in a page load, the page scrolls once so that the In
+  progress band is in view (when it is not already, counting the sticky breadcrumb bar and the
+  phone's bottom bar), its heading landing below the breadcrumb bar (`scroll-margin-top`); it never scrolls by itself again (no scroll on
+  a live update, a resize, a tab re-entry or another batch), and not at all when no CR is in
+  progress.
+- No new colour.
+
+## The Batch page on a phone
+
+At 760px or less (`@media (max-width: 760px)`):
+
+- The four figures sit in one row of four small tiles (`.batch .bhead`), each with its label and its
+  figure only: the sub-line and the Spent meter are hidden. Home, Costs and History keep their
+  tiles.
+- The open tab comes right below the figures, and the PR column below the open tab (from 1100px
+  down already, where the graph's column would be too narrow beside it).
+- The graph's card is lighter (the card's `lite` variant): its folder chip and its band go, but a
+  merged CR's age and gate; it keeps its number, the "next" tag, its folder label, its burst, its
+  state badge, its title and its step line, and a tap opens the CR as on desktop.
+- The Graph is the tab the page opens on, with no `t=` in the address and no tab kept on the device
+  (`defaultTab` in `js/core/store.js`); the Kanban stays first in the tab bar and is the default on
+  desktop.
 
 ## Releases and their order
 

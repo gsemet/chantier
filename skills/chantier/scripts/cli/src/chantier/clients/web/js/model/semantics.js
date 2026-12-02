@@ -205,29 +205,6 @@ export function reducedEdges(rows) {
   return all.filter(([a, b]) => !reach(a, b, b));
 }
 
-// The columns of `levels(rows)` reordered to cut crossings: three barycentre passes (down, up, down)
-// over `pairs` (`reducedEdges(rows)`), each sort stable. Depends on the waits only.
-export function orderLevels(cols, pairs) {
-  const out = cols.map((col) => [...(col ?? [])]);
-  const sort = (i, side) => {
-    const place = new Map();
-    for (const col of out) for (const [k, c] of col.entries()) place.set(c.cr, k);
-    const key = (c, k) => {
-      const mates = pairs
-        .filter((p) => p[1 - side] === c.cr && place.has(p[side]))
-        .map((p) => place.get(p[side]));
-      return mates.length ? mates.reduce((x, y) => x + y, 0) / mates.length : k;
-    };
-    const keyed = out[i].map((c, k) => [key(c, k), c]);
-    keyed.sort((x, y) => x[0] - y[0]);
-    out[i] = keyed.map(([, c]) => c);
-  };
-  for (let i = 1; i < out.length; i++) sort(i, 0); // sources: pair [from, to], c is `to`
-  for (let i = out.length - 2; i >= 0; i--) sort(i, 1); // targets: c is `from`
-  for (let i = 1; i < out.length; i++) sort(i, 0);
-  return out;
-}
-
 // A paused batch that never held a CR: opened empty, waiting for its first `order add`.
 export const noCrYet = (batch) => batch?.state === 'paused' && batch.crs_total === 0;
 

@@ -1,7 +1,8 @@
-/* The Batch graph: a dotted grid, one column per level, white nodes, the arrows between them. */
+/* The Batch graph: a dotted grid, one column of white nodes in bands by state (Finished, In progress,
+   Coming), centred at a reading width, the lane of arrows at its right. */
 .batch .gscroll {
   min-width: 0;
-  overflow-x: auto;
+  overflow-x: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background-color: var(--grid-bg);
@@ -12,30 +13,28 @@
 .batch .graph {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-off-30);
-  min-width: min-content;
-  padding: var(--space-4) var(--space-4) var(--space-off-30);
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--graph-width);
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-off-50) var(--space-off-30) var(--space-4);
 }
 
-.batch .gbar {
-  display: flex;
-  margin-bottom: var(--space-2);
-}
-
-.batch .lvl {
+.batch .band {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  flex: 1 1 0;
-  min-width: 180px;
-  max-width: 300px;
-  container: graph-level / inline-size;
+  min-width: 0;
 }
 
-.batch .lvlh {
+/* the one scroll on opening lands the In progress heading below the sticky breadcrumb bar */
+.batch .band[data-band="progress"] {
+  scroll-margin-top: calc(var(--crumb-height) + var(--space-3));
+}
+
+.batch .bandh {
   margin-bottom: calc(-1 * var(--space-off-2));
   color: var(--ink3);
   font-size: var(--text-small);
@@ -168,16 +167,5 @@
 @media (prefers-reduced-motion: reduce) {
   .batch .spark {
     animation: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .batch .graph {
-    gap: var(--space-off-50);
-  }
-
-  .batch .lvl {
-    flex: none;
-    width: 250px;
   }
 }

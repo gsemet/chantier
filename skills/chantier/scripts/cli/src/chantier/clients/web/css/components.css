@@ -252,3 +252,29 @@ th.num {
   color: var(--ink3);
   font-size: var(--text-small);
 }
+
+/* the Batch page's figures on a phone: one row of four small tiles, the label and the figure only */
+@media (max-width: 760px) {
+  .batch .bhead .kpi {
+    gap: var(--space-off-2);
+    min-width: 0;
+    padding: var(--space-2);
+  }
+
+  .batch .bhead .kpi .l {
+    font-size: var(--text-badge);
+    line-height: 1.2;
+  }
+
+  .batch .bhead .kpi b {
+    overflow: hidden;
+    font-size: var(--text-off-16);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .batch .bhead .kpi .sub,
+  .batch .bhead .kpi .meter {
+    display: none;
+  }
+}

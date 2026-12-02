@@ -2,6 +2,7 @@
    on the right, one SVG over it; the SVG is the graph's `svg.edges`, so the arrows and the light are
    shared. The bars take their state's colour, the open one is hatched. */
 .batch .gscroll[data-scroll="gantt"] {
+  overflow-x: auto;
   background-image: none;
   background-color: var(--panel);
 }

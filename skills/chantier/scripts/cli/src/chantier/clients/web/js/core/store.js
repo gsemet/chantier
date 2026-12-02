@@ -1,13 +1,17 @@
 // The page's one state, and who listens to it. One object, replaced by patches. With the router,
 // this module is the only one that writes the browser's `localStorage`.
 
+// The Batch view's default tab, read from the width: the Graph on a phone (the board's breakpoint,
+// 760px or less), the Kanban otherwise. The router reads it too (it imports this module).
+export const defaultTab = () => (matchMedia('(max-width: 760px)').matches ? 'graph' : 'kanban');
+
 const data = {
   board: null, // the `board` topic: the projects of the surface, one line each
   project: null, // the id of the project shown, or '*' for All projects
   view: 'home',
   helpTopic: null, // Help: the open topic's id (the address's h=), or null
   batchId: null, // Costs and Batch: the batch the navigator chose (its id), or null for the latest
-  batchTab: 'kanban', // Batch: the open tab, `kanban`, `graph`, `gantt` or `cards` (the address's `t=`)
+  batchTab: defaultTab(), // Batch: the open tab, `kanban`, `graph`, `gantt` or `cards` (the address's `t=`)
   data: null, // the `project` topic: the project's record
   rev: null, // the record's revision, as the server names it
   now: null, // the server's instant, from its last answer
