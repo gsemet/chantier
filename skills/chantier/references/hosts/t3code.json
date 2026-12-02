@@ -11,7 +11,7 @@
         "`t3_thread_launch` with `title: \"<title>\"`, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree), and optional `modelSelection`.",
         "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "own-session-id",
@@ -93,7 +93,7 @@
         "`t3_thread_send` with `threadId`, `message` and `mode: \"auto\"` (starts an idle thread, steers a running turn or queues).",
         "In replies to the user, mention any thread by its verbatim `link`."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "session-link",
@@ -464,7 +464,7 @@
         "T3 Code attaches the project root and any tracked folders (such as a planning surface) to the thread workspace.",
         "A refused read or write outside the attached workspace is reported with its exact text."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "move-session",
