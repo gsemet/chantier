@@ -145,7 +145,10 @@
   answers "Tout" (2026-11-21) and board-griller-Q4 B and Q20, with no measured cost; a fifth, a client's command: for a client logged in with `chantier login`, the `cli.run` op runs one chantier command (any but `serve`, `webui`, `watch`, `live`, `login`, `logout`, `gate`, `push` and `help`) as a child process of the server's own build, never forwarded again, in its planning folder on the server's machine (its worktrees, transcripts and paths), with the client's arguments and its batch, host and session variables, behind the private key, and returns its output, its exit code and its launch form; that command edits the batch and the planning folder exactly as when run locally, but prints no watcher line; built on the user's answers remote-cli-Q2, Q5, Q10, Q12 and Q15 (2026-11-22), with no measured cost; it takes its
   dependencies like the rest of the CLI and knows no role but the board's Griller. The same process is the
   forge hub while it runs (one per planning surface and machine, holding the same `chantier/hub.lock` the claim above takes, started by a session's watcher,
-  detached, when none runs and the session holds the seat and no chantier dev session of the
+  detached (on Windows through a launcher that exits at once, in a new process group with no
+  console window, so it has no live parent when a host's Monitor ends the watcher's process tree,
+  a tree kill by parent PID that a breakaway from the host's job does not stop; on macOS and Linux
+  in a new session), when none runs and the session holds the seat and no chantier dev session of the
   surface holds its seat with another build (its `seat.json`'s `build`, its watcher's lock held:
   such a watcher waits and links when the board runs, board-restart-Q2), on the user's one yes for the watcher
   and the board, or by the Chief of Staff on a host that cannot run the watcher, or by

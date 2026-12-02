@@ -536,6 +536,7 @@
           "means": [
             "Run the printed command with ` --stream` added, through `Monitor`, with its longest timeout (30 minutes); each block (`... still watching`) wakes you.",
             "At its expiry, while a batch runs or is paused, run again the command the last `still watching` line printed, else the one it was armed with.",
+            "The board outlives the expiry: the watcher run again links to it from the cursor in that command, so no event is lost; never arm it before the expiry.",
             "With no batch running or paused, do not arm it again at its expiry: start the watcher again at the user's next message."
           ],
           "mark": "untested"

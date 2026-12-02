@@ -85,22 +85,52 @@ def serve_argv(repo: Repo, session: str) -> list[str]:
     return [*shlex.split(cli_command(repo)), "serve", "--seat", session, "--stop-idle"]
 
 
+# Windows: the launcher `spawn` runs, which starts the board with the flags it is given, prints the
+# board's PID and exits at once. Isolated (`-I`): no module of the working folder shadows its own.
+LAUNCHER = (
+    "import subprocess, sys\n"
+    "n = subprocess.DEVNULL\n"
+    "p = subprocess.Popen(sys.argv[2:], stdin=n, stdout=n, stderr=n, close_fds=True,"
+    " creationflags=int(sys.argv[1]))\n"
+    "print(p.pid, flush=True)\n"
+)
+LAUNCH_S = 15.0  # the launcher's longest life: one process start
+
+
 def spawn(argv: list[str], cwd: Path) -> int:
     """Start the board detached, never waited on: it outlives the watcher, its output goes
-    nowhere. Windows: a new process group and a hidden console of its own, which its children
-    (`git`, `gh`) inherit; never `DETACHED_PROCESS`, under which Windows ignores
-    `CREATE_NO_WINDOW` and each child would open a console window."""
+    nowhere; the PID returned is the process of `argv` itself. Windows: a new process group and
+    a hidden console of its own, which its children (`git`, `gh`) inherit; never
+    `DETACHED_PROCESS`, under which Windows ignores `CREATE_NO_WINDOW` and each child would open
+    a console window. The board is started through a launcher that exits at once, so it has no
+    live parent: a host's `Monitor` ends the watcher's process tree by parent PID at its expiry
+    (seen on T3 Code on Windows, 2026-12-02), which a breakaway from the host's job does not
+    stop. macOS and Linux: a new session."""
     if sys.platform == "win32":
         flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
-        return subprocess.Popen(
-            argv,
+        launcher = subprocess.Popen(
+            [sys.executable, "-I", "-c", LAUNCHER, str(flags), *argv],
             cwd=cwd,
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             close_fds=True,
             creationflags=flags,
-        ).pid
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        try:
+            out, err = launcher.communicate(timeout=LAUNCH_S)
+        except subprocess.TimeoutExpired:
+            launcher.kill()  # this call's own child, by its handle
+            launcher.communicate()
+            raise OSError(f"the board's launcher did not exit in {LAUNCH_S:.0f} s") from None
+        pid = out.strip()
+        if launcher.returncode != 0 or not pid.isdigit():
+            lines = err.strip().splitlines() or [f"the launcher exited {launcher.returncode}"]
+            raise OSError(lines[-1])
+        return int(pid)
     else:
         return subprocess.Popen(
             argv,
