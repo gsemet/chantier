@@ -211,7 +211,7 @@ Untested. Varies by underlying provider; shipped default is `5m`.
 
 ## steering-wake-bound
 
-Untested. Shipped default is `15m`.
+Untested. Shipped default is `30m`.
 
 ## heartbeat
 

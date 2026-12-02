@@ -500,7 +500,7 @@
       ],
       "means": [
         "T3 Code schedules accept cron expressions (`schedule_task` or `schedule`), with no 60-minute cap enforced by the CLI.",
-        "The shipped `steering_wake` default for `t3code` is `15m`."
+        "The shipped `steering_wake` default for `t3code` is `30m`."
       ],
       "mark": "untested"
     },
