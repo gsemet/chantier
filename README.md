@@ -236,7 +236,7 @@ for you, the backlog and the merged CRs, and, once opened, it lets you triage th
 ![The web board: a batch in stack mode, its CRs in the Kanban tab by stage, the PRs to review and the drafts](docs/web-board/batch-pc.png)
 
 *The web board with a batch running, on a made-up project.* It updates live, and it is one client of the server's published API ([server API](docs/server-api.md)), which a script or another app can use too ([the server, drawn](docs/surface-server.svg)). On Claude Code, a read-only pane shows
-the same record beside it; open it with `/chantier-board`, or by loading the Chief of Staff. See
+the same record beside it; open it with `/chantier-board`. See
 [boards](docs/boards.md) for the pane and [the web board](docs/web-board.md) for every view, with
 pictures.
 

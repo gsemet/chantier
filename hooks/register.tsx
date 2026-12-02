@@ -24,7 +24,6 @@ import type {
 const PANE = 'cr-board'
 const TITLE = 'CR board'
 const COMMAND = 'chantier-board'
-const PANE_SKILLS = ['chantier', 'chief-of-staff']
 const ROLE_SKILLS = ['chantier', 'chief-of-staff', 'griller']
 const WHO: Record<string, string> = { 'chief-of-staff': 'the Chief of Staff', griller: 'the Griller' }
 const reloadLine = (role: string) => {
@@ -1000,18 +999,13 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // A session that loads the chantier skill (the router) or the chief-of-staff skill gets the
-  // pane, a griller does not; the prompt is returned unchanged.
+  // A skill load records a chantier role skill (the router, the Chief of Staff, a Griller) for the
+  // reload after a compaction and opens nothing: the pane opens on `/chantier-board` only. The
+  // prompt is returned unchanged.
   on('skill.prompt', async ($, e, next) => {
     const result = await next(e)
     const name = e.skill.split(':').pop() ?? ''
     if (ROLE_SKILLS.includes(name)) await update($, roles, list => [...list.filter(n => n !== name), name])
-    if (!PANE_SKILLS.includes(name)) return result
-    try {
-      await open($)
-    } catch (err) {
-      await update($, feed, f => ({ ...f, note: message(err) }))
-    }
     return result
   })
 

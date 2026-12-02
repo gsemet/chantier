@@ -19,8 +19,8 @@ file, the git folder's `chantier/server.json`, for the web board's key (the link
 
 ### How to open it
 
-`/chantier-board` shows or hides it. Loading the `chantier` or `chief-of-staff` skill opens it too
-(not `griller`).
+`/chantier-board` shows or hides it. Loading a skill opens nothing; the first-turn welcome names
+the command.
 
 ### How to read it
 

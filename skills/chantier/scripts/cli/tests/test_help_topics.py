@@ -287,3 +287,48 @@ def test_prepared_host_map_reading_is_resolved_per_host(tmp_path: Path) -> None:
     assert claude[1] == "--- references/a.md#One ---" and "text" in claude
     assert copilot[1] == "--- references/b.md ---" and "other" in copilot
     assert t3code[1] == "--- references/b.md ---" and "other" in t3code
+
+
+def _entry_points(where: str) -> str:
+    """The board's entry points as shipped: the `first-turn` topic's last reading's last line, or
+    the router's role question (`SKILL.md`'s first bullet)."""
+    if where == "first-turn":
+        reading = load_topics()["first-turn"].readings[-1]
+        assert isinstance(reading, str)
+        return (REFERENCES / reading).read_text("utf-8").strip().splitlines()[-1]
+    text = (SKILL / "SKILL.md").read_text("utf-8")
+    return next(line for line in text.splitlines() if line.startswith("- With **no live Chief"))
+
+
+@pytest.mark.parametrize("where", ["first-turn", "router"])
+def test_the_welcome_ends_with_the_boards_entry_points_and_no_key(where: str) -> None:
+    text = _entry_points(where)
+    for command in ("`/chantier-board`", "`chantier live`", "`chantier webui`"):
+        assert command in text, (where, command)
+    # The pane's host is named by the id `$CHANTIER host` prints (the row's "host"), never the
+    # row file's stem.
+    host_id = json.loads((REFERENCES / "hosts" / "claude-code.json").read_text("utf-8"))["host"]
+    assert f"`{host_id}`" in text and "`claude-code`" not in text, where
+    assert "?k=" not in text and not re.search(r"https?://\S*[?&]k(ey)?=", text), where
+    assert not re.search(r"(?<!not )(?<!never )\brun (`\$CHANTIER |`chantier |`)?webui", text), (
+        where
+    )
+
+
+_PANE_ON_LOAD = re.compile(
+    r"(load\w*|skill|charg\w*)\b[^.\n]{0,60}\b(opens?|ouvre)\b[^.\n]{0,20}\b(pane|volet)\b"
+    r"|\b(pane|volet)\b[^.\n]{0,40}\b(opens?|opened|ouvert)\b[^.\n]{0,30}\b(load|charg)",
+    re.IGNORECASE,
+)
+
+
+@pytest.mark.parametrize("folder", ["skills", "agents", "com.github.copilot/agents"])
+def test_no_shipped_text_says_a_skill_load_opens_the_pane(folder: str) -> None:
+    found = [
+        f"{p.relative_to(PLUGIN_ROOT)}:{n}"
+        for ext in ("*.md", "*.js")
+        for p in sorted((PLUGIN_ROOT / folder).rglob(ext))
+        for n, line in enumerate(p.read_text("utf-8").splitlines(), 1)
+        if _PANE_ON_LOAD.search(line) and "opens nothing" not in line
+    ]
+    assert not found, found
