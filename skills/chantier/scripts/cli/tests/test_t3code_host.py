@@ -14,9 +14,7 @@ from conftest import PLUGIN_ROOT, Chantier
 
 from chantier.board import griller_host
 from chantier.board.projects import Project
-from chantier.commands.cost.sessions import chief_read, cost_rows
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
-from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.host_rows import load_rows
 from chantier.playbook import edit, models
@@ -154,18 +152,20 @@ def test_t3code_open_take_and_driver_brief(
     assert any("chantier cr-driver for CR-101" in line for line in out)
     brief_path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
     assert "=== host rows: t3code" in brief_path.read_text(encoding="utf-8")
-    # pause and close work cleanly on t3code without a false $0.00
-    code, _, err = chantier("order", "drop", "CR-101", "--note", "trash")
-    assert code == 0, err
-    code, _, err = chantier("cancel", "CR-101", "--epoch", "1")
-    assert code == 0, err
-    code, _, err = chantier("order", "done", "O-1", "--epoch", "1")
-    assert code == 0, err
-    code, _, err = chantier("pause", "--epoch", "1")
-    assert code == 0, err
+    # pause and close work cleanly on t3code without a false $0.00: no T3 Code store here
+    monkeypatch.setenv("CHANTIER_T3CODE_DATA", str(repo / "no-t3-store"))
+    for step in (
+        ("foreman", "transcript", "thread-abc", "--epoch", "1"),
+        ("order", "drop", "CR-101", "--note", "trash"),
+        ("cancel", "CR-101", "--epoch", "1"),
+        ("order", "done", "O-1", "--epoch", "1"),
+        ("pause", "--epoch", "1"),
+    ):
+        code, _, err = chantier(*step)
+        assert code == 0, (step, err)
     code, out, err = chantier("close")
-    assert code == 0, (out, err)
-    assert any("Spent: not measured on T3 Code yet" in line for line in out)
+    store_gone = "T3 Code's store is not found"
+    assert code == 0 and any(x.startswith(f"Spent: unknown: {store_gone}") for x in out), out
     code, out, err = chantier("close", "--yes")
     assert code == 0, (out, err)
     assert out[0].startswith("closed batch-01:")
@@ -175,10 +175,10 @@ def test_t3code_open_take_and_driver_brief(
         )
     )
     assert closed["cost_usd"] is None
-    assert closed["cost_cause"] == "not measured on T3 Code yet"
+    assert str(closed["cost_cause"]).startswith(store_gone)
 
 
-def test_t3code_costs_and_board_griller_refuse_cleanly(
+def test_t3code_board_griller_refuses_cleanly(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     open_batch(repo, chantier, monkeypatch, "Add T3 Code")
@@ -186,13 +186,6 @@ def test_t3code_costs_and_board_griller_refuse_cleanly(
     data["host"] = "t3code"
     write_record(repo, data)
     r = Repo.find(repo)
-    batch_rec = BatchRecord.model_validate(data)
-    assert chief_read(r, batch_rec) == "not measured on this host"
-    with pytest.raises(ChantierError) as exc:
-        cost_rows(r, batch_rec, "t3code", ["thread-abc"])
-    assert exc.value.code == EXIT_PRECONDITION
-    assert "T3 Code" in str(exc.value)
-
     _clear_host_env(monkeypatch)
     monkeypatch.setenv("T3CODE_THREAD_ID", "thread-abc")
     proj = Project(id="p", repo=r)

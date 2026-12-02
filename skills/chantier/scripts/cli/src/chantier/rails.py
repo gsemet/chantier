@@ -235,9 +235,28 @@ def usd_text(amount: float, unpriced: dict[str, Any] | None, places: int = 2) ->
     return f"{'at least ' if unpriced else ''}${amount:.{places}f}"
 
 
+UNKNOWN_PART = "unknown: "  # an `unpriced` key that is a part not read (T3 Code), not a model
+
+
 def not_priced(unpriced: dict[str, Any]) -> str:
-    """`3 calls of <model> not priced`, one `N calls of <model>` per model."""
-    return ", ".join(f"{n} calls of {m}" for m, n in unpriced.items()) + " not priced"
+    """`3 calls of <model> not priced`, one `N calls of <model>` per model; a part that could not
+    be read at all (an `unknown: <who>: <cause>` key) is named as it is, with no count."""
+    models = {m: n for m, n in unpriced.items() if not m.startswith(UNKNOWN_PART)}
+    parts = [", ".join(f"{n} calls of {m}" for m, n in models.items()) + " not priced"] * bool(
+        models
+    )
+    return "; ".join(parts + [m for m in unpriced if m.startswith(UNKNOWN_PART)])
+
+
+def unknown_only(un: dict[str, Any]) -> bool:
+    """Only parts that could not be read, no call of a model left unpriced."""
+    return bool(un) and all(m.startswith(UNKNOWN_PART) for m in un)
+
+
+def group_usd(group: list[Any]) -> float | None:
+    """A CR's dollars from its `cost_groups` entry (calls, dollars, not priced...); None
+    (unknown, never $0.00) when none of its agents could be read."""
+    return None if not group[0] and unknown_only(group[2]) else round(group[1], 4)
 
 
 def all_merged(d: BatchRecord) -> bool:

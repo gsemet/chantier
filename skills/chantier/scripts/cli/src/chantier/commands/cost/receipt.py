@@ -16,12 +16,19 @@ from chantier.commands.cost.pricing import sum_unpriced, unpriced_of
 from chantier.commands.cost.sessions import _Chief, chief_outside
 from chantier.core.records import BatchRecord
 from chantier.core.steering import NO_SESSION, never_steered
+from chantier.rails import UNKNOWN_PART
 
 
-def _unsteered(chief: _Chief | str) -> dict[str, Any]:
+def unread_receipt(chief: _Chief | str, cause: str) -> dict[str, Any]:
+    """The receipt of a batch whose steering cannot be read (T3 Code): `unknown`, with its cause,
+    never a $0.00."""
+    return {**_unsteered(chief, cause), "unknown": [cause]}
+
+
+def _unsteered(chief: _Chief | str, none: str = NO_SESSION) -> dict[str, Any]:
     """The receipt of a batch no session steered: steering has no figure, only its cause."""
     steering: dict[str, Any] = {"label": "Foreman", "usd": None, "calls": 0, "unpriced": {}}
-    steering.update(wakes=0, context_avg=None, none=NO_SESSION)
+    steering.update(wakes=0, context_avg=None, none=none)
     return {
         "steering": steering,
         "drivers": [],
@@ -73,8 +80,14 @@ def cost_receipt(
             for p in parts
         ],
         "models": _models(rows, total),
+        **({"unknown": unread} if (unread := _unread(un)) else {}),
         **chief_outside(chief),
     }
+
+
+def _unread(un: dict[str, Any]) -> list[str]:
+    """The parts that could not be read (T3 Code), each `<whose thread>: <cause>`."""
+    return [m.removeprefix(UNKNOWN_PART) for m in un if m.startswith(UNKNOWN_PART)]
 
 
 def _models(rows: list[dict[str, Any]], total: float) -> list[dict[str, Any]]:
@@ -87,6 +100,8 @@ def _models(rows: list[dict[str, Any]], total: float) -> list[dict[str, Any]]:
             e["calls"] += v["calls"]
             e["usd"] += v["usd"]
         for m, n in unpriced_of(r).items():
+            if m.startswith(UNKNOWN_PART):  # a part not read is no model: under `unknown`
+                continue
             found.setdefault(m, {"calls": 0, "usd": 0.0, "unpriced": 0})["unpriced"] += n
     ids = sorted(found, key=lambda m: (not found[m]["calls"], -found[m]["usd"], m))
     cents = apportion([found[m]["usd"] for m in ids], round(total * 100))

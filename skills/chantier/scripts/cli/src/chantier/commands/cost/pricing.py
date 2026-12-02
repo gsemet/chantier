@@ -9,7 +9,7 @@ from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, chief_sessions
 from chantier.core.repo import Repo
 from chantier.plugin_files import read_playbook
-from chantier.rails import usd_text
+from chantier.rails import UNKNOWN_PART, unknown_only, usd_text
 
 TO_DATE = "To date: it grows if the batch runs again; `close` prices the final cost"
 
@@ -17,8 +17,10 @@ TO_DATE = "To date: it grows if the batch runs again; `close` prices the final c
 def price_table(repo: Repo, host: str) -> dict[str, Any] | None:
     """The project's prices (`prices:` of `chantier.yaml`), read at each pricing and not frozen
     at `open`, so a price added mid-batch prices the next refresh. Not used on Copilot, whose
-    records carry the price. A file that is not valid refuses, never silently ignored."""
-    if host in ("copilot", "t3code"):
+    records carry the price. On T3 Code the models priced are those of its Claude provider's
+    threads, so the same table applies. A file that is not valid refuses, never silently
+    ignored."""
+    if host == "copilot":
         return None
     resolved, problems = read_playbook(repo, host)
     if problems:
@@ -55,13 +57,17 @@ def minus(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
 
 def spend(usd: float, calls: int, un: dict[str, Any], places: int = 2) -> str:
     """A priced amount, a floor (`at least`) when calls are not priced; no priced call at all
-    is `not priced`, never $0.00."""
-    return "not priced" if un and not calls else usd_text(usd, un, places)
+    is `not priced` (`unknown` when nothing could be read), never $0.00."""
+    if un and not calls:
+        return "unknown" if unknown_only(un) else "not priced"
+    return usd_text(usd, un, places)
 
 
 def hints(models: Iterable[str]) -> list[str]:
     return [
-        f"{m} has no price: add it under prices: in chantier.yaml (exact id: {m})" for m in models
+        f"{m} has no price: add it under prices: in chantier.yaml (exact id: {m})"
+        for m in models
+        if not m.startswith(UNKNOWN_PART)
     ]
 
 

@@ -45,6 +45,7 @@ from chantier.lifecycle.running_batch import open_batch_id, running_batch_lines
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
 from chantier.rails import (
+    group_usd,
     not_priced,
     spent_text,
     usd_text,
@@ -148,7 +149,7 @@ def record_costs(repo: Repo, b: Batch, rows: list[dict[str, Any]]) -> float:
     by_cr = cost_groups(repo, b.id, rows, "cr")
     for c in b.record.crs:
         if c.id in by_cr:
-            c.cost_usd = round(by_cr[c.id][1], 4)
+            c.cost_usd = group_usd(by_cr[c.id])  # None: none of its agents could be read
             if by_cr[c.id][2]:
                 c.cost_unpriced = by_cr[c.id][2]
             else:

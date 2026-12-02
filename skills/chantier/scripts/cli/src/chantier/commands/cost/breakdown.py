@@ -7,6 +7,7 @@ from collections import defaultdict
 from typing import Any
 
 from chantier.commands.cost.pricing import add_unpriced, hints, sum_unpriced, unpriced_of
+from chantier.commands.cost.t3rows import UNTIED, unknown
 from chantier.core.batch import read_batch
 from chantier.core.records import BatchRecord, read_events
 from chantier.core.repo import Repo
@@ -61,6 +62,8 @@ def cost_groups(
             key = (
                 "foreman"
                 if r["agent"] == "main" or r.get("own")
+                else UNTIED  # a T3 Code task the record ties to no CR: never guessed onto one
+                if r.get("untied")
                 else cr_of(r["agent"]) or (named.group(0) if named else "other")
             )
         else:  # "driver": the type of the agent a chain of parents leads back to
@@ -73,6 +76,9 @@ def cost_groups(
         if by == "cr" and cost_kind(r) == "Driver":
             groups[key][3] = max(groups[key][3], r.get("peak_context", 0))
             groups[key][4] += r.get("compactions", 0)
+    if UNTIED in groups:  # what they spent may be a CR's: each CR's figure is then a floor
+        for k in [k for k in groups if k not in ("foreman", "other", UNTIED)]:
+            add_unpriced(groups[k][2], unknown(UNTIED, "may hold part of it"))
     return groups
 
 
