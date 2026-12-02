@@ -1483,6 +1483,15 @@
       ],
       "trigger": "`status`, a Progress report, a delivery slip"
     },
+    "wake-status": {
+      "readings": [
+        "topics/wake-status.md"
+      ],
+      "roles": [
+        "chief-of-staff"
+      ],
+      "trigger": "a wake of yours: a watcher block, a scheduled check"
+    },
     "refused-push-chief": {
       "readings": [
         "topics/refused-push-chief.md"

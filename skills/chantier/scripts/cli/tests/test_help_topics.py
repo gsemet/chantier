@@ -26,7 +26,6 @@ SRC = Path(chantier.__file__).resolve().parent
 MIN_POINTERS = 360  # 413 before CR-516, 361 after CR-517's 31 pages; the cards' own, none dead
 MIN_NAMED = 19  # 5 lease refusals, 2 push, 2 restack, 1 handed back, 9 watcher lines, as written
 ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yaml
-LEASE_TEXT = (REFERENCES / "topics" / "lease.md").read_text(encoding="utf-8")
 
 
 def _run(
@@ -199,6 +198,9 @@ def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], ro
     assert {ln.partition(":")[0] for ln in out[1:]} == {
         n for n, t in load_topics().items() if role in t.roles
     }
+    assert ("wake-status" in {ln.partition(":")[0] for ln in out[1:]}) == (
+        role == "chief-of-staff"
+    )  # the Chief of Staff's wakes only
 
 
 def test_for_a_role_with_no_topic_and_for_an_unknown_role(
@@ -220,15 +222,16 @@ def test_help_lists_them_all(capsys: pytest.CaptureFixture[str]) -> None:
     assert len(out) == 1 + len(load_topics())
 
 
-def test_help_lease_prints_the_topic_whole_with_no_project(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("topic", ["lease", "wake-status"])
+def test_help_prints_the_topic_whole_with_no_project(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, topic: str
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    code, out, err = _run(capsys, "help", "lease")
+    code, out, err = _run(capsys, "help", topic)
     assert code == 0, err
-    assert out[0].startswith("topic lease: ")
-    text = "\n".join(out)
-    assert LEASE_TEXT.rstrip("\n") in text
+    assert out[0].startswith(f"topic {topic}: ")
+    page = (REFERENCES / "topics" / f"{topic}.md").read_text(encoding="utf-8")
+    assert page.rstrip("\n") in "\n".join(out)
 
 
 def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
