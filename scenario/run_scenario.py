@@ -5080,6 +5080,7 @@ def direct_batch(w: World) -> None:
           str(w.batch()["status"]))
     os.utime(chief, None)  # the Chief of Staff's own session is written by the very call that closes
     driver_kept = driver.read_text(encoding="utf-8")
+    hold_agent(w, cr, "agent-1")  # `order merged` cleared it: the Driver still runs
     runs(driver, driver_kept)  # a Driver with a step under way is not
     code, _ = w.chantier("close", "--batch", w.name, "--yes", expect=2)
     check("`close` still sees a Driver that runs, on a direct batch, and not the Chief of Staff's "
@@ -5409,6 +5410,16 @@ def clear_agents(w: World) -> None:
     state.write_text(json.dumps({
         **d, "crs": [{**c, "agent": None} for c in d["crs"]],
         "orders": [{**o, "agent": None} for o in d["orders"]]}), encoding="utf-8")
+
+
+def hold_agent(w: World, cr: str, agent: str) -> None:
+    """The inverse of `clear_agents` for one CR: the batch records `agent` on `cr` again, as a
+    Driver whose agent `order merged` cleared but that still runs."""
+    state = w.folder() / "batch.json"
+    d = json.loads(state.read_text(encoding="utf-8"))
+    state.write_text(json.dumps({
+        **d, "crs": [{**c, "agent": agent} if c["id"] == cr else c for c in d["crs"]]}),
+        encoding="utf-8")
 
 
 def priced_foreman(w: World) -> None:
