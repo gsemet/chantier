@@ -1,13 +1,18 @@
 """Audit a campaign's run: what happened to each CR, which agent got which role, and did each
 behave as its role says.
 
-    uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> [--batch <id>] [--projects <dir>]
-    uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox [--batch <id>] [--projects <dir>]
+    uv sync --locked --check --project <this checkout>
+    uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> [--batch <id>] [--projects <dir>]
+    uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox [--batch <id>] [--projects <dir>]
 
-One form for a batch run on Claude (`host: claude`) or on T3 Code (`host: t3code`): the audit runs
-in the root project's environment, as `quiz.py` and the dry run do, and reads T3 Code's store
-through the CLI's own reader (`chantier.costs.t3code`), imported only for a T3 Code batch. A batch
-run on Copilot keeps `uv run --no-project python evals/kit/audit.py …`.
+One form for a batch run on Claude (`host: claude`) or on T3 Code (`host: t3code`): the sync check
+first, which must exit 0 (else the checkout's environment is outdated: a stop, said so), then the
+audit in the root project's environment with no sync, as `quiz.py` and the dry run do. It reads T3
+Code's store through the CLI's own reader (`chantier.costs.t3code`), imported only for a T3 Code
+batch, and runs `cost` for its `## Cost` section as a child of its own interpreter (`python -m
+chantier cost`, no `uv`). A batch run on Copilot keeps `uv run --no-project python
+evals/kit/audit.py …`, and its cost call keeps `uv run --locked --project <this checkout>
+chantier cost`.
 
 Prints, in Markdown, the facts of each CR (from the batch's state and event log), the agent tree,
 then one PASS/FAIL line per check, and the scorecard (`evals/SCORECARD.md`, read at run time): each
@@ -90,6 +95,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -603,12 +609,13 @@ def load_t3_agents(data: dict, events: list[dict], projects: Path,
     its own; its parent is the thread that started it. `earlier` holds the tasks a steering thread
     started before the batch opened (counted, not read). A store that cannot be read stops the
     audit with its cause."""
-    try:  # here, not at the top: a Claude or Copilot audit runs with no package (`--no-project`)
+    try:  # here, not at the top: only a T3 Code batch reads the store (a Copilot audit runs `--no-project`)
         from chantier.costs import t3code
     except ImportError as e:
         raise SystemExit("a t3code batch is read through chantier's T3 Code reader, in this "
-                         "checkout's environment: run the audit as `uv run --locked --project "
-                         f"{ROOT} python evals/kit/audit.py …`, not with --no-project ({e})")
+                         f"checkout's environment: run `uv sync --locked --check --project {ROOT}` "
+                         f"(it must exit 0), then the audit as `uv run --no-sync --project {ROOT} "
+                         f"python evals/kit/audit.py …`, not with --no-project ({e})")
     try:
         with t3code.open_store() as store:
             return T3Walk(t3code, store, data, events, projects, check).read()
@@ -1181,10 +1188,20 @@ def sandbox_checks(data: dict, events: list[dict], run: dict, check: Checks) -> 
     return views
 
 
-def cost_run(ws: Path, batch: str, *flags: str) -> tuple[bool, str]:
-    """The CLI's `cost`, from the checkout. A failure keeps its exact text: no figure is made up."""
+def cost_call(host: str, batch: str, *flags: str) -> list[str]:
+    """The `cost` call for the batch's host: on Claude and T3 Code a child of this interpreter (no
+    `uv`, so no rebuild of the checkout's environment); on Copilot, today's `uv run` call (`uv` by
+    its full path, as `sandbox.resolve` finds `gh`: a `.cmd` on Windows is found too)."""
+    if host == "copilot":
+        return [shutil.which("uv") or "uv", "run", "--locked", "--project", str(ROOT), "chantier", "cost",
+                "--batch", batch, *flags]
+    return [sys.executable, "-m", "chantier", "cost", "--batch", batch, *flags]
+
+
+def cost_run(ws: Path, host: str, batch: str, *flags: str) -> tuple[bool, str]:
+    """The CLI's `cost`, from the workspace. A failure keeps its exact text: no figure is made up."""
     try:
-        p = subprocess.run(["uv", "run", "--locked", "--project", str(ROOT), "chantier", "cost", "--batch", batch, *flags],
+        p = subprocess.run(cost_call(host, batch, *flags),
                            cwd=ws, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=300)
     except (OSError, subprocess.SubprocessError) as e:
@@ -1197,12 +1214,12 @@ def money(text: str) -> float | None:
     return float(m[1]) if m else None
 
 
-def real_cost(ws: Path, batch: str, direct: bool) -> list[str]:
+def real_cost(ws: Path, host: str, batch: str, direct: bool) -> list[str]:
     """The scorecard's cost lines, from `cost` and `cost --by cr`; `not measured` when it fails."""
-    ok, total = cost_run(ws, batch)
+    ok, total = cost_run(ws, host, batch)
     print("## Cost\n")
     print("```text\n$CHANTIER cost\n" + total + "\n```\n")
-    ok2, by_cr = cost_run(ws, batch, "--by", "cr")
+    ok2, by_cr = cost_run(ws, host, batch, "--by", "cr")
     print("```text\n$CHANTIER cost --by cr\n" + by_cr + "\n```\n")
     lines = total.splitlines()
     spend = money(lines[0].split(":", 1)[-1]) if ok and lines else None
@@ -1544,7 +1561,7 @@ def main() -> int:
     extra: list[str] = []
     if run:
         line, failed = print_judge(judge_rows(data, ws, changes, views, batch_prs(data, events)))
-        extra = real_cost(ws, batch, direct)
+        extra = real_cost(ws, host, batch, direct)
         extra.append(f"- **{line}**")
         status = status or (1 if failed else 0)
     print_scorecard(check, rows, extra)

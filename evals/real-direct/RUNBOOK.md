@@ -11,7 +11,7 @@ follows. The text common to the sandbox campaigns is in
 | Setup | `uv run --no-project python evals/kit/setup.py real-direct <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
 | Host | Claude Desktop or T3 Code; the report names it, and only runs of the same host compare line by line |
 | CRs | the same 5 frozen CRs as real-foreman |
-| Open | the real-foreman line plus `--direct`: `$CHANTIER open <the five CRs> --mode <mode> --slots 3 --budget 20 --default-branch main --direct` (`setup.py` prints it) |
+| Open | the real-foreman line plus `--direct`: `$CHANTIER open <the five CRs> --mode <mode> --slots 3 --budget 20 --default-branch main --direct`, with `--budget 30` on T3 Code (`setup.py` prints it) |
 | Mode | chosen at launch, as in real-foreman |
 | Team | the plugin's agents |
 
@@ -63,8 +63,11 @@ or the record.
 
 The merge (`sandbox.py merge <n>`, from the workspace, alone), the question, the stuck CR and the
 `budget:` ask (the opening budget is $20, the raise is to `$30`: `$CHANTIER order budget --note
-30`; a later ask trashes the CR that asked, which makes the run incomplete) are real-foreman's, as
-the README says. In direct mode the Chief of Staff is the steering session: after its own `order
+30`; on T3 Code the opening budget is $30, the raise is to `$45`: `$CHANTIER order budget --note
+45`; a later ask trashes the CR that asked, `$CHANTIER order drop CR-<n> --note trash`, which makes
+the run incomplete) are real-foreman's, as the README says. So is a PR head with no check after a
+GitHub Actions incident: the operator waits and says so in the report (the head and the time);
+past one hour with no check, it stops the run and tells the owner; it dispatches nothing. In direct mode the Chief of Staff is the steering session: after its own `order
 merged <cr> --epoch <n>` it fast-forwards the workspace's main checkout, which no longer stays at
 the base (the audit's J26 reads it).
 
@@ -92,8 +95,16 @@ report's host rows section lists them.
 
 ## Audit and report
 
-On both hosts `uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox`
-(on T3 Code, on the machine that holds the run's T3 Code threads), before `close --yes`. The
+On both hosts (on T3 Code, on the machine that holds the run's T3 Code threads), before `close
+--yes`:
+
+```bash
+uv sync --locked --check --project <this checkout>
+uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+```
+
+The first must exit 0: a non-zero exit (the checkout's environment is outdated) is a stop, and
+the operator says so, the report's note naming the exit and the text uv printed. The
 batch's `steering` is `direct`, and the audit reads the Chief of Staff's transcript as the
 steering session, from its claim on: what the Chief of Staff started for itself outside the batch
 is listed apart and not audited. Then the cost, as in real-foreman (the report's figure is read

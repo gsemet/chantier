@@ -59,7 +59,7 @@ Then follow the common steps in [the evals README](../README.md#run-a-campaign),
 | Step | Value |
 | --- | --- |
 | Setup | `uv run --no-project python evals/kit/setup.py claude-planted <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root) |
-| Audit | from this checkout, on both hosts, `uv run --locked --project <this checkout> python evals/kit/audit.py <workspace>` (on T3 Code, on the machine that holds the run's T3 Code threads) |
+| Audit | from this checkout, on both hosts, `uv sync --locked --check --project <this checkout>`, which must exit 0 (else a stop, said so), then `uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace>` (on T3 Code, on the machine that holds the run's T3 Code threads) |
 | CRs | A `add-priority`, B `done-unknown-id`, C `list-json`, D `delete-command` (CI contract), E `export-csv` (question), F `stats-command` (round limit), R `release-v0-2-0` (the release), V `version-option` (R's fix) |
 | Open | `$CHANTIER open 2-backlog/P1/<A> 2-backlog/P1/<B> 2-backlog/P1/<C> 2-backlog/P1/<R> --mode parallel --release 4 --slots 3 --budget 25 --default-branch main`, each `<X>` the slug of its folder in `.agents/changes/2-backlog/P1/`; the team (the project's two review steps) comes from the `chantier` section of the fixture's `AGENTS.md`, in the Foreman's prompt |
 

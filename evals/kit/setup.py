@@ -96,13 +96,13 @@ CAMPAIGNS = {
                                "real-foreman in <stack|parallel|series> mode: follow "
                                "<this checkout>/evals/real-foreman/RUNBOOK.md.",
                      "batches": [
-        {"crs": QUICK, "added": [], "slots": 3, "budget": 20}]},
+        {"crs": QUICK, "added": [], "slots": 3, "budget": 20, "t3code_budget": 30}]},
     "real-direct": {"host": "claude", "mode": "choose",
                     "prompt": "/chantier:chief-of-staff direct Run the chantier eval campaign "
                               "real-direct in <stack|parallel|series> mode, in direct mode: follow "
                               "<this checkout>/evals/real-direct/RUNBOOK.md.",
                     "batches": [
-        {"crs": QUICK, "added": [], "slots": 3, "budget": 20, "direct": True}]},
+        {"crs": QUICK, "added": [], "slots": 3, "budget": 20, "t3code_budget": 30, "direct": True}]},
     "copilot": {"host": "copilot",
                 "prompt": "Run the chantier eval campaign copilot: follow "
                           "<this checkout>/evals/copilot/RUNBOOK.md.",
@@ -394,7 +394,9 @@ def write_settings(ws: Path, spec: dict, host: str | None = None) -> int:
     return len(rules)
 
 
-def open_lines(spec: dict, campaign: str) -> list[str]:
+def open_lines(spec: dict, campaign: str, host: str | None = None) -> list[str]:
+    """Each batch's `open` line; on T3 Code a batch's `t3code_budget`, when it has one, replaces its
+    budget (run 6 on T3 Code needed $30 for five CRs)."""
     lines = []
     for batch in spec["batches"]:
         mode = spec.get("mode")
@@ -403,7 +405,8 @@ def open_lines(spec: dict, campaign: str) -> list[str]:
             parts.append(f"--release {batch['release']}")
         if mode:
             parts.append(f"--mode {'<stack|parallel|series>' if mode == 'choose' else mode}")
-        parts += [f"--slots {batch['slots']}", f"--budget {batch['budget']}", "--default-branch main"]
+        budget = batch.get("t3code_budget", batch["budget"]) if host == "t3code" else batch["budget"]
+        parts += [f"--slots {batch['slots']}", f"--budget {budget}", "--default-branch main"]
         if batch.get("direct"):
             parts.append("--direct")
         lines.append(" ".join(parts))
@@ -446,7 +449,7 @@ def sandbox_main(campaign: str, dest: Path, host: str | None = None) -> int:
         head = sandbox.run(["git", "rev-parse", "HEAD"], cwd=dest).strip()
         if head != base:
             raise sandbox.Stop(PRECONDITION, f"the clone's HEAD is {head}, not the base {base}")
-        sandbox.run(["uv", "run", "--locked", "--project", str(ROOT), "chantier", "init"], cwd=dest,
+        sandbox.run(["uv", "run", "--no-sync", "--project", str(ROOT), "chantier", "init"], cwd=dest,
                     env={**os.environ, sandbox.CONFIG_HOME_VAR: config_home_of(dest)})
         sandbox.run(["uv", "sync", "--locked"], cwd=dest)
         allowed = write_settings(dest, spec, host) if host in SETTINGS_HOSTS else 0
@@ -474,14 +477,14 @@ def sandbox_main(campaign: str, dest: Path, host: str | None = None) -> int:
     if record["crs"]:
         print(f"CRs placed in .agents/changes/3-ready/ ({len(record['crs'])}):")
         print("".join(f"  {slug}\n" for slug in record["crs"]), end="")
-    print(f"\nCHANTIER = uv run --locked --project \"{ROOT}\" chantier   (run from the workspace)")
+    print(f"\nCHANTIER = uv run --no-sync --project \"{ROOT}\" chantier   (run from the workspace)")
     if spec.get("issue"):
         print(issue_lines(record["issue"], spec["issue"]))
     else:
         print(f"merge     {merge_command()} <pr>   (run from the workspace)")
     if allowed:
         print(f"allowed   {allowed} rules in .claude/settings.local.json")
-    for number, line in enumerate(open_lines(spec, campaign), 1):
+    for number, line in enumerate(open_lines(spec, campaign, host), 1):
         added = spec["batches"][number - 1]["added"]
         print(f"batch {number}: {line}" + (f"   (added during it: {', '.join(added)})" if added else ""))
     if host == "t3code":

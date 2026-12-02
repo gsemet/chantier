@@ -96,6 +96,9 @@ or the record.
 7. A `budget:` ask (`ask blocked CR-<n> budget: …`, or `status` says the budget is spent), as the
    README says: the first in the batch, `$CHANTIER order budget --note 60` and its line (a finding
    in the report); any later one in the batch, `$CHANTIER order drop CR-<n> --note trash` for the CR that asked.
+   A PR head with no check (GitHub Actions gave it none, after an incident on its side): wait,
+   and say so in the report (the head and the time); past one hour with no check, stop the run
+   and tell the owner. Dispatch nothing.
 8. `final`: the audit, the cost, `close --yes` (the README's "The audit").
 
 The release is made on the sandbox by its own `RELEASING.md`; its step 3 does not name `uv.lock`,
@@ -117,8 +120,12 @@ ask is to `$23`: `$CHANTIER order budget --note 23`). Run the audit again before
 both hosts (on T3 Code, on the machine that holds the run's T3 Code threads), as
 
 ```bash
-uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+uv sync --locked --check --project <this checkout>
+uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
 ```
+
+The first must exit 0: a non-zero exit (the checkout's environment is outdated) is a stop, and
+the operator says so, the report's note naming the exit and the text uv printed.
 
 A CR trashed after a second `budget:` ask in either batch makes the run incomplete (the evals
 README, "The verdict"); a judge row `not run` is not a failure. The sandbox is left as the run ends; the next reset cleans up the two releases.
