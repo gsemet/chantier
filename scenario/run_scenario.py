@@ -72,6 +72,8 @@ LIVE = {"working"}
 ENDED = {"merged", "cancelled", "abandoned"}
 BACK_NOTES = ("rebase:", "merged:")
 STALE_CLAUSE = "; its last read of the forge is "  # CR-535: the hub line of a followed batch, read absent or stale
+# the limits part of a CR Driver's `context:` line on Claude Code, with the shipped settings
+SHIPPED_LIMITS = "autocompact 300000 (Claude Code compacts), maximum 400000"
 OPENED: dict[str, str] = {}  # the PR the scripted Driver opened for a CR
 
 
@@ -126,7 +128,8 @@ UNITS = {
         ["remote_board", "forge_hub", "restart_board", "one_board", "serve_and_webui", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
          "external_surface", "surface_writer", "cr_summary"],
     ),
-    "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness", "restore_cr"]),
+    "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
+                                    "context_limits", "restore_cr"]),
     "gitlab": (130, ["gitlab"], ["gitlab_ship_merge", "forge_stack_cli", "typed_waits",
                                  "push_own_branch"]),
 }
@@ -1347,9 +1350,9 @@ def scenario(w: World) -> None:
           w.cr("CR-101")["phase"] == "coder" and sheet("CR-101")["phase"] == "coder r1"
           and row("CR-101")["phase"] == "coder r1")
     code, out = w.chantier("phase", "CR-101", "inspector")
-    check("`phase` records the inspector's step and prints `ok` and the context line",
-          code == 0 and out[0] == "ok" and out[1].startswith("context: ")
-          and sheet("CR-101")["phase"] == "inspector r1", str(out))
+    check("`phase` records the inspector's step and prints `ok` alone (no `context:` line but for "
+          "`release`)",
+          code == 0 and out == ["ok"] and sheet("CR-101")["phase"] == "inspector r1", str(out))
     w.chantier("phase", "CR-101", "gate", "scenario")
     _, status = w.chantier("status")
     check("`phase gate scenario` shows in the CR's STATUS.json, `chantier status` and the batch's "
@@ -7000,12 +7003,16 @@ def driver_liveness(w: World) -> None:
     lock.unlink()
     w.chantier("agents", "set", one, "-", "--epoch", 1)
     _, out = w.chantier("note", one, "no Driver recorded")
-    check("`note` prints `context: not measured (no agent recorded)` with no agent recorded",
-          out == ["ok", "context: not measured (no agent recorded)"], str(out))
+    check("`note` prints `context: not measured (no agent recorded)` with no agent recorded, and "
+          "the limits, read from the current settings",
+          out == ["ok", f"context: not measured (no agent recorded); {SHIPPED_LIMITS} "
+                        "(current settings)"], str(out))
     w.chantier("agents", "set", one, f"agent-{one}", "--epoch", 1)
     _, out = w.chantier("note", one, "agent without a record")
-    check("`note` says so when the recorded agent's transcript is missing",
-          out[1].startswith("context: not measured (no transcript found"), str(out))
+    check("`note` says so when the recorded agent's transcript is missing, with the limits its "
+          "take recorded",
+          out[1].startswith("context: not measured (no transcript found")
+          and out[1].endswith(f"; {SHIPPED_LIMITS}"), str(out))
 
     def usage_line(mid, inp, write, read):
         return json.dumps({"type": "assistant", "message": {"id": mid, "model": "claude-sonnet-5-5",
@@ -7020,8 +7027,8 @@ def driver_liveness(w: World) -> None:
         encoding="utf-8")
     _, out = w.chantier("note", one, "context measured")
     check("`note` prints the last call's prompt size: input, cache writes and cache reads of "
-          "the recorded agent's transcript",
-          out == ["ok", f"context: 4240 tokens (agent agent-{one})"], str(out))
+          "the recorded agent's transcript, then the limits of the take",
+          out == ["ok", f"context: 4240 tokens (agent agent-{one}); {SHIPPED_LIMITS}"], str(out))
     _, out = w.chantier("cost", "--by", "cr", expect=None)
     line = next((ln for ln in out if ln.startswith(f"{one}:")), "")
     check("`cost --by cr` shows the Driver's peak context and compactions on the CR's line",
@@ -7202,14 +7209,66 @@ def driver_liveness(w: World) -> None:
           and "`context: <where it stopped" in flat_driver
           and "`resume: closing`" in flat_driver and "`context: closing:" in flat_driver
           and "resume: closing" in flat_foreman)
-    check("the CR Driver's card and topics name the 115,000-token closing threshold and the three "
-          "`closing:` step notes; the Foreman's name the second `context: closing:` ask",
-          "115,000 tokens" in flat_driver and "100,000 tokens" not in flat_driver
+    check("the CR Driver's card and topics name no context figure (the host compacts; past the "
+          "maximum the `context:` line ends `; maximum reached`) and the three `closing:` step "
+          "notes; the Foreman's name the second `context: closing:` ask",
+          not re.search(r"\d{2,3}[,_]?000\b", flat_driver) and "`; maximum reached`" in flat_driver
           and "100,000 tokens" not in flat_foreman and "`closing: body posted at <sha7>`" in flat_driver
           and "`closing: description pass VERIFIED at <sha7>`" in flat_driver
           and "`closing: PR ready`" in flat_driver and "`closing: PR kept draft on <base>`" in flat_driver
           and "A second one with no new step note since the first" in flat_foreman
           and "`question <cr> driver out of context twice`" in flat_foreman)
+
+
+def context_limits(w: World) -> None:
+    note("\n## 12d. The context limits: a maximum below the autocompact, `maximum reached`, a QA "
+         "driver's `context:` line")
+    _, item = prepare_cr(w, "Long context")
+    w.reset()
+    yaml = w.work / "chantier.yaml"
+    before = yaml.read_text(encoding="utf-8") if yaml.exists() else ""
+    yaml.write_text("context:\n  maximum: 4000\n" + before, encoding="utf-8")
+    w.sync_gates()  # the long gate's commands stay beside it
+    code, out = w.start(str(item), *FROM_AGENTS_MD)
+    check("`open` with `context.maximum` below the autocompact opens the batch, with the W1 "
+          "warning and no refusal",
+          code == 0 and any(ln.startswith("context warning: autocompact 300000 is at or above "
+                                          "maximum 4000") for ln in out), str(out))
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "uuid-ctx", "--epoch", 1)
+    w.chantier("foreman", "transcript", "uuid-ctx", "--epoch", 1)
+    cr = w.batch()["crs"][0]["id"]
+    w.chantier("take", cr, "--epoch", 1)
+    w.chantier("agents", "set", cr, f"agent-{cr}", "--epoch", 1)
+    limits = {"autocompact": 300000, "maximum": 4000, "layer": "repository"}
+    check("`take` records the limits it read, with the maximum's layer",
+          w.cr(cr).get("context_limits") == limits, str(w.cr(cr).get("context_limits")))
+    slug = "".join(ch if ch.isalnum() else "-" for ch in str(w.work.resolve()))
+    chief = w.root / "claude-projects" / slug / "uuid-ctx.jsonl"
+    sub = chief.with_suffix("") / "subagents"
+    sub.mkdir(parents=True, exist_ok=True)
+    chief.write_text("{}\n", encoding="utf-8")
+    call = json.dumps({"type": "assistant", "message": {
+        "id": "c1", "model": "claude-sonnet-5-5", "usage": {
+            "input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 4000,
+            "cache_creation": {"ephemeral_5m_input_tokens": 200, "ephemeral_1h_input_tokens": 30}}}})
+    (sub / f"agent-agent-{cr}.jsonl").write_text(call + "\n", encoding="utf-8")
+    reached = "autocompact 300000 (Claude Code compacts), maximum 4000 [repository]; maximum reached"
+    _, out = w.chantier("note", cr, "past the maximum")
+    check("`note` past the maximum: the line names the maximum's layer and ends `; maximum reached`",
+          out == ["ok", f"context: 4240 tokens (agent agent-{cr}); {reached}"], str(out))
+    w.chantier("order", "budget", "--note", "10")
+    _, out = w.chantier("order", "qa", "--note", "try it past the maximum")
+    m = re.search(r"order (O-\d+): qa ", out[0] if out else "")
+    oid = m[1] if m else "O-?"
+    w.chantier("agents", "set", oid, "agent-qa", "--epoch", 1)
+    (sub / "agent-agent-qa.jsonl").write_text(call + "\n", encoding="utf-8")
+    code, out = w.chantier("lease", oid, "renew", "--lease", 1, lease=False, expect=None)
+    check("`lease O-k renew` of a QA order with a recorded agent prints its `context:` line",
+          code == 0 and len(out) == 2 and out[0].startswith(f"lease 1 of {oid}: live until")
+          and out[1] == f"context: 4240 tokens (agent agent-qa); {reached}", str(out))
+    yaml.write_text(before, encoding="utf-8")
+    w.sync_gates()
 
 
 def handback_proofs(w: World) -> None:
@@ -9561,6 +9620,11 @@ def release(w: World) -> None:
     tag = "push tag v1.1.0"
     _, out = w.chantier("release", "start", rel)
     check("an attempt is counted", out[0].startswith("attempt 1"), str(out))
+    code, out = w.chantier("phase", rel, "release", "tag v1.1.0")
+    check("`phase <release> release` prints `ok` and the release Driver's `context:` line, with "
+          "the limits of its take",
+          code == 0 and out[0] == "ok" and len(out) == 2 and out[1].startswith("context: ")
+          and ", maximum " in out[1], str(out))
     notes = w.state / w.cr(rel)["path"] / "work" / "notes-v1.1.0.md"
     notes.write_text("# v1.1.0\n")
     w.chantier("note", rel, "--draft", notes)
@@ -12670,6 +12734,7 @@ CASES = {
     "lost_messages": lost_messages,
     "qa_on_head": qa_on_head,
     "driver_liveness": driver_liveness,
+    "context_limits": context_limits,
     "restore_cr": restore_cr,
     "empty_batch": empty_batch,
     "running_batch": running_batch,

@@ -311,7 +311,7 @@
       "roles": [
         "cr-driver"
       ],
-      "trigger": "the pushed-head `VERIFIED`, a context near 115,000 tokens"
+      "trigger": "the pushed-head `VERIFIED`, the closing"
     },
     "pr-extras": {
       "readings": [

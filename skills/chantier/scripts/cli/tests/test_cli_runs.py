@@ -116,7 +116,12 @@ def test_the_plugin_runs_with_no_setup_and_writes_only_in_the_planning_folder(
     assert chantier("order", "rounds", "CR-101", "--note", "4")[0] == 0
     chantier("note", "CR-101", "another round")
     _, out, _ = chantier("note", "CR-101", "context")
-    assert out == ["ok", "context: not measured (no agent recorded)"]
+    who = {"claude": "Claude Code", "copilot": "Copilot"}[host]
+    assert out == [
+        "ok",
+        f"context: not measured (no agent recorded); autocompact 300000 ({who} compacts), "
+        "maximum 400000 (current settings)",
+    ]
     assert chantier("round", "CR-101")[0] == 0
     _, out, _ = chantier("rules", "--batch", "1")  # every prompt passes --batch
     assert out[0].startswith(str(repo / "AGENTS.md").replace("\\", "/"))

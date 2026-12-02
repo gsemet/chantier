@@ -58,7 +58,7 @@ export default {
   'help.costs.name': 'Coûts et limites',
   'help.costs.line': 'Ce que coûte un batch, et les limites qui le bornent.',
   'help.costs.body':
-    "Un batch a un budget. Le pilotage et les Drivers en sont l'essentiel ; le code lui-même en est une petite part.\n\nLa session du Chief of Staff est comptée à part, sur ses propres lignes, et jamais dans le budget.\n\nPour mesurer les vôtres, demandez « what did it cost? » ou lancez chantier cost. Il donne la dépense par rôle, par CR, et ce qui explique chaque chiffre.\n\nDeux limites se règlent sur la page Configuration de ce board, dans son onglet Limits : les slots d'un nouveau batch (batch.slots), et le nombre de CR spécifiées à la fois (specifying.parallel).",
+    "Un batch a un budget. Le pilotage et les Drivers en sont l'essentiel ; le code lui-même en est une petite part.\n\nLa session du Chief of Staff est comptée à part, sur ses propres lignes, et jamais dans le budget.\n\nPour mesurer les vôtres, demandez « what did it cost? » ou lancez chantier cost. Il donne la dépense par rôle, par CR, et ce qui explique chaque chiffre.\n\nLes limites se règlent sur la page Configuration de ce board, dans son onglet Limits : les slots d'un nouveau batch (batch.slots), le nombre de CR spécifiées à la fois (specifying.parallel), et le contexte des Drivers : la taille à laquelle l'hôte compacte un Driver (context.autocompact) et le maximum au-delà duquel un Driver rend la main (context.maximum).",
   'help.boards.name': 'Boards',
   'help.boards.line':
     'Trois façons de suivre un batch : ce board web, un volet dans Claude Code, une vue en terminal.',

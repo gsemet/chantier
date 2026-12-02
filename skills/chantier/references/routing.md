@@ -14,7 +14,7 @@ the Foreman `$CHANTIER status`, a new Driver `$CHANTIER handoff <cr>`.
 | Griller → Chief of Staff | `<slug> specified` (required for a CR marked for the running batch, optional otherwise), `files for <slug>: <paths>` (a Griller in a worktree) |
 | Foreman → Driver | `note <text>`, `fix <fix-cr>`, `ping`, `stop`, `stop hold: <O-n>` (the user held the CR), `rebase: <cr> dropped` |
 | Driver → Foreman | `hand-back ready to merge <link> [<text>]` or `hand-back PR in draft <link> [<text>]` (the word is the CLI's; the text: the PR stays a draft, and why), `hand-back blocked <reason>` (printed by `$CHANTIER handback`), `anomaly <text>`, `pong <step>`, `stopped: held; worktree clean\|dirty: <files>` (the answer to `stop hold`), `push <branch> <expected remote sha> <local sha>`, `rebase <branch> <base>` (a rebase the host refused; `help refused-rebase`) |
-| QA driver → Foreman | `qa done <folder> <n> findings` |
+| QA driver → Foreman | `qa done <folder> <n> findings`, `qa blocked context <folder>: <where it stopped>` (past the context maximum) |
 | Stack driver → Foreman | `hand-back ready to merge <stack link> <cr>=<link>…`, `anomaly <cr> <text>` |
 
 In direct mode the steering session is the Chief of Staff: the rows between the Chief of Staff and

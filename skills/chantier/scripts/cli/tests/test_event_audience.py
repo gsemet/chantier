@@ -274,7 +274,9 @@ def test_playbook_prints_the_wake_rule_with_its_layer(
     code, out, err = chantier("--project", "demo", "playbook")
     assert code == 0, err
     assert [x for x in out if x.startswith("events:")] == [line]
-    assert out.index(line) == next(i for i, x in enumerate(out) if x.startswith("limits:")) + 1
+    limits_at = next(i for i, x in enumerate(out) if x.startswith("limits:"))
+    assert out[limits_at + 1].startswith("context: ")  # the context limits come between
+    assert out.index(line) > limits_at + 1
 
 
 def test_a_problem_in_the_events_block_refuses_the_watcher_and_one_elsewhere_is_named(

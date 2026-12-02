@@ -16,7 +16,8 @@ from test_plugin_files import ALL_ROLES, _front, agent_file
 from chantier.board.address import settings
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
-from chantier.playbook import config, layers
+from chantier.playbook import config, layers, limits
+from chantier.playbook.context import DRIVER_ROLES, agent_window
 from chantier.playbook.long_gate import load_long_gate
 from chantier.playbook.yaml_subset import is_reset
 from chantier.plugin_files import HOSTS, plugin_roles, read_playbook
@@ -57,6 +58,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
         "hosts",
         "specifying",
         "batch",
+        "context",
         "events",
     }  # valid, and nothing else
     assert set(tree.value["hosts"][1].value) == set(HOSTS)
@@ -70,6 +72,18 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
         assert not any(is_reset(n) for _, n in node.value.values())  # no reset
         declared = _front(agent_file(role, host_name))[0]["model"].strip("[]").split(", ")[-1]
         assert node.value["model"][1].value == declared, role
+
+
+def test_the_driver_agent_files_carry_the_shipped_autocompact_and_the_others_200000() -> None:
+    tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
+    assert tree is not None and not problems
+    shipped = limits.held(tree, "context.autocompact")
+    windows = {r: _front(agent_file(r, "claude"))[0].get("autoCompactWindow") for r in ALL_ROLES}
+    assert {r: windows[r] for r in DRIVER_ROLES} == dict.fromkeys(DRIVER_ROLES, str(shipped))
+    others = {r: w for r, w in windows.items() if r not in DRIVER_ROLES and w is not None}
+    assert set(others.values()) == {"200000"} and len(others) == 10, others  # noqa: PLR2004
+    assert windows["board-griller"] is None
+    assert all(agent_window(r) == shipped for r in DRIVER_ROLES)
 
 
 def test_the_layers_merge_in_order_and_each_value_names_its_layer(

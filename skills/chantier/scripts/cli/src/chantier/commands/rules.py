@@ -12,6 +12,7 @@ from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import specifying_markers
+from chantier.playbook import context
 from chantier.playbook.lines import (
     escalate_line,
     events_line,
@@ -68,9 +69,16 @@ def linked(path: Path, root: Path, seen: list[Path], depth: int) -> None:
                 linked(found, root, seen, depth - 1)
 
 
-def _live_lines(repo: Repo, host: str, timing: dict[str, Any] | None, in_batch: bool) -> list[str]:
+def _live_lines(
+    repo: Repo,
+    host: str,
+    timing: dict[str, Any] | None,
+    made: dict[str, Any] | None,
+    in_batch: bool,
+) -> list[str]:
     """The lines read live at each call, a batch's too (never frozen with it): the long gate's
-    commands, the timing, the limits and the watcher's wake rules."""
+    commands, the timing, the limits, the Drivers' context limits with their warnings (for the
+    playbook `made`) and the watcher's wake rules."""
     gate = load_long_gate(repo)
     lines = (
         long_gate_lines(gate.commands, gate.ignored)
@@ -84,6 +92,10 @@ def _live_lines(repo: Repo, host: str, timing: dict[str, Any] | None, in_batch: 
         if not in_batch or not last
         else f"limits: not readable: {last[0]}"
     )
+    if in_batch and last:
+        lines.append(f"context: not readable: {last[0]}")
+    else:
+        lines += context.summary_lines(limits, host) + context.context_warnings(limits, host, made)
     wake = read_wake_rules(repo)
     lines.append(
         events_line(wake)
@@ -97,7 +109,8 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
     """The project's playbook: which agent and model each role of the plugin runs. Without
     `--batch` it reads `chantier.yaml` now, for the host; with it, the playbook the batch opened
     with (a batch with none recorded runs the plugin's agents and models). The long gate, the
-    limits, the events and the fallback list are read live in both."""
+    limits, the events and the fallback list are read live in both. With `--context`, the Drivers'
+    context limits alone (`context.list_lines`)."""
     repo = Repo.find()
     if args.batch:
         d = read_batch(repo, resolve_batch(repo, args.batch))
@@ -120,8 +133,10 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
                 f"is not valid ({len(problems)} problems)",
                 *problems,
             ], EXIT_PRECONDITION
+    if getattr(args, "context", False):
+        return _context_list(repo, host, made)
     lines = playbook_lines(made, host, plugin_roles(host), label, escalation)
-    lines += _live_lines(repo, host, timing, bool(args.batch))
+    lines += _live_lines(repo, host, timing, made, bool(args.batch))
     # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only
     # those of the agents whose description says the Foreman starts them
     started_by = "Foreman" if args.batch else None
@@ -129,6 +144,19 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
     lines.append(escalate_line(escalation))
     lines.append(fallback_line(fallen, lost, host, made))
     return lines, 0
+
+
+def _context_list(repo: Repo, host: str, made: dict[str, Any] | None) -> tuple[list[str], int]:
+    """`playbook --context`: the Drivers' context limits read live, or the problems that stop
+    their reading."""
+    limits, problems = read_limits(repo)
+    if problems:
+        return [
+            f"playbook: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
+            f"is not valid ({len(problems)} problems)",
+            *problems,
+        ], EXIT_PRECONDITION
+    return context.list_lines(limits, host, made), 0
 
 
 def rules(args: argparse.Namespace) -> list[str]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from chantier.commands.context_size import record_limits
 from chantier.core import leases
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.errors import EXIT_USAGE, ChantierError
@@ -36,6 +37,7 @@ def agents(args: argparse.Namespace) -> list[str]:
             if args.agent is not None:
                 extra = _restart_lease(b, o, bool(args.reclaim))
                 o.driven = True
+                record_limits(repo, o)  # the context limits apply from this QA driver
             o.agent = args.agent
         else:
             b.touch(b.cr(args.cr), agent=args.agent)

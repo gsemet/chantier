@@ -83,8 +83,8 @@
   and the web client's files (another folder's with
   `--ui <folder>`, none with `--ui none`), one client among others, and it
   edits the backlog (the inbox, `2-backlog/P1`...`P4`, `3-ready`: files and folder moves) and
-  each role's agent, model and escalation, per host, and each host's fallback list, and the two limits (`specifying.parallel`,
-  `batch.slots`), in the project's configuration file in the planning
+  each role's agent, model and escalation, per host, and each host's fallback list, and the limits (`specifying.parallel`,
+  `batch.slots`, `context.autocompact`, `context.maximum`), in the project's configuration file in the planning
   surface (`projects/<name>/chantier.yaml`), only through the CLI's role-free commands and its
   own reading, checking and writing of that file, and the board's Griller's
   writes in one CR's folder; it never edits a batch and never messages an
@@ -101,7 +101,7 @@
   fourth exception, which passes the words a holder of the private key typed to a run the server started for
   the key's holder, and is not a message of the board to an agent); a third, from a configuration save (the web client's Configuration page, or any client's `config.put`): a save
   appends one `config@1` line to the same journal (`source: board`) for each key whose effective value it
-  changes (the two limits, and each role's agent, model and escalation, and each host's fallback list), which `status` and the
+  changes (the limits, and each role's agent, model and escalation, and each host's fallback list), which `status` and the
   watcher carry to the Chief of Staff; and each write it makes to the backlog also appends one
   `board@1` line to that project's `forge-journal.jsonl`, which the Chief of Staff's watcher reads;
   a drop of a `3-ready` CR on the running batch writes no file in the CR's folder and appends

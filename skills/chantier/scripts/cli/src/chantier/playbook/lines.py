@@ -303,6 +303,15 @@ def limits_line(limits: dict[str, Any], markers: list[str]) -> str:
     return line
 
 
+def context_summary_line(limits: dict[str, Any]) -> str:
+    """The `context:` summary line of `playbook`: the Drivers' autocompact and maximum, each
+    followed by the layer that set it (none for a shipped default), `not set` with no value."""
+    return (
+        f"context: {_limit_text('autocompact', limits.get('context.autocompact'))}, "
+        f"{_limit_text('maximum', limits.get('context.maximum'))}"
+    )
+
+
 def events_line(rules: dict[str, Any]) -> str:
     """The `events:` line: how soon after its start a watcher may end, followed by the layer that
     set it (none for a shipped default)."""

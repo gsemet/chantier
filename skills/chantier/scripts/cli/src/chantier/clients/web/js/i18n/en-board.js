@@ -74,6 +74,12 @@ export default {
   'config.limits.slots': 'Slots of a new batch',
   'config.limits.slots.text':
     'a running batch keeps its slots until the Chief of Staff orders a change',
+  'config.limits.autocompact': 'Driver autocompact (tokens)',
+  'config.limits.autocompact.text':
+    "the window at which the host compacts a Driver; applies from each Driver's next take. On Claude Code this value acts only through your own Driver agent's file; the plugin's Drivers carry the shipped value.",
+  'config.limits.maximum': 'Driver maximum (tokens)',
+  'config.limits.maximum.text':
+    "the safety net for a missing or badly configured autocompact: a Driver past it hands back; applies from each Driver's next take",
   'config.limits.inherit': 'use the inherited value',
   'config.limits.unset': 'not set',
   'config.limits.overridden':

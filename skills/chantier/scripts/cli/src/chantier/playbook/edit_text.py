@@ -1,7 +1,8 @@
 """The text of the planning surface's project file, changed in place: a role's `agent` or `model`,
-a host's `fallback` list (a block sequence) or one of the two limits (`specifying.parallel`,
-`batch.slots`) set or removed, the comments and the other keys kept, the file's byte-order mark
-kept, the line endings LF. The checks and the write are `edit.py`'s."""
+a host's `fallback` list (a block sequence) or one of the limits (`specifying.parallel`,
+`batch.slots`, `context.autocompact`, `context.maximum`) set or removed, the comments and the other
+keys kept, the file's byte-order mark kept, the line endings LF. The checks and the write are
+`edit.py`'s."""
 
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ def _is_map(node: object) -> bool:
 
 def _path(change: dict[str, Any]) -> list[str]:
     """The keys from the root to the one a change sets: a role's `hosts.<host>.roles.<role>.<key>`,
-    a host's fallback list `hosts.<host>.fallback`, or a limit's dotted `key` (`batch.slots`)."""
+    a host's fallback list `hosts.<host>.fallback`, or a limit's dotted `key` (`batch.slots`,
+    `context.maximum`)."""
     if "host" in change and "role" not in change:
         return ["hosts", change["host"], change["key"]]
     if "host" in change:

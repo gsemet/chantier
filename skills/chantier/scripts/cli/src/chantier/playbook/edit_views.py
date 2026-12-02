@@ -1,10 +1,11 @@
-"""The Configuration page's Timing and Limits tabs as `edit.config_view` gives them."""
+"""The Configuration page's Timing and Limits tabs as `edit.config_view` gives them, and the
+context limits' warnings the Limits tab shows."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from chantier.playbook import layers, limits, models, timing, timing_check
+from chantier.playbook import context, layers, limits, models, timing, timing_check
 from chantier.playbook.lines import minutes
 from chantier.playbook.yaml_subset import Node
 
@@ -71,3 +72,14 @@ def limits_view(user: list[layers.Layer], defaults: Node | None) -> dict[str, An
             "overridden_by": repository.display if repository and held is not None else None,
         }
     return out
+
+
+def context_warnings(hosts: dict[str, Any], limits_view: dict[str, Any]) -> list[str]:
+    """The context limits' warnings (`context.context_warnings`) for Claude Code, from the
+    effective limits and the effective agent of each Claude Code role the view shows."""
+    values = {k: {"value": v["effective"]} for k, v in limits_view.items()}
+    roles = {
+        r["role"]: {"agent": r["agent"]["effective"], "start": r["start"]}
+        for r in hosts.get("claude", {}).get("roles", [])
+    }
+    return context.context_warnings(values, "claude", {"roles": roles})

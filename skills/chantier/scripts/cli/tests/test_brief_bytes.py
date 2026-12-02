@@ -8,8 +8,9 @@ Chief of Staff's and the Foreman's at most 9,000 then), and for the Chief of Sta
 mini-status line (CR-533), and for the Griller by its session title line, start steps and
 `set-own-title` row (CR-536; the machine's code counts at most 6 characters), and for every brief
 by floor 3's exception and for the Chief of Staff and the Foreman by the `fallback-start` row and
-the own-session sentence (CR-538). The paths of the run are counted as one byte each, so the
-figures hold on every machine."""
+the own-session sentence (CR-538), and for the QA driver by its `qa blocked context` end past the
+context maximum (CR-548). The paths of the run are counted as one byte each, so the figures hold
+on every machine."""
 
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_200,
     "release-driver": 7_600,
     "stack-driver": 7_400,
-    "qa-driver": 3_300,
+    "qa-driver": 3_500,
     "coder": 4_100,
     "conflict-resolver": 4_000,
     "debugger": 3_800,

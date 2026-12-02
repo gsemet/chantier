@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 
+from chantier.commands.context_size import context_line
 from chantier.core import leases
 from chantier.core.batch import resolve_batch
 from chantier.core.errors import EXIT_USAGE, ChantierError
@@ -83,18 +84,24 @@ def lease(args: argparse.Namespace) -> list[str] | tuple[list[str], int]:
             EXIT_USAGE,
         )
     if action == "renew":
-        return [_renew(repo, name, unit, number)]
+        return _renew(repo, name, unit, number)
     return [_hold(repo, name, unit, number, minutes)]
 
 
-def _renew(repo: Repo, name: str, unit: str, number: int | None) -> str:
+def _renew(repo: Repo, name: str, unit: str, number: int | None) -> list[str]:
+    """The renewal's lease line; a QA order with its agent recorded adds the QA driver's
+    `context:` line (it runs no `round`, `note` or `phase`)."""
     with RenderedBatch(repo, name, actor="driver") as b:
         found = leases.lease_of(b.record, unit)
         if found is None:
             raise ChantierError(f"{unit}: no lease to renew", EXIT_USAGE)
         leases.claim(b, unit, number, what=f"lease {unit} renew", required=True)
         b.log("lease", unit, lease=number)
-        return leases.line(repo, unit, found)
+        lines = [leases.line(repo, unit, found)]
+        order = next((o for o in b.record.orders if o.id == unit), None)
+        if leases.is_order(unit) and order is not None and order.agent:
+            lines.append(context_line(repo, b.record, order.agent))
+        return lines
 
 
 def _hold(repo: Repo, name: str, unit: str, number: int | None, minutes: int | None) -> str:

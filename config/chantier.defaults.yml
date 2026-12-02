@@ -144,6 +144,13 @@ specifying:
 batch:
   slots: 4      # the slots `open` gives a batch when no --slots is given
 
+# The context limits of the Drivers (CR, stack, release and QA), applied from each Driver's next take.
+context:
+  # The window at which the host compacts a Driver (Claude Code: autoCompactWindow).
+  autocompact: 300000
+  # Safety net for a missing or badly configured autocompact: a Driver past it hands back.
+  maximum: 400000
+
 # How a watcher of this project is woken.
 events:
   wake_every: 20s   # a watcher tells no sooner than this after its start or its last telling (one wake per window)

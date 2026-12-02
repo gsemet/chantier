@@ -3,8 +3,8 @@ reads the layers (`layers.py`) and says, for each host and role, the value of `a
 `escalation` in each layer, the one that applies, its layer, how the role starts and whether the
 repository's file overrides what the page writes, and each host's fallback list
 (`hosts.<host>.fallback`); `edit_surface_file` changes those keys in the surface's
-`projects/<name>/chantier.yaml`, keeping its other keys and comments. It also gives the two limits
-of the Limits tab."""
+`projects/<name>/chantier.yaml`, keeping its other keys and comments. It also gives the Limits
+tab's limits and the context limits' warnings (`context_warnings`, never a refusal)."""
 
 from __future__ import annotations
 
@@ -253,7 +253,8 @@ def _view(
     return {
         "hosts": hosts,
         "timing": edit_views.timing_view(user, defaults),
-        "limits": edit_views.limits_view(user, defaults),
+        "limits": (limits := edit_views.limits_view(user, defaults)),
+        "context_warnings": edit_views.context_warnings(hosts, limits),
         "others": _flat(last.merged.tree, ()),
         "files": [
             {"label": "defaults", "path": layers.DEFAULTS_DISPLAY},
@@ -372,11 +373,10 @@ def edit_surface_file(
     repo: Repo, changes: object, base_sha256: str | None, dry_run: bool
 ) -> dict[str, Any]:
     """Set (a text) or remove (None) each role's `agent`, `model` or `escalation` for a host, a
-    host's fallback list (a list of models), or a limit (`specifying.parallel`, `batch.slots`: a
-    whole number), in the project's file of the planning surface, and return the view the file
-    then gives. Refuses, writing nothing, with a reason: no surface, a file that changed since it
-    was read, both file names, a value the checks refuse (the problem lines, the file named, the
-    line numbers the new text would have). With `dry_run` it writes nothing."""
+    host's fallback list (models), or a limit (`LIMIT_KEYS`: a whole number), in the surface's
+    project file, and return the view it then gives. Refuses, writing nothing, with a reason: no
+    surface, a file changed since read, both file names, a value the checks refuse (the problem
+    lines, the file, the new text's line numbers). With `dry_run` it writes nothing."""
     wanted = _shape(changes)
     target = _refuse_early(repo, _writable(repo))
     if not dry_run:

@@ -55,7 +55,7 @@ export default {
   'help.costs.name': 'Costs and limits',
   'help.costs.line': 'What a batch costs, and the limits that cap it.',
   'help.costs.body':
-    'A batch has a budget. Steering and the Drivers are most of what it spends; coding itself is a small share.\n\nThe Chief of Staff\'s own session is priced apart, on its own lines, and never in the budget.\n\nTo measure your own, ask "what did it cost?" or run chantier cost. It gives the spend by role, by CR, and what explains each figure.\n\nTwo limits are set on this board\'s Configuration page, in its Limits tab: the slots of a new batch (batch.slots), and how many CRs are specified at once (specifying.parallel).',
+    "A batch has a budget. Steering and the Drivers are most of what it spends; coding itself is a small share.\n\nThe Chief of Staff's own session is priced apart, on its own lines, and never in the budget.\n\nTo measure your own, ask \"what did it cost?\" or run chantier cost. It gives the spend by role, by CR, and what explains each figure.\n\nThe limits are set on this board's Configuration page, in its Limits tab: the slots of a new batch (batch.slots), how many CRs are specified at once (specifying.parallel), and the Drivers' context: the window at which the host compacts a Driver (context.autocompact) and the maximum past which a Driver hands back (context.maximum).",
   'help.boards.name': 'Boards',
   'help.boards.line':
     'Three ways to watch a batch: this web board, a pane in Claude Code, a terminal view.',

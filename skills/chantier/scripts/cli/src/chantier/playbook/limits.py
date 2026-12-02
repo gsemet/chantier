@@ -1,6 +1,7 @@
-"""The two limits of the project, resolved from the layers of the configuration:
-`specifying.parallel` (how many CRs are specified at once) and `batch.slots` (the slots `open`
-gives a batch).
+"""The limits of the project, resolved from the layers of the configuration:
+`specifying.parallel` (how many CRs are specified at once), `batch.slots` (the slots `open`
+gives a batch), and the Drivers' context limits `context.autocompact` (the window at which the
+host compacts a Driver) and `context.maximum` (the safety net past which a Driver hands back).
 
 Each layer is read alone, strongest first (repository, surface project, surface), then the shipped
 defaults, the way `timing.py` resolves timing: a plain `default` in a user layer takes back the
@@ -52,7 +53,7 @@ def _one(user: list[layers.Layer], defaults: Node | None, key: str) -> dict[str,
 
 
 def limits_from(user: list[layers.Layer], defaults: Node | None) -> dict[str, dict[str, Any]]:
-    """Both limits from layers already read (`user` weakest first)."""
+    """Every limit (`LIMIT_KEYS`) from layers already read (`user` weakest first)."""
     return {key: _one(user, defaults, key) for key in LIMIT_KEYS}
 
 

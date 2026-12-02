@@ -50,7 +50,7 @@ from chantier.hub.sync_text import (
     sync_resumed_text,
 )
 
-LIMITS = ("batch.slots", "specifying.parallel")
+LIMITS = ("batch.slots", "specifying.parallel", "context.autocompact", "context.maximum")
 
 
 class Merged1(Payload):
@@ -143,21 +143,20 @@ def wait_cleared_text(e: dict[str, Any]) -> str:
 
 def config_text(e: dict[str, Any]) -> str:
     """The line a `config@1` event is told by: the limit that changed on the board, and what
-    happens to the batch."""
+    happens to the batch (a context limit: from each Driver's next take)."""
     key = e.get("key")
     old = "inherited" if e.get("old") is None else e.get("old")
     new = "inherited" if e.get("new") is None else e.get("new")
     if key not in LIMITS:
-        when = (
-            "applies from the next agent start"
-            if str(key).startswith("hosts.") and str(key).endswith(".fallback")
-            else "applies at the next batch"
-        )
+        fallback = str(key).startswith("hosts.") and str(key).endswith(".fallback")
+        when = "applies from the next agent start" if fallback else "applies at the next batch"
         return (
             f"config changed on the board: {key} {old} -> {new}; {when}; "
             "for the Chief of Staff: tell the user, act on nothing"
         )
     head = f"config changed on the board: {key} {e.get('old')} -> {e.get('new')}"
+    if str(key).startswith("context."):
+        return f"{head}; applies from each Driver's next take; tell the user, act on nothing"
     if key != "batch.slots":
         return head
     if e.get("batch"):

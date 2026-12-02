@@ -34,6 +34,7 @@ from chantier.lifecycle.stages import (
     prepared_cr,
     stage_layout,
 )
+from chantier.playbook.context import context_warnings
 from chantier.playbook.lines import ci_lines, ci_source, timing_text
 from chantier.plugin_files import (
     detect_host,
@@ -296,8 +297,9 @@ def open_batch(args: argparse.Namespace) -> list[str]:
             b.log("open", None, crs=[c.id for c in b.record.crs])
             if not b.record.crs:
                 record_born_paused(b)
+    warned = context_warnings(limits, host, team)  # never blocking: after the `next:` line
     if not args.items:
-        return _empty_lines(repo, b, args, (host, data, brief, where))
+        return _empty_lines(repo, b, args, (host, data, brief, where)) + warned
     lines = [
         f"opened {b.id} on {host}: {len(args.items)} CRs, {args.slots} slots{where}, "
         f"{data.mode}, steering {data.steering}"
@@ -307,6 +309,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
         f"next: complete the brief {shown(repo, brief)}, then "
         + ("steer it yourself" if args.direct else START_FOREMAN)
     )
+    lines += warned
     for c, src in zip(b.record.crs, selected, strict=False):
         lines.append(f"{c.id} {c.title[:40]}: {_short(src)} -> {_short(c.path or '')}")
         lines += [told[c.id]] if c.id in told else []

@@ -122,7 +122,12 @@ def test_the_view_shows_each_layers_list_the_repositorys_override_and_no_other_s
     assert copilot["layers"]["surface"] == "reset" and copilot["effective"] == []
     assert copilot["overridden_by"] is None
     assert not any(o["path"].endswith(".fallback") for o in view["others"])
-    assert set(view["limits"]) == {"specifying.parallel", "batch.slots"}
+    assert set(view["limits"]) == {
+        "specifying.parallel",
+        "batch.slots",
+        "context.autocompact",
+        "context.maximum",
+    }
     assert not any("context" in o["path"] for o in view["others"])
 
 
