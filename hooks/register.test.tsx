@@ -2003,7 +2003,7 @@ for (const [name, place, cwd] of PLACES) {
     const w = world(on, cwd)
     const shown = place(w)
 
-    await skill($)
+    await openBoard($)
     const ui = await board($)
     const text = await words(ui)
     for (const [code, plan] of shown) {
@@ -2020,7 +2020,7 @@ test('an index without the paths draws neither line and no error', async ($, on)
   const w = world(on)
   w.put(INDEX, index())
 
-  await skill($)
+  await openBoard($)
   const ui = await board($)
   const text = await words(ui)
   expect(text).toContain('1 live')
