@@ -73,8 +73,9 @@ OLD = re.compile(r"do not merge: waits for|(?:changes?|waits) (?:it )?until it s
 
 def test_the_shipped_texts_quote_the_old_reading_nowhere() -> None:
     """The cards, the docs and the scenario's README at the head under test."""
-    roots = [SKILL / "references", PLUGIN_ROOT / "docs", PLUGIN_ROOT / "scenario"]
+    roots = [SKILL / "references", PLUGIN_ROOT / "docs"]
     files = [f for r in roots for f in r.rglob("*.md")]
+    files.append(PLUGIN_ROOT / "scenario" / "README.md")
     assert files
     found = [
         f"{f.relative_to(PLUGIN_ROOT)}: {m.group(0)}"
