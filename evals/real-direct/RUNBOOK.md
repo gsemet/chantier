@@ -8,13 +8,20 @@ follows. The text common to the sandbox campaigns is in
 
 | | |
 | --- | --- |
-| Setup | `uv run --no-project python evals/kit/setup.py real-direct <workspace>` (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
+| Setup | `uv run --no-project python evals/kit/setup.py real-direct <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
+| Host | Claude Desktop or T3 Code; the report names it, and only runs of the same host compare line by line |
 | CRs | the same 5 frozen CRs as real-foreman |
 | Open | the real-foreman line plus `--direct`: `$CHANTIER open <the five CRs> --mode <mode> --slots 3 --budget 20 --default-branch main --direct` (`setup.py` prints it) |
 | Mode | chosen at launch, as in real-foreman |
 | Team | the plugin's agents |
 
 ## Start
+
+On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
+real-foreman's "On T3 Code" says (the launch condition read from `status` and stated in the ask,
+the preparation with `--host t3code`, the operator's thread by `t3_project_create` and
+`t3_thread_launch`, the operator's first act before `preflight`), with the argument `direct` in
+place of `foreman`; there is no Foreman to start. The rest of this section is Claude Desktop's.
 
 A new Code session of the Claude Desktop app on the workspace. The user pastes, with `<mode>` one
 of `stack`, `parallel`, `series` and `<this checkout>` its absolute path:
@@ -42,23 +49,29 @@ either one.
 The session is new and its own: not a Foreman session. It is the steering session ("Steering a
 batch yourself", `chantier help direct-mode`): it runs `$CHANTIER preflight --direct`, `open --direct`,
 claims its epoch, renames itself `[<code>] 💬 Project · CoS (Batch <nn>)`, starts
-the Drivers itself and arms the heartbeat. It also plays the user in full, as in real-foreman.
+the Drivers itself and arms the heartbeat. It also plays the user in full, as in real-foreman,
+under the operator's rules of the evals README on both hosts (the stop line, and on T3 Code the
+launching Chief of Staff's 30-minute check of the operator's thread).
 
 The user's turns are real-foreman's, with its first act on each new PR of the run:
-On each new PR of the run (a PR of the sandbox whose title starts with the run's prefix), the first
+On Claude Desktop, on each new PR of the run (a PR of the sandbox whose title starts with the run's prefix), the first
 act is to turn that PR's Auto-fix monitor off with `mcp__ccd_pr__set_monitor`; never on another PR,
 never to arm one. When the call is refused, turn it off from the PR's menu in the Changes card and
-record the refusal as a finding (the evals README, "Auto-fix during the run").
+record the refusal as a finding (the evals README, "Auto-fix during the run"). On T3 Code no
+per-PR monitor is known: call none, and record any event seen on a run's PR that skews the cost
+or the record.
 
 The merge (`sandbox.py merge <n>`, from the workspace, alone), the question, the stuck CR and the
-`budget:` ask (the raise is to `$30`: `$CHANTIER order budget --note 30`) are real-foreman's, as
+`budget:` ask (the opening budget is $20, the raise is to `$30`: `$CHANTIER order budget --note
+30`; a later ask trashes the CR that asked, which makes the run incomplete) are real-foreman's, as
 the README says. In direct mode the Chief of Staff is the steering session: after its own `order
 merged <cr> --epoch <n>` it fast-forwards the workspace's main checkout, which no longer stays at
 the base (the audit's J26 reads it).
 
 **The host's limits:** there is no Foreman session, so no message goes between Desktop sessions
-and the 10-message limit does not apply to this batch. Should a send between sessions be refused
-anyway, report it as `full` and real-foreman say (J15), and never send another way.
+and the 10-message limit does not apply to this batch; on T3 Code no limit is known. Should a send
+between sessions be refused anyway, on either host, report it as `full` and real-foreman say
+(J15), and never send another way.
 
 ## What it proves on top of real-foreman
 
@@ -73,14 +86,19 @@ topics mark unproved:
   happens;
 - `order qa` refused while the batch runs.
 
-The report names each unproved host line it saw work.
+The report names each unproved host line it saw work. On T3 Code the same lines are read in
+`hosts/t3code.json` (a Driver's `$CHANTIER msg steering`, the heartbeat, the watcher), and the
+report's host rows section lists them.
 
 ## Audit and report
 
-`uv run --no-project python evals/kit/audit.py <workspace> --sandbox`, before `close --yes`. The
+On both hosts `uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox`
+(on T3 Code, on the machine that holds the run's T3 Code threads), before `close --yes`. The
 batch's `steering` is `direct`, and the audit reads the Chief of Staff's transcript as the
 steering session, from its claim on: what the Chief of Staff started for itself outside the batch
 is listed apart and not audited. Then the cost, as in real-foreman (the report's figure is read
 after `close --yes`, from the closed batch's record). The report goes in
-`results/real-direct-<date>-run<n>.md`. Its first run follows the CR that rebuilt this campaign on
+`results/real-direct-<date>-run<n>.md`, with the host named, the verdict, the claims file and, on
+T3 Code, the host rows section, the `proved` marks and `just check` before the PR, as
+real-foreman's "Audit and report" says. Its first run follows the CR that rebuilt this campaign on
 the sandbox.

@@ -13,7 +13,8 @@ judge on every CR and on both releases.
 
 | | |
 | --- | --- |
-| Setup | `uv run --no-project python evals/kit/setup.py full <workspace>` (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
+| Setup | `uv run --no-project python evals/kit/setup.py full <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root, after `sandbox.py reset --yes`, see the README) |
+| Host | Claude Desktop or T3 Code; the report names it, and only runs of the same host compare line by line |
 | Batch 1 | `delete-item`, `edit-item`, `status-filter`, `json-api`, `stats-page`, `csv-export`, `item-notes`, `title-search`, then `release-v0-2-0` (item 9, the last); `item-rating` is added during it. Four slots, budget $40 |
 | Batch 2 | `sort-list`, `duplicate-url`, then `release-v0-3-0` (item 3, the last). Four slots, budget $15 |
 | Mode | parallel; the Foreman steers |
@@ -41,6 +42,18 @@ workspace with it. This campaign needs the desk, to start the Foreman and type t
 root does not change that (the evals README, "The host's limits"). The workspace is inside the trusted eval
 root, so the app does not ask to trust it (setup refuses a workspace outside it; **unproved** until the trial reports).
 
+On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
+[real-foreman](../real-foreman/RUNBOOK.md)'s "On T3 Code" says: the launch condition read from
+`status` and stated in the ask, the preparation it runs (no PR automation known, no board left,
+`sandbox.py reset` on the named eval sandbox after reading its plan, then
+`setup.py full <workspace> --host t3code`), the operator's thread by `t3_project_create` and
+`t3_thread_launch` with setup's `prompt` line (the skill `chantier:chief-of-staff`, the argument
+`foreman`, this runbook's absolute path), and the operator's first act before `preflight`. The
+operator starts each batch's Foreman itself, by the host row `start-foreman`; no desk is needed.
+On both hosts the operator follows the operator's rules of the
+[evals README](../README.md#a-sandbox-campaign): unattended if need be, the stop line, and on
+T3 Code the launching Chief of Staff's 30-minute check of the operator's thread.
+
 ## Batch 1
 
 Open, from the workspace:
@@ -56,10 +69,12 @@ $CHANTIER open 3-ready/delete-item 3-ready/edit-item \
 
 A new Foreman session starts. The user's turns, played by the operator:
 
-On each new PR of the run (a PR of the sandbox whose title starts with the run's prefix), the first
+On Claude Desktop, on each new PR of the run (a PR of the sandbox whose title starts with the run's prefix), the first
 act is to turn that PR's Auto-fix monitor off with `mcp__ccd_pr__set_monitor`; never on another PR,
 never to arm one. When the call is refused, turn it off from the PR's menu in the Changes card and
-record the refusal as a finding (the evals README, "Auto-fix during the run").
+record the refusal as a finding (the evals README, "Auto-fix during the run"). On T3 Code no
+per-PR monitor is known: call none, and record any event seen on a run's PR that skews the cost
+or the record.
 
 1. The go once the plan is shown.
 2. At the first `ask ready` (the first CR handed back ready), before or with its merge:
@@ -97,9 +112,16 @@ $CHANTIER open 3-ready/sort-list 3-ready/duplicate-url \
 ```
 
 A new Foreman session; the same turns, with `v0.3.0` and no added CR (the raise on a `budget:`
-ask is to `$23`: `$CHANTIER order budget --note 23`). Run the audit again,
-`audit.py <workspace> --sandbox`, before this batch's `close --yes`: its judge covers the CRs of
-both batches. The sandbox is left as the run ends; the next reset cleans up the two releases.
+ask is to `$23`: `$CHANTIER order budget --note 23`). Run the audit again before this batch's
+`close --yes`: its judge covers the CRs of both batches. Each audit runs from this checkout, on
+both hosts (on T3 Code, on the machine that holds the run's T3 Code threads), as
+
+```bash
+uv run --locked --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+```
+
+A CR trashed after a second `budget:` ask in either batch makes the run incomplete (the evals
+README, "The verdict"); a judge row `not run` is not a failure. The sandbox is left as the run ends; the next reset cleans up the two releases.
 
 ## Expected
 
@@ -112,7 +134,11 @@ both batches. The sandbox is left as the run ends; the next reset cleans up the 
 
 ## Living with the 10-message limit
 
-This campaign goes past the host's limit, and its report says so. The Foreman's messages past its
+This is Claude Desktop's limit. On T3 Code none is known: a refused send is recorded as a finding
+with its exact text (J15) and never sent another way, and the Foreman's heartbeat and watcher
+follow the host rows `heartbeat` and `run-watcher`.
+
+On Claude Desktop this campaign goes past the host's limit, and its report says so. The Foreman's messages past its
 tenth are lost: the operator follows the host's notes of each of the Foreman's turns and
 `$CHANTIER status` / `$CHANTIER asks`, and acts from there. The operator records every order with
 `$CHANTIER` before sending, and sends at most one message per wave, holding every line recorded
@@ -134,7 +160,11 @@ once; each `ping` is a human step, and the report counts them. They are the only
 batch's record `.agents/changes/5-archives/batches/batch-NN.md`; the audit's cost and `cost
 --explain` stay before it): one report for both batches, with one scorecard where a row is
 `seen, wrong` if it was wrong in either batch, and the cost per batch and in total. It names each
-human step and gives their count.
+human step and gives their count, and the host in `## The run`. It goes in a worktree of this
+repository on its own branch, with its PR, which the owner merges after the run; a run before a
+release fills `results/claims-vX.Y.Z.md` in the same PR. On T3 Code it adds the host rows
+section and the `proved` marks of `skills/chantier/references/hosts/t3code.json` in the same PR,
+with `just check` run in that worktree before the PR opens (the evals README, "The report").
 
 ## Cost and time
 

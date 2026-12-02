@@ -354,7 +354,8 @@ visible in the PR's head, absent on main).
   it); `claude-planted` after a
   change to how a batch handles
   failures; `copilot` for a change to Copilot's mechanics. Each run commits its report, with the
-  [scorecard](evals/SCORECARD.md) for the Claude campaigns.
+  [scorecard](evals/SCORECARD.md) for the Claude campaigns, run from Claude Desktop or from T3 Code
+  (the report names its host, and only runs of the same host compare line by line).
 - Before a release, run `just copilot-models` and carry into the PR the differences that touch an
   agent file's model; a model GitHub no longer lists that an agent file names makes `just check`
   fail until the agent file changes.

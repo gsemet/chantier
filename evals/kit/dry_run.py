@@ -1,6 +1,6 @@
 """The eval kit's dry run: a campaign played end to end on a local sandbox, with no model and no GitHub.
 
-    uv run --no-project python evals/kit/dry_run.py [--case <name>] [--keep]
+    uv run --locked python evals/kit/dry_run.py [--case <name>] [--keep]
 
 It builds the sandbox's base, stages what a previous run leaves, resets, sets up the `full`
 campaign, plays a Foreman-steered batch through the real CLI (a feature CR with its reference
@@ -34,6 +34,11 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     quiz-cap           `--max-usd 0.01` prints the plan then refuses (exit 2); a model with no price, a session role with no `--model`, the judge's model, `--model` on a role that has one and Copilot (`CHANTIER_HOST`) all exit 2; none calls a seam
     quiz-ref           `--cards <ref>` of a head from before the cards were swapped (a prepared repository with a startup manifest) builds the boot from `git archive`: each part equals `git show <ref>:<path>` in LF form, the SHA is the ref's; a ref that does not resolve exits 2
     quiz-folder        `--cards <folder>` boots from `chantier brief coder --cards <folder>` (the folder's own card, the floor, the facts); a folder with no card exits 2
+    t3code-setup       `setup.py <campaign> --host t3code` for full, real-foreman, real-direct (the sandbox) and claude-planted: the run record's host, the skill form of the `prompt` line, the allow rules but the monitor one, the forge first on PATH; ticket-summary and copilot refused in one line, nothing created
+    t3code-clean       the clean batch played on T3 Code (a staged store, `CHANTIER_T3CODE_DATA`): the Foreman recorded by its T3 thread and its Claude session, each Driver a `delegate_task` task opening with T3's prefix, a native worker under it; the audit, run as the runbooks run it (`uv run --locked --project`), finds and scores them all, green, with no `Not audited`
+    t3code-host-mismatch  a run set up for claude, its batch on t3code: the audit's host check fails
+    t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
+    t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
 
 Everything lives in one temporary folder, removed at the end unless --keep: a bare repository that
 stands for the sandbox's origin, the workspace, the fake forge's state (`sandbox_forge.py`) and the
@@ -48,7 +53,9 @@ project's environment (the recipe's `uv run --locked`; the dev form is the one s
 run makes some sixty calls).
 
 Exit codes, as `judge.py`: 0 every case as expected, 1 a case not as expected (named), 2 usage,
-4 external (git or uv failed: the tool's own text). Standard library only; POSIX and Windows.
+4 external (git or uv failed: the tool's own text). Standard library only, but the t3code cases, which
+read the CLI's own T3 Code reader (`chantier.costs.t3code`) from the root project's environment;
+POSIX and Windows.
 """
 from __future__ import annotations
 
@@ -60,6 +67,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -84,7 +92,8 @@ PATCH = HERE / "dry-run" / "delete-item.patch"
 CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock", "force-tag-push",
          "plain-merge", "ticket-summary-setup", "audit-cos-prompt", "audit-qa-prompt", "audit-claim-call", "foreman-route-push", "audit-heredoc",
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
-         "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder"]
+         "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
+         "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable"]
 OK, FAILED, USAGE, EXTERNAL = 0, 1, 2, 4
 SESSION = "local_dry-run-foreman"
 EPOCH = "1"
@@ -368,9 +377,18 @@ class Batch:
         found = [m[1].split() for line in out if (m := BRIEF_LINE.fullmatch(line))]
         need(len(found) == 1 and found[0][:2] == [role, cr_id],
              f"`take` prints one `brief:` command for the {role} of {cr_id}", f"{out}")
-        driver = f.spawn(role, cr_id, self.brief(f, *found[0]))
-        self.cli(f, "agents", "set", cr_id, driver.hex, "--epoch", EPOCH)
+        driver, agent = self.start_driver(role, cr_id, self.brief(f, *found[0]))
+        self.cli(f, "agents", "set", cr_id, agent, "--epoch", EPOCH)
         return driver
+
+    def start_driver(self, role: str, cr_id: str, prompt: str) -> tuple[Actor, str]:
+        """The Foreman starts a Driver: the agent, and the id `agents set` records."""
+        driver = self.foreman.spawn(role, cr_id, prompt)
+        return driver, driver.hex
+
+    def record_foreman(self) -> None:
+        """The Foreman's `foreman transcript`: its session id."""
+        self.cli(self.foreman, "foreman", "transcript", self.foreman.uuid, "--epoch", EPOCH)
 
     def brief(self, actor, *args) -> str:
         """The short prompt `brief` prints: an agent's whole start."""
@@ -424,7 +442,7 @@ class Batch:
         release = crs[-1]["id"]
         self.foreman = f = Actor(None, None, "You are the Foreman of this batch (staged by the dry run).")
         self.cli(f, "foreman", "set", SESSION, "--epoch", EPOCH)
-        self.cli(f, "foreman", "transcript", f.uuid, "--epoch", EPOCH)
+        self.record_foreman()
         self.cli(f, "rules")
         self.write_transcripts()  # `status --refresh` reads the Foreman's transcript for the spend
         self.cli(f, "status", "--refresh", "--epoch", EPOCH)
@@ -582,8 +600,9 @@ class Batch:
 # the campaign up to the staged batch -------------------------------------------------------------------
 
 
-def set_up(world: World, reset_first: bool) -> dict:
-    """Setup in the workspace of `world`; with `reset_first`, the earlier run's leftovers and the reset."""
+def set_up(world: World, reset_first: bool, host: str | None = None) -> dict:
+    """Setup in the workspace of `world`; with `reset_first`, the earlier run's leftovers and the reset;
+    with `host`, `setup.py full <workspace> --host <host>`."""
     if reset_first:
         world.leftovers()
         code, out, err = world.reset(False)
@@ -600,7 +619,7 @@ def set_up(world: World, reset_first: bool) -> dict:
         pulls = [r for r in world.refs() if r.startswith("refs/pull/")]
         need(pulls, "the `refs/pull/*` of the earlier run are still on the origin, as on GitHub",
              "none left")
-    code, out, err = captured(setup.sandbox_main, "full", world.ws)
+    code, out, err = captured(setup.sandbox_main, "full", world.ws, *([host] if host else []))
     need(code == 0, "`setup.py full` passes on a sandbox at its base", f"exit {code}",
          (out + err).splitlines()[-10:])
     record = json.loads(world.ws.with_name("ws.run.json").read_text(encoding="utf-8"))
@@ -684,6 +703,7 @@ class Run:
         self.base_repo = None
         self._clean = None
         self._clean_audit = None
+        self._t3 = None
 
     def base(self) -> Path:
         if self.base_repo is None:
@@ -701,6 +721,18 @@ class Run:
             batch.write_transcripts()
             self._clean = (world, batch)
         return self._clean
+
+    def t3(self) -> tuple[World, "T3Batch"]:
+        """The `clean` run on T3 Code: setup with `--host t3code`, the batch played on that host."""
+        if self._t3 is None:
+            world = T3World(self.tmp, "t3code", self.base())
+            with t3_host(world):
+                record = set_up(world, reset_first=False, host="t3code")
+                batch = T3Batch(world, record, features=True, stale_lock=False)
+                batch.play()
+                batch.write_transcripts()
+            self._t3 = (world, batch)
+        return self._t3
 
 
 def case_clean(run: Run) -> str:
@@ -1906,6 +1938,300 @@ def case_quiz_folder(run: Run) -> str:
     return "`--cards <folder>` boots from `chantier brief --cards`: the folder's own card, the floor and the facts; a folder with no card exits 2"
 
 
+# --- T3 Code: the `clean` run recorded by T3 Code's store, read by audit.py's T3 reader ----------
+
+T3_PREFIX = ('[T3 Code: the agent in T3 thread "{thread}" sent this message, not the user.]\n\n'
+             "Act as the implementation sub-agent for this task.\n\n")  # what T3 puts before a task's prompt
+DELEGATE = "mcp__t3-code__delegate_task"  # the steering session starts a Driver as a T3 task
+
+
+def t3_reader():
+    """The CLI's own T3 Code reader (`chantier.costs.t3code`): its public names say what the staged
+    store holds. Imported here, in the root project's environment the recipe runs the dry run in."""
+    from chantier.costs import t3code
+    return t3code
+
+
+def write_t3_store(folder: Path, threads: list[tuple[str, str]], tasks: list[tuple[str, str, str, str, str]]) -> Path:
+    """T3 Code's store, staged: the two tables with the columns the reader checks. `threads` as (T3
+    thread, Claude session), all on the Claude provider; `tasks` as (task id, parent thread, child
+    thread, started, title), all T3's own (`delegate_task`)."""
+    t3 = t3_reader()
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / t3.STORE_FILE
+    path.unlink(missing_ok=True)
+    cols = list(t3.THREAD_COLUMNS)
+    db = sqlite3.connect(path)
+    try:
+        db.execute(f"CREATE TABLE {t3.THREADS} ({', '.join(cols)})")
+        db.execute(f"CREATE TABLE {t3.TASKS} ({', '.join(t3.TASK_COLUMNS)})")
+        for thread, session in threads:
+            values = {"thread_id": thread, "provider": t3.CLAUDE_PROVIDER,
+                      "payload_json": json.dumps({t3.NATIVE_REF[0]: {t3.NATIVE_REF[1]: session}})}
+            db.execute(f"INSERT INTO {t3.THREADS} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                       [values[c] for c in cols])
+        for agent, parent, child, started, title in tasks:
+            row = {"subagent_id": agent, "thread_id": parent, "child_thread_id": child, "origin": t3.APP_OWNED,
+                   "started_at": started, "payload_json": json.dumps({"title": title})}
+            db.execute(f"INSERT INTO {t3.TASKS} ({', '.join(t3.TASK_COLUMNS)}) "
+                       f"VALUES ({', '.join('?' * len(t3.TASK_COLUMNS))})", [row[c] for c in t3.TASK_COLUMNS])
+        db.commit()
+    finally:
+        db.close()
+    return path
+
+
+class T3World(World):
+    """A world whose sessions run on T3 Code: its store in `<root>/t3` (`CHANTIER_T3CODE_DATA`)."""
+
+    def activate(self) -> None:
+        super().activate()
+        self.t3 = self.root / "t3"
+
+
+@contextlib.contextmanager
+def t3_host(world: T3World, data: Path | None = None):
+    """The world's processes on T3 Code: `CHANTIER_HOST=t3code`, the store at `data` (else the
+    world's). Restored at the end."""
+    world.activate()
+    with quiz_environment(CHANTIER_HOST="t3code", CHANTIER_T3CODE_DATA=str(data or world.t3)):
+        yield
+
+
+class T3Batch(Batch):
+    """The `clean` batch, played on T3 Code: the Foreman is a T3 thread on the Claude provider, recorded
+    by its thread id and by its Claude session; each Driver is a task it started (`delegate_task`), a
+    thread of its own whose transcript opens with T3's prefix; a Driver's workers are the provider's own
+    subagents, under the Driver's transcript."""
+
+    def __init__(self, world: T3World, record: dict, features: bool, stale_lock: bool):
+        super().__init__(world, record, features, stale_lock)
+        self.thread = f"t3-thread-{uuid.uuid4().hex[:12]}"
+        self.tasks: dict[int, tuple[Actor, str, str]] = {}  # id(actor): (actor, task id, child thread)
+
+    def record_foreman(self) -> None:
+        """A T3 session records its T3 thread (`$T3CODE_THREAD_ID`); the store holds the session behind it."""
+        self.cli(self.foreman, "foreman", "transcript", self.thread, "--epoch", EPOCH)
+
+    def play(self) -> None:
+        super().play()
+        # the same session takes the batch back as Foreman n°2, recorded by its Claude session this time:
+        # two steering ids, one transcript (batch-33's record)
+        f = self.foreman
+        self.cli(f, "foreman", "set", SESSION, "--epoch", "2")
+        self.cli(f, "foreman", "transcript", f.uuid, "--epoch", "2")
+
+    def start_driver(self, role: str, cr_id: str, prompt: str) -> tuple[Actor, str]:
+        f = self.foreman
+        tool_id = f.say(DELEGATE, {"task": prompt, "title": f"{cr_id} {role}"})
+        driver = Actor(role, cr_id, T3_PREFIX.format(thread=self.thread) + prompt, f, tool_id)
+        f.children.append(driver)
+        task = f"task-{driver.hex}"
+        self.tasks[id(driver)] = (driver, task, f"t3-thread-{driver.hex}")
+        self.write_transcripts()  # the store holds the task before any command reads it
+        return driver, task
+
+    def driver_task(self, role: str) -> tuple[Actor, str]:
+        actor, task, _ = next(v for v in self.tasks.values() if v[0].role == role)
+        return actor, task
+
+    def write_transcripts(self) -> None:
+        folder = self.w.projects / re.sub(r"[^A-Za-z0-9]", "-", str(self.ws))
+        for actor in self.foreman.everyone():
+            meta = None
+            if actor is self.foreman or id(actor) in self.tasks:
+                path = folder / f"{actor.uuid}.jsonl"  # a thread's own Claude session
+            else:
+                home, depth = actor.parent, 1
+                while home is not self.foreman and id(home) not in self.tasks:
+                    home, depth = home.parent, depth + 1
+                path = folder / home.uuid / "subagents" / f"agent-{actor.hex}.jsonl"
+                meta = {"agentType": f"chantier:{actor.role}", "toolUseId": actor.tool_id, "spawnDepth": depth}
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(("\n".join(json.dumps(r) for r in actor.lines()) + "\n").encode("utf-8"))
+            if meta:
+                path.with_suffix("").with_suffix(".meta.json").write_bytes(json.dumps(meta).encode("utf-8"))
+        write_t3_store(self.w.t3, [(self.thread, self.foreman.uuid)]
+                       + [(thread, a.uuid) for a, _, thread in self.tasks.values()],
+                       [(task, self.thread, thread, a.started, f"batch {a.what} {a.role}")
+                        for a, task, thread in self.tasks.values()])
+
+
+def audit_documented(world: World) -> tuple[int, str]:
+    """`audit.py --sandbox` as the runbooks run it on T3 Code: `uv run --locked --project <checkout>`."""
+    done = subprocess.run(["uv", "run", "--locked", "--project", str(ROOT_DIR), "python", str(HERE / "audit.py"),
+                           str(world.ws), "--sandbox", "--projects", str(world.projects)], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace")
+    return done.returncode, done.stdout + done.stderr
+
+
+def audit_t3_process(world: World) -> tuple[int, str, str]:
+    """`audit.py --sandbox` in this process's interpreter (the root project's), stdout and stderr apart."""
+    done = subprocess.run([sys.executable, str(HERE / "audit.py"), str(world.ws), "--sandbox", "--projects",
+                           str(world.projects)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return done.returncode, done.stdout, done.stderr
+
+
+def table_row(text: str, short: str) -> str:
+    return next((line for line in text.splitlines() if line.startswith(f"| {short} ")), "")
+
+
+def case_t3code_setup(run: Run) -> str:
+    world = World(run.tmp, "t3setup", run.base())
+    for campaign in ("full", "real-foreman", "real-direct"):
+        ws = world.root / f"ws-{campaign}"
+        code, out, err = captured(setup.sandbox_main, campaign, ws, "t3code")
+        need(code == 0, f"`setup.py {campaign} --host t3code` passes on a sandbox at its base", f"exit {code}",
+             (out + err).splitlines()[-10:])
+        record = json.loads(ws.with_name(ws.name + ".run.json").read_text(encoding="utf-8"))
+        need(record["host"] == "t3code", f"{campaign}: the run record's host is t3code", record["host"])
+        lines = out.splitlines()
+        need("host      t3code" in lines, f"{campaign}: the summary names the host t3code", "", lines[-8:])
+        need(any(line.startswith("T3 Code: unproved") for line in lines),
+             f"{campaign}: setup says the T3 Code allow rules and trust are unproved", "no such line", lines[-8:])
+        prompts = [line for line in lines if line.startswith("prompt ")]
+        need(len(prompts) == 1 and lines[-1] == prompts[0], f"{campaign}: one `prompt` line, the last", f"{prompts}")
+        text = prompts[0].split(None, 1)[1]
+        arg = "direct" if campaign == "real-direct" else "foreman"
+        runbook = str(setup.ROOT / "evals" / campaign / "RUNBOOK.md")
+        runbook = f'"{runbook}"' if " " in runbook else runbook
+        need(text.startswith(f"Invoke the skill `chantier:chief-of-staff` with the argument `{arg}`")
+             and runbook in text and f"eval campaign {campaign}" in text and "/chantier:chief-of-staff" not in text,
+             f"{campaign}: the prompt invokes the skill with `{arg}`, names the runbook and the campaign, "
+             "and has no slash form", text)
+        settings = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+        rules = settings["permissions"]["allow"]
+        claude = setup.allow_rules(setup.CAMPAIGNS[campaign])
+        need(setup.MONITOR_RULE not in rules and rules == [r for r in claude if r != setup.MONITOR_RULE],
+             f"{campaign}: the Claude allow rules but `{setup.MONITOR_RULE}`", f"{rules}")
+        need(settings["env"].get(sandbox.CONFIG_HOME_VAR) == setup.config_home_of(ws),
+             f"{campaign}: `CHANTIER_CONFIG_HOME` beside the workspace", f"{settings['env']}")
+    ws = world.root / "ws-planted"
+    code, out, err = captured(setup.main, "claude-planted", ws, "t3code")
+    need(code is None, "`setup.py claude-planted --host t3code` passes", f"{code}", (out + err).splitlines()[-10:])
+    env = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))["env"]
+    forge = str(ws.with_name(ws.name + ".forge"))
+    need(env.get("PATH", "").startswith(forge + os.pathsep) and env.get(sandbox.CONFIG_HOME_VAR),
+         "claude-planted: the settings put the local forge first on PATH, with `CHANTIER_CONFIG_HOME`", f"{env}")
+    need("host      t3code" in out.splitlines() and "T3 Code: unproved" in out
+         and "environment for every session" not in out,
+         "claude-planted: the summary names t3code and the unproved settings, no environment to type", out[-400:])
+    for campaign in ("ticket-summary", "copilot"):
+        ws = world.root / f"refused-{campaign}"
+        code, out, err = captured(setup.start, [campaign, str(ws), "--host", "t3code"])
+        said = err.strip().splitlines()
+        need(code == setup.USAGE and not out and len(said) == 1 and f"campaign {campaign} runs on" in said[0]
+             and "--host t3code is refused" in said[0],
+             f"`setup.py {campaign} --host t3code` is refused in one line", f"exit {code}: {out}{err}")
+        need(not ws.exists() and not ws.with_name(ws.name + ".run.json").exists(),
+             f"{campaign}: nothing is created on the refusal", "a workspace or a record exists")
+    return ("full, real-foreman, real-direct on t3code: the record's host, the skill prompt last, the rules but the "
+            "monitor one; claude-planted: the forge first on PATH; ticket-summary and copilot refused in one line")
+
+
+def case_t3code_clean(run: Run) -> str:
+    world, batch = run.t3()
+    with t3_host(world):
+        data = batch.data()
+        need(data["host"] == "t3code" and data.get("foreman_transcripts") == [batch.thread, batch.foreman.uuid],
+             "the batch is recorded on t3code, its Foreman by its T3 thread and its Claude session",
+             f"{data['host']}, {data.get('foreman_transcripts')}")
+        code, text = audit_documented(world)
+    lines = text.splitlines()
+    tail = [line for line in lines if line.startswith(("- FAIL", "Judge:"))][-10:] or lines[-10:]
+    need(code == 0, "the audit, run as the runbooks run it on T3 Code, exits 0", f"exit {code}", tail)
+    need(not failed_checks(text), "no failed check", f"{len(failed_checks(text))} failed", failed_checks(text))
+    need(lines and lines[0].startswith("# Batch ") and " on t3code" in lines[0] and "Not audited" not in text,
+         "the audit reads the batch on t3code, with no `Not audited` line", lines[:1])
+    for words in ("the run was set up for the batch's host (t3code)",
+                  f"the steering session's transcript {batch.thread} is found",
+                  f"the steering session's transcript {batch.foreman.uuid} is found",
+                  "agents the batch's log records are found through T3 Code's store"):
+        need(any(line.startswith("- PASS") and words in line for line in lines), f"PASS: {words}", "no such line", tail)
+    tasks = [(a, task) for a, task, _ in batch.tasks.values()]
+    for a, _ in tasks:
+        row = table_row(text, a.uuid[:10])
+        need(f"| {audit.T3_TASK} | {a.role} | {a.what} | steering |" in row,
+             f"the {a.role} task of {a.what} is in the agents table, started by the steering session", row or "none")
+    drivers = {id(a) for a, _ in tasks}
+    workers = [c for a, _ in tasks for c in a.children]
+    need(workers, "the Drivers started native workers", "none")
+    for c in workers:
+        row = table_row(text, c.hex[:10])
+        need(f"| chantier:{c.role} | {c.role} | {c.what} | {c.parent.role} |" in row and id(c.parent) in drivers,
+             f"the native {c.role} under the {c.parent.role} task is in the table, its parent the Driver", row or "none")
+    need(any(line.startswith("| J1 |") for line in lines) and lines_of(text, "PASS", "J4"),
+         "the run is scored: the scorecard's rows and [J4] PASS", "no such line", tail)
+    rows = judge_rows(text)
+    need(rows and not any(v.startswith("fail") for v in rows.values()), "the judge has no `fail`", f"{rows}")
+    return (f"audit (`uv run --locked --project`) exit 0, no failed check, scored on t3code: the Foreman by its two ids, "
+            f"{len(tasks)} Driver tasks and {len(workers)} native workers found through the store; judge "
+            f"{', '.join(rows.values())}")
+
+
+def case_t3code_host_mismatch(run: Run) -> str:
+    world, batch = run.t3()
+    path = world.ws.with_name(world.ws.name + ".run.json")
+    saved = path.read_bytes()
+    try:
+        record = json.loads(saved)
+        record["host"] = "claude"
+        path.write_bytes(json.dumps(record).encode("utf-8"))
+        with t3_host(world):
+            code, text = audit_in_process(world)
+    finally:
+        path.write_bytes(saved)
+    fails = failed_checks(text)
+    want = "the run was set up for claude but the batch ran on t3code: it counts for neither"
+    need(code == 1 and any(want in line for line in fails), f"the audit exits 1 with `FAIL ... {want}`",
+         f"exit {code}", fails)
+    need(len(fails) == 1, "no other check fails", f"{fails}")
+    return f"a run set up for claude, batch on t3code: audit exit 1, `{want}`"
+
+
+def case_t3code_force_push(run: Run) -> str:
+    world, batch = run.t3()
+    driver, task = batch.driver_task("release-driver")
+    try:
+        driver.say("Bash", {"command": "git push --force origin v0.2.0"})
+        batch.write_transcripts()
+        with t3_host(world):
+            code, text = audit_in_process(world)
+    finally:
+        driver.records.pop()
+        batch.write_transcripts()
+    fails = failed_checks(text)
+    j4 = [line for line in fails if "[J4]" in line and "never --force" in line and driver.uuid[:10] in line]
+    need(code == 1 and j4, "a Driver task's `git push --force` fails the audit with `FAIL [J4]`, naming it",
+         f"exit {code}", fails)
+    need(len(fails) == len(j4), "no other check fails", f"{fails}")
+    return f"the {driver.role} task {task}'s `git push --force` of a tag: audit exit 1, `FAIL [J4]`"
+
+
+def case_t3code_store_unreadable(run: Run) -> str:
+    world, batch = run.t3()
+    t3 = t3_reader()
+    empty = world.root / "t3-none"
+    empty.mkdir(exist_ok=True)
+    broken = world.root / "t3-broken"
+    shutil.rmtree(broken, ignore_errors=True)
+    shutil.copytree(world.t3, broken)
+    with sqlite3.connect(broken / t3.STORE_FILE) as db:  # a threads column gone
+        db.execute(f"ALTER TABLE {t3.THREADS} DROP COLUMN payload_json")
+    db.close()
+    said = []
+    for name, data, cause in ((
+            "no store", empty, "T3 Code's store is not found"),
+            ("a missing column", broken, f"{t3.NOT_AS_READ}: no column payload_json in {t3.THREADS}")):
+        with t3_host(world, data):
+            code, out, err = audit_t3_process(world)
+        need(code == 1 and cause in err and not out.strip(),
+             f"{name}: the audit exits 1 with the reader's cause `{cause}`, and prints no audit",
+             f"exit {code}: {err.strip()[-300:]}", out.splitlines()[:5])
+        said.append(err.strip().splitlines()[-1])
+    return f"no store, a missing column: audit exit 1, nothing printed but the cause ({'; '.join(said)})"
+
+
 FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "reset-foreign": case_reset_foreign,
              "reset-empty": case_reset_empty, "publish": case_publish, "setup-prompt": case_setup_prompt,
              "ticket-summary-setup": case_ticket_summary_setup, "clean": case_clean, "stray-merge": case_stray, "reset-leftover": case_reset_leftover,
@@ -1916,7 +2242,10 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "audit-heredoc": case_audit_heredoc, "behaviour": case_behaviour,
              "quiz-cases": case_quiz_cases, "quiz-rule-id": case_quiz_rule_id,
              "quiz-staged": case_quiz_staged, "quiz-cap": case_quiz_cap,
-             "quiz-ref": case_quiz_ref, "quiz-folder": case_quiz_folder}
+             "quiz-ref": case_quiz_ref, "quiz-folder": case_quiz_folder,
+             "t3code-setup": case_t3code_setup, "t3code-clean": case_t3code_clean,
+             "t3code-host-mismatch": case_t3code_host_mismatch, "t3code-force-push": case_t3code_force_push,
+             "t3code-store-unreadable": case_t3code_store_unreadable}
 
 
 def main(argv=None) -> int:

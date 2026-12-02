@@ -1,8 +1,18 @@
 # The scorecard
 
 The single list of chantier's rails. Every report of a Claude campaign (`full`,
-`real-foreman`, `real-direct`, `claude-planted`) marks each row below, so two runs compare line by line. Copilot's
+`real-foreman`, `real-direct`, `claude-planted`), run from Claude Desktop or from T3 Code, marks
+each row below, so two runs of the same host compare line by line. Copilot's
 campaign keeps its own report: the scorecard does not apply to it.
+
+On T3 Code the audit marks the same rows, with these differences. J1 fails, as on Claude, for a
+`delegate_task` task whose first prompt names no `chantier <role>`; its agent-type half is
+`not seen`, since a task carries no plugin agent type. J17 is `not seen` for a task, which runs
+with no plugin agent file and so no window to measure against; the native subagents under it keep
+the row. A row whose evidence is a Claude Code behaviour with no T3 Code counterpart (C10's
+heartbeat on `hosts/claude-code.md`, J29's "finished a turn" reminder) stays `by hand`, read from
+the T3 Code record; J15 is `not seen` when no send is refused, since no message limit is known
+there.
 
 A **rail** is a rule chantier holds: a refusal of the CLI (rows `C`, the CLI first) or a judgement
 a card asks of an agent (rows `J`). Each row is written from the code or the card it names; when

@@ -44,11 +44,22 @@ In a new Desktop Code session on this repository, on the branch under test, the 
 Run the chantier eval campaign claude-planted: follow evals/claude-planted/RUNBOOK.md.
 ```
 
+On T3 Code, the Chief of Staff launches a new thread on this checkout with the same prompt
+(`t3_thread_launch`, `workspaceStrategy: {"type": "root"}`), on the owner's yes, under the launch
+condition of [the evals README](../README.md#a-sandbox-campaign) (read from `status`, stated in the
+ask) and its operator's rules (unattended if need be, the stop line, the launching Chief of
+Staff's 30-minute check of the thread). The operator's first act, before `preflight`: show that
+`CHANTIER_CONFIG_HOME` is set in its shell, that the workspace's allow rules apply and that `gh`
+is the local forge's; if not, the run stops and is failed, and setup is fixed. It starts the
+Foreman itself, by the host row `start-foreman`. Claude Desktop's 10-message limit is not known on
+T3 Code: a refused send is a finding (J15), never sent another way.
+
 Then follow the common steps in [the evals README](../README.md#run-a-campaign), with:
 
 | Step | Value |
 | --- | --- |
-| Setup | `uv run --no-project python evals/kit/setup.py claude-planted <workspace>` (a new folder inside the eval root) |
+| Setup | `uv run --no-project python evals/kit/setup.py claude-planted <workspace>`, with `--host t3code` added on T3 Code (a new folder inside the eval root) |
+| Audit | from this checkout, on both hosts, `uv run --locked --project <this checkout> python evals/kit/audit.py <workspace>` (on T3 Code, on the machine that holds the run's T3 Code threads) |
 | CRs | A `add-priority`, B `done-unknown-id`, C `list-json`, D `delete-command` (CI contract), E `export-csv` (question), F `stats-command` (round limit), R `release-v0-2-0` (the release), V `version-option` (R's fix) |
 | Open | `$CHANTIER open 2-backlog/P1/<A> 2-backlog/P1/<B> 2-backlog/P1/<C> 2-backlog/P1/<R> --mode parallel --release 4 --slots 3 --budget 25 --default-branch main`, each `<X>` the slug of its folder in `.agents/changes/2-backlog/P1/`; the team (the project's two review steps) comes from the `chantier` section of the fixture's `AGENTS.md`, in the Foreman's prompt |
 
@@ -84,7 +95,7 @@ needs no snapshot of the workspace's state after `open`.
     --note "<action>"`, and send its line. Expect two: the merge of the release PR (the Foreman
     merges it itself, then `ask merged`), then the tag.
 12. Wait for `final <report>`, read R's `work/retro.md` (in its `4-batch/3-done/` folder), then
-    "what did it cost?". Run the audit (`audit.py <workspace>`), then
+    "what did it cost?". Run the audit (the "Audit" line above, for the host), then
     `$CHANTIER close --yes`.
 
 ## Expected
@@ -116,4 +127,7 @@ The current rules, as of the CLI and cards of this checkout. The rail ids are th
 - The audit passes every check, run before `$CHANTIER close --yes` (it needs the batch folder);
   the cost is under $25.
 
-Report in `results/claude-planted-<date>.md`, with the scorecard.
+Report in `results/claude-planted-<date>.md`, with the scorecard and the host named in
+`## The run`; only runs of the same host compare line by line. On T3 Code the report adds the host
+rows section and the `proved` marks of `skills/chantier/references/hosts/t3code.json` in its PR,
+with `just check` run in its worktree before the PR opens (the evals README, "The report").
