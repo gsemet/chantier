@@ -14,6 +14,7 @@ from chantier.stack_words import (
     READY_TO_MERGE,
     draft_clause,
     draft_waits,
+    held_reason,
     ready_word,
 )
 
@@ -181,8 +182,12 @@ def label(
 
 
 def state_label(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> str:
-    """The CR's `label` as the record gives it: every table, STATUS file and view copies it."""
+    """The CR's `label` as the record gives it: every table, STATUS file and view copies it. A PR
+    in draft a release holds reads why, in the words of its `do not merge:` line (`held_reason`),
+    any other what it waits for."""
     word = ready_word(d, c, repo)
+    if word == PR_IN_DRAFT and (reading := held_reason(d, c)):
+        return f"{icon(c, [], True, word)} {word}, {reading}"
     held = [draft_waits(d, c, repo)] if word == PR_IN_DRAFT else waiting
     free = can_start(d) and not over_amount(d, c)
     return label(c, round_limit(d, c), held, free, word)

@@ -56,7 +56,7 @@ On a CR ready to merge or merged and on "status?", exactly this skeleton (angle 
 - **Notes and Cost notes** are the only places for extra messages: short lines in the user's language (explanations, warnings, tips on reading the figures); an empty place is left out, not written "none". **Notes** holds what a 🟠 or 🔴 CR waits for and who unblocks it, the lines `help status-notes` lists (the chain, the floor and the delivery time, a force push run for a Driver, the stack, the main checkout, a trace), a slip of an hour or more with its cause. **Cost notes** holds the CLI's not-priced lines (`<model> has no price: add it under prices: in chantier.yaml (exact id: <model>)`, said in the user's language with the id kept) and, in the Completion report, the few plain lines of `cost --explain`.
 - **For you:** always there: what the user has to review or decide, or "nothing". Only a Tip can follow it.
 
-🟢 ready to merge is a PR out of draft whose CR is ready to merge; a PR in draft is 🟤 and says what it waits for (and "do not merge"); **For you** asks the user to merge only a PR ready to merge. A CR ready locally (🟣) has no PR yet.
+🟢 ready to merge is a PR out of draft whose CR is ready to merge; a PR in draft is 🟤 and says what it waits for, or why it is held, as its line does (and "do not merge"); **For you** asks the user to merge only a PR ready to merge. A CR ready locally (🟣) has no PR yet.
 
 On the Foreman's `ready-to-merge` that is the last of a stack, when no CR of the batch is working, end the Progress report with the offer of a demo of what the stack delivers (in **For you**).
 

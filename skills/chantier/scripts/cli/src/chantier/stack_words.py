@@ -25,14 +25,17 @@ def held_for_grant(d: BatchRecord, c: CrEntry) -> bool:
 
 def held_reason(d: BatchRecord, c: CrEntry) -> str | None:
     """Why a ready CR is not to be merged, whatever its PR's state: it carries the changes of a CR
-    that left or a release that was abandoned, a running release does not wait for it, or it is a
-    release PR its grant keeps a draft. None for any other CR."""
+    that left or a release that was abandoned, a running release does not wait for it (each such
+    release with the command that puts the CR among its waits, joined by `; `), or it is a release
+    PR its grant keeps a draft. None for any other CR."""
     if c.status != "ready":
         return None
     if marks := marked(c):
         return f"carries {', '.join(marks)}'s changes"
     if held := holding(d.crs, c):
-        return f"waits for {', '.join(r.id for r in held)}"
+        return "; ".join(
+            f"{r.id} does not wait for it: order after {r.id} --add {c.id}" for r in held
+        )
     return "held for its grant" if held_for_grant(d, c) else None
 
 
@@ -188,7 +191,7 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
         state = "a draft on the forge" if c.pr_draft else "out of draft on the forge"
     own = f"the release PR {c.pr} is" if prepared else f"its PR {c.pr} is"
     if reason := held_reason(d, c):
-        return f"{own} {state}; it {held_words(reason)}"
+        return f"{own} {state}; {held_words(reason)}"
     waited = draft_waited(d, c, repo)
     if out_of_order(d.crs, c, d.mode):
         return f"{own} {state}; it waits: {waited}"
@@ -202,15 +205,9 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
 
 
 def draft_waits(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
-    """The same answer as a word for the views: the CR's id, the branch, or its own turn; for a
-    CR held from its merge, the CRs whose changes it carries, the releases that hold it, or its
-    grant."""
-    if marks := marked(c):
-        return ", ".join(marks)
-    if held := holding(d.crs, c):
-        return ", ".join(r.id for r in held)
-    if held_for_grant(d, c):
-        return "its grant"
+    """What a PR in draft waits for besides a release's hold, as a word for the views: the CR's
+    id, the branch, its own turn out of draft, or the text of an apart CR's hold or park. A CR a
+    release holds reads `held_reason` instead, in its label and its line."""
     waited = draft_waited(d, c, repo)
     if waited is None:
         return "its turn out of draft"
@@ -218,8 +215,11 @@ def draft_waits(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
 
 
 def held_words(reason: str) -> str:
-    """`held_reason` as what follows "it"."""
-    return "is held for its grant" if reason == "held for its grant" else reason
+    """`held_reason` as a whole clause: `it carries …`, `it is held for its grant`, and the
+    reading of a running release that does not wait for the CR as it is (it names its release)."""
+    if reason == "held for its grant":
+        return "it is held for its grant"
+    return f"it {reason}" if reason.startswith("carries ") else reason
 
 
 def do_not_merge(d: BatchRecord, c: CrEntry, repo: Repo) -> str:

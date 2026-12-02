@@ -9975,9 +9975,14 @@ def release_last(w: World) -> None:
     driver_round(w, x, "after_start.py", "AFTER = True\n")
     w.ready(x, w.cr(x)["pr"])
     _, out = w.chantier("status")
-    check("ready while the release runs, it is not to be merged: it waits for that release",
-          any(ln.startswith("handed back:") and x in ln and "PR in draft" in ln
-              and f"do not merge: waits for {rel}" in ln for ln in out), str(out))
+    held = f"{rel} does not wait for it: order after {rel} --add {x}"
+    lines = [ln for ln in out if ln.startswith("handed back:") and x in ln]
+    check("ready while the release runs, not to be merged: that release does not wait for it",
+          any("PR in draft" in ln and f"do not merge: {held}" in ln for ln in lines)
+          and not any("waits for" in ln for ln in lines), str(out))
+    labels, _ = drawn(w, x)
+    check("its label reads the same, in every STATUS file",
+          labels == {f"🟤 PR in draft, {held}"}, str(labels))
     publish = "publish v1.5.0"
     check("the first release goes on after its merge", fm.take(rel) == 0)
     w.chantier("order", "approve", rel, "--note", publish)
@@ -10447,7 +10452,8 @@ def stack_two_releases(w: World) -> None:
           w.cr(two)["status"] == "cancelled" and "3-ready/" in w.cr(two)["path"], str(w.cr(two)))
     w.chantier("stack", "--out-of-draft", b, expect=2)
     check("15. a CR the running release does not wait for stays a draft",
-          f"waits for {one}" in w.last_stderr, w.last_stderr)
+          f"{one} does not wait for it: order after {one} --add {b}" in w.last_stderr,
+          w.last_stderr)
     land(w, w.cr(a)["branch"])
     w.chantier("order", "merged", a)
     wt = Path(w.cr(one)["worktree"])
