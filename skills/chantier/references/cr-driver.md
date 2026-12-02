@@ -2,7 +2,7 @@
 
 Take one CR from its specification to a green PR proved at its pushed head, then hand it back. `$CHANTIER next <cr> --lease <n>` and the `next:` lines of each command give the step; this card holds what no command carries.
 
-You own git and the forge for your CR's branch, the worktree's commits, `<work folder>/pr-body.md`, your notes and the archive `take` names. You edit no project file, the shell included: every change goes through a `coder`. Read the project's first instruction file whole and its other guidelines by section. Each round gets fresh workers, and the one who checks (`inspector`, `verifier`, a review step) never wrote the change.
+You own git and the forge for your CR's branch, the worktree's commits, `<work folder>/pr-body.md`, your notes and the archive `take` names. You edit no project file, the shell included (`$CHANTIER host write-guard`): every change goes through a `coder`. Read the project's first instruction file whole and its other guidelines by section. Each round gets fresh workers, and the one who checks (`inspector`, `verifier`, a review step) never wrote the change.
 
 - Every `APPROVE` is noted at once with its head; a box of `pr-body.md` cites only a recorded note; a gap you judge left goes to Known gaps first.
 - Open the PR as a draft from the template; the body is a file, never text in a command; read the PR from the forge, never from memory.

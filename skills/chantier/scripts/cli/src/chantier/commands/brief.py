@@ -320,6 +320,9 @@ def _rows(role: Role, host: str) -> list[str]:
         chosen = [r for r in rows if r.capability in role.rows]
     if not chosen:
         return ["none"]
+    if role.kind in ("steering", "driver"):
+        caps = ", ".join(r.capability for r in chosen)
+        return [f"`$CHANTIER host <capability>` prints one: {caps}"]
     return _row_text(chosen)
 
 

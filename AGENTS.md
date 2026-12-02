@@ -260,7 +260,7 @@
   decides a merge or a take-back (a safety step stays a refusal); built on the user's answer
   simplify-cards-Q11 and on study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its
   weighted tokens), its measured cost.
-  `brief`: writes one role's start brief (its card, the floor, its unit's facts, its host rows) in
+  `brief`: writes one role's start brief (its card, the floor, its unit's facts, its host rows: a worker's whole, the other roles' by name) in
   the git folder and prints the short prompt that points at it; it reads the record and the
   planning folder only and records nothing; built on the user's answer simplify-cards-Q22 (F1,
   F10, F19) and the measured start readings (a Driver 44 KB, the Foreman 144 KB).

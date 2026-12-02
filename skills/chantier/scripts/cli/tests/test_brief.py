@@ -15,7 +15,7 @@ from test_plugin_files import agent_file
 
 from chantier.commands.brief import CLOSING, DRIVERS
 from chantier.core.errors import EXIT_PRECONDITION
-from chantier.host_rows import load_rows
+from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
 from chantier.roles_data import load_roles
 
@@ -26,6 +26,9 @@ NAMES = list(ROLES)
 WORKERS = ("coder", "conflict-resolver", "debugger", "inspector", "investigator", "verifier")
 FIRST = re.compile(r"Prompt starts with: `(chantier [a-z-]+ for [^`]*)`")
 CAPABILITY = re.compile(r"^([a-z0-9-]+): .+ \((?:proved|untested)\)$", re.M)
+# A steering session's or a Driver's brief names its host rows on this one line (CR-520).
+NAMES_LINE = "`$CHANTIER host <capability>` prints one: "
+NAMED = ("steering", "driver")
 # The lines of a reused builder that hold a clock-relative value would break the byte test; none
 # of the builders the brief reuses prints one (`lease: N (...)` names no time, the facts print no
 # age), and this reads the file for the forms such a line takes.
@@ -112,7 +115,8 @@ def _run(chantier: Chantier, role: str, unit: str | None, lease: str | None) -> 
 
 def _check_file(path: Path, role: str, name: str, planning: Path, rows_of: set[str]) -> str:
     """The brief file: in the git folder, LF, stable, the card first, the floor once, the facts,
-    the host's rows, the closing line."""
+    the host's rows (a worker's whole, a steering session's or a Driver's on one names line, in
+    the host file's order), the closing line."""
     data = ROLES[role]
     git_dir = (planning.parents[1] / ".git").resolve()
     assert path.is_absolute() and path.parents[3] == git_dir / "chantier"
@@ -127,11 +131,16 @@ def _check_file(path: Path, role: str, name: str, planning: Path, rows_of: set[s
     assert text.count(floor) == 1 and text.endswith(f"\n\n{CLOSING}\n")
     rows = _part(text, "=== host rows: ", CLOSING)
     assert text.count(f"\n\n=== host rows: {name}\n") == 1
-    got = {m[1] for m in CAPABILITY.finditer("\n".join(rows))}
+    want = rows_of if data.rows is None else set(data.rows)
     if role == "board-griller":
         assert rows == ["none"]
+    elif data.kind in NAMED:
+        assert len(rows) == 1 and rows[0].startswith(NAMES_LINE), (role, rows[:2])
+        listed = rows[0].removeprefix(NAMES_LINE).split(", ")
+        order = [r.capability for r in load_rows(name)]
+        assert set(listed) == want and listed == [c for c in order if c in want]
     else:
-        assert got == (rows_of if data.rows is None else set(data.rows))
+        assert {m[1] for m in CAPABILITY.finditer("\n".join(rows))} == want
     return text
 
 
@@ -170,9 +179,13 @@ def _check_prompt(
 
 
 def _check_driver_facts(facts: list[str]) -> None:
-    """A Driver's facts hold the CLI line and the Steering line, which names the host rows."""
+    """A Driver's facts hold the CLI line and the Steering line, which names the two host rows
+    that reach the steering session."""
     assert any(ln.startswith("CLI ($CHANTIER): ") for ln in facts)
-    assert "Steering: the Foreman (host means: the host rows below)" in facts
+    assert (
+        "Steering: the Foreman (host means: `$CHANTIER host driver-hand-back`, in direct mode "
+        "`$CHANTIER host driver-messages-steering-direct`)"
+    ) in facts
 
 
 @pytest.mark.parametrize("name", ["claude", "copilot"])
@@ -340,3 +353,21 @@ def test_the_floor_is_short_lf_only_and_holds_the_ten_rules() -> None:
     assert [ln.split(".")[0] for ln in lines if re.match(r"\d+\. ", ln)] == [
         str(i) for i in range(1, 11)
     ]
+
+
+@pytest.mark.parametrize("name", list(FILES))
+def test_host_prints_each_row_a_named_brief_lists(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    host(monkeypatch, name)
+    listed: set[str] = set()
+    for role in (n for n in NAMES if ROLES[n].kind in NAMED):
+        out = _run(chantier, role, None, None)
+        text = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_text("utf-8")
+        line = _part(text, "=== host rows: ", CLOSING)[0]
+        assert line.startswith(NAMES_LINE), (role, line)
+        listed |= set(line.removeprefix(NAMES_LINE).split(", "))
+    assert listed == {r.capability for r in load_rows(name)}  # the steering briefs list every row
+    for cap in sorted(listed):
+        code, out, err = chantier("host", cap)
+        assert code == 0 and out[1].startswith(f"{cap}: "), (cap, err)

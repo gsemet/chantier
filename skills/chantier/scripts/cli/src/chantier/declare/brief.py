@@ -5,9 +5,9 @@ from __future__ import annotations
 from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command
 
 HELP = (
-    "write one role's start brief (its card, the floor, its unit's facts, its host rows) in the "
-    "git folder and print the short prompt that points at it; it records nothing and renews "
-    "no lease"
+    "write one role's start brief (its card, the floor, its unit's facts, its host rows (a "
+    "worker's whole, the other roles' by name)) in the git folder and print the short prompt "
+    "that points at it; it records nothing and renews no lease"
 )
 
 

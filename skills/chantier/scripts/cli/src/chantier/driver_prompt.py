@@ -198,7 +198,8 @@ def driver_prompt_lines(row: DriverRow, d: BatchRecord, block: DriverBlock) -> l
         *([block.lease] if block.lease else []),
         *([f"writes: {block.writes}"] if row.writes and block.writes else []),
         *_rewrites_line(row, block),
-        f"Steering: {steering_who(d)} (host means: the host rows below)",
+        f"Steering: {steering_who(d)} (host means: `$CHANTIER host driver-hand-back`, "
+        "in direct mode `$CHANTIER host driver-messages-steering-direct`)",
         *([_team_line(block)] if row.team else []),
         *(line.strip() for line in needs_line(d.playbook, row.role)),
         *([f"Note: {block.note}"] if block.note else []),

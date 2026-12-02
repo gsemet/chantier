@@ -2,8 +2,10 @@
 or below the figure measured on the swapped cards (CR-510), raised for the Drivers and the Foreman
 by the rules CR-511 restored, and for the Chief of Staff and the Foreman by the `Monitor` expiry
 rule of Claude Code's `run-watcher` row (CR-526), and for eleven briefs by the host rows and lines
-that replaced the dead help pages and the longer help triggers (CR-517), until CR-520 lowers
-them. The paths of the run are counted as one byte each, so the figures hold on every machine."""
+that replaced the dead help pages and the longer help triggers (CR-517); CR-520 cut the seven
+steering and Driver briefs, which name their host rows on one line instead of printing them (the
+Chief of Staff's and the Foreman's at most 9,000). The paths of the run are counted as one byte
+each, so the figures hold on every machine."""
 
 from __future__ import annotations
 
@@ -15,10 +17,10 @@ from test_brief import NAMES, ROLES, _run, _world
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 11_200,
-    "release-driver": 10_600,
-    "stack-driver": 10_400,
-    "qa-driver": 6_300,
+    "cr-driver": 8_200,
+    "release-driver": 7_600,
+    "stack-driver": 7_400,
+    "qa-driver": 3_300,
     "coder": 4_100,
     "conflict-resolver": 4_000,
     "debugger": 3_700,
@@ -30,9 +32,9 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_800,
     "demo-explorer": 2_900,
-    "chief-of-staff": 26_000,
-    "griller": 6_500,
-    "foreman": 23_900,
+    "chief-of-staff": 8_700,
+    "griller": 5_100,
+    "foreman": 6_700,
 }
 
 

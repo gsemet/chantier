@@ -72,16 +72,16 @@ The CLI, as your prompt gives it. It runs no git command that changes anything (
 
 ## Starting an agent
 
-The parent starts an agent by its host's means (the host's file gives the tool and the agent's name). Agent and model come from the playbook, which only the CLI reads, merges, validates and resolves: the plugin's defaults, then optional `chantier.yaml` files (which may also carry `prices:` for models the built-in table lacks, `ci:` with `beside_gate: true`, and `hosts.<host>.timing`, printed as `ci:` and `timing:` lines). Permissions are scoped to session, project and effect: a started agent inherits only its role's, never merge or publication permission.
+The parent starts an agent by its host's means (`$CHANTIER host start-driver`, `start-generic-agent`; the host's file gives the tool and the agent's name). Agent and model come from the playbook, which only the CLI reads, merges, validates and resolves: the plugin's defaults, then optional `chantier.yaml` files (which may also carry `prices:` for models the built-in table lacks, `ci:` with `beside_gate: true`, and `hosts.<host>.timing`, printed as `ci:` and `timing:` lines). Permissions are scoped to session, project and effect: a started agent inherits only its role's, never merge or publication permission.
 
 - Pass the agent and the model exactly as `$CHANTIER` printed them (`playbook`, `playbook --batch`, or the `team:` lines of `take`, `round`, `handoff`): never typed from memory, completed or "corrected", never an effort. No model printed: pass none.
-- `agent=(generic)` printed: start the host's generic agent and pass the model as printed; its brief holds the contract lines `brief` gives it. A parent never chooses it.
+- `agent=(generic)` printed: start the host's generic agent (`$CHANTIER host start-generic-agent`) and pass the model as printed; its brief holds the contract lines `brief` gives it. A parent never chooses it.
 - The Chief of Staff reads `playbook` for its subagents, the Foreman (or the Chief of Staff, direct) `playbook --batch <batch>` for a Driver, a Driver the `team:` lines for a worker. The project's rules (`$CHANTIER rules`) rank above every card: follow them as written for commits, PRs, tests, CI, evidence and releases; where they are silent, your card holds.
 - A start the host refuses with a model is reported with its exact text: never retried without the model or with another.
 - A `Needs:` line is copied as printed; an agent lacking a skill or tool says so in a note and works without it, never without `$CHANTIER`.
 - An extra review step (a review of the project's `AGENTS.md` `chantier` section) gets no brief from the CLI: the Driver writes its prompt (`help cr-review-step`), with `Read <skill>/references/review-step.md;` and a `Your review:` line.
 
-An agent's prompt is the short prompt `$CHANTIER brief <role> <unit>` prints; the brief file it names, in the git folder, holds the card, the floor, the unit's facts and the host rows:
+An agent's prompt is the short prompt `$CHANTIER brief <role> <unit>` prints; the brief file it names, in the git folder, holds the card, the floor, the unit's facts and the host rows (a worker's whole; the other roles' names, `$CHANTIER host <capability>` prints one):
 
 ```text
 chantier <role> for <cr> "<title>" of batch <batch>, in the project <root>.
