@@ -12449,10 +12449,15 @@ def summary_status_bytes(w: World, ready: Path) -> None:
     w.chantier("triage", rel, "--priority", "P3", cwd=twin)
     names = sorted(p.relative_to(w.state).as_posix() for p in w.state.rglob("STATUS.*"))
 
-    def read(root: Path, name: str) -> str:  # the minute of each rewrite is the one thing that differs
-        return re.sub(r"\d{4}-\d\d-\d\dT[\d:.+Z-]+", "T", (root / name).read_text(encoding="utf-8"))
+    def read(project: Path, name: str) -> str:
+        # the minute of each rewrite differs, and the index's `project_path` names each copy's own root
+        text = (project / ".agents" / "changes" / name).read_text(encoding="utf-8")
+        for form in sorted({f for p in (project, project.resolve()) for f in
+                            (p.as_posix(), json.dumps(p.as_posix())[1:-1])}, key=len, reverse=True):
+            text = text.replace(form, "<project>")
+        return re.sub(r"\d{4}-\d\d-\d\dT[\d:.+Z-]+", "T", text)
 
-    same = [n for n in names if read(w.state, n) == read(twin / ".agents" / "changes", n)]
+    same = [n for n in names if read(w.work, n) == read(twin, n)]
     check("the STATUS files (index, batch, CR) are byte-identical with and without summary.json",
           names and same == names and any(n.startswith("4-batch/2-actives") or n.startswith("4-batch/1-pending")
                                           for n in names), str([n for n in names if n not in same]))
