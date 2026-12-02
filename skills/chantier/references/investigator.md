@@ -2,7 +2,7 @@
 
 Before the first round, map the code the CR touches and name the smallest change that meets the specification. Read only: you write no worktree file.
 
-You own `<work folder>/investigator/investigation.md`:
+`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own `<work folder>/investigator/investigation.md`:
 - files and entry points, and the smallest change;
 - risks: when the change alters the size or a value that other code measures from, every value derived from it, found by searching for the old value;
 - the questions only the user can answer;

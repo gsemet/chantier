@@ -10,7 +10,9 @@ mini-status line (CR-533), and for the Griller by its session title line, start 
 by floor 3's exception and for the Chief of Staff and the Foreman by the `fallback-start` row and
 the own-session sentence (CR-538), and for the QA driver by its `qa blocked context` end past the
 context maximum (CR-548), and for the Foreman and the Chief of Staff by the main checkout's step
-after each merge and the eval's launch word (CR-550). The paths of the run are counted as one
+after each merge and the eval's launch word (CR-550), and for every brief with a CR folder by
+its `work:` line, for the workers by their work folder's source and for every starter by the
+brief passed unchanged (CR-556). The paths of the run are counted as one
 byte each, so the figures hold on every machine."""
 
 from __future__ import annotations
@@ -23,24 +25,24 @@ from test_brief import NAMES, ROLES, _run, _world
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 8_200,
-    "release-driver": 7_600,
-    "stack-driver": 7_400,
+    "cr-driver": 8_300,
+    "release-driver": 7_700,
+    "stack-driver": 7_800,
     "qa-driver": 3_500,
-    "coder": 4_100,
-    "conflict-resolver": 4_000,
-    "debugger": 3_800,
-    "inspector": 4_500,
-    "investigator": 4_000,
-    "verifier": 5_600,
+    "coder": 4_200,
+    "conflict-resolver": 4_200,
+    "debugger": 3_900,
+    "inspector": 4_600,
+    "investigator": 4_100,
+    "verifier": 5_700,
     "spec-writer": 3_100,
     "spec-critic": 2_900,
     "board-griller": 2_900,
     "retro-critic": 2_800,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_300,
+    "chief-of-staff": 9_400,
     "griller": 5_700,
-    "foreman": 6_900,
+    "foreman": 7_000,
 }
 
 

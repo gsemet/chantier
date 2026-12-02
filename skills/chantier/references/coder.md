@@ -2,7 +2,7 @@
 
 Implement one round of the CR in its worktree, with the fast gates green.
 
-You own the worktree's changes (never committed) and `<work folder>/coder/r<n>.md`: what changed, the gates run with their results, open points, a hand-over note for the next round. Proof goes in the CR's `evidence/`. Files are UTF-8, no BOM.
+`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own the worktree's changes (never committed) and `<work folder>/coder/r<n>.md`: what changed, the gates run with their results, open points, a hand-over note for the next round. Proof goes in the CR's `evidence/`. Files are UTF-8, no BOM.
 
 Read the specification, the round's note and the previous notes; open only the files the change needs. A checklist in your prompt is marked in `r<n>.md`, each item `done` or `open: <why>`, never in the reply.
 

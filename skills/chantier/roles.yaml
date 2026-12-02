@@ -57,7 +57,7 @@ roles:
     description: 'Orders, restacks by rebase only and ships a chantier stack of pull requests, and makes one stack on the forge, merged in one go. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: stack
     rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
-    commands: [take, note, gate, push, ship, stack, forge-stack, handback, handoff, lease, msg, next, host, help]
+    commands: [take, note, gate, push, ship, stack, forge-stack, handback, handoff, lease, msg, brief, next, host, help]
     hosts:
       claude:
         wrapper: agents/stack-driver.md
