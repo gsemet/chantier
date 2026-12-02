@@ -27,7 +27,7 @@ HISTORY = re.compile(
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
 MIN_WAY_MEANS = 1
-KNOWN = 53
+KNOWN = 54
 
 
 def _raw(host_name: str) -> dict[str, object]:
@@ -208,6 +208,23 @@ def test_the_batch_record_decides_the_host(
     assert [ln.split(":")[0] for ln in every[1:] if ln and not ln.startswith(" ")] == [
         r.capability for r in rows
     ]
+
+
+@pytest.mark.parametrize("name", HOSTS)
+def test_the_fallback_start_row_is_on_every_host_untested_and_says_so_through_host(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """How a parent starts the next model of the user's `fallback` list (CR-538)."""
+    host(monkeypatch, name)
+    (row,) = [r for r in load_rows(name) if r.capability == "fallback-start"]
+    model_at_start = next(r for r in load_rows(name) if r.capability == "model-at-start")
+    assert row.mark == "untested" and row.roles == model_at_start.roles
+    assert any("`fallback:` line" in m for m in row.means)
+    assert any(m.startswith("The Foreman: ") for m in row.means)
+    code, out, err = chantier("host", "fallback-start")
+    assert code == 0, err
+    assert out[1] == "fallback-start: Start the next model of the user's fallback list (untested)"
+    assert out[-1] == f"  {UNTESTED}"
 
 
 def test_no_host_and_no_batch_is_refused(repo: Path, chantier: Chantier) -> None:

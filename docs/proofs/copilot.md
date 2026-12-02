@@ -70,6 +70,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: Start a generic agent (a role configured with another model): `task`, `mode: background` where the role's start row has it, the generic agent (`agent_type: general-purpose`, unproved as to the exact value: CR-296 round 6 ran a generic agent this way), `model:` the printed start value, the prompt with the printed contract lines; its tools are the caller's, not restricted. Proved: a generic `task` start with `model: gpt-6.1-sol` ran Sol (CR-296 round 6, the host's `subagent.started` record)
 
+## fallback-start
+
+Mark: untested (CR-538, 2026-12-02)
+
+No trial recorded on this host: a real limit cannot be provoked on demand, so neither the wording of a limit's refusal nor a start on the next model of the user's `fallback` list was observed here.
+
 ## model-ran-on
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

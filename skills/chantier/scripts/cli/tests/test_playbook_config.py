@@ -56,7 +56,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     host(monkeypatch)
     code, out, _ = chantier("playbook")
     assert code == 0 and out[0].startswith("playbook: no chantier.yaml") and has(out, CODER)
-    assert out[-1] == ESCALATE
+    assert out[-2] == ESCALATE
     assert "stack-driver: agent=chantier:stack-driver model=(its file's)" in out
     assert "release-driver: agent=chantier:release-driver model=(its file's)" in out
     prompts = sorted(ln for ln in out if " prompt, first line: " in ln)
@@ -66,7 +66,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     for who, line in zip(PROMPTERS, prompts, strict=True):
         assert line.startswith(f"{who} prompt, first line: chantier {who} for the Chief of Staff, ")
         assert "in the project " in line and "proj" in line and line.endswith(".")
-    assert chantier("playbook", "--host", "copilot")[1][-1] == ESCALATE_COPILOT
+    assert chantier("playbook", "--host", "copilot")[1][-2] == ESCALATE_COPILOT
     for role in ("stack-driver", "release-driver"):
         agent = (PLUGIN_ROOT / "agents" / f"{role}.md").read_text(encoding="utf-8")
         assert "model: claude-sonnet-5-5" in agent
@@ -114,7 +114,7 @@ def test_a_valid_file_is_resolved_recorded_and_kept_by_the_running_batch(
     want = f"team: coder model={OPUS} [repository] skills=jira [repository]"
     assert team(took) == [want, "team: cr-driver agent=my-driver [repository]"]
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
-    assert now[-1] == ESCALATE and out[-1] == ESCALATE and "opened it" in out[0]
+    assert now[-2] == ESCALATE and out[-2] == ESCALATE and "opened it" in out[0]
     kept = [ln for ln in now[1:] if " prompt, first line: " not in ln]
     assert [ln for ln in out[1:] if " prompt, first line: " not in ln] == kept
     yaml.write_text(HEAD + A + "agent: other-coder\n", encoding="utf-8")
@@ -165,13 +165,13 @@ def test_ci_is_off_by_default_and_prints_nothing(
 
 
 ROLES_MOVED = '"roles" goes under a host'
+FALLBACK = "hosts:\n  claude:\n    fallback: "
+T3_FALLBACK = FALLBACK.replace("claude", "t3code")
+LONG = "".join(
+    f"      {k}: 1\n" for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
+)
 REFUSALS = [
-    (
-        "an unknown role",
-        ROLES + "      codr:\n" + A + "agent: x\n",
-        4,
-        "is not one of the plugin's",
-    ),
+    ("an unknown role", ROLES + "      codr:\n" + A + "agent: x\n", 4, "not one of the plugin"),
     ("an unknown key", HEAD + A + "colour: red\n", 5, 'unknown key "colour"'),
     ("an empty role", HEAD, 4, "is empty"),
     ("a tab", HEAD + "\tagent: x\n", 5, "a tab"),
@@ -197,16 +197,16 @@ REFUSALS = [
     ("a top-level roles", "roles:\n  coder:\n    agent: x\n", 1, ROLES_MOVED),
     ("roles: default", "roles: default\n", 1, ROLES_MOVED),
     ("an unknown host", "hosts:\n  gemini:\n    roles:\n", 2, 'unknown host "gemini"'),
-    ("a host key", "hosts:\n  claude:\n    colour: red\n", 3, 'unknown key "colour"'),
+    ("a host key", "hosts:\n  claude:\n    colour: red\n", 3, "one of roles, timing, fallback"),
+    ("an empty fallback", FALLBACK + "[]\n", 3, "fallback: is a list of one or more"),
+    ("a fallback scalar", FALLBACK + "sonnet\n", 3, "fallback: is a list of one or more"),
+    ("a fallback twice", FALLBACK + "[sonnet, claude-sonnet-5-5]\n", 3, "is listed twice"),
+    ("an unknown fallback", FALLBACK + "\n      - sonnet\n      - gpt-4\n", 5, '"gpt-4" is unkn'),
+    ("inherit as a fallback", T3_FALLBACK + "[openai/gpt-5, inherit]\n", 3, "parent's own model"),
     ("a quoted default model", HEAD + A + 'model: "default"\n', 5, '"default" resets the value'),
     ("a quoted default agent", HEAD + A + 'agent: "default"\n', 5, '"default" resets the value'),
     ("an empty agent", HEAD + A + "agent:\n", 5, '"agent" is one string'),
-    (
-        "a reset under an unknown role",
-        ROLES + "      codr: default\n",
-        4,
-        "is not one of the plugin's",
-    ),
+    ("a reset under an unknown role", ROLES + "      codr: default\n", 4, "not one of the plugin"),
     ("a reset under an unknown key", HEAD + A + "colour: default\n", 5, 'unknown key "colour"'),
     ("a bad model of another host", COPILOT_HEAD + A + "model: gpt\n", 5, "ambiguous on Copilot"),
     ("a ci that is not a mapping", "ci: true\n", 1, '"ci" holds its keys'),
@@ -234,13 +234,7 @@ REFUSALS = [
     ),
     (
         "a long_context without above",
-        PRICES
-        + FIVE
-        + "    long_context:\n"
-        + "".join(
-            f"      {k}: 1\n"
-            for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
-        ),
+        PRICES + FIVE + "    long_context:\n" + LONG,
         8,
         "missing above",
     ),

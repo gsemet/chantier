@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from chantier.playbook.board_check import board_key
+from chantier.playbook.ci_check import ci_key
 from chantier.playbook.events_check import events_key
+from chantier.playbook.fallback_check import check_fallback
 from chantier.playbook.limits_check import batch_key, specifying_key
 from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, resolve
 from chantier.playbook.timing_check import check_timing
@@ -134,19 +136,24 @@ def _hosts(node: Node, kline: int, roles_by_host: dict[str, list[str]], bad: Bad
         elif is_reset(hnode):
             continue
         elif hnode.kind != "map" or not hnode.value:
-            bad(hline, f'host "{host}" holds its keys: `roles:` and `timing:`')
+            bad(hline, f'host "{host}" holds its keys: `roles:`, `timing:` and `fallback:`')
         else:
             _host(host, hnode, roles_by_host.get(host, []), bad)
 
 
+HOST_KEYS = ("roles", "timing", "fallback")
+
+
 def _host(host: str, node: Node, roles: list[str], bad: Bad) -> None:
     for key, (line, value) in node.value.items():
-        if key not in ("roles", "timing"):
-            bad(line, f'host "{host}": unknown key "{key}": one of roles, timing')
+        if key not in HOST_KEYS:
+            bad(line, f'host "{host}": unknown key "{key}": one of {", ".join(HOST_KEYS)}')
         elif is_reset(value):
             continue
         elif key == "roles":
             _roles(value, line, host, roles, bad)
+        elif key == "fallback":
+            check_fallback(host, value, line, bad)
         else:
             check_timing(host, value, line, bad)
 
@@ -172,28 +179,6 @@ def _roles(
         else:
             resolved[role] = _role(host, role, rnode, bad)
     return resolved
-
-
-CI_KEYS = ("beside_gate",)
-
-
-def _ci(node: Node, kline: int, bad: Bad) -> dict[str, Any]:
-    """The `ci` key: how a CR's CI runs. Its one key is optional."""
-    rec: dict[str, Any] = {}
-    if node.kind != "map" or not node.value:
-        bad(kline, '"ci" holds its keys: `beside_gate:`')
-        return rec
-    for key, (line, value) in node.value.items():
-        if key not in CI_KEYS:
-            bad(line, f'ci: unknown key "{key}": one of {", ".join(CI_KEYS)}')
-        elif is_reset(value):
-            continue
-        elif value.kind != "scalar" or value.value not in ("true", "false"):
-            found = value.value if value.kind == "scalar" else value.kind
-            bad(line, f'ci: "beside_gate" is true or false, found "{found}"')
-        else:
-            rec["beside_gate"] = value.value == "true"
-    return rec
 
 
 def _number(node: Node) -> float | None:
@@ -323,7 +308,7 @@ def _long_gate(node: Node, kline: int, bad: Bad) -> int:
 _KEYED: dict[str, Callable[[Node, int, Bad], Any]] = {
     "prices": _prices,
     "board": board_key,
-    "ci": _ci,
+    "ci": ci_key,
     "long_gate": _long_gate,
     "specifying": specifying_key,
     "batch": batch_key,

@@ -209,6 +209,42 @@ def test_a_batch_opened_in_a_surface_keeps_its_configuration_when_a_surface_file
     assert "other-coder" not in "".join(out) and len(ci_line(out)) == 1
 
 
+SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+HAIKU = "haiku (claude-haiku-5-5, Claude Haiku 5.5)"
+FALLBACKS = [
+    # (id, surface root's list, surface project's, code repository's) -> the `fallback:` line
+    ("one layer", "[sonnet, haiku]", None, None, f"fallback: {SONNET}, {HAIKU} [surface]"),
+    ("replaced whole", "[sonnet, haiku]", "[haiku]", None, f"fallback: {HAIKU} [surface project]"),
+    ("the repository's wins", "[sonnet]", "[haiku]", "[opus, sonnet]",
+     f"fallback: {OPUS}, {SONNET} [repository]"),
+    ("default takes it back", "[sonnet]", "[haiku]", "default", "fallback: (none)"),
+    ("a reset of the host", "[sonnet]", None, "~", "fallback: (none)"),
+    ("set after a reset", "[sonnet]", "default", "[haiku]", f"fallback: {HAIKU} [repository]"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("case", FALLBACKS, ids=[c[0] for c in FALLBACKS])
+def test_a_stronger_layers_fallback_list_replaces_a_weaker_one_whole_and_default_takes_it_back(
+    surface: Surface,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    case: tuple[str, str | None, str | None, str | None, str],
+) -> None:
+    _, root, project, clone, line = case
+    host(monkeypatch)
+    for folder, held in ((surface.root, root), (surface.project, project), (surface.clone, clone)):
+        if held is not None:
+            text = (
+                f"hosts:\n  claude: {held}\n"
+                if held == "~"
+                else (f"hosts:\n  claude:\n    fallback: {held}\n")
+            )
+            (folder / "chantier.yaml").write_text(text, encoding="utf-8")
+    code, out, err = chantier("playbook")
+    assert code == 0, err
+    assert out[-1] == line and out[-2].startswith("escalate: ")
+
+
 def test_the_light_readers_see_the_board_and_long_gate_keys_of_any_layer(
     surface: Surface,
 ) -> None:

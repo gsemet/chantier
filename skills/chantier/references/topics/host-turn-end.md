@@ -13,9 +13,10 @@ the starter is the Chief of Staff and the started one the Foreman. **Unproved** 
   `get_session`, `list_events`, ToolSearch), no message to the Foreman, no report, no quoting it.
   Reply empty, or one short line the host requires ("Noted."), never the Foreman's state.
 - The one exception: the quoted text shows the Foreman's turn ended on an error that stops it (a
-  usage limit, an API error) and no Foreman line came with it. Tell the user in one line that the
-  Foreman stopped, with the error as quoted; still no tool call, nothing started or restarted.
-  **Unproved**.
+  usage limit, an API error) and no Foreman line came with it. For a limit, restart the Foreman on
+  the next model of the user's `fallback` list ([concepts](../concepts.md), "Starting an agent") and
+  tell the user afterwards; for any other error, or no list, tell the user in one line that the
+  Foreman stopped, with the error as quoted, and start nothing. **Unproved**.
 - A notice that arrives with a Foreman line or the user's message: handle that line or message as
   its card says; the notice changes nothing.
 

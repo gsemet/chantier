@@ -161,6 +161,24 @@
       "mark": "untested"
     },
     {
+      "capability": "fallback-start",
+      "name": "Start the next model of the user's fallback list",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A limit reads in the refusal or the host's error: a usage, weekly or rate limit, a quota; no wording of it was observed here.",
+        "A named plugin agent keeps its file's model: start the generic agent with the next start value of the `fallback:` line.",
+        "The Foreman: `create_session` with the next model of the list as its `model` (see `start-foreman`)."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "model-ran-on",
       "name": "The model a role ran on",
       "roles": [

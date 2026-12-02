@@ -40,6 +40,8 @@ End: at `final`, read `4-batch/retro.md`, give the Completion report with cost t
 
 A step that is the user's is one block: where, do, paste (complete, no placeholder), what you should see, cost first; say a path the host does not mark proved is untested.
 
+Your own session refused for a limit: as soon as you can speak, say the exact refusal and name the first model of `playbook`'s `fallback:` line in one sentence ("resume on `<model>`"); start nothing, change no model.
+
 Progress and Completion reports: `status-layout.md`'s layout, every figure from `$CHANTIER status`; CRs by number and slug. `asks --read A-<k>` once the user heard it or you acted on it; `--read all` never clears the list.
 
 Rare cases: `help session-start`, `session-shell`, `first-turn`, `reload`, `titles`, `remote-login`, `config`, `project-rules`, `grill-specify`, `where-cr-goes`, `grill-surface`, `trials`, `batch-plan`, `steering-reports`, `chain-conflict`, `rounds-exception`, `driver-question`, `merge-words`, `merge-series-stack`, `stack-changes-chief`, `batch-pause`, `recovery`, `seat-handover`, `demo`; own PR template: [pr-template](pr-template.md) "A customised version". `init` or "I am new here": `$CHANTIER init`, then [init](init.md)'s tour.

@@ -82,6 +82,12 @@ providers (`codex`, `cursor`, `grok`, `opencode`, `fx`, `kiro`, `muse`, `pi`) re
 
 Untested beyond the `start-driver` trial (`delegate_task` uses no separate `.agent.md` wrapper).
 
+## fallback-start
+
+Mark: untested (CR-538, 2026-12-02)
+
+No trial recorded on this host: a real limit cannot be provoked on demand, so neither the wording of a limit's refusal nor a start on the next model of the user's `fallback` list was observed here.
+
 ## model-ran-on
 
 Proved (2026-11-29, macOS, T3 Code):

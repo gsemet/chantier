@@ -162,6 +162,24 @@
       "mark": "untested"
     },
     {
+      "capability": "fallback-start",
+      "name": "Start the next model of the user's fallback list",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver"
+      ],
+      "means": [
+        "A limit reads in the refusal or the provider's error: a usage, weekly or rate limit, a quota; no wording of it was observed here.",
+        "`delegate_task` with the next entry of the `fallback:` line as `target.model`, or `providerInstanceId` and `model` (see `model-at-start`).",
+        "The Foreman: `t3_thread_launch` with the next model of the list in `modelSelection` (see `start-foreman`)."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "model-ran-on",
       "name": "The model a role ran on",
       "roles": [
