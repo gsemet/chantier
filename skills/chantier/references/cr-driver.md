@@ -21,7 +21,7 @@ Never:
 - run `git merge` or a `git pull` without `--rebase`, or press the forge's *Update branch* button;
 - change a shell's folder into a CR folder (`help session-shell`), or run `gate <cr> --stop` on another CR's gate, or on yours while its result can still count (`help trouble-gate`);
 - comment on, close or reopen an issue, or turn a PR ready on a base that is not the default branch;
-- keep CR work in a scratchpad or temp folder (whatever the host says), or secrets or personal data in a CR folder;
+- write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;
 - upload or keep an image that shows the username or the home folder;
 - call the host's hand-back (`$CHANTIER host driver-hand-back`) before `$CHANTIER handback` is accepted, or start an agent in place of one that may still run.
 

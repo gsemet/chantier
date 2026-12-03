@@ -101,6 +101,7 @@ import argparse
 import datetime
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -230,6 +231,23 @@ def in_folder(written: str, folder: str) -> bool:
 
 
 OWN_FILES = ("/work/", "/evidence/")  # a worker's notes and proof, in the CR's folder
+# a session's scratchpad, as Claude names it: `…/claude[-<uid>]/<project>/<session>/scratchpad/…`
+SCRATCHPAD = re.compile(r"/claude(?:-\d+)?/[^/]+/[^/]+/scratchpad/", re.I)
+SCRIPT = re.compile(r"\.(?:py|sh|ps1|js|mjs|cjs|ts|rb|pl|bat|cmd)$", re.I)
+
+
+def scratched(written: str) -> bool:
+    return SCRATCHPAD.search(posixpath.normpath(written.replace("\\", "/"))) is not None
+
+
+def allowed_write(written: str) -> bool:
+    """A write that a role writing no code may make: in a session's scratchpad any file but a script
+    (a script is CR work), elsewhere its notes and proof."""
+    if scratched(written):
+        return SCRIPT.search(written) is None
+    return any(own in written.replace("\\", "/") for own in OWN_FILES)
+
+
 CD = re.compile(rf"(?:^|[;&|\n(])\s*(?:cd|Set-Location|sl|pushd)\s+({ARG})", re.I)
 ASSIGN = re.compile(rf"\$(\w+)\s*=\s*({ARG})")
 # a shell write to a file, found in the command with its quoted strings blanked: a cmdlet at a
@@ -554,10 +572,9 @@ class Agent:
 
     def shell_writes(self) -> list[str]:
         """The files it wrote inside a CR worktree with the shell (cmdlets, .NET, a redirection),
-        which the Write and Edit tools do not show; a throwaway folder is not a worktree."""
+        which the Write and Edit tools do not show, and the scripts it wrote so in a scratchpad;
+        another throwaway folder is not a worktree."""
         trees, found = self.worktrees(), []
-        if not trees:
-            return found
         for c, names in self.commands():
             targets, text = [], blanked(c)  # a cmdlet's name in a quoted pattern writes nothing
             for m in SHELL_WRITES[0].finditer(text):
@@ -577,7 +594,7 @@ class Agent:
                     if not moves or not absolute(moves[-1]):
                         continue
                     p = f"{moves[-1]}/{p.removeprefix('./')}"
-                if inside(p, trees) and not any(o in p for o in OWN_FILES):
+                if (inside(p, trees) or scratched(p)) and not allowed_write(p):
                     found.append(p)
         return found
 
@@ -986,9 +1003,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
                      else " but its detached one of the default branch" if a.role == "qa-driver"
                      else ": the Driver did"), "J3")
         if a.role in READ_ONLY | reviews:
-            outside_files = [w for w in a.writes()
-                             if not any(own in w.replace("\\", "/") for own in OWN_FILES)] \
-                + a.shell_writes()
+            outside_files = [w for w in a.writes() if not allowed_write(w)] + a.shell_writes()
             check(not outside_files, f"{a.id[:10]} ({a.role}) edits nothing but its notes and proof"
                   + (f": {outside_files[:2]}" if outside_files else ""), "J3")
         window = agent_window(a.type) if a.type.startswith("chantier:") else None
@@ -998,7 +1013,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
         if a.role in DRIVERS:
             # the Release driver writes what the procedure says (a changelog), never the code
             code = [w for w in a.writes() + a.shell_writes()
-                    if not any(own in w.replace("\\", "/") for own in OWN_FILES)
+                    if not allowed_write(w)
                     and not (a.role == "qa-driver" and in_folder(w, a.what))
                     and (a.role != "release-driver" or re.search(r"[/\\](src|tests)[/\\]", w))]
             code = sorted({path_of(w, {}) for w in code})  # one path written by a tool and the shell

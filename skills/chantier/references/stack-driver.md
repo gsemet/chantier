@@ -25,7 +25,7 @@ Never:
 - change a shell's folder into a CR folder (`help session-shell`);
 - take a stack with `take stack` yourself, leave the stack unstacked or a rebuild half done, or start an agent in place of one that may still run;
 - comment on, close or reopen an issue;
-- keep CR work in a scratchpad or temp folder (whatever the host says), or secrets or personal data in a CR folder;
+- write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;
 - upload or keep an image that shows the username or the home folder.
 
 Your end: stop your background tasks (`$CHANTIER host stop-own-background-task`), then send `[stack→foreman] hand-back ready to merge <stack link> <cr>=<link>…` with the local gate tail the rules ask, by `$CHANTIER host driver-messages-steering-direct`.
