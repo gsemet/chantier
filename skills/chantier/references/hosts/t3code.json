@@ -121,9 +121,29 @@
         "release-driver"
       ],
       "means": [
-        "`delegate_task` with `task: <prompt>`, `mode: \"async\"` (or `\"wait\"` for a short synchronous worker), `isolation: \"shared\"`, `title`, `role`.",
-        "Pass `target: {providerInstanceId, model}` when the role sets a non-`inherit` model; omit `target` to inherit the parent thread's provider and model.",
-        "Keep the returned `taskId` and `childThreadId`; every role receives its contract through `$CHANTIER brief <role>`."
+        "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
+        "Pass it `target: {providerInstanceId, model}` when its role sets a non-`inherit` model; keep the returned `taskId` and `childThreadId`.",
+        "A worker, its brief's prompt unchanged (a Driver's coder, inspector, verifier, investigator, debugger, conflict resolver; the demo explorer): the ways below.",
+        "On a provider with no `chantier:<role>` type: its own native subagent tool (never tried here), else `delegate_task`; say which in your note."
+      ],
+      "ways": [
+        {
+          "tool": "Agent",
+          "means": [
+            "Every worker but the next way's: `subagent_type: \"chantier:<role>\"`, also for a bare role name or no agent printed, `run_in_background: false`.",
+            "An agent the user named is passed as printed; a printed model that `Agent`'s `model` offers goes there (see `model-at-start`).",
+            "No model printed, or `inherit`: no `model`, and the agent file's model runs, not the parent's."
+          ],
+          "mark": "proved"
+        },
+        {
+          "tool": "delegate_task",
+          "means": [
+            "A worker only for another provider's model, an id that no listed `Agent` alias names, or a provider with no native subagent tool.",
+            "`target` with that exact model, `mode: \"wait\"` or `\"async\"`, `isolation: \"shared\"`; say why in the Driver's note."
+          ],
+          "mark": "untested"
+        }
       ],
       "mark": "proved"
     },
@@ -139,8 +159,9 @@
         "release-driver"
       ],
       "means": [
-        "Call `orchestrator_capabilities` once per thread before the first `delegate_task` to read enabled `providerInstanceId` and `model` identifiers.",
-        "`inherit` omits `target` to inherit the parent; `<model>` sets `target.model`; `<provider>/<model>` sets `providerInstanceId` and `model`.",
+        "A worker's `Agent` `model`: an alias it lists; for an id, the alias only when `Agent`'s or the session's own model list names that id for it.",
+        "A worker with no model or `inherit`: no `model`, the agent file's model runs; an id no listed alias names goes by `delegate_task` (`start-driver`).",
+        "Before the first `delegate_task`, `orchestrator_capabilities` once per thread; there `inherit` omits `target`, `<provider>/<model>` sets both fields.",
         "If the requested provider or model is disabled or absent, stop and report it with its exact text."
       ],
       "mark": "untested"
@@ -157,8 +178,8 @@
         "release-driver"
       ],
       "means": [
-        "`delegate_task` starts every child directly from its `task` prompt with no wrapper agent file (see `start-driver`).",
-        "Its tools follow the target provider and the thread's `runtimeMode`."
+        "A generic worker: `Agent` with `subagent_type: \"general-purpose\"` on the Claude provider, `run_in_background: false`, the brief's prompt unchanged.",
+        "A `delegate_task` child has no wrapper agent file; its tools follow the target provider and the thread's `runtimeMode`."
       ],
       "mark": "untested"
     },
@@ -175,7 +196,7 @@
       ],
       "means": [
         "A limit reads in the refusal or the provider's error: a usage, weekly or rate limit, a quota; no wording of it was observed here.",
-        "`delegate_task` with the next entry of the `fallback:` line as `target.model`, or `providerInstanceId` and `model` (see `model-at-start`).",
+        "The next entry of the `fallback:` line: a worker's as `Agent`'s `model`; a Driver's or another provider's by `delegate_task` (see `model-at-start`).",
         "The Foreman: `t3_thread_launch` with the next model of the list in `modelSelection` (see `start-foreman`)."
       ],
       "mark": "untested"
@@ -375,7 +396,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "T3 Code launches roles through `delegate_task` with no wrapper `.agent.md` directory.",
+        "A worker runs as the plugin's agent type `chantier:<role>` (`Agent`); a Driver through `delegate_task`, with no agent file.",
         "Role names in `hosts.t3code.roles` come from `skills/chantier/roles.yaml`; each role's default agent label is its role name."
       ],
       "mark": "untested"
@@ -389,8 +410,9 @@
       ],
       "means": [
         "`orchestrator_capabilities` lists enabled providers (`providerInstanceId`), their `models` and `options`, plus the inherited provider and model.",
-        "`config/chantier.defaults.yml` sets `model: inherit` for all `t3code` roles so zero-configuration inherits the active thread.",
-        "In `chantier.yaml`, `hosts.t3code.roles.<role>.model` and `escalation` accept `inherit`, `<model>` or `<provider>/<model>`."
+        "`config/chantier.defaults.yml` sets `model: inherit` for all `t3code` roles: a Driver runs its starting thread's model, a worker its agent file's.",
+        "In `chantier.yaml`, `hosts.t3code.roles.<role>.model` and `escalation` accept `inherit`, `<model>` or `<provider>/<model>`.",
+        "A worker's `<provider>/<model>` on the parent's own provider: the `<model>` part as `Agent`'s `model`, by the alias rule of `model-at-start`."
       ],
       "mark": "proved"
     },
@@ -607,7 +629,7 @@
       "means": [
         "A thread that completed is not woken by its background task: the command's end and its printed lines reach no one.",
         "Never end the turn on a background wait: wait inside it with a bounded poll (`help ci`); stop your own background tasks before the final answer.",
-        "Follow `delegate_task`'s completion notice instead of polling with `task_status`."
+        "For a `delegate_task` child, follow its completion notice instead of polling with `task_status`."
       ],
       "mark": "untested"
     },

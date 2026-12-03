@@ -194,6 +194,19 @@ def test_the_t3code_turn_never_ends_on_a_background_wait_and_its_proof_says_what
     assert all(w in story for w in (*told, "while its parent is still in", "t3_background_wait"))
 
 
+def test_the_t3code_driver_starts_by_delegate_task_and_its_worker_by_agent() -> None:
+    """A worker is never a full thread on T3 Code but for another provider's model (CR-575)."""
+    rows = {r.capability: r for r in load_rows("t3code")}
+    start = rows["start-driver"]
+    assert start.means[0].startswith("A Driver, from the steering session: `delegate_task`")
+    native, delegated = start.ways
+    assert (native.tool, native.mark, delegated.tool) == ("Agent", "proved", "delegate_task")
+    assert '`subagent_type: "chantier:<role>"`' in native.means[0]
+    assert "`run_in_background: false`" in native.means[0]
+    assert "another provider's model" in delegated.means[0]
+    assert "starts every child" not in " ".join(rows["start-generic-agent"].means)
+
+
 @pytest.mark.parametrize("name", HOSTS)
 def test_every_capability_is_a_heading_in_the_proof_file(name: str) -> None:
     text = (PLUGIN_ROOT / "docs" / "proofs" / f"{CARDS[name]}.md").read_text(encoding="utf-8")
