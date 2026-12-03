@@ -1,6 +1,6 @@
 # Sync the checkout
 
-Read before the first sync of a dev-mode session, by the session that syncs (the `SKILL.md` launch paragraph says who; `$CHANTIER`'s mode is set there). A sync runs at the session's start, at a batch's start and after a merge that changes `uv.lock`. Four steps:
+Read before the first sync of a dev-mode session, by the session that syncs (the `SKILL.md` launch paragraph says who; `$CHANTIER`'s mode is set there). A sync runs at the session's start, at a batch's start, after a merge that changes `uv.lock` and before an eval's launch; there a pending or failed sync means the operator does not start. Four steps:
 
 1. Check, writing nothing: run `uv sync --locked --check --project "<plugin root>"` (the command inside the rule P10 prints for it) and read its exit: 0 is in sync, nothing to sync, stop here; 1 with uv's text "The environment is outdated" goes to step 2; any other exit is an ordinary sync failure, handled as below, never `sync pending` (a stale `uv.lock` also gives 1 with that text, and the real sync of step 3 then fails with its lock error, handled the same way).
 

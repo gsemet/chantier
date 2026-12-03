@@ -27,6 +27,10 @@ from the phone, under Remote Control: see the evals README, "The operator".
 
 ## Setup, by the operator
 
+Before the operator starts, this checkout is synced and its served build checked, as the evals
+README's [sandbox campaign](../README.md#a-sandbox-campaign) preparation says ("The checkout
+synced, its served build checked").
+
 1. Prepare as the evals README's sandbox campaign text says, with
    `uv run --no-project python evals/kit/setup.py ticket-summary <workspace>` (a new folder inside the eval root).
 2. Run the `issue` line setup printed (the frozen issue, its title with the run's prefix); note

@@ -6,6 +6,11 @@ audit exited 1 (3 of its 33 checks failed), and the operator left the runbook in
 (findings 11 and 12). It took 26 min from `open` to the last merge. The cost was not measured
 (finding 2).
 
+**Correction, 2026-12-03.** The CLI the run's sessions and board ran was a stale cached `uvx` build,
+made at 15:59Z on 2026-12-02 from run 6's head `882959a`. That head's CLI source is identical to
+that of `55ae4bba` (the same change before its rebase merge, hence the later commit date). The
+head under test was `36f7d4b`, so they exercised none of the CLI changes after `55ae4bba`.
+
 A "CR" is a change request: one change, with its own branch and pull request (PR). The "Foreman" is
 the session that steers the batch. The "operator" is the session that plays the user. A "Driver" is
 the agent that takes one CR, or the stack, to a ready PR.

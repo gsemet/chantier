@@ -38,6 +38,11 @@ come up.
 
 ## Start
 
+Before the operator starts: `uv sync --locked --check --project <this checkout>` exits 0 and the
+`uvx --from <this checkout>` check of the served build passes, once the checkout is synced, as the
+[evals README](../README.md#a-sandbox-campaign) says ("The checkout synced, its served build
+checked"); else the operator does not start.
+
 In a new Desktop Code session on this repository, on the branch under test, the user types:
 
 ```text

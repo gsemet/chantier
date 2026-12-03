@@ -348,7 +348,7 @@
   plugin, from the plugin's own folder; in chantier's own checkout (a `.git` at the plugin root),
   when the session's project is chantier (the dev mode),
   `uv sync --locked --project` at the moments the cards name (a session's start, a batch's
-  start, after a merge that changes `uv.lock`); it checks first, and a sync that chantier's own
+  start, after a merge that changes `uv.lock`, before an eval's launch); it checks first, and a sync that chantier's own
   processes block names them and waits, never stopping or killing one but the session's own board
   and watcher on the user's yes (the cards), then `uv run --no-sync --project` runs the local
   code, live; the plugin ships one launcher, `skills/chantier/scripts/chantier.py`, run as
@@ -359,7 +359,9 @@
   else `sync pending: held by …`); it stops no process, installs nothing, has no dependency of
   its own and runs no `uv sync` but under `--sync` (built on study-fable-v2's measure, the
   `$CHANTIER` paragraph of about 2.3 KB in each of the four skills, and the user's answers
-  simplify-cards-Q18 and Q22); chantier's own sessions never run `uvx --from <checkout>`; other projects run the
+  simplify-cards-Q18 and Q22); chantier's own sessions never run `uvx --from <checkout>`, with one
+  exception: the build check before an eval's launch ([evals/README.md](evals/README.md)), which
+  runs no chantier command, only `python` in the served build; other projects run the
   plugin mode, `uvx --from <plugin root>`, even from chantier's checkout. Another project runs
   chantier from its checkout in plugin mode, a build that points at the checkout's source, so each
   new process runs the code the checkout holds, with no version bump; uv builds again only when

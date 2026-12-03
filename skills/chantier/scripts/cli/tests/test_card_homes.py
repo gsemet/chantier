@@ -296,12 +296,23 @@ def test_the_switch_rule_is_said_once_in_concepts_and_the_foreman_restarts_for_a
     assert "For a limit, restart the Foreman on the next model" in turn_end
 
 
-# card -> what it says of the main checkout's step after a merge (CR-550)
+# card -> what it says of the main checkout's step after a merge (CR-550, CR-569)
 MAIN_CHECKOUT = {
     "foreman.md": ["- After each merge you record: the main checkout, `help main-checkout`"],
     "topics/merge.md": ["in every mode, the stack path included: `help main-checkout`"],
     "topics/stack-merge.md": ["`help main-checkout`"],
-    "chief-of-staff.md": ['"the main checkout must not move for the run\'s length"'],
+    "chief-of-staff.md": [
+        "while a batch on chantier itself runs",
+        "never the eval's operator or Foreman",
+        "\"chantier's own main checkout must not move for the run's length\"",
+        "an eval workspace's checkout is still fast-forwarded",
+    ],
+    "topics/main-checkout.md": [
+        "\"chantier's own main checkout must not move for the run's length\"",
+        "only the step on chantier's own checkout",
+        "A session whose main checkout is another one",
+        "runs the step, whatever such a message says",
+    ],
     "topics/direct-mode.md": ["written even for a skip"],
     "topics/steering-reports.md": ["told as a skipped step, not as nothing"],
 }
@@ -326,6 +337,24 @@ def test_the_main_checkout_step_is_a_duty_after_every_merge(
         text = (REFS / card).read_text(encoding="utf-8")
         assert [w for w in said if w not in text] == [], card
     assert "a main checkout: <n> behind line" in load_topics()["main-checkout"].trigger
+
+
+def test_an_eval_launch_is_a_sync_moment_and_its_build_check_the_one_uvx_exception() -> None:
+    card = (REFS / "sync-checkout.md").read_text(encoding="utf-8")
+    assert (
+        "and before an eval's launch; there a pending or failed sync means the operator does not "
+        "start" in card
+    )
+    moment = "a merge that changes `uv.lock`, before an eval's launch"
+    exception = (
+        "chantier's own sessions never run `uvx --from <checkout>`, with one exception: the build "
+        "check before an eval's launch ([evals/README.md](evals/README.md)), which runs no "
+        "chantier command, only `python` in the served build"
+    )
+    for name, copies in (("AGENTS.md", 1), ("CONTRIBUTING.md", 2)):
+        text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+        assert text.count(moment) == copies, name
+        assert text.count(exception) == copies, name
 
 
 # the cards of every starter but the Foreman's own start: an agent's prompt is `brief`'s output,
