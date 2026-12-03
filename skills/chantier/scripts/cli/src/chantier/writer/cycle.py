@@ -21,12 +21,11 @@ from chantier.writer import paths as wpaths
 from chantier.writer import record as rec
 from chantier.writer import times
 from chantier.writer.blocking import Look, blocking, foreign_autosync
+from chantier.writer.episode import Episode
 from chantier.writer.failing import (
     CYCLES_TO_BLOCK,
-    FAILED_STEPS,
     PATH_TOO_LONG,
     READ_STEPS_DONE,
-    Failing,
     since,
 )
 from chantier.writer.git_ops import Failed, Git, network_failure, refused, too_long_path
@@ -37,7 +36,7 @@ PUSH_TRIES = 3
 NAMED = 3  # paths named in a blocked text
 
 
-class Writer(Failing, Late, Pulled):
+class Writer(Episode, Late, Pulled):
     """What the process that holds `writer.lock` does: its cycle and its `writer` entry."""
 
     def __init__(self, repo: Repo, version: str = __version__) -> None:
@@ -59,6 +58,8 @@ class Writer(Failing, Late, Pulled):
         self.late_told = False
         self.told: tuple[Any, ...] | None = None  # the blocked line of the episode, once
         self.episode: str | None = None  # the blocked reason of a precondition episode
+        self.unmerged_seen = self.unmerged_over = False  # `Episode`'s
+        self.stash_told: tuple[Any, ...] | None = None
         self.offline_since: str | None = None
         self.stash_text: str | None = None
         self.syncing = False
@@ -187,28 +188,19 @@ class Writer(Failing, Late, Pulled):
         ends."""
         g = self.git
         default = g.default_branch()
-        staged = {p for p in g.staged() if not look.paths.owns(p)}
+        look.unmerged = g.unmerged()  # a failed read raises: a failed step, never "none"
+        # `git diff --cached` lists unmerged paths too: never counted as seen staged
+        staged = {p for p in g.staged() if not look.paths.owns(p)} - set(look.unmerged)
         seen, self.staged_prev = staged & self.staged_prev, staged
         foreign = foreign_autosync(self.git_dir)
         found = blocking(g, look, default, seen, foreign)
-        if found is None:
-            if self.episode is not None:  # a failed step's episode (`told`) goes on: `_finish`
-                self.episode = None
-                if (
-                    self.record["state"] == rec.BLOCKED
-                    and self.record["reason"] not in FAILED_STEPS
-                ):
-                    self._tell({"type": "sync-resumed@1", "after": "blocked"})
+        if found is None:  # a failed step's episode (`told`) goes on: `_finish`
+            self._episode_ends()
             return False
         reason, text, where = found
         self._set(rec.BLOCKED, reason, text)
         self._late()
-        if self.episode is None:  # one line per episode, whatever its reason becomes
-            self.episode = reason
-            audience = self._holding(where) or None
-            self._tell(
-                {"type": "sync-blocked@1", "reason": reason, "text": rec.cut(text)}, audience
-            )
+        self._episode_starts(reason, text, where)  # one line per episode
         return True
 
     # steps 3 to 7
@@ -266,9 +258,12 @@ class Writer(Failing, Late, Pulled):
 
     def _commit(self, look: Look) -> None:
         """Step 4, and step 6's first move: everything pending in the writer's paths, committed
-        under the projects' locks, as listed again under them."""
+        under the projects' locks, as listed again under them. Nothing while git holds a path
+        unmerged (an autostash it could not reapply): its markers are never committed."""
         g, r = self.git, self.record
         with self._locked():
+            if g.unmerged():  # the next cycle blocks on it (`unmerged`)
+                return
             changed, nested = wpaths.parse_status(g.status(look.paths.spec), look.paths)
             if not changed or nested:  # a nested repository appeared: the next cycle blocks on it
                 return
@@ -307,8 +302,10 @@ class Writer(Failing, Late, Pulled):
             except Failed:
                 if r["ahead"] == 0 or not g.busy():
                     raise
-                conflict = g.unmerged()
-                g.rebase_abort()
+                try:
+                    conflict = g.unmerged()
+                finally:  # a failed read still leaves no rebase in progress, then is raised
+                    g.rebase_abort()
                 if not conflict:
                     raise
         if conflict is not None:
@@ -363,7 +360,8 @@ class Writer(Failing, Late, Pulled):
                 r["failure"] = None
                 if self.told is not None:  # the episode was told (`_syncing` moved the state)
                     self._tell({"type": "sync-resumed@1", "after": "blocked"})
-                    self.told = None
+                    self.told = self.stash_told = None
+            self._episode_resumed()
             if self.offline_since is not None:
                 self.offline_since = None
                 self._tell({"type": "sync-resumed@1", "after": "offline"})
@@ -375,6 +373,8 @@ class Writer(Failing, Late, Pulled):
                 "since": since(r["failure"]),
             }
             self._block_git_error(r["failure"])
+            key = (r["failure"]["step"], r["failure"]["text"])  # told: its unmerged paths join it
+            self.stash_told = key if self.told == key else None
         elif offline:
             self._set(rec.OFFLINE)
         elif failed and r["failure"]["cycles"] >= CYCLES_TO_BLOCK:

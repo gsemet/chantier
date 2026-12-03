@@ -127,7 +127,10 @@ class Git:
         return any((self.root / p).exists() for p in found)
 
     def unmerged(self) -> list[str]:
-        return [p for p in self.read("diff", "--name-only", "--diff-filter=U").splitlines() if p]
+        """The paths git holds unmerged, read NUL-separated (no path quoted). A read that fails
+        raises `Failed`: never taken for "nothing unmerged"."""
+        out = self.run("diff", "--name-only", "--diff-filter=U", "-z", raw=True)
+        return [p for p in out.split("\0") if p]
 
     def staged(self) -> list[str]:
         return [

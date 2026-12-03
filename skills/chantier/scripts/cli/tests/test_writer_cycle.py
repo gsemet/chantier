@@ -259,8 +259,23 @@ def test_a_stash_git_cannot_reapply_blocks_at_once_and_is_never_touched(
     assert r.types() == ["sync-blocked@1"]
     stash = r.git("stash", "list")
     assert stash
-    r.tick()
+    entry = r.tick()
+    assert (entry["state"], entry["reason"]) == ("blocked", "unmerged")
+    assert r.types() == ["sync-blocked@1"]  # the same episode: no second line
     assert r.git("stash", "list") == stash  # never popped, applied or dropped
+    r.write("outside.md", "resolved\n")  # a file the writer does not publish: added, unstaged
+    r.git("add", "outside.md")
+    assert r.tick()["state"] != "blocked"  # its unmerged cycles never saw it staged
+    r.git("restore", "--staged", "outside.md")
+    entry = r.tick()
+    assert entry["state"] != "blocked"  # neither `unmerged` nor `staged`
+    r.tick()
+    assert r.entry()["state"] != "blocked"
+    assert (r.root / "outside.md").read_text(encoding="utf-8") == "resolved\n"
+    assert r.git("status", "--porcelain", "--", "outside.md") == "M outside.md"
+    assert r.git("show", "HEAD:outside.md") == "theirs" == r.git("show", f"{r.pushed()}:outside.md")
+    assert r.git("stash", "list") == stash
+    assert r.types() == ["sync-blocked@1", "sync-resumed@1"]
 
 
 def test_hand_commits_are_pushed_with_nothing_pending(rig: Callable[[], Rig]) -> None:

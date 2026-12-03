@@ -17,6 +17,11 @@ WAY_OUT = {
         "folder, name it in the project's `checkout.yml`"
     ),
     "staged": "commit or unstage them by hand",
+    "unmerged": (
+        "resolve each file, then `git add` it (a file the writer does not publish: then "
+        "`git restore --staged` it); edits git set aside are in `git stash list`: tell the user "
+        "where they are"
+    ),
     "foreign-autosync": "stop the tool (`uv run scripts/ai-autosync-git.py stop .`)",
     "path-too-long": (
         "move it, or the folder that holds it, under its CR's `work/scratch/` (downloaded CI "
@@ -25,8 +30,9 @@ WAY_OUT = {
     ),
     "git-error": (
         "read the text and repair it (a stash: tell the user where the edits are, "
-        "`git stash list`); the next cycle that completes its git steps ends it "
-        "(`sync now` runs one at once)"
+        "`git stash list`), and resolve any unmerged file and `git add` it (a file the writer "
+        "does not publish: then `git restore --staged` it); the next cycle that completes its "
+        "git steps ends it (`sync now` runs one at once)"
     ),
 }
 
