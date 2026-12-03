@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import record, write_record
+from batch_helpers import record
 from conftest import Chantier
 from cost_world import (
     DRIVER_CALLS,
@@ -82,17 +82,8 @@ def check_status_shares_summary_and_pages(world: CostWorld) -> None:
     world.chantier("status", "--refresh", "--batch", world.batch)
     assert abs(json.loads(world.state.read_text())["spent_usd"] - TOTAL_USD) < TOLERANCE
     first = record(world.repo)["crs"][0]
-    write_record(
-        world.repo,
-        {
-            **record(world.repo),
-            "crs": [
-                {**c, "status": "merged"} if c["id"] == first["id"] else c
-                for c in record(world.repo)["crs"]
-            ],
-        },
-    )
     world.chantier("order", "merged", first["id"], "--batch", world.batch)
+    first = record(world.repo)["crs"][0]  # its folder moved to 3-done
     world.paused()
     world.chantier("status", "--refresh", "--batch", world.batch)
     _, priced, _ = world.chantier("status", "--batch", world.batch)

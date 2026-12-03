@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import changes, record, write_record
+from batch_helpers import changes, host, record, write_record
 from conftest import Chantier, sh
 from test_batch_end import cr, exists, handed_back, merge, patch, started
 
@@ -78,6 +78,48 @@ def test_the_stack_drivers_clear_cleans_and_pause_finds_them_gone(
     assert out[len(ids)].startswith(f"paused {record(repo)['id']}")
     assert record(repo)["status"] == "paused"
     assert not any(line.startswith(("next:", "kept:")) for line in out)
+
+
+@pytest.mark.parametrize("count", [2, 1], ids=["paused", "running"])
+def test_a_t3_stack_leaves_no_worktree_and_a_repeated_order_merged_records_nothing(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, count: int
+) -> None:
+    """A stack on T3 Code, steered by a Foreman: every Driver handed back, the stack driver
+    cleared, then the Chief of Staff's `order merged`, bottom first, of the first `count` CRs."""
+    ids = started(repo, chantier, monkeypatch, 2, 2, *STACK)
+    write_record(repo, {**record(repo), "host": "t3code"})
+    host(monkeypatch, "t3code")
+    assert chantier("agents", "set", "stack", "stack-1", "--epoch", 1)[0] == 0
+    for cr_id in ids:
+        agent = f"thread:delegated-task:command%3Amcp%3A{cr_id}"
+        assert chantier("agents", "set", cr_id, agent, "--epoch", 1)[0] == 0
+        handed_back(repo, cr_id)
+        patch(repo, cr_id, status="ready")
+    assert chantier("agents", "set", "stack", "-", "--epoch", 1)[0] == 0
+    merged, out = ids[:count], []
+    for cr_id in merged:
+        code, lines, err = merge(chantier, cr_id, own=False)
+        assert code == 0, err
+        out += lines
+    assert [cr(repo, c)["agent"] for c in merged] == [None] * count
+    assert record(repo)["status"] == ("paused" if merged == ids else "running")
+    if merged == ids:
+        assert [exists(repo, c) for c in ids] == [(False, False)] * len(ids), out
+        assert not any("kept:" in line or "still held" in line for line in out)
+
+    def state() -> list[bytes]:
+        return [
+            (changes(repo) / "4-batch" / f).read_bytes() for f in ("batch.json", "events.jsonl")
+        ]
+
+    before = state()
+    for cr_id in merged:
+        for own in (False, True):
+            code, lines, err = merge(chantier, cr_id, own)
+            assert code == 0, err
+            assert lines[0] == f"{cr_id} already merged"
+            assert not any(line.startswith("[chief-of-staff→foreman]") for line in lines), lines
+    assert state() == before
 
 
 @pytest.mark.parametrize("case", ["clean", "dirty", "race"])

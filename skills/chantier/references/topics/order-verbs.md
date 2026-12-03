@@ -7,7 +7,7 @@ Orders are the user's word. Each is one `$CHANTIER order`, applied to the state 
 - `order abandon <release-cr> --note "<the user's words>"`: on the user's explicit word, a release that did what cannot be undone ends as abandoned, in the batch; refused while it works (`help order-drop`)
 - `order note <cr> --note "<one line: a change, an answer, a priority>"`
 
-- `order merged <cr>`: the user merged its PR, to `3-done`
+- `order merged <cr>`: the user merged its PR, to `3-done`; on a CR already merged nothing is recorded and there is no line to send
 - `order slots --note <n>`: 0 holds, a number resumes
 - `order rounds <cr> --note <n>`: on the user's word, or under the rounds exception (`help rounds-exception`)
 - `order budget --note <usd>`

@@ -130,6 +130,7 @@ def _note(w: Word) -> list[str]:
 def _merged(w: Word) -> list[str]:
     b, c, cr_id = w.b, target(w), w.cr_id
     if check_merged(b, c):
+        w.unchanged = True
         return [f"{cr_id} already merged"]
     # a merged head needs no gate: it was stopped and waited for before the locks (`w.stopped`),
     # or a stale lock is stopped now, while the CR's folder and its log are in place
