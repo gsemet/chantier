@@ -5758,14 +5758,22 @@ def close_refusals(w: World) -> None:
     check("`close` passes a held agent whose last record is an `end_turn` message", any(
         ln.startswith("Total: ") for ln in out) and not any(
         ln.startswith("not agents of") for ln in out), str(out))
-    # 11. a held agent's cut last line cannot be read, and the flag does not pass it
+    # 11. a held agent's cut last line cannot be read: `--stopped` passes the end check, and the
+    # final cost then cannot be priced
     first.write_text(kept + '{"type": "assistant", "mess', encoding="utf-8")
-    refused("a held agent whose last line is cut JSON",
+    past = f"chantier close --stopped {first.stem}"
+    refused("a held agent whose last line is cut JSON, with the way past it",
             (f"transcript uuid-foreman {first.stem} cannot be read",
-             "its last line is not complete JSON", str(first)), hold1)
-    refused("`--stopped` of a held transcript that cannot be read",
-            (f"close --stopped {first.stem}: its transcript cannot be read ({first})",), hold1,
-            flags=("--stopped", first.stem))
+             "its last line is not complete JSON", str(first), f"`{past}` shows what goes"), hold1)
+    refused("`--stopped` of a held transcript that cannot be read, its cost then not priced",
+            ("its final cost cannot be priced", f"`{past} --unpriced` shows what goes",
+             f"then `{past} --unpriced --yes`"), hold1, flags=("--stopped", first.stem))
+    out = closes(hold1, "--stopped", first.stem, "--unpriced")
+    check("`close --stopped <cut> --unpriced` shows what goes, says why the transcript cannot be "
+          "read, and asks for the same command with --yes",
+          any(ln.startswith(f"declared stopped on the user's word: {first.stem}: its transcript "
+                            "cannot be read: ") for ln in out)
+          and out[-1] == f"ask the user, then `{past} --unpriced --yes`", str(out))
     first.write_text(kept, encoding="utf-8")
     # a recorded Foreman transcript that is missing
     gone = main.with_name("uuid-gone.jsonl")
@@ -5860,15 +5868,19 @@ def close_refusals(w: World) -> None:
             (f"transcript uuid-foreman {drv.stem} still runs", hint), owns("drv-9"))
     for f in (drv, kid, meta):
         f.unlink()
-    # 7. a held id with no transcript file cannot be read; `agents set <cr> -` is the way out
+    # 7. a held id with no transcript file cannot be read; `--stopped` and `agents set <cr> -` are
+    # the ways out
     ghost = {"crs": [{**c, "agent": "ghost-1"} if i == 0 else c for i, c in enumerate(d["crs"])]}
     cr0 = d["crs"][0]["id"]
-    refused("a held id with no transcript, naming `agents set <cr> - --epoch <n>`",
+    refused("a held id with no transcript, naming `--stopped` then `agents set <cr> -`",
             (f"transcript of ghost-1 ({cr0}) cannot be read: no transcript found",
-             f"agents set {cr0} - --epoch <n>"), ghost)
-    refused("`--stopped` of a held id with no transcript",
-            ("close --stopped ghost-1: its transcript cannot be read (no transcript found)",),
-            ghost, flags=("--stopped", "ghost-1"))
+             "`--stopped ghost-1` on the user's word", f"agents set {cr0} - --epoch <n>"), ghost)
+    out = closes(ghost, "--stopped", "ghost-1")
+    check("`--stopped` passes a held id with no transcript, and the total is then `at least`, "
+          "naming the Driver whose calls are not read",
+          any(ln.startswith("declared stopped on the user's word: ghost-1: ") for ln in out)
+          and any(ln.startswith("Total: at least $") for ln in out)
+          and f"the Driver of {cr0}" in "\n".join(out), str(out))
     state.write_text(json.dumps({**d, **ghost}))
     w.chantier("agents", "set", cr0, "-", "--epoch", 2)
     code, out = w.chantier("close", "--batch", name)

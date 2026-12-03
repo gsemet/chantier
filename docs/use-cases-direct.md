@@ -79,7 +79,7 @@ the end, with the cost to date grown. A CR you send to the running batch (see [R
 Only on your word, and exactly as in Foreman mode: the check and the final cost, then your yes,
 then the batch's own files are deleted, each merged CR moves to `5-archives`, and the dropped CRs' worktrees and branches are removed. In
 direct mode the check counts only your Drivers as something that runs, never your own session: on
-Claude Code their transcripts; on Copilot, until `copilot-close-end-event` lands, their live leases. Without a recorded steering transcript, nothing can be priced and `close` refuses, unless you say yes to closing with the cost unknown (`close --unpriced`, then `close --unpriced --yes`).
+Claude Code their transcripts; on Copilot, until `copilot-close-end-event` lands, their live leases. Without a recorded steering transcript, nothing can be priced and `close` refuses, unless you say yes to closing with the cost unknown (`close --unpriced`, then `close --unpriced --yes`). A Driver that is stopped but whose transcript is gone or cannot be read passes on your word alone (`close --stopped <name>`), not while its CR holds a live lease; the total is then a floor that names it.
 
 ## Where it runs, and the preflight
 

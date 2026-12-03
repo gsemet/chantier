@@ -212,7 +212,10 @@ steering not claimed), `cost` and `close` both refuse: `close` deletes nothing i
 except on your yes, with the cost recorded as unknown. On every host, T3 Code included (a steering
 thread it cannot read), `close` refuses a final cost it cannot price, naming the cause and what to
 do; on your yes to closing with the cost unknown, `close --unpriced` shows what goes and
-`close --unpriced --yes` closes the batch, its record keeping `closed_unpriced` with the cause.
+`close --unpriced --yes` closes the batch, its record keeping `closed_unpriced` with the cause. The
+same yes covers a `close` stopped by a subagent's `.meta.json` that cannot be read. An agent that is
+stopped but whose transcript is gone or cannot be read passes only on your word, named
+(`close --stopped <name>`); if it was a Driver, the total is a floor that says so.
 Once a batch is paused, `status` and `cost` without `--batch` read the only paused batch by
 themselves; a command that would act on a paused batch without `--batch` names it and `--batch <name>`.
 

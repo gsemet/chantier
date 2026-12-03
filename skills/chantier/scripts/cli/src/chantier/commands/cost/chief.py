@@ -196,9 +196,10 @@ CHIEF_UNREAD = "the Chief of Staff's session cannot be priced"
 
 def chief_read(repo: Repo, d: BatchRecord, public: bool = False) -> _Chief | str:
     """The Chief of Staff's sessions of the batch, summed, read once; the cause (a string) when
-    nothing can be measured. With `public` (`close --unpriced` alone), a cause that a published
-    record may keep: what failed and whose transcript it was, with no path, id or helper output;
-    there a price table that cannot be read is a cause too, elsewhere it stops the command."""
+    nothing can be measured. With `public` (`close` alone: with `--unpriced`, or when what
+    `--stopped` declares keeps no path), a cause that a published record may keep: what failed
+    and whose transcript it was, with no path, id or helper output; there a price table that
+    cannot be read is a cause too, elsewhere it stops the command."""
     chiefs = chief_sessions(d)
     if d.host == "copilot":
         return "not measured on this host"

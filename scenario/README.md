@@ -699,7 +699,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
 - closing on the user's word: `close` refusing, with and without `--yes`, a CR not merged, an
   open order, a stack agent, a Foreman whose last call waits on a tool (its file aged 10
   minutes), a held agent (a CR's or a QA order's `agent`) whose last record is a tool's result
-  or whose last line is cut JSON, a held id with no transcript (cleared by `agents set <cr> -`),
+  or whose last line is cut JSON, a held id with no transcript (passed by `--stopped`, the total then `at least` naming the
+  Driver, or cleared by `agents set <cr> -`),
   the current Foreman of two recorded, a missing Foreman transcript, and, on a Copilot batch, a held
   agent whose lease is live or that has no lease (`not measured (no lease)`), passing once its
   lease is not confirmed; passing an agent that handed back
@@ -708,8 +709,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   transcript) listed apart under a heading and never judged, ended ones not listed; `--stopped`
   passing a held running agent on its stem or its bare id (writing nothing without `--yes`), the
   current Foreman's session id, refused for a subagent the batch does not hold, an earlier
-  Foreman's session id, an unknown name, an ended agent, a transcript that cannot be read and the
-  stack agent, and never past another held running agent or a record cause; a
+  Foreman's session id, an unknown name, an ended agent and the
+  stack agent, and never past another held running agent or a record cause; passing too a held
+  agent whose transcript cannot be read (cut: the final cost then needs `--unpriced`); a
   pricing failure refused the same way, naming the cause, `close` again once fixed, and
   `close --unpriced` then `close --unpriced --yes` on the user's yes; `--unpriced` showing
   `Spent: unknown: <cause>` and deleting nothing without `--yes`, passing a failed Copilot

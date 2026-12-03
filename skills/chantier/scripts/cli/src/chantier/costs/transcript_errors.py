@@ -27,8 +27,29 @@ def at(text: str, path: Path, number: int, what: str) -> TranscriptError:
     return TranscriptError(f"{text} {path}:{number}", what)
 
 
+_META_OF = "unread_meta_of"  # on the error of a `.meta.json`: whose session it is in
+
+
 def subagent_meta(f: Path) -> dict[str, Any]:
     """A subagent's `.meta.json` beside its transcript; empty when there is none. One that cannot
-    be read stops the command, as it always did: it is no pricing error."""
+    be read stops the command, as it always did: it is no pricing error. Its error is marked, so
+    that `close --unpriced` alone can tell it from any other (`meta_cause`)."""
     path = f.with_suffix("").with_suffix(".meta.json")
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (OSError, ValueError) as e:
+        e.__dict__[_META_OF] = "a"
+        raise
+
+
+def name_meta_owner(e: Exception, owner: str) -> None:
+    """Say whose session the unread `.meta.json` of `e` is in; any other error is left as is."""
+    if _META_OF in e.__dict__:
+        e.__dict__[_META_OF] = owner
+
+
+def meta_cause(e: Exception) -> str | None:
+    """For the error of a `.meta.json` that cannot be read, what a published record keeps: whose
+    session, with no path, id or error text; None for any other error."""
+    owner = e.__dict__.get(_META_OF)
+    return None if owner is None else f"a subagent's metadata in {owner} session cannot be read"

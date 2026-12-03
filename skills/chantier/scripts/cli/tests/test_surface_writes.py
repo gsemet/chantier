@@ -42,7 +42,7 @@ def test_a_published_write_with_no_writer_is_refused_and_changes_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     if row.name == "close":  # no Foreman transcript in a test: nothing to price
-        monkeypatch.setattr("chantier.commands.closing.final_rows", lambda *a: [])
+        monkeypatch.setattr("chantier.commands.close_cost.final_rows", lambda *a: [])
     surface = table_world(row.state)
     argv = _prepare(row, surface, chantier)
     _no_writer(surface)

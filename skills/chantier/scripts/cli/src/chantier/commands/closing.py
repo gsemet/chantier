@@ -9,23 +9,16 @@ from typing import TYPE_CHECKING
 
 from chantier.commands import tidy
 from chantier.commands.batch_status import record_costs
-from chantier.commands.close_archive import (
-    Closing,
-    Unpriceable,
-    archive_and_delete,
-    batch_files,
-    final_rows,
-    unpriced_refused,
-)
+from chantier.commands.close_archive import Closing, archive_and_delete, batch_files
+from chantier.commands.close_cost import close_cost
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
-from chantier.commands.cost.chief import chief_line, chief_read
+from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE
-from chantier.commands.cost.receipt import cost_receipt, unread_receipt
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.leftover import left, way_back, way_out
 from chantier.core import leases
 from chantier.core.batch import check_epoch, require_epoch, resolve_batch
-from chantier.core.batch_records import Rec, check_closable, number_of, read_retro
+from chantier.core.batch_records import check_closable, number_of, read_retro
 from chantier.core.clock import now
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -36,11 +29,11 @@ from chantier.core.repo import Repo
 from chantier.history import unpriced_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, stage_layout
-from chantier.rails_idle import check_idle
+from chantier.rails_idle import check_idle, close_command
 from chantier.status.write import write_dashboard
 
 if TYPE_CHECKING:
-    from chantier.costs.sessions import Ending
+    from chantier.costs.endings import Ending
 
 
 def record_pause(repo: Repo, b: RenderedBatch, trigger: str) -> list[str]:
@@ -136,7 +129,7 @@ def pause(args: argparse.Namespace) -> list[str]:
 
 
 def _close_target(
-    repo: Repo, batch: str | None, stopped: list[str] | None = None
+    repo: Repo, batch: str | None, stopped: list[str], unpriced: bool
 ) -> tuple[str, Path, BatchRecord]:
     """The batch `close` acts on: the project's one batch, named or not. One that is not paused is
     refused with what runs in it (less the agents `--stopped` declares), or with "`pause` first"."""
@@ -158,7 +151,7 @@ def _close_target(
                 f"({out}). Nothing was deleted.",
                 EXIT_PRECONDITION,
             )
-        check_idle(repo, d, stopped)
+        check_idle(repo, d, stopped, unpriced)
         raise ChantierError(
             f"cannot close {d.id}: it is {d.status}, not paused; "
             "`pause --epoch <n>` comes first. Nothing was deleted.",
@@ -255,49 +248,24 @@ def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
     return [f"live leases, beside the transcripts: {'; '.join(lines)}"] if lines else []
 
 
-def _close_cost(
-    repo: Repo, batch: str, d: BatchRecord, unpriced: bool
-) -> tuple[list[Rec], list[str], Rec | None, str | None]:
-    """Final cost rows, summary lines, receipt and, with `--unpriced` on a batch whose final cost
-    cannot be priced, the cause the record keeps beside a null cost, with no path or id (the
-    Chief of Staff's cause too). Without the flag that batch is refused; with it, a batch that
-    can be priced or has nothing to price is refused."""
-    try:
-        rows = final_rows(repo, batch, d)
-    except Unpriceable as e:
-        if not unpriced:
-            raise
-        chief = chief_read(repo, d, public=True)
-        summary = [f"Spent: unknown: {e.cause}", *chief_line(repo, d, chief)]
-        return [], summary, unread_receipt(chief, e.cause), e.cause
-    if unpriced:
-        raise unpriced_refused(batch)
-    chief = chief_read(repo, d)  # the Chief of Staff's transcripts, read once
-    by_driver = cost_groups(repo, batch, rows, "driver")
-    summary = cost_summary(
-        d, rows, cost_groups(repo, batch, rows, "cr"), by_driver, chief_line(repo, d, chief)
-    )
-    return rows, summary, cost_receipt(d, rows, by_driver, chief), None
-
-
 def _closing(
     repo: Repo,
     batch: str,
     folder: Path,
     d: BatchRecord,
-    how: tuple[list[Rec], list[Ending], bool],
+    how: tuple[list[Ending], list[Ending], argparse.Namespace],
 ) -> tuple[Closing, list[str]]:
     """What `close` acts on, and the lines it prints after those of the `Closing`; `how`: the
-    agents declared stopped, the other transcripts that run or cannot be read, listed apart and
-    never judged, and whether `--unpriced` was given."""
-    stopped, apart, unpriced = how
+    transcripts declared stopped, the other transcripts that run or cannot be read, listed apart
+    and never judged, and the command's own words (`--unpriced`, `--stopped`)."""
+    stopped, apart, args = how
     done = stage_layout(repo)["done"]
     archived = [
         (c, cr_directory(repo, c)) for c in d.crs if c.path and cr_directory(repo, c).parent == done
     ]
     dropped = _to_remove(repo, d)
     check_closable(repo, number_of(batch))
-    rows, summary, receipt, unknown = _close_cost(repo, batch, d, unpriced)
+    rows, summary, receipt, unknown, meta = close_cost(repo, batch, d, stopped, args)
     k = Closing(
         repo,
         batch,
@@ -311,6 +279,7 @@ def _closing(
         stopped,
         receipt,
         unknown,
+        meta,
     )
     tail = [
         "the trashed CRs and the merged CRs' leftovers, to remove on the same word where they "
@@ -328,7 +297,8 @@ def _closing(
 
 
 def _yes_command(args: argparse.Namespace) -> str:
-    return f"chantier close{' --unpriced' if args.unpriced else ''} --yes"
+    flags = ["--unpriced"] if args.unpriced else []
+    return close_command(args.stopped or [], *flags, "--yes")
 
 
 def close(args: argparse.Namespace) -> tuple[list[str], int]:
@@ -341,8 +311,10 @@ def close(args: argparse.Namespace) -> tuple[list[str], int]:
     and it prices the batch up to now: this is the final cost, printed either way. On every host
     it refuses when the final cost cannot be priced (`final_rows`), naming the cause and what to
     do; calls of a model with no price make it a floor, printed with them. `--unpriced`, on the
-    user's yes only, passes that refusal alone and closes with the cost unknown (`_close_cost`,
-    `closed_unpriced` in the record); it is refused on a batch whose cost can be priced.
+    user's yes only, passes that refusal, and the stop on a subagent's `.meta.json` that cannot
+    be read, and closes with the cost unknown (`close_cost`, `closed_unpriced` in the record;
+    only the Chief of Staff's line unknown when the rest can be priced); it is refused on a
+    batch whose cost can be priced.
 
     Whether anything runs is read from the batch's record and from the end of the Claude
     transcripts of the agents the batch holds (the current Foreman, and each id `agents set`
@@ -352,23 +324,21 @@ def close(args: argparse.Namespace) -> tuple[list[str], int]:
     The session's other subagents (grill, spec, critics, Drivers already replaced, a Driver's own
     subagents) and the replaced Foremans never block: those still running or unreadable are
     listed apart before the final cost, which counts their calls only up to now. An agent held
-    that stopped without its hand-back (an app restart, the user's stop) reads as running:
-    `--stopped NAME` (repeatable), on the user's word only, passes it. It is refused for a name
-    that is not a running held agent. Nothing else is passed. With `--yes` the declaration is kept
-    in the batch's record (`stopped_agents` in `batch-NN.json`, a line under Cost in
-    `batch-NN.md`); the listed transcripts are never recorded."""
+    that stopped without its hand-back (an app restart, the user's stop) reads as running, and
+    its transcript may be gone or unreadable: `--stopped NAME` (repeatable), on the user's word
+    only, passes it, but not one that cannot be read while its unit holds a live lease. It is
+    refused for a name that is no held agent, or one that ended. Nothing else is passed. With
+    `--yes` the declaration is kept in the batch's record (`stopped_agents` in `batch-NN.json`,
+    a line under Cost in `batch-NN.md`), with no path when a declared transcript cannot be read
+    or a `.meta.json` was passed; the listed transcripts are never recorded."""
     repo = Repo.find()
     stopped = args.stopped or []
     with changes_lock(repo):
-        batch, folder, d = _close_target(
-            repo, args.batch or os.environ.get("CHANTIER_BATCH"), stopped
-        )
-        stopped_endings, apart = check_idle(repo, d, stopped)
-        declared = [
-            {"agent": e.name, "transcript": str(e.path), "cause": e.cause} for e in stopped_endings
-        ]
+        named = args.batch or os.environ.get("CHANTIER_BATCH")
+        batch, folder, d = _close_target(repo, named, stopped, args.unpriced)
+        declared, apart = check_idle(repo, d, stopped, args.unpriced)
         _held(batch, folder)
-        k, tail = _closing(repo, batch, folder, d, (declared, apart, args.unpriced))
+        k, tail = _closing(repo, batch, folder, d, (declared, apart, args))
         if not args.yes:
             return [*k.preview(), *tail, f"ask the user, then `{_yes_command(args)}`"], 0
         archive_and_delete(k)
