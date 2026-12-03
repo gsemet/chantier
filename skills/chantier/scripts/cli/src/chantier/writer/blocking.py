@@ -12,6 +12,7 @@ from chantier.writer import paths as wpaths
 from chantier.writer.git_ops import Git
 
 NAMED = 3  # paths named in a blocked text
+UNMERGED = "unmerged"  # git holds a path unmerged (a stash it could not apply)
 
 
 @dataclass
@@ -22,6 +23,7 @@ class Look:
     upstream: tuple[str, str] | None = None
     changed: list[str] = field(default_factory=list[str])
     nested: list[str] = field(default_factory=list[str])
+    unmerged: list[str] = field(default_factory=list[str])  # read by `_preconditions`
     paths: wpaths.Paths = field(default_factory=lambda: wpaths.Paths(()))
 
 
@@ -55,6 +57,8 @@ def blocking(
         found = "no-upstream", f"{look.branch} has no upstream", []
     elif g.busy():
         found = "git-busy", "a rebase, merge, cherry-pick or revert is in progress", []
+    elif look.unmerged:
+        found = UNMERGED, ", ".join(look.unmerged[:NAMED]), look.unmerged
     elif look.nested:
         found = "nested-repo", look.nested[0], look.nested
     elif seen:

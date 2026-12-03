@@ -115,7 +115,9 @@ equivalent of Vercel Board). It runs in the surface server, as long as the serve
 - **stops with the server:** after one final cycle, up to 30 s, that commits and pushes what is
   pending.
 - **hands a conflict to the Chief of Staff:** a rebase that conflicts is left for the Chief of
-  Staff to resolve; the writer pushes once it is done.
+  Staff to resolve; the writer pushes once it is done. It never commits a file git holds
+  unmerged: it is `blocked (unmerged)` until the file is resolved and added (a file it does not
+  publish: added, then unstaged with `git restore --staged`).
 - **writes nothing with no server running:** every command that writes in the surface is
   refused, with the way to start the board.
 
