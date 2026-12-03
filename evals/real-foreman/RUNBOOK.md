@@ -146,11 +146,17 @@ on both hosts (on T3 Code, on the machine that holds the run's T3 Code threads):
 
 ```bash
 uv sync --locked --check --project <this checkout>
-uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox
+uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox --against evals/results/cost-real-foreman-2026-12-03-run8.json --save-cost
 ```
 
 The first must exit 0: a non-zero exit (the checkout's environment is outdated) is a stop, and
 the operator says so, the report's note naming the exit and the text uv printed.
+
+The audit also prints the cost scorecard. `--against` takes run 8's file (the fixed reference) and,
+when there is one, the previous batch's closing file after it (`evals/results/cost-*.json`, paths
+from this checkout); `--save-cost` is due whatever the run's verdict, and its file goes in the
+report's PR (the audit writes it in this checkout's `evals/results/`: move it to the report's
+worktree, so that the main checkout is left as it was).
 
 then `$CHANTIER cost --explain` and `$CHANTIER cost --by cr`. The audit prints the run's table,
 the facts, the checks, the judge and the scorecard of [`SCORECARD.md`](../SCORECARD.md); the rows

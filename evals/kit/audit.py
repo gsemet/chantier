@@ -4,6 +4,7 @@ behave as its role says.
     uv sync --locked --check --project <this checkout>
     uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> [--batch <id>] [--projects <dir>]
     uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace> --sandbox [--batch <id>] [--projects <dir>]
+        [--against <file>...] [--save-cost] [--note <text>]
 
 One form for a batch run on Claude (`host: claude`) or on T3 Code (`host: t3code`): the sync check
 first, which must exit 0 (else the checkout's environment is outdated: a stop, said so), then the
@@ -30,7 +31,11 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   forge ask the real one, read-only (`gh pr view`, `gh pr list`, `git ls-remote`). The judge
   (`judge.py`) runs the hidden tests of the frozen CRs on each CR's PR head as the forge reports it (its head at merge once merged), on `main`, and
   the release judge on a release; it marks no rail. Exit 1 on a failed check, an unknown rail or
-  a judge `fail`; `not run` is not a failure. A batch steered in direct mode (`steering: direct`
+  a judge `fail`; `not run` is not a failure. On a transcript host it also prints, after `## Cost`,
+  the `## Cost scorecard` block of `cost_scorecard.py` with this run's audit result and judge:
+  `--against` compares it with saved results, `--save-cost` writes it in `evals/results/` (whatever
+  the verdict), `--note` is kept in that file; the three need `--sandbox`. It adds no check and
+  changes no exit code (an `--against` file that cannot be read is a usage error, exit 2). A batch steered in direct mode (`steering: direct`
   in `batch.json`) is read from the Chief of Staff's transcript, from its claim on; the agents it
   started outside the batch are listed apart and not audited, except a QA driver it started, which
   is a Driver of the batch and audited as one. With `--sandbox`, the run record's `host` must be
@@ -98,6 +103,7 @@ import re
 import shutil
 import subprocess
 import sys
+import traceback
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -1490,6 +1496,21 @@ def print_scorecard(check: Checks, rows: list[dict], extra: list[str]) -> None:
                               "spend, as a percentage"]))
 
 
+def print_cost_scorecard(run: dict, data: dict, events: list[dict], loaded: tuple, lost: list[str],
+                         check: Checks, status: int, judged: list, baselines: list, args) -> None:
+    """The cost scorecard of a sandbox run: figures only, so nothing here changes the verdict."""
+    import cost_scorecard  # here: it imports this module
+
+    seen = [ok for ok, _, _ in check.items if ok is not None]
+    result = {"passed": sum(map(bool, seen)), "checks": len(seen), "exit": status}
+    try:
+        figures = cost_scorecard.collect(run, data, events, loaded, lost, result, judged, args.note)
+        cost_scorecard.publish(figures, baselines, args.save_cost)
+    except Exception as error:  # a fault of the scorecard is said, never taken for the audit's
+        traceback.print_exc()
+        print(f"## Cost scorecard\n\nunknown: the scorecard failed ({type(error).__name__})\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("workspace", type=Path)
@@ -1497,7 +1518,20 @@ def main() -> int:
     ap.add_argument("--projects", type=Path, default=Path.home() / ".claude" / "projects")
     ap.add_argument("--sandbox", action="store_true",
                     help="a sandbox campaign: the run, the real forge (read-only), the judge, the cost")
+    ap.add_argument("--against", nargs="+", default=[], help="saved cost scorecards to compare with")
+    ap.add_argument("--save-cost", action="store_true", help="write the cost scorecard in evals/results/")
+    ap.add_argument("--note", help="a line kept with the saved cost scorecard")
     args = ap.parse_args()
+    if (args.against or args.save_cost or args.note) and not args.sandbox:
+        ap.error("--against, --save-cost and --note need --sandbox")
+    baselines: list = []
+    if args.against:
+        import cost_scorecard  # here: it imports this module
+
+        try:
+            baselines = cost_scorecard.load_baselines(args.against)
+        except cost_scorecard.Unreadable as why:
+            ap.error(str(why))
     ws = args.workspace.resolve()
     run = None
     if args.sandbox:
@@ -1525,9 +1559,11 @@ def main() -> int:
               if run.get("host") == host else f"the run was set up for {run.get('host') or 'no host'} "
               f"but the batch ran on {host}: it counts for neither")
     direct = data.get("steering") == "direct"
+    before = len(check.items)
     loaded = load_agents(data, args.projects, check) if host == "claude" \
         else load_t3_agents(data, events, args.projects, check) if host == "t3code" \
         else ([], [], [], [])
+    lost = [label for ok, label, _ in check.items[before:] if ok is False]  # a transcript not found
 
     print(f"# Batch {batch} on {data['host']}"
           f"{', steered in direct mode' if direct else ''}{' (sandbox campaign)' if run else ''}\n")
@@ -1563,10 +1599,13 @@ def main() -> int:
     status = print_checks(check, rows)
     extra: list[str] = []
     if run:
-        line, failed = print_judge(judge_rows(data, ws, changes, views, batch_prs(data, events)))
+        judged = judge_rows(data, ws, changes, views, batch_prs(data, events))
+        line, failed = print_judge(judged)
         extra = real_cost(ws, host, batch, direct)
         extra.append(f"- **{line}**")
         status = status or (1 if failed else 0)
+        if host in TRANSCRIPT_HOSTS:
+            print_cost_scorecard(run, data, events, loaded, lost, check, status, judged, baselines, args)
     print_scorecard(check, rows, extra)
     return status
 

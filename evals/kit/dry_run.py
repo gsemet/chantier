@@ -42,6 +42,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
     t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
     audit-cost-no-uv   the README and the runbooks at the head (the two audit commands, the launch step's sync and served build check, the T3 Code budget $30/$45, the `one hour` wait, no `gh workflow run`); the cost call's argv, recorded in the process, runs no `uv`; after `uv sync --locked --check` exits 0, with a `uv` shim first on PATH that exits 1 and a staged venv executable held open, the audit of the clean batch on Claude and on T3 Code prints a `## Cost` figure and calls no `uv` for it; in a staged venv lacking `chantier` it prints `not measured (<the child's first line>)` with its own exit code; on Copilot the cost is today's `uv run --locked --project <ROOT> chantier cost` call
+    cost-scorecard     the cost scorecard (`cost_scorecard.py`) of the clean run on Claude and on T3 Code: its figures against the staged transcripts (model calls, a Driver's chantier commands, `note`, `phase` and `lease`, its transcript id and no path), a call naming two help topics, a CLI function a command defines, a worker started as a thread on `t3code` and none on Claude, the effort at the top level of a record and `unknown` without it; the audit's block with its result; `--against` with an `unknown` difference, targets met, missed and missed with its `or`, `--save`, and the privacy refusal (exit 1, nothing written); the batch closed, read from its record, with and without the audit's and the judge's results given from a report, and those options' refusals; the audit's `--save-cost` and `--note`; no task id in a message template
 
 Everything lives in one temporary folder, removed at the end unless --keep: a bare repository that
 stands for the sandbox's origin, the workspace, the fake forge's state (`sandbox_forge.py`) and the
@@ -57,7 +58,8 @@ run makes some sixty calls).
 
 Exit codes, as `judge.py`: 0 every case as expected, 1 a case not as expected (named), 2 usage,
 4 external (git or uv failed: the tool's own text). Standard library only, but the t3code cases, which
-read the CLI's own T3 Code reader (`chantier.costs.t3code`) from the root project's environment;
+read the CLI's own T3 Code reader (`chantier.costs.t3code`) from the root project's environment, and
+`cost-scorecard`, which reads its transcript reader and prices (`chantier.costs.transcripts`);
 POSIX and Windows.
 """
 from __future__ import annotations
@@ -76,12 +78,14 @@ import sys
 import tempfile
 import time
 import uuid
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import audit  # noqa: E402
 import behaviour  # noqa: E402
+import cost_scorecard  # noqa: E402
 import quiz  # noqa: E402
 import quiz_judge  # noqa: E402
 import sandbox  # noqa: E402
@@ -98,7 +102,7 @@ CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock"
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
          "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
          "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable",
-         "audit-cost-no-uv"]
+         "audit-cost-no-uv", "cost-scorecard"]
 OK, FAILED, USAGE, EXTERNAL = 0, 1, 2, 4
 SESSION = "local_dry-run-foreman"
 EPOCH = "1"
@@ -324,6 +328,8 @@ class Actor:
         self.started = utc()
         self.records: list[tuple[str, str, dict, str]] = []
         self.children: list[Actor] = []
+        self.effort: str | None = None  # at the top level of its assistant records, when set
+        self.input_tokens = 1  # each call's
 
     def say(self, tool: str, payload: dict, tool_id: str | None = None) -> str:
         tool_id = tool_id or f"toolu_{uuid.uuid4().hex[:20]}"
@@ -341,8 +347,10 @@ class Actor:
                  "message": {"role": "user", "content": self.prompt}}]
         for stamp, tool, payload, tool_id in self.records:
             rows.append({"type": "assistant", "timestamp": stamp, "message": {"role": "assistant", "id": f"msg_{tool_id}", "model": "claude-sonnet-5-5",
-                         "usage": {"input_tokens": 1, "output_tokens": 1},
+                         "usage": {"input_tokens": self.input_tokens, "output_tokens": 1},
                          "content": [{"type": "tool_use", "id": tool_id, "name": tool, "input": payload}]}})
+            if self.effort:
+                rows[-1]["effort"] = self.effort
         return rows
 
     def everyone(self):
@@ -715,12 +723,12 @@ def audit_process(world: World) -> tuple[int, str]:
     return done.returncode, done.stdout + done.stderr
 
 
-def audit_in_process(world: World) -> tuple[int, str]:
+def audit_in_process(world: World, *extra: str) -> tuple[int, str]:
     """The same audit, in this process, with the judge and the cost off (a case that is about a check)."""
     saved = (audit.judge_rows, audit.real_cost, sys.argv)
     audit.judge_rows = lambda *a, **k: []
     audit.real_cost = lambda *a, **k: []
-    sys.argv = ["audit.py", str(world.ws), "--sandbox", "--projects", str(world.projects)]
+    sys.argv = ["audit.py", str(world.ws), "--sandbox", "--projects", str(world.projects), *extra]
     try:
         code, out, err = captured(audit.main)
     finally:
@@ -2592,6 +2600,233 @@ def case_audit_cost_no_uv(run: Run) -> str:
             f"{'; '.join(said)}")
 
 
+# the cost scorecard ------------------------------------------------------------------------------------
+
+# planted in the feature CR's Driver: the CLI through a variable (its staged `$CHANTIER` calls then count)
+# and through a function the command defines, with one help request that names two topics
+PLANTED_ASSIGN = "export CHANTIER='uvx --from /x chantier' && $CHANTIER gate --help"
+PLANTED_FUNCTION = ('C() { uvx --from /x chantier "$@" --batch batch-01; }; C help ci session-shell; '
+                    "C note CR-101 planted; C phase CR-101 coder; C lease CR-101")
+
+
+def scorecard_of(world: World) -> dict:
+    run_record, data, events, loaded, lost = cost_scorecard.read_workspace(world.ws, world.projects)
+    need(not lost, "the scorecard's loader finds every transcript", f"{lost[:3]}")
+    return cost_scorecard.collect(run_record, data, events, loaded, lost)
+
+
+def scorecard_saved(world: World, out: Path, *args: str) -> tuple[int, str, list[dict]]:
+    """`cost_scorecard.main --save` in this process, into `out`: its code, text and saved files."""
+    saved, cost_scorecard.RESULTS = cost_scorecard.RESULTS, out
+    try:
+        code, said, err = captured(cost_scorecard.main,
+                                   [str(world.ws), "--projects", str(world.projects), "--save", *args])
+    finally:
+        cost_scorecard.RESULTS = saved
+    return code, said + err, [json.loads(f.read_text(encoding="utf-8")) for f in sorted(out.glob("cost-*.json"))]
+
+
+def scorecard_closed(world: World, host: str, folder: Path, plain: dict) -> None:
+    """The same run with its batch closed: read from the closed record, with and without the audit's and
+    the judge's results given from a report; the refusals of the three options. The files are put back."""
+    live = world.ws / ".agents" / "changes" / "4-batch"
+    data = json.loads((live / "batch.json").read_text(encoding="utf-8"))
+    record = world.ws / ".agents" / "changes" / "5-archives" / "batches" / f"{data['id']}.json"
+    report = folder / f"{plain['campaign']}-{plain['date']}-run{plain['run']}.md"
+    report.write_text("# the run's report\n", encoding="utf-8")
+    given = ["--report", str(report), "--audit", "3", "4", "1", "--judge", "CR-101=pass", "main=not-run"]
+
+    code, said, files = scorecard_saved(world, folder / "open", *given)
+    need(code == cost_scorecard.USAGE and "closed batch" in said and not files,
+         f"{host}: results are not given for a batch still in 4-batch/", f"exit {code}: {said[-300:]}")
+
+    kept = {name: (live / name).read_bytes() for name in ("batch.json", "events.jsonl")}
+    before = record.read_bytes() if record.exists() else None
+    try:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps({
+            "schema": 1, "batch": data["id"], "state": "closed", "opened": data["created"], "closed": utc(),
+            "mode": data.get("mode"), "steering": data.get("steering"), "host": data["host"],
+            "crs": [{"cr": c["id"], "result": c["status"], "rounds": 1} for c in data["crs"]]}), encoding="utf-8")
+        for name in kept:
+            (live / name).unlink()
+
+        code, said, files = scorecard_saved(world, folder / "closed", "--note", "does not count")
+        need(code == 0 and len(files) == 1, f"{host}: a closed batch is read from its record",
+             f"exit {code}", said.splitlines()[-10:])
+        got = files[0]
+        figures, quality = got["figures"], got["figures"]["quality"]
+        need(got["record"] == "closed" and got["note"] == "does not count" and "given" not in got
+             and "closed batch's record" in said, f"{host}: the results say the record was the closed one",
+             f"{got.get('record')}, {got.get('note')}")
+        need(figures["run"] == plain["figures"]["run"], f"{host}: the closed batch's figures are the open one's",
+             f"{figures['run']}")
+        gone = [quality["rounds"], quality["not_verified"], figures["wall_clock_minutes"],
+                quality["audit"], quality["judge"], quality["judge_fails"]]
+        need(all(cost_scorecard.is_unknown(v) for v in gone),
+             f"{host}: what needed batch.json or events.jsonl, and what nothing gave, reads unknown", f"{gone}")
+
+        code, said, files = scorecard_saved(world, folder / "given", *given)
+        need(code == 0 and len(files) == 1, f"{host}: results given from a report", f"exit {code}",
+             said.splitlines()[-10:])
+        got = files[0]
+        quality = got["figures"]["quality"]
+        need(got["audit"] == {"passed": 3, "checks": 4, "exit": 1} and quality["audit_failed"] == 1
+             and quality["judge"] == {"CR-101": "pass", "main": "not run"} and quality["judge_fails"] == 0,
+             f"{host}: the given audit and judge are kept", f"{quality}")
+        need(got["given"] == {"report": report.name, "fields": ["audit", "judge"]}
+             and f"given from {report.name}, not computed" in got["note"],
+             f"{host}: the results mark them as given from the named report, not computed",
+             f"{got.get('given')}, {got.get('note')}")
+
+        wrong = report.with_name("another-report.md")
+        wrong.write_text("x\n", encoding="utf-8")
+        for args in (["--audit", "3", "4", "1"], ["--report", str(report)],
+                     ["--report", str(wrong), "--audit", "3", "4", "1"],
+                     ["--report", str(report), "--audit", "5", "4", "1"],
+                     ["--report", str(report), "--judge", "CR-101=maybe"]):
+            code, said, files = scorecard_saved(world, folder / "refused-given", *args)
+            need(code == cost_scorecard.USAGE and not files, f"{host}: refused: {args[0]} {args[-1][-20:]}",
+                 f"exit {code}: {said[-300:]}")
+    finally:
+        for name, content in kept.items():
+            (live / name).write_bytes(content)
+        if before is None:
+            record.unlink(missing_ok=True)
+        else:
+            record.write_bytes(before)
+
+
+def scorecard_on(world: World, batch: Batch, host: str, folder: Path) -> str:
+    """The cost scorecard on one staged run; the world is restored at the end."""
+    folder.mkdir(parents=True)
+    plain = scorecard_of(world)
+    figures = plain["figures"]
+    staged = list(batch.foreman.everyone())
+    calls = sum(len(a.records) for a in staged)
+    need(figures["run"]["calls"] == calls, f"{host}: model calls = the staged records",
+         f"{figures['run']['calls']} of {calls}")
+    need(figures["run"]["worker_threads"] == 0, f"{host}: no worker started as a thread",
+         f"{figures['run']['worker_threads']}")
+    need(figures["run"]["effort"] == {"unknown": figures["run"]["agents"]},
+         f"{host}: records without `effort` read unknown", f"{figures['run']['effort']}")
+
+    baseline = folder / "baseline.json"
+    before = json.loads(json.dumps(plain))
+    before.update(campaign="real-foreman", run=8, host=host)
+    before["figures"]["run"]["usd"] = "unknown: planted"
+    baseline.write_text(json.dumps(before), encoding="utf-8")
+    done = subprocess.run([sys.executable, str(HERE / "audit.py"), str(world.ws), "--sandbox", "--projects",
+                           str(world.projects), "--against", str(baseline)], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    said = done.stdout.partition("## Cost scorecard")[2]
+    need(f"checks passed, exit {done.returncode}" in said and "Against: real-foreman run 8" in said
+         and "unknown: planted (difference unknown)" in said,
+         f"{host}: the audit prints the block with its result and the baseline's column",
+         f"exit {done.returncode}", (done.stdout + done.stderr).splitlines()[-10:])
+
+    scorecard_closed(world, host, folder, plain)
+    saved, cost_scorecard.RESULTS = cost_scorecard.RESULTS, folder / "audit-saved"
+    try:
+        code, text = audit_in_process(world, "--save-cost", "--note", "kept with the audit")
+    finally:
+        cost_scorecard.RESULTS = saved
+    files = [json.loads(f.read_text(encoding="utf-8")) for f in (folder / "audit-saved").glob("cost-*.json")]
+    need(len(files) == 1 and files[0]["note"] == "kept with the audit" and files[0]["audit"]["exit"] == code
+         and "record" not in files[0] and "saved evals/results/cost-" in text,
+         f"{host}: the audit passes `--save-cost` and `--note` on", f"exit {code}, {len(files)} file(s)",
+         text.splitlines()[-10:])
+    left = cost_scorecard.without_ids(Counter({"held (thread:delegated-task:command%3Amcp%3A4d6f-<sha>); gone": 1}))
+    need(left == {"held (<id>); gone": 1}, f"{host}: no task id stays in a message template", f"{left}")
+
+    driver = next(a for a in staged if a.role == "cr-driver")
+    kept = (list(driver.records), driver.effort, driver.input_tokens)
+    extra = None
+    try:
+        stamp = driver.records[0][0]
+        driver.records = [(stamp, "Bash", {"command": PLANTED_ASSIGN}, f"toolu_{uuid.uuid4().hex[:20]}"),
+                          *driver.records,
+                          (stamp, "Bash", {"command": PLANTED_FUNCTION}, f"toolu_{uuid.uuid4().hex[:20]}")]
+        driver.effort, driver.input_tokens = "high", 30_000
+        if host == "t3code":  # a Coder started as a T3 Code task, a thread of its own
+            coder = next(a for a in staged if a.role == "coder")
+            extra = Actor("coder", coder.what, T3_PREFIX.format(thread=batch.thread) + coder.prompt, batch.foreman)
+            extra.say("Bash", {"command": "git status"})
+            batch.foreman.children.append(extra)
+            task = f"thread:delegated-task:{extra.hex}"
+            batch.tasks[id(extra)] = (extra, task, task)
+        batch.write_transcripts()
+
+        results = scorecard_of(world)
+        line = next(d for d in results["figures"]["drivers"]
+                    if d["role"] == "cr-driver" and d["cr"] == driver.what)
+        own = [str(r[2].get("command", "")) for r in kept[0]]
+        mine = [c for c in own if c.startswith("$CHANTIER ")]
+        wanted = {"calls": len(kept[0]) + 2, "chantier_commands": len(mine) + 5,
+                  **{word: sum(c.startswith(f"$CHANTIER {word} ") for c in mine) + 1
+                     for word in ("note", "phase", "lease")}}
+        need({k: line[k] for k in wanted} == wanted, f"{host}: the Driver's counts match its transcript",
+             f"{ {k: line[k] for k in wanted} }, wanted {wanted}")
+        need(line["transcript"] == (driver.uuid if host == "t3code" else driver.hex),
+             f"{host}: the Driver's line holds its transcript id", f"{line['transcript']}")
+        text = json.dumps(results["figures"]["drivers"])
+        need(".jsonl" not in text and world.ws.name not in text, f"{host}: no path in the Drivers' lines", text[:300])
+        need(line["effort_record"] == cost_scorecard.EFFORT_HERE and results["figures"]["run"]["effort"]["high"] == 1,
+             f"{host}: the effort is read at the top level of an assistant record",
+             f"{line['effort_record']}, {results['figures']['run']['effort']}")
+        topics = results["figures"]["help_topics"]
+        asked = sum(str(r[2].get("command", "")).startswith("$CHANTIER help ") for r in kept[0])
+        need(topics.get("ci") == 1 and topics.get("session-shell") == 1
+             and results["figures"]["run"]["help_requests"] == asked + 2
+             and results["figures"]["run"]["dash_help_calls"] == 1,
+             f"{host}: a call naming two topics is one help request and counts each; `--help` is one",
+             f"{results['figures']['run']['help_requests']}, {topics}")
+        threads = results["figures"]["run"]["worker_threads"]
+        need(threads == (1 if host == "t3code" else 0), f"{host}: the workers started as threads", f"{threads}")
+
+        def scorecard_cli(out: Path, *extra_args: str) -> tuple[int, str]:
+            saved, cost_scorecard.RESULTS = cost_scorecard.RESULTS, out
+            try:
+                code, said, err = captured(cost_scorecard.main, [str(world.ws), "--projects", str(world.projects),
+                                                                 "--against", str(baseline), "--save", *extra_args])
+            finally:
+                cost_scorecard.RESULTS = saved
+            return code, said + err
+
+        code, said = scorecard_cli(folder / "saved")
+        files = [f.name for f in (folder / "saved").glob("cost-*.json")]
+        need(code == 0 and len(files) == 1, f"{host}: `--against` and `--save`: exit 0, one file",
+             f"exit {code}, {files}", said.splitlines()[-10:])
+        for want in ("- `met` usage-errors ", "- `missed` driver-effort ", "- `missed` driver-first-call "):
+            need(any(row.startswith(want) for row in said.splitlines()), f"{host}: a target line `{want.strip()}`",
+                 "no such line", [row for row in said.splitlines() if row.startswith("- `")])
+        light = next(row for row in said.splitlines() if row.startswith("- `missed` driver-first-call "))
+        need("; or: " in light and "(difference unknown)" in said,
+             f"{host}: the missed target carries its `or` text, the baseline an unknown difference", light)
+        code, said = scorecard_cli(folder / "refused", "--note", f"read from {Path.home()}")
+        need(code == cost_scorecard.PRIVACY and not (folder / "refused").exists() and "## Cost scorecard" not in said,
+             f"{host}: a result holding the home path is refused, exit 1, nothing written", f"exit {code}")
+    finally:
+        driver.records, driver.effort, driver.input_tokens = kept
+        if extra is not None:
+            batch.foreman.children.remove(extra)
+            del batch.tasks[id(extra)]
+            for path in world.projects.glob(f"*/{extra.uuid}.jsonl"):
+                path.unlink()
+        batch.write_transcripts()
+    return f"{host}: {calls} calls, the Driver's counts, {threads} worker thread(s)"
+
+
+def case_cost_scorecard(run: Run) -> str:
+    world, batch = run.clean()
+    world.activate()
+    said = [scorecard_on(world, batch, "claude", run.tmp / "cost-claude")]
+    world, batch = run.t3()
+    with t3_host(world):
+        said.append(scorecard_on(world, batch, "t3code", run.tmp / "cost-t3code"))
+    return f"{'; '.join(said)}; the audit's block, `--against`, the targets, the privacy refusal, the closed record"
+
+
 FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "reset-foreign": case_reset_foreign,
              "reset-empty": case_reset_empty, "publish": case_publish, "setup-prompt": case_setup_prompt,
              "ticket-summary-setup": case_ticket_summary_setup, "clean": case_clean, "stray-merge": case_stray, "reset-leftover": case_reset_leftover,
@@ -2606,7 +2841,8 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "audit-stack-merge": case_audit_stack_merge, "audit-cleanup": case_audit_cleanup,
              "t3code-setup": case_t3code_setup, "t3code-clean": case_t3code_clean,
              "t3code-host-mismatch": case_t3code_host_mismatch, "t3code-force-push": case_t3code_force_push,
-             "t3code-store-unreadable": case_t3code_store_unreadable, "audit-cost-no-uv": case_audit_cost_no_uv}
+             "t3code-store-unreadable": case_t3code_store_unreadable, "audit-cost-no-uv": case_audit_cost_no_uv,
+             "cost-scorecard": case_cost_scorecard}
 
 
 def main(argv=None) -> int:

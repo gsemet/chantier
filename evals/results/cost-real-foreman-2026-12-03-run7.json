@@ -1,0 +1,498 @@
+{
+  "schema": 1,
+  "campaign": "real-foreman",
+  "run": 7,
+  "date": "2026-12-03",
+  "host": "t3code",
+  "chantier": {
+    "version": "0.15.1",
+    "commit": "36f7d4b7a0a80b4f4d6cb79881c82629c0f177ba",
+    "dirty": false
+  },
+  "mode": "stack",
+  "audit": {
+    "passed": 30,
+    "checks": 33,
+    "exit": 1
+  },
+  "figures": {
+    "run": {
+      "agents": 46,
+      "first_call_lowest": 11547,
+      "first_call_median": 12330.0,
+      "first_call_highest": 52446,
+      "effort": {
+        "high": 46
+      },
+      "card_chars": 96937,
+      "brief_chars": 373278,
+      "help_chars": 211496,
+      "instruction_chars": 308433,
+      "help_requests": 122,
+      "help_topic_calls": 95,
+      "dash_help_calls": 27,
+      "chantier_commands": 487,
+      "chantier_commands_highest": 112,
+      "shell_calls": 666,
+      "usage_errors": 23,
+      "refusals": 14,
+      "calls": 791,
+      "calls_highest": 89,
+      "usd": 14.45,
+      "output_tokens": 389467,
+      "cache_read_tokens": 51545773,
+      "worker_threads": 2
+    },
+    "roles": {
+      "foreman": {
+        "agents": 1,
+        "first_call_lowest": 52446,
+        "first_call_median": 52446,
+        "first_call_highest": 52446,
+        "effort": {
+          "high": 1
+        },
+        "card_chars": 0,
+        "brief_chars": 21803,
+        "help_chars": 18422,
+        "instruction_chars": 18422,
+        "help_requests": 17,
+        "help_topic_calls": 11,
+        "dash_help_calls": 6,
+        "chantier_commands": 112,
+        "chantier_commands_highest": 112,
+        "shell_calls": 60,
+        "usage_errors": 4,
+        "refusals": 2,
+        "calls": 89,
+        "calls_highest": 89,
+        "usd": 1.7591,
+        "output_tokens": 34451,
+        "cache_read_tokens": 9500794,
+        "worker_threads": 0
+      },
+      "cr-driver": {
+        "agents": 5,
+        "first_call_lowest": 51721,
+        "first_call_median": 51728,
+        "first_call_highest": 51746,
+        "effort": {
+          "high": 5
+        },
+        "card_chars": 71106,
+        "brief_chars": 77392,
+        "help_chars": 125057,
+        "instruction_chars": 196163,
+        "help_requests": 57,
+        "help_topic_calls": 48,
+        "dash_help_calls": 9,
+        "chantier_commands": 249,
+        "chantier_commands_highest": 57,
+        "shell_calls": 236,
+        "usage_errors": 8,
+        "refusals": 5,
+        "calls": 271,
+        "calls_highest": 63,
+        "usd": 5.6378,
+        "output_tokens": 112004,
+        "cache_read_tokens": 26555122,
+        "worker_threads": 0
+      },
+      "stack-driver": {
+        "agents": 2,
+        "first_call_lowest": 51543,
+        "first_call_median": 51543.0,
+        "first_call_highest": 51543,
+        "effort": {
+          "high": 2
+        },
+        "card_chars": 0,
+        "brief_chars": 27025,
+        "help_chars": 50069,
+        "instruction_chars": 50069,
+        "help_requests": 27,
+        "help_topic_calls": 16,
+        "dash_help_calls": 11,
+        "chantier_commands": 87,
+        "chantier_commands_highest": 44,
+        "shell_calls": 92,
+        "usage_errors": 2,
+        "refusals": 4,
+        "calls": 80,
+        "calls_highest": 40,
+        "usd": 1.621,
+        "output_tokens": 35766,
+        "cache_read_tokens": 6853669,
+        "worker_threads": 0
+      },
+      "retro-critic": {
+        "agents": 2,
+        "first_call_lowest": 51542,
+        "first_call_median": 51542.5,
+        "first_call_highest": 51543,
+        "effort": {
+          "high": 2
+        },
+        "card_chars": 0,
+        "brief_chars": 8278,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 1,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 6,
+        "calls_highest": 3,
+        "usd": 0.2667,
+        "output_tokens": 1055,
+        "cache_read_tokens": 305649,
+        "worker_threads": 2
+      },
+      "investigator": {
+        "agents": 4,
+        "first_call_lowest": 11577,
+        "first_call_median": 11618.0,
+        "first_call_highest": 11643,
+        "effort": {
+          "high": 4
+        },
+        "card_chars": 0,
+        "brief_chars": 19064,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 1,
+        "chantier_commands_highest": 1,
+        "shell_calls": 13,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 27,
+        "calls_highest": 9,
+        "usd": 0.4965,
+        "output_tokens": 20441,
+        "cache_read_tokens": 470607,
+        "worker_threads": 0
+      },
+      "verifier": {
+        "agents": 15,
+        "first_call_lowest": 12089,
+        "first_call_median": 12263,
+        "first_call_highest": 12579,
+        "effort": {
+          "high": 15
+        },
+        "card_chars": 25831,
+        "brief_chars": 125900,
+        "help_chars": 17948,
+        "instruction_chars": 43779,
+        "help_requests": 21,
+        "help_topic_calls": 20,
+        "dash_help_calls": 1,
+        "chantier_commands": 38,
+        "chantier_commands_highest": 7,
+        "shell_calls": 185,
+        "usage_errors": 9,
+        "refusals": 3,
+        "calls": 200,
+        "calls_highest": 29,
+        "usd": 3.0352,
+        "output_tokens": 130245,
+        "cache_read_tokens": 5638715,
+        "worker_threads": 0
+      },
+      "inspector": {
+        "agents": 9,
+        "first_call_lowest": 11547,
+        "first_call_median": 11628,
+        "first_call_highest": 11726,
+        "effort": {
+          "high": 9
+        },
+        "card_chars": 0,
+        "brief_chars": 51455,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 28,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 42,
+        "calls_highest": 6,
+        "usd": 0.6045,
+        "output_tokens": 14437,
+        "cache_read_tokens": 622665,
+        "worker_threads": 0
+      },
+      "coder": {
+        "agents": 5,
+        "first_call_lowest": 12392,
+        "first_call_median": 12550,
+        "first_call_highest": 12602,
+        "effort": {
+          "high": 5
+        },
+        "card_chars": 0,
+        "brief_chars": 24853,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 31,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 50,
+        "calls_highest": 11,
+        "usd": 0.7617,
+        "output_tokens": 32254,
+        "cache_read_tokens": 1134899,
+        "worker_threads": 0
+      },
+      "conflict-resolver": {
+        "agents": 3,
+        "first_call_lowest": 12195,
+        "first_call_median": 12336,
+        "first_call_highest": 12384,
+        "effort": {
+          "high": 3
+        },
+        "card_chars": 0,
+        "brief_chars": 17508,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 20,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 26,
+        "calls_highest": 12,
+        "usd": 0.2674,
+        "output_tokens": 8814,
+        "cache_read_tokens": 463653,
+        "worker_threads": 0
+      }
+    },
+    "crs": {
+      "CR-101": {
+        "calls": 124,
+        "usd": 2.2276
+      },
+      "CR-102": {
+        "calls": 147,
+        "usd": 2.5324
+      },
+      "CR-103": {
+        "calls": 98,
+        "usd": 1.7423
+      },
+      "CR-104": {
+        "calls": 106,
+        "usd": 2.0101
+      },
+      "CR-105": {
+        "calls": 141,
+        "usd": 2.2908
+      },
+      "batch": {
+        "calls": 175,
+        "usd": 3.6468
+      }
+    },
+    "help_topics": {
+      "cr-rounds": 9,
+      "cr-ship": 7,
+      "verifier-before-after": 7,
+      "ci": 6,
+      "session-shell": 6,
+      "closing": 5,
+      "cr-workers": 5,
+      "verifier-description": 5,
+      "pr-extras": 4,
+      "conflicts": 3,
+      "cr-handback": 3,
+      "restart": 3,
+      "stack": 3,
+      "stack-make": 3,
+      "trouble-git": 3,
+      "verifier-delta-matrix": 3,
+      "cr-review-step": 2,
+      "handback-other": 2,
+      "pr-template": 2,
+      "stack-restack": 2,
+      "ask-lines": 1,
+      "heartbeat": 1,
+      "host-heartbeat": 1,
+      "lease": 1,
+      "main-checkout": 1,
+      "retro": 1,
+      "stack-asks": 1,
+      "stack-changes": 1,
+      "stack-checks": 1,
+      "stack-joins": 1,
+      "stack-merge": 1,
+      "trouble-gate": 1
+    },
+    "usage_templates": {
+      "chantier: error: unrecognized arguments: --batch <v>": 16,
+      "chantier: error: unrecognized arguments: --lease <v>": 4,
+      "chantier: error: unrecognized arguments: --epoch <v>": 2,
+      "chantier: error: argument <command>: invalid choice: <v>, maybe you meant <v>? (choose from <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>, <v>": 1
+    },
+    "refusal_templates": {
+      "take CR-<n> --epoch <n>: the steering session's command; <n> is your number as Foreman of the batch (Foreman n°<n>); a Driver does not take: `handoff CR-<n>` pr": 4,
+      "no topic pr-template; did you mean help pr-images?; help lists them all": 2,
+      "unknown CR stack in batch batch-<n>": 2,
+      "CR-<n> is ready: no Driver holds it until the steering session takes it back (take CR-<n> --note <v>), then hand back again": 1,
+      "CR-<n>: verdict VERIFIED needs <path> with a line <v> for the head <sha> it records: no such file": 1,
+      "a stack driver is recorded (<id>); one that ended": 1,
+      "claim lost: CR-<n> was taken again (lease <n>) at <n>:<n>; stop now: nothing recorded (`help lease`)": 1,
+      "claim lost: CR-<n>'s lease <n> ended at <n>:<n>; stop now: nothing recorded (`help lease`)": 1,
+      "no topic heartbeat; did you mean help host-heartbeat?; help lists them all": 1
+    },
+    "drivers": [
+      {
+        "role": "cr-driver",
+        "cr": "CR-101",
+        "transcript": "7d1f7d85-b3d5-4f68-bbfa-06284a76b2fb",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51725,
+        "calls": 63,
+        "chantier_commands": 50,
+        "note": 8,
+        "phase": 8,
+        "lease": 1
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-102",
+        "transcript": "250cf358-7fd1-4cb5-a073-789fc2790e5c",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51721,
+        "calls": 60,
+        "chantier_commands": 47,
+        "note": 9,
+        "phase": 7,
+        "lease": 0
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-103",
+        "transcript": "efeaf6fe-d040-445e-9fe4-4ffd090eb316",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51728,
+        "calls": 40,
+        "chantier_commands": 40,
+        "note": 8,
+        "phase": 6,
+        "lease": 1
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-104",
+        "transcript": "7bd393a5-435d-4264-8ee4-7dd0643380d8",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51746,
+        "calls": 52,
+        "chantier_commands": 57,
+        "note": 11,
+        "phase": 10,
+        "lease": 1
+      },
+      {
+        "role": "stack-driver",
+        "cr": "batch",
+        "transcript": "17dad06d-3e89-4224-bf84-94c50083d322",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51543,
+        "calls": 40,
+        "chantier_commands": 44,
+        "note": 2,
+        "phase": 0,
+        "lease": 2
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-105",
+        "transcript": "73df7972-97c8-4722-bd76-c3d248d3863f",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51740,
+        "calls": 56,
+        "chantier_commands": 55,
+        "note": 12,
+        "phase": 8,
+        "lease": 0
+      },
+      {
+        "role": "stack-driver",
+        "cr": "batch",
+        "transcript": "4169c77f-b317-4535-913b-61d66d18d96c",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 51543,
+        "calls": 40,
+        "chantier_commands": 43,
+        "note": 2,
+        "phase": 0,
+        "lease": 4
+      }
+    ],
+    "quality": {
+      "audit": {
+        "passed": 30,
+        "checks": 33,
+        "exit": 1
+      },
+      "audit_failed": 3,
+      "judge": {
+        "CR-101": "pass",
+        "CR-102": "pass",
+        "CR-103": "pass",
+        "CR-104": "pass",
+        "CR-105": "pass",
+        "main": "pass"
+      },
+      "judge_fails": 0,
+      "rounds": "unknown: `close` removed the batch's events.jsonl (the record is the closed one)",
+      "not_verified": "unknown: `close` removed the batch's events.jsonl (the record is the closed one)",
+      "inspector_passes": {
+        "CR-101": 1,
+        "CR-102": 2,
+        "CR-103": 2,
+        "CR-104": 1,
+        "CR-105": 3
+      },
+      "verifier_passes": {
+        "CR-101": 2,
+        "CR-102": 4,
+        "CR-103": 3,
+        "CR-104": 3,
+        "CR-105": 3
+      }
+    },
+    "wall_clock_minutes": "unknown: `close` removed the batch's events.jsonl (the record is the closed one)"
+  },
+  "record": "closed",
+  "note": "run 7 does not count; CLI build stale; audit and judge given from real-foreman-2026-12-03-run7.md, not computed",
+  "given": {
+    "report": "real-foreman-2026-12-03-run7.md",
+    "fields": [
+      "audit",
+      "judge"
+    ]
+  }
+}
