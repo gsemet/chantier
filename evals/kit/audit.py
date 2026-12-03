@@ -394,8 +394,11 @@ class Agent:
 
     def claim_call(self, uuid: str) -> str:
         """The time of the latest shell call, stamped before the claim's `since`, that runs
-        `foreman transcript <uuid>`: the call was issued before the CLI stamped `since` ('' if none)."""
-        claim = re.compile(r"\bforeman\s+transcript\s+" + re.escape(uuid))
+        `foreman transcript <uuid>`: the call was issued before the CLI stamped `since` ('' if none).
+        The CLI records the session's own id whole, so what follows one of its `:` is found too."""
+        parts = uuid.split(":")
+        typed = "|".join(re.escape(":".join(parts[i:])) for i in range(len(parts)))
+        claim = re.compile(r"\bforeman\s+transcript\s+(?:" + typed + ")")
         stamps = [t for (n, i), t in zip(self.tools, self.when)
                   if n in ("Bash", "PowerShell") and t and claim.search(i.get("command", ""))
                   and t[:19] <= self.since[:19]]

@@ -77,6 +77,13 @@ def write_record(repo: Path, data: dict[str, Any]) -> None:
     (changes(repo) / "4-batch" / "batch.json").write_text(json.dumps(data), encoding="utf-8")
 
 
+def write_seat(repo: Path, transcript: str | None) -> None:
+    """A recorded seat of a session whose transcript is `transcript`."""
+    changes(repo).mkdir(parents=True, exist_ok=True)
+    data = {"session": "s-seat", "transcript": transcript}
+    (changes(repo) / "seat.json").write_text(json.dumps(data), encoding="utf-8")
+
+
 def open_batch(
     repo: Path,
     chantier: Chantier,

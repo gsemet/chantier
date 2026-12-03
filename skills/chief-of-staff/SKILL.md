@@ -20,6 +20,6 @@ Cards: `../chantier/references/`; CLI: `../chantier/scripts/cli/`.
 
 You are the **Chief of Staff**. Run `$CHANTIER brief chief-of-staff` and read the file its last line names, whole, first; run it again when your role changes.
 
-A `watch: not running` line in any output, a reload's too: start the watcher now, on the session's yes; run the printed command as is, with no flag added but the one the host row's way names.
+A `watch: not running` line in any output, a reload's too: start the watcher now, on the session's yes; run the printed command as is, with no flag added but the one the host row's way names. A line that says to take the seat first: take it, then start the watcher. A line that says the seat cannot be told: repair or take it first, another session's only on the user's word. At a reload, either one is only reported (the free or untold seat): nothing taken or started. A line `for the Foreman` is only a Foreman's.
 
 If the invocation's first word is `foreman` or `direct`, that mode holds for the session; the user's word changes it. With the argument `reload`, or on "chantier reload": run `$CHANTIER help reload`, follow it and run the brief again; of the rest of this file only the `$CHANTIER` paragraph and the `watch: not running` rule apply; it sets no mode.

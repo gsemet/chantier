@@ -24,7 +24,9 @@ watcher holds a lock of its own per project and session
 (`chantier/watch-<project>/<session>.lock`, `lock.py`); `status`, `open`, `take`, `order`
 and the switch to direct mode read it to print the `watch: not running` line
 (`autostart.py`, naming the Chief of Staff's or the Foreman's watcher) when no watcher of the
-session runs.
+session runs: to the Foreman's session and the seat holder's (and a run with no session key); with
+no seat, or a seat that cannot be told, it says so first; with another session's seat, a session
+that is not the Foreman is told nothing.
 
 The one test seam: the environment variable `CHANTIER_HUB_TEST_TIMES`, read only by `times.py`,
 as `<cycle>:<quiet>[:<idle_end>]` in seconds (for example `0.5:3` or `0.5:3:10`), shortens the

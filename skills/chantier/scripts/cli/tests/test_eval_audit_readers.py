@@ -1,10 +1,10 @@
 """The eval audit's readers (`evals/kit/audit.py`): a T3 Code task's key, J5's stack-merge chain
-and J1's brief line (CR-557)."""
+and J1's brief line (CR-557); the Foreman's claim call, found when typed with the bare id."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,6 +33,30 @@ def test_a_task_id_reads_as_its_key_whichever_spelling(
     audit: ModuleType, ident: str, key: str
 ) -> None:
     assert audit.task_key(ident) == key
+
+
+UUID = "5f0c2d4e-1111-2222-3333-444455556666"
+HEX = "0123456789abcdef0123456789abcdef"
+
+
+@pytest.mark.parametrize(
+    ("recorded", "typed", "found"),
+    [
+        (f"mcp:{UUID}", UUID, True),
+        (f"mcp:{UUID}", f"mcp:{UUID}", True),
+        (f"mcp:launch:{HEX}", HEX, True),
+        (f"mcp:launch:{HEX}", f"mcp:launch:{HEX}", True),
+        (f"mcp:{UUID}", "s-unrelated", False),
+        (UUID, "s-unrelated", False),
+    ],
+)
+def test_the_claim_call_is_found_by_the_recorded_id_or_what_follows_one_of_its_colons(
+    audit: ModuleType, recorded: str, typed: str, found: bool
+) -> None:
+    at = "2026-12-02T19:00:00Z"
+    command = f"$C foreman transcript {typed} --epoch 1"
+    agent = SimpleNamespace(tools=[("Bash", {"command": command})], when=[at], since=at)
+    assert audit.Agent.claim_call(agent, recorded) == (at if found else "")
 
 
 def _pr(base: str, head: str, merged: str | None, state: str = "MERGED") -> dict[str, Any]:

@@ -1,0 +1,176 @@
+"""The `watch: not running` line by the seat, finding 8 (the seat named before the watcher) followed
+to the end, and finding 7: `foreman transcript` records the session's own id whole, so the
+Foreman's session gets the Foreman's line and watcher (CR-566)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from batch_helpers import FROM_AGENTS_MD, host, open_batch, prepared, record, write_seat
+from conftest import Chantier
+from watch_fakes import FakeBoard, served, serving
+
+from chantier.core.repo import Repo
+from chantier.hub import autostart, feed, journal
+from chantier.hub.watch import END, SEAT, Watch
+from chantier.plugin_files import cli_command
+
+ME, OTHER = "s-me", "s-other"
+VAR = "CLAUDE_CODE_SESSION_ID"
+CHIEF = "watch: not running: for the Chief of Staff, "
+UUID = "5f0c2d4e-1111-2222-3333-444455556666"
+HEX = "0123456789abcdef0123456789abcdef"
+
+# (case, the seat's transcript, "none" for no seat or a raw file, the line said)
+SEAT_CASES = [
+    ("foreman-with-another-s-seat", OTHER, "foreman"),
+    ("no-session-key", OTHER, "plain"),
+    ("bad-json", "raw:{not json", "seat.json cannot be read"),
+    ("wrong-types", 'raw:{"session": ["x"]}', "seat.json cannot be read"),
+    ("read-error", ME, "seat.json cannot be read"),
+    ("no-seat", "none", "take"),
+    ("seat-with-no-transcript", None, "no session transcript recorded"),
+    ("seat-with-an-empty-transcript", "", "no session transcript recorded"),
+    ("seat-held", ME, "plain"),
+    ("another-s-seat", OTHER, None),
+]
+
+
+@pytest.mark.parametrize("case", SEAT_CASES, ids=[c[0] for c in SEAT_CASES])
+def test_the_line_by_the_seat(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[Any, ...]
+) -> None:
+    name, transcript, said = case
+    host(monkeypatch)
+    monkeypatch.setenv(VAR, "" if name == "no-session-key" else ME)
+    if said == "foreman":
+        monkeypatch.setenv(VAR, OTHER)  # the batch's Chief of Staff, else the claim goes direct
+        open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)
+        assert chantier("foreman", "set", "s-foreman", "--epoch", 1)[0] == 0
+        monkeypatch.setenv(VAR, ME)
+        assert chantier("foreman", "transcript", ME, "--epoch", 1)[0] == 0
+    if transcript is not None and transcript.startswith("raw:"):
+        write_seat(repo, None)
+        path = repo / ".agents" / "changes" / "seat.json"
+        path.write_text(transcript.removeprefix("raw:"), encoding="utf-8")
+    elif transcript != "none":
+        write_seat(repo, transcript)
+    if name == "read-error":
+
+        def unreadable(_repo: Repo) -> None:
+            raise OSError("no access")
+
+        monkeypatch.setattr(autostart, "read_seat", unreadable)
+    found = Repo.find()
+    n = journal.last_seq(journal.read(found.store, found.changes)[0])
+    program = cli_command(found)
+    watch = f"{program} watch --after {n} --stream"
+    tail = (
+        f"start in the background: {watch}; after the user's no, at each user message: "
+        f"{program} watch --once --after {n}"
+    )
+    if said is None:
+        expected = []
+    elif said == "foreman":
+        expected = [f"watch: not running: for the Foreman, start in the background: {watch}"]
+    elif said == "plain":
+        expected = [CHIEF + tail]
+    elif said == "take":
+        take = f"take the seat first ({program} seat take <session id>), then "
+        expected = [CHIEF + take + tail]
+    else:
+        expected = [
+            f"{CHIEF}the seat cannot be told ({said}): repair or take it first (`help seat`), "
+            f"another session's only on the user's word, then {tail}"
+        ]
+        assert "seat take" not in expected[0]
+    assert autostart.not_running_line(found) == expected
+
+
+def test_open_with_no_seat_names_the_seat_first_and_that_watcher_then_starts(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(monkeypatch)
+    monkeypatch.setenv(VAR, ME)
+    folder = prepared(repo, chantier, "Alpha")
+    code, out, err = chantier("open", str(folder), *FROM_AGENTS_MD)
+    assert code == 0, err
+    last = out[-1]
+    assert last.startswith(f"{CHIEF}take the seat first (")
+    assert last.index(" seat take <session id>)") < last.index(" watch --after ")
+    command = re.search(r" watch --after (\d+) --stream;", last)
+    assert command is not None
+    assert chantier("seat", "take", "s-chief")[0] == 0
+    found = Repo.find()
+    board = FakeBoard(found, starts=serving)
+    w = Watch(found, int(command[1]), board=board)
+    w.start()  # `Ended` (no seat for the project) would be raised here
+    w.close()
+    assert board.spawned == [[*feed.serve_argv(found, "s-chief")]]
+
+
+# (host, this session's own id, the value given, the value recorded)
+CLAIMS = [
+    ("t3code", f"mcp:{UUID}", UUID, f"mcp:{UUID}"),
+    ("t3code", f"mcp:launch:{HEX}", HEX, f"mcp:launch:{HEX}"),
+    ("t3code", f"mcp:{UUID}", f"mcp:{UUID}", f"mcp:{UUID}"),
+    ("t3code", f"mcp:{UUID}", "s-unrelated", "s-unrelated"),
+    ("t3code", f"mcp:{UUID}", UUID[9:], UUID[9:]),  # a part that does not follow a `:`
+    ("claude", UUID, UUID, UUID),
+    ("copilot", UUID, UUID, UUID),
+    ("claude", None, UUID, UUID),  # no session id
+    (None, None, UUID, UUID),  # no host
+]
+OWN_VARS = {"t3code": "T3CODE_THREAD_ID", "claude": VAR, "copilot": "COPILOT_AGENT_SESSION_ID"}
+
+
+@pytest.mark.parametrize("case", CLAIMS)
+def test_foreman_transcript_records_the_session_s_own_id_whole(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[str | None, ...]
+) -> None:
+    name, own, given, recorded = case
+    assert given is not None and recorded is not None
+    open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)
+    assert chantier("foreman", "set", "s-foreman", "--epoch", 1)[0] == 0
+    write_seat(repo, "mcp:another-thread")
+    for var in ("CHANTIER_HOST", "CLAUDE_CODE_ENTRYPOINT", *OWN_VARS.values()):
+        monkeypatch.delenv(var, raising=False)
+    if name is not None:
+        monkeypatch.setenv("CHANTIER_HOST", name)
+        if own is not None:
+            monkeypatch.setenv(OWN_VARS[name], own)
+    for _ in range(2):  # a repeat with the same value is accepted
+        code, out, err = chantier("foreman", "transcript", given, "--epoch", 1)
+        assert code == 0 and out[0] == f"transcript {recorded}", err
+    data = record(repo)
+    assert data["foreman_transcript"] == recorded
+    assert data["foreman_transcripts"] == [recorded]
+    assert [c["transcript"] for c in data["foreman_claims"]] == [recorded]
+    found = Repo.find()
+    if own is None or autostart.kept(recorded) != autostart.session_key():
+        return
+    (line,) = autostart.not_running_line(found)
+    assert line.startswith("watch: not running: for the Foreman, start in the background: ")
+    assert line.endswith(" --stream") == (name == "claude")
+    w = Watch(found, 0, board=served(found))
+    assert w.foreman == data["id"]
+    w.start()
+    got = [w.poll(0.0), w.poll(600.0)]
+    w.close()
+    assert SEAT not in got and END not in got
+
+
+def test_a_record_that_holds_the_bare_id_is_left_as_it_is(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)
+    assert chantier("foreman", "set", "s-foreman", "--epoch", 1)[0] == 0
+    assert chantier("foreman", "transcript", UUID, "--epoch", 1)[0] == 0
+    host(monkeypatch, "t3code")
+    monkeypatch.setenv("T3CODE_THREAD_ID", f"mcp:{UUID}")
+    code, out, err = chantier("foreman", "transcript", UUID, "--epoch", 1)
+    assert code == 0 and out[0] == f"transcript {UUID}", err
+    assert record(repo)["foreman_transcript"] == UUID

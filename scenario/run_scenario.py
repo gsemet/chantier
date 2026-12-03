@@ -5063,9 +5063,11 @@ def direct_batch(w: World) -> None:
           "that `take`", "was paused: running again" in "\n".join(fm.facts)
           and "reopen" in kinds and kinds[::-1].index("take") < kinds[::-1].index("reopen"),
           str(kinds[-8:]))
-    check("that `take` ends with the `watch: not running` line, not indented, after the Driver's "
-          "start lines", bool(fm.facts) and fm.facts[-1].startswith(
-              "watch: not running: for the Chief of Staff, start in the background: ")
+    check("with no seat recorded, that `take` ends with the `watch: not running` line that says to "
+          "take the seat first, not indented, after the Driver's start lines",
+          bool(fm.facts) and fm.facts[-1].startswith(
+              "watch: not running: for the Chief of Staff, take the seat first (")
+          and " seat take <session id>), then start in the background: " in fm.facts[-1]
           and " watch --after " in fm.facts[-1] and "--batch" not in fm.facts[-1]
           and sum(x.startswith("watch: not running") for x in fm.facts) == 1, str(fm.facts[-3:]))
     for cr_n, name in ((cr2, "direct2.py"), (cr3, "direct3.py")):

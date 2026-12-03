@@ -316,8 +316,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   gitlab);
 - direct mode: `preflight --direct` and `open --direct` (a session id needed), `order add` and
   `order qa` refused, a direct batch from `open` to the pause, two CRs added to the paused batch,
-  which stays paused until the first `take` (its output ends with the `watch: not running` line,
-  not indented, after the Driver's start lines), then paused again, and `close` (priced with one
+  which stays paused until the first `take` (with no seat recorded, its output ends with the
+  `watch: not running` line that says to take the seat first, not indented, after the Driver's
+  start lines), then paused again, and `close` (priced with one
   `Chief of Staff, steering the batch` row that keeps a turn which only names or reads a
   specification, a grill and specifications line and a whole-session line that holds the
   steering window and names it, `close` not blocked by the Chief of Staff's own transcript but by a Driver

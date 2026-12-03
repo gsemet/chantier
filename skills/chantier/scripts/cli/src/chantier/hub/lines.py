@@ -29,7 +29,9 @@ def watch_lines(repo: Repo, d: BatchRecord) -> list[str]:
     `batch_prs.followed_batch` tells), then the watcher's: this session's pull command when it
     runs, one line per watcher of another session (its end wakes that session, not this one), the
     board's version when it is not this CLI's. When none of this session runs, `status` ends with
-    `not_running_line`."""
+    `not_running_line`'s line, if it has one for this session: the Foreman's, or the Chief of
+    Staff's (after the seat, when none is recorded or it cannot be told); none while another
+    session holds the seat."""
     followed = d.status == "running" or (d.status == "paused" and batch_prs.to_read(d))
     lines = hub_lines(repo, d) if followed else []
     project = project_name(repo)
