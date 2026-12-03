@@ -1,5 +1,6 @@
 """The eval audit's readers (`evals/kit/audit.py`): a T3 Code task's key, J5's stack-merge chain
-and J1's brief line (CR-557); the Foreman's claim call, found when typed with the bare id."""
+and J1's brief line (CR-557); the Foreman's claim call, found when typed with the bare id; the CLI
+run through a shell function or alias (CR-573)."""
 
 from __future__ import annotations
 
@@ -132,3 +133,74 @@ def test_the_brief_line_passes_with_or_without_its_final_period(
     audit: ModuleType, prompt: str, told: bool
 ) -> None:
     assert audit.brief_line(prompt, "coder") is told
+
+
+CALL = 'uvx --from "C:/Users/u/plugins/chantier" chantier'
+RUN = 'uv run --no-sync --project "C:/c" chantier --project "C:/s/projects/p"'
+
+
+@pytest.mark.parametrize(
+    ("command", "rules", "take"),
+    [
+        # run 8's shape
+        (f'C() {{ {CALL} "$@"; }}; C rules --batch batch-01', True, False),
+        (f'C() {{ {CALL} "$@"; }}; C take CR-1', False, True),
+        (f'function C {{\n  {RUN} "$@"\n}}\nC rules && C take CR-1', True, True),
+        (f"alias C='{CALL}'\nC rules; C cancel", True, True),
+        (f"function Invoke-C {{ & {CALL} @args }}; Invoke-C rules", True, False),
+        (f'C() {{ {CALL} "$@"; }}; out="$(C take CR-1)"', False, True),
+        # a help use is no call, judged per simple command
+        (
+            f'C() {{ {CALL} "$@"; }}; C take stack --help | head; C pause -h; C rules --help',
+            False,
+            False,
+        ),
+        (f'C() {{ {CALL} "$@"; }}; C pause 2>&1 --help', False, False),
+        (f'C() {{ {CALL} "$@"; }}; C pause --help; C take CR-1', False, True),
+        # a continued line, a prefix, PowerShell's names in any case
+        (f'C() {{ {CALL} "$@"; }}; C \\\ntake CR-1', False, True),
+        (f'C() {{ {CALL} "$@"; }}; C \\\n  take CR-1', False, True),
+        (f"function C {{ {CALL} @args }}\nC `\n  take CR-1", False, True),
+        (f'C() {{ {CALL} "$@"; }}; time C take CR-1', False, True),
+        (f'C() {{ {CALL} "$@"; }}; if ! C take CR-1; then :; fi', False, True),
+        (f'C() {{ {CALL} "$@"; }}; X=1 C rules; X="a b" C take CR-1', True, True),
+        (f"function Invoke-C {{ {CALL} @args }}; invoke-c rules; $r = INVOKE-C take", True, True),
+        # a body that runs the call through `eval` or `timeout`
+        (f'C() {{ timeout 60 {CALL} "$@"; }}; C rules', True, False),
+        (f'C() {{ eval {CALL} "$@"; }}; C rules', True, False),
+        ("C() { eval 'uvx --from /c chantier \"$@\"'; }; C rules", True, False),
+        # an apostrophe in a comment hides nothing
+        (f'# the user\'s CLI\nC() {{ {CALL} "$@"; }}; C rules', True, False),
+        # nothing followed
+        ('C() { git "$@"; }; C rules; C take CR-1', False, False),
+        (f"C() {{ echo '{CALL}' \"$@\"; }}; C rules", False, False),
+        (f'C() {{ {CALL} status "$@"; }}; C rules', False, False),
+        (f'C() {{ {CALL} "$@"; }}; C() {{ git "$@"; }}; C rules', False, False),
+        (f'C() {{ {CALL} "$@"; }}; echo "then; C rules"; grep C take', False, False),
+        (f'C() {{ {CALL} "$@"; }}; ls # ; C rules\nls # then C take', False, False),
+        (f'C() {{ {CALL} "$@"; }}; c rules; c take', False, False),
+        (f"echo 'C() {{ {CALL} \"$@\"; }}'; C rules", False, False),
+        (f"cat > n.md <<'END'\nC() {{ {CALL} \"$@\"; }}\nEND\nC rules", False, False),
+        (f"$x = @'\nfunction C {{ {CALL} @args }}\n'@\nC rules", False, False),
+    ],
+)
+def test_a_function_or_alias_that_holds_the_cli_is_followed(
+    audit: ModuleType, command: str, rules: bool, take: bool
+) -> None:
+    read = audit.followed(command)
+    assert read.startswith(command)
+    assert bool(audit.RULES_COMMAND.search(read)) is rules
+    for epoch in (audit.EPOCH_COMMANDS, audit.DIRECT_EPOCH_COMMANDS):
+        assert bool(epoch.search(read)) is take
+
+
+@pytest.mark.parametrize(("epoch", "passes"), [("", False), (" --epoch 2", True)])
+def test_a_take_through_a_function_owes_its_epoch(
+    audit: ModuleType, epoch: str, passes: bool
+) -> None:
+    command = f'C() {{ {CALL} "$@"; }}; C take CR-1{epoch}'
+    steering = SimpleNamespace(id="s", since="", peak=0, bash=lambda since="": [command])
+    steering.writes = lambda: []
+    checks = audit.Checks(True)
+    audit.claude_checks({"crs": []}, ([steering], [], [], []), checks)
+    assert next(ok for ok, _, rail in checks.items if rail == "C9") is passes

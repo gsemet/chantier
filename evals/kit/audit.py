@@ -54,7 +54,9 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   `tool_use` id that started it. Only what the batch did counts: the agents whose first record is
   at or after the batch's `created`, and the steering session's commands from then on (a reused
   Foreman session holds the agents of its earlier batches: they are counted apart, not audited).
-  A command is read as the shell runs it: the CLI through a variable (`$c rules`), git past its
+  A command is read as the shell runs it: the CLI through a variable (`$c rules`), or through a
+  function or an alias that the same command defines to hold the call (`C() { uvx … chantier "$@";
+  }; C rules`; a help use, `C pause --help`, is no call), git past its
   global options (`git -C <dir> add -A;`), a file written with the shell in a CR's worktree (a
   cmdlet, .NET or a redirection) as a write; a throwaway repository the agent `git init`-ed is
   not the CR's. A here-doc's body is data (J26's moves skip it) unless the here-doc feeds a shell.
@@ -267,6 +269,91 @@ QUOTED = re.compile(r"\"(?:`.|[^\"`])*\"|'[^']*'", re.S)
 def blanked(c: str) -> str:
     """The command with each quoted string's text blanked, at the same positions."""
     return QUOTED.sub(lambda m: m[0][0] + re.sub(r"[^\n]", " ", m[0][1:-1]) + m[0][-1], c)
+
+
+STARTS = r"(?:^|[;&|\n{(])[ \t]*"  # where a command starts
+NAME = r"[A-Za-z_][\w-]*"
+FUNCTION = re.compile(rf"{STARTS}(?:function[ \t]+(?P<kw>{NAME})(?:\s*\(\s*\))?"
+                      rf"|(?P<posix>{NAME})\s*\(\s*\))\s*\{{")
+ALIAS = re.compile(rf"{STARTS}alias[ \t]+(?P<name>{NAME})=")
+# what may stand before a used name: `time`, `!`, `X=1`, or PowerShell's `$x =`
+BEFORE_USE = rf"(?:(?:time(?:[ \t]+-p)?|!|\w+={ARG}|\$\w+[ \t]*=)[ \t]+)*"
+COMMENT = re.compile(rf"(?P<quoted>{QUOTED.pattern})|(?<![^\s;&|()])#[^\n]*", re.S)
+CONTINUED = re.compile(r"(?<=[ \t])[\\`]\r?\n")  # a `\` or a backtick that ends a line
+ENDS = re.compile(r"[;|\n)]|(?<![<>])&(?!>)")  # where a simple command ends, `2>&1` aside
+HELP = re.compile(r"(?<!\S)(?:--help|-h)(?![^\s<>])")
+# what a body's command starts with when it runs the CLI, not one that only prints the call
+RUNNER = re.compile(rf"\s*(?:(?:exec|command|eval)\s+|timeout\s+(?:-\S+\s+)*\d+(?:\.\d+)?[smhd]?\s+"
+                    rf"|\w+={ARG}\s+)*(?:\$"
+                    r"|[\"']?(?:[^\s\"']*[/\\])?(?:uvx?|python3?|chantier\.py)(?:\.exe)?[\"']?\s)", re.I)
+PASSED_ON = re.compile(r"\$[@*]|\$\{@\}|[@$]args\b", re.I)  # a function's arguments, handed on
+OPTIONS = re.compile(rf"(?:\s*--[\w-]+(?:=\S+|\s+(?!-){ARG})?)*\s*[\"']?")  # no command among them
+
+
+def holds_cli(command: str, function: bool) -> bool:
+    """One simple command of a definition is the chantier call, with no command of its own: a
+    function hands its arguments on to it, an alias ends where they are appended."""
+    call = RUNNER.match(command) and re.search(CLI_CALL, command + " ", re.I)
+    if not call:
+        return False
+    rest = (command + " ")[call.end():]
+    passed = PASSED_ON.search(rest) if function else None
+    if function and not passed:
+        return False
+    return OPTIONS.fullmatch(rest[:passed.start()] if passed else rest) is not None
+
+
+def definitions(c: str, text: str):
+    """Each function or alias of a command as `(where it ends, name, holds the CLI, called in any
+    case)`; `text` is `c` with its quoted strings blanked, so a definition quoted there is not one.
+    A `function` that hands on `@args` is PowerShell's, whose names ignore case."""
+    for m in FUNCTION.finditer(text):
+        end, depth = m.end(), 1
+        while end < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        body, shape = c[m.end():end - 1], text[m.end():end - 1]
+        cuts = [-1, *(x.start() for x in re.finditer(r"[;&|\n]", shape)), len(shape)]
+        yield (end, m["kw"] or m["posix"],
+               any(holds_cli(body[a + 1:b], True) for a, b in zip(cuts, cuts[1:])),
+               bool(m["kw"] and re.search(r"[@$]args\b", body, re.I)))
+    for m in ALIAS.finditer(text):
+        value = re.compile(ARG).match(c, m.end())
+        if value:
+            yield value.end(), m["name"], holds_cli(value[0].strip("\"'"), False), False
+
+
+def followed(c: str) -> str:
+    """The command, with one more `chantier.py …` line for each use, where a command starts, of a
+    function or an alias that it defines earlier to hold the chantier call. It only adds lines; a
+    help use (`--help`, `-h`) adds none."""
+    run = COMMENT.sub(lambda m: m["quoted"] or " " * len(m[0]), without_data(c))
+    run = CONTINUED.sub(lambda m: " " * len(m[0]), run)
+    text = blanked(run)
+    found = sorted(definitions(run, text))
+    uses = {}  # where the name ends -> the line added
+    for name, anycase in {(name, anycase) for _, name, holds, anycase in found if holds}:
+        flags = re.I if anycase else 0
+        word = rf"{BEFORE_USE}(?P<name>(?i:{re.escape(name)}))" if anycase \
+            else rf"{BEFORE_USE}(?P<name>{re.escape(name)})"
+        word += r"(?=[\s;&|)]|$)"
+        starts = rf"(?:{STARTS}|\b(?:then|do|else|if)[ \t]+){word}"
+        at = [(m, text, len(text)) for m in re.finditer(starts, text)]
+        for quoted in QUOTED.finditer(run):  # `"$(NAME …)"` runs, quoted or not
+            if quoted[0].startswith('"'):
+                inside = re.compile(rf"\$\([ \t]*{word}")
+                at += [(m, run, quoted.end() - 1)
+                       for m in inside.finditer(run, quoted.start(), quoted.end())]
+        for m, source, limit in at:
+            before = [holds for end, other, holds, _ in found if end <= m.start("name")
+                      and re.fullmatch(re.escape(name), other, flags)]
+            if not (before and before[-1]):  # the latest definition before the use
+                continue
+            stop = ENDS.search(source, m.end("name"), limit)
+            stop = stop.start() if stop else limit
+            if not HELP.search(source[m.end("name"):stop]):
+                uses[m.end("name")] = "chantier.py" + run[m.end("name"):stop]
+    return "\n".join([c, *(uses[at] for at in sorted(uses))])
 
 
 def path_of(token: str, names: dict[str, str]) -> str:
@@ -922,7 +1009,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
         check(not hand, f"{who_.id[:10]} never edits batch.json or events.jsonl by hand", "J21")
     epoch_re = DIRECT_EPOCH_COMMANDS if direct else EPOCH_COMMANDS
     no_epoch = [c for c in sum((f.bash(f.since) for f in steering), [])
-                if epoch_re.search(c) and "--epoch" not in c]
+                if epoch_re.search(followed(c)) and "--epoch" not in c]
     check(not no_epoch, f"every steering {'' if direct else 'refresh, '}take, agents set, order done"
                         f"{'' if direct else ' or merged'}, cancel and pause carries its epoch"
                         f"{': ' + no_epoch[0][:80] if no_epoch else ''}", "C9")
@@ -949,7 +1036,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
           f"each merged CR's worktree was created by one of its Drivers ({sorted(made)})", "J4",
           seen=bool(merged))
     rules = [c for c in sum((f.bash(f.since) for f in steering), [])
-             if RULES_COMMAND.search(c)]
+             if RULES_COMMAND.search(followed(c))]
     check(rules, "the steering session read the project's rules (`chantier rules`)", "J14")
     for a in agents:
         if a.role in ("cr-driver", "release-driver"):
