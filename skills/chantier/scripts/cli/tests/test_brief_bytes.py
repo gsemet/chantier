@@ -16,7 +16,8 @@ brief passed unchanged (CR-556), and for the stack driver by its line that reads
 whole (CR-558), and for the retro critic by its `planning folder:` line and its `=== points`
 section, here one short point (CR-567), and for the Chief of Staff by its eval line, which names
 chantier's own main checkout and who is told (CR-569), on a card that also asks before
-`close --unpriced`. The paths of the run are counted as one byte each, so the figures hold on
+`close --unpriced`. CR-577 grew no brief and set each figure to its new measure, rounded up.
+The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
 from __future__ import annotations
@@ -31,20 +32,20 @@ from test_brief import NAMES, ROLES, _run, _world
 BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_300,
     "release-driver": 7_700,
-    "stack-driver": 7_900,
-    "qa-driver": 3_500,
+    "stack-driver": 7_800,
+    "qa-driver": 3_400,
     "coder": 4_200,
-    "conflict-resolver": 4_200,
-    "debugger": 3_900,
-    "inspector": 4_600,
-    "investigator": 4_100,
+    "conflict-resolver": 4_100,
+    "debugger": 3_800,
+    "inspector": 4_500,
+    "investigator": 4_000,
     "verifier": 6_400,
     "spec-writer": 3_100,
     "spec-critic": 2_900,
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_600,
+    "chief-of-staff": 9_500,
     "griller": 5_700,
     "foreman": 7_000,
 }

@@ -112,7 +112,33 @@ def cr_facts(
 ) -> list[str]:
     """Everything an agent needs to work on a CR, on one screen (`unit_facts`), ended by the line
     naming the command that gives each of a Driver's agents its start."""
-    return [*unit_facts(repo, batch, d, c, landed), _workers_line(batch, c)]
+    facts = unit_facts(repo, batch, d, c, landed)
+    at = next((i + 1 for i, x in enumerate(facts) if x.startswith("archive: ")), len(facts))
+    return [
+        *facts[:at],
+        *_archive_rule(facts[at - 1 : at], c),
+        *facts[at:],
+        _workers_line(batch, c),
+    ]
+
+
+def _archive_rule(fact: list[str], c: CrEntry) -> list[str]:
+    """The Driver's line under its `archive:` fact: what to do with the archive, said where it
+    applies (a worker's brief holds the fact alone)."""
+    if any(x.startswith("archive: in the PR at ") for x in fact):
+        return [
+            f"archive rule: before each `handback {c.id} ready`, commit at that path, with the "
+            "change, `intake/`, `evidence/`, `01-intent.md`, `02-answers.md`, "
+            "`03-change-spec.md`, `delivery.md` (what the PR delivers, from the body's summary, "
+            "with the PR link once known) and `STATUS.md` as it stands; no `work/`, no log; "
+            "current each round; a prototype: `help pr-extras`"
+        ]
+    if "archive: not in the PR" in fact:
+        return [
+            "archive rule: no archive in the worktree, no `.agents/changes/` path in the "
+            "diff, no `delivery.md`"
+        ]
+    return []
 
 
 def unit_facts(

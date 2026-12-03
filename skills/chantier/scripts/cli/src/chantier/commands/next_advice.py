@@ -7,7 +7,9 @@ from __future__ import annotations
 import argparse
 
 from chantier.commands.activity import stopped_agents
+from chantier.commands.context_size import context_line
 from chantier.commands.crs import cr_events
+from chantier.commands.stack_rows import stack_lines
 from chantier.core import leases
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch, stale_epoch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -32,6 +34,8 @@ def next_(args: argparse.Namespace) -> list[str]:
             EXIT_PRECONDITION,
         )
     repo = Repo.find(readonly=True)
+    if args.cr == "stack":
+        return _stack_next(repo, args)
     if args.cr:
         return [f"next: {_cr_next(repo, args)}"]
     if args.epoch is not None:
@@ -58,6 +62,22 @@ def _cr_next(repo: Repo, args: argparse.Namespace) -> str:
     if args.lease is not None and lease is not None and (lease.n != args.lease or lease.ended):
         raise leases.lost(cr, args.lease, lease)  # as `round` would; no claim is made
     return cr_step(repo, d, c, cr_events(repo, batch, cr))
+
+
+def _stack_next(repo: Repo, args: argparse.Namespace) -> list[str]:
+    """`next stack --lease <n>`, the stack driver's form: the stack as `stack` prints it (its
+    order, each CR's row, the context line), after the same lease check as a CR's form."""
+    batch = resolve_batch(repo, args.batch, paused=True)
+    d = read_batch(repo, batch)
+    if d.mode != "stack":
+        raise ChantierError(
+            f"batch {batch} is not a stack: next <cr> --lease <n> for a CR", EXIT_USAGE
+        )
+    stale_epoch(d.id, d.foreman_epoch, args.epoch)
+    lease = leases.lease_of(d, "stack")
+    if args.lease is not None and lease is not None and (lease.n != args.lease or lease.ended):
+        raise leases.lost("stack", args.lease, lease)
+    return [*stack_lines(repo, batch, d), context_line(repo, d, d.stack_agent)]
 
 
 def chief_view(repo: Repo, batch: str | None) -> list[str]:

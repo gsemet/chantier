@@ -14,7 +14,7 @@ from conftest import PLUGIN_ROOT, SKILL, Chantier
 from test_driver_prompt import brief_of
 from test_plugin_files import agent_file
 
-from chantier.commands.brief import CLOSING, DRIVERS
+from chantier.commands.brief import DRIVERS, closing
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
@@ -129,8 +129,8 @@ def _check_file(path: Path, role: str, name: str, planning: Path, rows_of: set[s
     card = _norm((REFS / data.card).resolve()).rstrip("\n")
     floor = _norm(REFS / "floor.md").rstrip("\n")
     assert text.startswith(f"{card}\n\n=== floor\n{floor}\n\n=== facts\n")
-    assert text.count(floor) == 1 and text.endswith(f"\n\n{CLOSING}\n")
-    rows = _part(text, "=== host rows: ", CLOSING)
+    assert text.count(floor) == 1 and text.endswith(f"\n\n{closing(role)}\n")
+    rows = _part(text, "=== host rows: ", closing(role))
     assert text.count(f"\n\n=== host rows: {name}\n") == 1
     want = rows_of if data.rows is None else set(data.rows)
     if role == "board-griller":
@@ -299,7 +299,7 @@ def test_a_grillers_brief_states_its_session_title_and_its_start_steps(
     card = text.split("\n\n=== floor\n", 1)[0]
     assert -1 < card.find("**Seat.**") < card.find("**Title.**") < card.find("**Subject.**")
     assert "Your seat and title: `help seat`, `help titles`" not in card
-    assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", CLOSING))
+    assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", closing("griller")))
     chief = _norm(Path(_run(chantier, "chief-of-staff", None, None)[-1][5:-14]))
     assert "session title:" not in chief
 
@@ -391,7 +391,7 @@ def test_host_prints_each_row_a_named_brief_lists(
     for role in (n for n in NAMES if ROLES[n].kind in NAMED):
         out = _run(chantier, role, None, None)
         text = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_text("utf-8")
-        line = _part(text, "=== host rows: ", CLOSING)[0]
+        line = _part(text, "=== host rows: ", closing(role))[0]
         assert line.startswith(NAMES_LINE), (role, line)
         listed |= set(line.removeprefix(NAMES_LINE).split(", "))
     assert listed == {r.capability for r in load_rows(name)}  # the steering briefs list every row

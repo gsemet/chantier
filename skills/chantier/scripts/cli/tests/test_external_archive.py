@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from conftest import Chantier, live_writer, sh
 from test_cli_runs import FROM_AGENTS_MD, _prepared
-from test_driver_prompt import brief_of
+from test_driver_prompt import brief_facts, brief_of
 
 from chantier import plugin_files
 from chantier.commands import delivery
@@ -30,6 +30,34 @@ def _the_cr_drivers_writes_hold_the_folder_then_the_absolute_archive(
     writes = _the_cr_drivers_writes(chantier, out)
     assert writes.startswith(f"{folder}; ") and writes.endswith(archive)
     assert Path(writes.split("; ")[1]).is_absolute()
+
+
+def _the_archive_rule_is_the_drivers_alone(
+    chantier: Chantier, out: list[str], archived: bool
+) -> None:
+    """`take`, `handoff` and the Driver's brief say the archive rule on the line under the
+    `archive:` fact, for both states; a worker's brief holds the fact alone (CR-577)."""
+    rule = (
+        "archive rule: before each `handback CR-101 ready`, commit at that path, with the change, "
+        "`intake/`, `evidence/`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`, "
+        "`delivery.md` (what the PR delivers, from the body's summary, with the PR link once "
+        "known) and `STATUS.md` as it stands; no `work/`, no log; current each round; a "
+        "prototype: `help pr-extras`"
+        if archived
+        else "archive rule: no archive in the worktree, no `.agents/changes/` path in the diff, "
+        "no `delivery.md`"
+    )
+    code, handoff, err = chantier("handoff", "CR-101")
+    assert code == 0, err
+    _, driver = brief_of(chantier, out)
+    for lines in (out, handoff, driver):
+        fact = next(i for i, ln in enumerate(lines) if ln.startswith("archive: "))
+        assert lines[fact + 1] == rule, lines[fact : fact + 2]
+    code, short, err = chantier("brief", "coder", "CR-101")
+    assert code == 0, err
+    worker = brief_facts(short)
+    assert any(ln.startswith("archive: ") for ln in worker)
+    assert not [ln for ln in worker if ln.startswith("archive rule:")], worker
 
 
 def _surface(repo: Path, tmp_path: Path, project_md: str | None) -> tuple[Path, Path]:
@@ -118,6 +146,12 @@ def _ship_once(
             len(missing) == 1
             and "archive missing from the PR at .agents/changes/5-archives/" in missing[0]
         )
+        # what to do, said on the line: commit it there, by the `archive rule:` of `handoff`;
+        # an ignored `.agents/changes/` is noted, never forced in (CR-577)
+        assert missing[0].endswith(
+            ": commit it there (`archive rule:` of `handoff CR-101`); a project that ignores "
+            "`.agents/changes/`: `note` it, no `git add -f`"
+        ), missing[0]
     else:
         assert not missing, out
 
@@ -156,6 +190,7 @@ def test_an_external_surface_gets_the_planning_folder_and_the_project_stays_clea
     else:
         assert "archive: not in the PR" in out
         assert "; " not in _the_cr_drivers_writes(chantier, out)
+    _the_archive_rule_is_the_drivers_alone(chantier, out, archived)
     shown = sh("git", "status", "--porcelain", "-uall", cwd=surface).splitlines()
     assert shown and all(ln.startswith("?? projects/demo/changes/") for ln in shown)
     local = ("batch.json", "events.jsonl", "STATUS", ".lock", ".batch-number", "seat.json")

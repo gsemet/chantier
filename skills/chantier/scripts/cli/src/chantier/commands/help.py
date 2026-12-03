@@ -123,19 +123,33 @@ def _print_topic(topic: Topic, explicit: str | None, base: Path) -> list[str]:
     return out
 
 
+def _unknown(names: list[str], topics: dict[str, Topic]) -> ChantierError:
+    """The refusal of a call that names a topic that does not exist: every unknown name, each
+    with its near match."""
+    parts = []
+    for name in names:
+        close = difflib.get_close_matches(name, list(topics))
+        guess = " (did you mean " + " or ".join(close) + "?)" if close else ""
+        parts.append(f"{name}{guess}")
+    word = "topic" if len(names) == 1 else "topics"
+    return ChantierError(
+        f"no {word} {', '.join(parts)}; nothing printed; help lists them all", EXIT_PRECONDITION
+    )
+
+
 def show(args: argparse.Namespace) -> list[str]:
-    topic, role = args.topic, args.role
-    if topic and role:
-        raise ChantierError("help takes a topic or --for, not both", EXIT_USAGE)
+    names, role = list(dict.fromkeys(args.topic or [])), args.role
+    if names == ["topics"]:
+        names = []  # help topics lists them, as help does
+    if names and role:
+        raise ChantierError("help takes topics or --for, not both", EXIT_USAGE)
     topics = load_topics()
-    if topic:
-        if topic not in topics:
-            close = difflib.get_close_matches(topic, list(topics))
-            guess = (
-                "; did you mean " + " or ".join(f"help {c}" for c in close) + "?" if close else ""
-            )
-            raise ChantierError(f"no topic {topic}{guess}; help lists them all", EXIT_USAGE)
-        return _print_topic(topics[topic], args.host, plugin_files.skill_dir() / "references")
+    if names:
+        unknown = [n for n in names if n not in topics]
+        if unknown:
+            raise _unknown(unknown, topics)
+        base = plugin_files.skill_dir() / "references"
+        return [line for n in names for line in _print_topic(topics[n], args.host, base)]
     if role:
         known = roles_data.names()
         if role not in known:
@@ -147,6 +161,7 @@ def show(args: argparse.Namespace) -> list[str]:
             return [*commands, f"no topic for {role}; help lists them all"]
         return [*commands, *(f"{t.name}: {t.trigger}" for t in mine)]
     return [
-        f"topics: {len(topics)}; help <topic> prints one, help --for <role> lists a role's",
+        f"topics: {len(topics)}; help <topic> [<topic>...] prints them, help --for <role> lists "
+        "a role's",
         *(f"{t.name}: {t.trigger} ({', '.join(t.roles)})" for t in topics.values()),
     ]

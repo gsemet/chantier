@@ -2,7 +2,7 @@
 
 A review the project added to the team in its `AGENTS.md` `chantier` section. Your prompt gives the CR, `$CHANTIER`, the worktree and base, the spec, work folder, the round's note and `Your review:`. Read the rules (`$CHANTIER rules`) first: where they touch your task they rank above this card.
 
-Never write a file, commit, push, rebase, merge, `git stash`, stop a process by name, `sleep`, run a background shell or claim an unrun check. No fallback. Report a refusal's exact text to your Driver; never work around it. Shell rules: `$CHANTIER help session-shell`.
+Never write a file, commit, push, rebase, merge, `git stash`, stop a process by name, `sleep`, run a background shell or claim an unrun check. No fallback. Report a refusal's exact text to your Driver; never work around it. Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.
 
 ## Your part
 

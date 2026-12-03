@@ -13,19 +13,28 @@
         "qa-driver",
         "chief-of-staff",
         "foreman",
-        "griller",
-        "spec-writer",
-        "spec-critic",
-        "retro-critic",
+        "griller"
+      ],
+      "trigger": "a wait or a background task; a file write; a text for the forge; a step that is the user's",
+      "review_by": "0.16.0"
+    },
+    "worker-shell": {
+      "readings": [
+        "topics/worker-shell.md"
+      ],
+      "roles": [
         "coder",
         "conflict-resolver",
         "debugger",
         "investigator",
+        "inspector",
         "verifier",
         "demo-explorer",
-        "inspector"
+        "spec-writer",
+        "spec-critic",
+        "retro-critic"
       ],
-      "trigger": "a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's",
+      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log, a CR file to write (the CLI counts grill work by the Write tool); a target to name; a text not in English",
       "review_by": "0.16.0"
     },
     "verifier-scratch": {
@@ -45,17 +54,7 @@
       "roles": [
         "verifier"
       ],
-      "trigger": "a PR description to check",
-      "review_by": "0.16.0"
-    },
-    "verifier-review-box": {
-      "readings": [
-        "topics/verifier-review-box.md"
-      ],
-      "roles": [
-        "verifier"
-      ],
-      "trigger": "a Review box to judge",
+      "trigger": "a PR description and its Review box to check",
       "review_by": "0.16.0"
     },
     "verifier-delta-matrix": {
@@ -332,16 +331,14 @@
     },
     "pr-extras": {
       "readings": [
-        "topics/pr-extras.md",
-        "topics/pr-images.md"
+        "topics/pr-extras.md"
       ],
       "roles": [
         "cr-driver",
         "stack-driver",
-        "release-driver",
-        "verifier"
+        "release-driver"
       ],
-      "trigger": "`archive: in the PR at <path>`, images"
+      "trigger": "a prototype above 1 MB, an ignored `.agents/changes/`, an image to attach or found after a move"
     },
     "pr-images": {
       "readings": [
@@ -351,7 +348,8 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
-        "release-driver"
+        "release-driver",
+        "verifier"
       ],
       "trigger": "an image to keep or upload"
     },

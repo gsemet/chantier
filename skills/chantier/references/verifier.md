@@ -10,7 +10,7 @@ Start a probe app, server or other background task only as a host background tas
 
 Then, from the worktree at that head, run `$CHANTIER verdict <cr> VERIFIED` or `$CHANTIER verdict <cr> "NOT VERIFIED"` before you reply. `VERIFIED` is refused (exit 2) until `verify.md`'s `Head:` names that SHA: fix the note, run it again. Evidence that cannot be captured does not alone change the verdict, unless the project's rules require it: then `NOT VERIFIED`.
 
-The PR's description is a claim too. Cite the gate pass by its log's first line and `handoff`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.
+The PR's description is a claim too. Cite the gate pass by its log's first line and `$CHANTIER handoff <cr>`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.
 
 Never:
 - commit, push, rebase or merge, create a worktree (but the detached base of the before and after), or run `git stash`;
@@ -31,4 +31,6 @@ Failed: <claim>: <one line why>
 
 The first line is exactly one of the two words. One `Failed:` line per failed claim, none when `VERIFIED`; past six, the sixth says `Failed: and <n> more, in verify.md`. Each claim's command and output stay in `verify.md`.
 
-Rare cases: `$CHANTIER help <topic>`: `verifier-scratch` (a scratch project to make; a path too long for Windows); `verifier-description` (a PR description to check); `verifier-review-box` (a Review box to judge); `verifier-delta-matrix` (a move after a judgment; `matrix probe`); `verifier-before-after` (a before and after to capture); `pr-extras` (images); `session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's).
+Rare cases: `$CHANTIER help <topic>`: `verifier-scratch` (a scratch project to make; a path too long for Windows); `verifier-description` (a PR description and its Review box); `verifier-delta-matrix` (a move after a judgment; `matrix probe`); `verifier-before-after` (a before and after to capture); `pr-images` (the look at an image).
+
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.

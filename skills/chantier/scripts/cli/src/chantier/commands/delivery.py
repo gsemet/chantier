@@ -231,7 +231,12 @@ def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | N
     if not where:
         return None, []
     seen = bool(git("ls-tree", "-d", "--name-only", head, where.rstrip("/"), cwd=wt, check=False))
-    return seen, [] if seen else [f"archive missing from the PR at {where}"]
+    missing = (
+        f"archive missing from the PR at {where}: commit it there (`archive rule:` of "
+        f"`handoff {c.id}`); a project that ignores `.agents/changes/`: `note` it, no "
+        "`git add -f`"
+    )
+    return seen, [] if seen else [missing]
 
 
 def ship(args: argparse.Namespace) -> list[str]:

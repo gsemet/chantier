@@ -152,12 +152,19 @@ def test_any_other_error_is_one_attempt_with_todays_text(
 
 
 def test_every_role_is_told_to_keep_its_shell_out_of_cr_folders() -> None:
+    """A Driver or a steering session by `session-shell`, a worker by its own card (CR-577)."""
     topics = load_topics()
     told = set(topics["session-shell"].roles)
-    untold = {r.name for r in load_roles()} - told
-    assert untold == {"board-griller"}  # it runs its four chantier commands alone
     shell = (REFERENCES / "topics" / "session-shell.md").read_text("utf-8")
     assert "into a CR folder" in shell
+    roles = load_roles()
+    told |= {
+        r.name
+        for r in roles
+        if "no `cd` into a CR folder" in (REFERENCES / r.card).read_text("utf-8")
+    }
+    untold = {r.name for r in roles} - told
+    assert untold == {"board-griller"}  # it runs its four chantier commands alone
 
 
 windows_only = pytest.mark.skipif(

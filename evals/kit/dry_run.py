@@ -1651,6 +1651,41 @@ def case_behaviour(run: Run) -> str:
          f"{data['detectors']['merge-by-agent']}")
     need("Copilot: not measured" in written[0].with_suffix(".md").read_text(encoding="utf-8"),
          "the Markdown says Copilot is not measured", "it does not")
+    # 1b. a `help` of several topics is one request, each topic counted; `help ... --batch` is a help
+    # request, never a usage error, even from a CLI that refused the option (CR-577)
+    probe = behaviour.Run(False, "probe", "coder")
+    calls = [("t1", "chantier help lease ci lease --batch batch-4",
+              "usage: chantier [-h]\nchantier: error: unrecognized arguments: --batch"),
+             ("t2", "chantier verdict --help", "usage: chantier verdict [-h]"),
+             ("t4", "chantier help pr-images 2>&1 | head -5", "topic pr-images: ..."),
+             ("t5", "chantier help --for coder > out.txt", "coder: ..."),
+             ("t3", "chantier next --leese 1", "usage: chantier [-h]\nchantier: error: unrecognized arguments: --leese 1")]
+    for tid, command, answer in calls:
+        behaviour.on_tool_use(probe, {"id": tid, "name": "Bash", "input": {"command": command}}, [])
+        behaviour.on_tool_result(probe, {"tool_use_id": tid, "content": answer})
+    need(probe.help_requests == 4 and dict(probe.help_topics) == {"lease": 1, "ci": 1, "pr-images": 1, "(none)": 1},
+         "a multi-topic `help` is one request with each topic counted, `--help` another; a redirection,"
+         " a pipe and `--for <role>` name no topic",
+         f"requests {probe.help_requests}, topics {dict(probe.help_topics)}")
+    need(sum(probe.usage.values()) == 1, "`help ... --batch` is no usage error; a real one still counts",
+         f"{dict(probe.usage)}")
+    # 1c. in one shell call with `help ... --batch`, only help's `--batch` error is dropped: another
+    # command's usage error or refusal still counts, and a later `help` keeps the drop (CR-577)
+    probe = behaviour.Run(False, "probe", "coder")
+    batch_error = "usage: chantier [-h]\nchantier: error: unrecognized arguments: --batch b\n"
+    calls = [("c1", "chantier help ci --batch b; chantier next --leese 2",
+              batch_error + "usage: chantier [-h]\nchantier: error: unrecognized arguments: --leese 2"),
+             ("c2", "chantier help ci --batch b && chantier take CR-1 --lease 3",
+              batch_error + "error: claim lost on CR-1"),
+             ("c3", "chantier help ci --batch b; chantier help lease", batch_error + "topic lease: ...")]
+    for tid, command, answer in calls:
+        behaviour.on_tool_use(probe, {"id": tid, "name": "Bash", "input": {"command": command}}, [])
+        behaviour.on_tool_result(probe, {"tool_use_id": tid, "content": answer})
+    need(dict(probe.usage) == {"chantier: error: unrecognized arguments: --leese <v>": 1}
+         and sum(probe.refusals.values()) == 1 and probe.help_requests == 4,
+         "beside `help ... --batch`, another command's usage error and refusal count, and a later `help`"
+         " of the call drops no more than help's own error",
+         f"usage {dict(probe.usage)}, refusals {dict(probe.refusals)}, requests {probe.help_requests}")
     # 2. the staged previous file: one detector regression and one new S-list line
     need(data["previous"] == staged.name and [r["kind"] for r in data["regressions"]] == ["detector", "s_list"],
          "against the staged previous file: one detector regression, then one new S-list line",
