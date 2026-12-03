@@ -13,7 +13,7 @@ import pytest
 from batch_helpers import changes
 from test_leases import Led, leased  # noqa: F401 - the fixture
 
-from chantier.commands import driver_checks, next_lines, orders
+from chantier.commands import driver_checks, handback_text, next_lines, orders
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
 from chantier.core.records import (
     AskRecord,
@@ -305,9 +305,10 @@ def test_the_handback_step_is_one_the_handbacks_checks_accept(
     monkeypatch.setattr(driver_checks, "cr_worktree", lambda _: WT)
     monkeypatch.setattr(driver_checks, "dirty_files", lambda _: f.dirty)
     monkeypatch.setattr(driver_checks, "git", lambda *a, **_: heads[a[-1]])
+    monkeypatch.setattr(handback_text, "body_text", lambda *_: "")
     repo = SimpleNamespace(config={"remote": f.remote})
     b = SimpleNamespace(id=d.id, record=d)
-    basis = driver_checks.handback_refusals(repo, b, c, no_gate, False)  # type: ignore[arg-type]
+    basis = driver_checks.handback_refusals(repo, b, c, (PR, no_gate, False))  # type: ignore[arg-type]
     assert basis.waiver is None and not basis.carried and not basis.verdict_carried
 
 

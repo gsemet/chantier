@@ -10534,7 +10534,8 @@ def stack_two_releases(w: World) -> None:
           str(out))
     settle(w)
     pr = release_pr(w, one, w.cr(a)["branch"], "2.1.0", draft=True)
-    _, out = w.chantier("handback", one, "ready", f"{pr} draft: held for its grant")
+    _, out = w.chantier("handback", one, "ready",
+                        f"{pr} draft on {w.cr(a)['branch']}: waits for the merge")
     check("15. its PR waits as a draft, held for its grant",
           w.cr(one)["pr_draft"] is True and any("held for its grant" in ln for ln in out),
           str(out))
@@ -11206,7 +11207,7 @@ def ready_words(w: World) -> None:
     check("2. its STATUS files and `status` read `ready to merge`",
           ready_of(a) == "ready to merge" == batch_readiness(a) and "ready to merge" in row(a)
           and "ready to merge" in w.chantier("handoff", a)[1][0], row(a))
-    _, out = w.ready(b, w.cr(b)["pr"])
+    _, out = w.ready(b, f"{w.cr(b)['pr']} draft on {w.cr(a)['branch']}: waits for {a}")
     check("3. a PR in draft is handed back `PR in draft`, naming its draft state and the CR it waits on",
           out[0].startswith(f"[driver {b}→foreman] hand-back PR in draft")
           and out[1].startswith(f"{b} PR in draft: its PR {w.cr(b)['pr']} is a draft on the forge; "
@@ -11350,7 +11351,7 @@ def ready_words(w: World) -> None:
         w.chantier("ship", cr, w.cr(cr)["pr"])
     forge_base(w, w.cr(c)["pr"], w.cr(a)["branch"])
     w.chantier("ship", c, w.cr(c)["pr"])
-    w.ready(c, w.cr(c)["pr"])
+    w.ready(c, f"{w.cr(c)['pr']} draft on {w.cr(a)['branch']}: waits for {a}")
     check("11. a stack's PR the forge puts on a, not b: with a and b drafts it waits for a, the CR its "
           "forge base is on", f"waits for {a}" in drawn(w, c)[1]["label"]
           and w.cr(c)["pr_base"] == w.cr(a)["branch"], str(drawn(w, c)[1]))
@@ -11389,7 +11390,8 @@ def ready_words(w: World) -> None:
     pr = open_pr(w, rel, "release: v1.9.0", base=w.cr(top)["branch"])
     forge_draft(w, pr, True)  # the forge holds the release PR as a draft
     w.chantier("ship", rel, pr)
-    _, out = w.chantier("handback", rel, "ready", f"{pr} waits for the merge")
+    _, out = w.chantier("handback", rel, "ready",
+                        f"{pr} draft on {w.cr(top)['branch']}: waits for the merge")
     check("9. a prepared release whose PR is a draft is handed back `PR in draft`, naming the PR "
           "and what it waits on",
           out[0].startswith(f"[driver {rel}→foreman] hand-back PR in draft")
