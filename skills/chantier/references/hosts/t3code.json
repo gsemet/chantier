@@ -225,7 +225,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief retro-critic`.",
+        "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt of `$CHANTIER brief retro-critic --points <file>`.",
         "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`."
       ],
       "mark": "proved"

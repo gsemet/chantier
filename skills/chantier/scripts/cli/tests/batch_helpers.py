@@ -24,6 +24,16 @@ def host(monkeypatch: pytest.MonkeyPatch, name: str = "claude") -> None:
     monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop")
 
 
+def points_for(role: str) -> list[str]:
+    """The words `brief` needs for `role` beyond the others: the retro critic's points file,
+    written in the folder above the working folder, so outside the planning folder."""
+    if role != "retro-critic":
+        return []
+    path = Path.cwd().parent / "retro-points.md"
+    path.write_text("- [chantier] a problem: its fix\n", encoding="utf-8")
+    return ["--points", str(path)]
+
+
 def prepared(repo: Path, chantier: Chantier, title: str) -> Path:
     """File a CR in the inbox and give it a spec; returns its folder. The helper stands for the
     Chief of Staff's own session: the `arrived@1` line another session's run leaves is dropped."""

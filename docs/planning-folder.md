@@ -13,6 +13,7 @@ Everything lives in the planning folder, `.agents/changes/` in your project or
 ├── STATUS.md, STATUS.json                 the index: live batch, backlog table
 ├── 4-batch/                             the one batch, until `close`; n counts all batches
 │   ├── batch.json, events.jsonl, brief.md, .lock   the batch's own files, local
+│   ├── retro-points.md                    the batch retro's draft points, for the retro critic
 │   ├── retro.md                           the pauses' retro; `close` writes it into batch-NN.md
 │   ├── STATUS.md, STATUS.json             the batch; once paused, its exit report
 │   ├── 1-pending/<number>-<slug>/         in the batch, not started

@@ -227,7 +227,7 @@
       ],
       "means": [
         "`task` with `agent_type: chantier-retro-critic`; no model, no effort; Fable is not recorded on Copilot.",
-        "The prompt is the output of `$CHANTIER brief retro-critic`, unchanged.",
+        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>`, unchanged.",
         "The CLI prints the plugin's agent or yours; when it prints `agent=(generic)`, use `start-generic-agent` instead."
       ],
       "mark": "untested"

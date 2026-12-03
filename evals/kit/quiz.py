@@ -395,7 +395,12 @@ def brief_boot(role: str, source: Source) -> Boot:
     if source.folder is not None:
         argv += ["--cards", str(source.folder)]
     env = {k: v for k, v in os.environ.items() if k != "CHANTIER_BATCH"} | {"CHANTIER_HOST": "claude"}
-    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+    with tempfile.TemporaryDirectory(prefix="chantier-quiz-points-") as folder:
+        if role == "retro-critic":  # `brief` refuses it with no point; the brief keeps its own copy
+            points = Path(folder) / "retro-points.md"
+            points.write_text("- [chantier] a staged point\n", encoding="utf-8")
+            argv += ["--points", str(points)]
+        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     said = (done.stderr or done.stdout).strip()
     if done.returncode != 0:
         print(said, file=sys.stderr)

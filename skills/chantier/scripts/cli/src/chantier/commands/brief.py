@@ -1,9 +1,9 @@
 """`chantier brief`: one role's whole start brief, written in the repository's git folder, and the
-short prompt that points at it. It reads the record, the planning folder and, for a Driver's
-`Team:` line, the review steps of the project's `chantier` section: it records nothing, renews
-no lease and appends no journal line. The roles it knows are data, read from
-`roles.yaml` (`roles_data`); the facts come from the builders `take`, `take stack`, `order qa` and
-`handoff` use."""
+short prompt that points at it. It reads the record, the planning folder, the retro critic's
+`--points` file and, for a Driver's `Team:` line, the review steps of the project's `chantier`
+section: it records nothing, renews no lease and appends no journal line. The roles it knows are
+data, read from `roles.yaml` (`roles_data`); the facts come from the builders `take`,
+`take stack`, `order qa` and `handoff` use."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chantier.board.projects import project_name
+from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.crs import batch_cr
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
@@ -304,6 +305,7 @@ def _facts(
             lines.append(f"session title: {griller_title(repo)}")
         return Facts(lines, fill), batch, host, None
     lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
+    lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
     return Facts(lines, fill), batch, host, None
 
 
@@ -354,6 +356,7 @@ def _row_text(rows: list[HostRow]) -> list[str]:
 def brief(args: argparse.Namespace) -> list[str]:
     role = _role(args.role)
     _check_words(role, args)
+    check_points_word(role.name, args.points)
     repo = Repo.find(readonly=True)
     card, floor = _card_files(role, args.cards)
     card_text, floor_text = _read_text(card), _read_text(floor)
@@ -362,6 +365,7 @@ def brief(args: argparse.Namespace) -> list[str]:
         card_text.rstrip("\n"),
         "=== floor\n" + floor_text.rstrip("\n"),
         "=== facts\n" + "\n".join(facts.lines),
+        *([points_section(args.points, repo.changes)] if args.points is not None else []),
         f"=== host rows: {host}\n" + "\n".join(_rows(role, host)),
         CLOSING,
     ]
