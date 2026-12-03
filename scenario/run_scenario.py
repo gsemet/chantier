@@ -12031,29 +12031,61 @@ def surface_writer(tmp: Path) -> None:
 
         check("the CR that commit brought into `1-inbox` is told once, as `arrived@1` via `pull`",
               until(lambda: arrived() == [("1-inbox/from-clone-cr", "pull")]), str(arrived()))
-        # a conflicting change on both sides: the conflict line, the journal, the resolution
+        # a conflicting change on both sides: the conflict line, the journal, the resolution. The
+        # writer may fetch but not push while both sides are written (`pushurl` names no
+        # repository), so it always holds a local commit to rebase, whatever its cycles' order.
         target = Path(item) / "01-intent.md"
         rel = target.relative_to(w.surface).as_posix()
         until(lambda: pushed() == head())
+        w.sh("git", "config", "remote.origin.pushurl", str(w.root / "no-such-origin.git"),
+             cwd=w.surface)
+
+        def surface_committed() -> bool:
+            shown = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=w.surface,
+                                   capture_output=True, text=True, encoding="utf-8")
+            return shown.returncode == 0 and "the surface's version" in shown.stdout
+
+        target.write_text("# the surface's version\n")
+        until(surface_committed)  # the writer committed it; its push fails on purpose
+        w.sh("git", "pull", "--quiet", "--rebase", cwd=clone)
         (clone / rel).write_text("# the second clone's version\n")
         w.sh("git", "commit", "--quiet", "-am", "same file, other side", cwd=clone)
-        w.sh("git", "pull", "--quiet", "--rebase", cwd=clone)
         w.sh("git", "push", "--quiet", "origin", "main", cwd=clone)
-        target.write_text("# the surface's version\n")
+        w.sh("git", "config", "--unset", "remote.origin.pushurl", cwd=w.surface)
         check("a conflicting change on both sides yields the conflict line in `seat` and the journal",
               until(lambda: writer_line("seat").startswith("writer: conflict")
                     and "sync-conflict@1" in events()),
               f"{writer_line('seat')} {events()}")
         # the scripted Chief of Staff's resolution: a resolved file, then the rebase continues
         w.sh("git", "fetch", "--quiet", "origin", cwd=w.surface)
-        subprocess.run(["git", "rebase", "origin/main"], cwd=w.surface, capture_output=True)  # stops
-        target.write_text("# resolved by the Chief of Staff\n")
-        w.sh("git", "add", rel, cwd=w.surface)
-        subprocess.run(["git", "-c", "core.editor=true", "rebase", "--continue"], cwd=w.surface,
-                       check=True, capture_output=True, env={**os.environ, "GIT_EDITOR": "true"})
-        check("the Chief of Staff's resolution is pushed by the writer, `seat` is `synced`",
-              until(lambda: pushed() == head() and writer_line("seat").startswith("writer: synced"), 60)
-              and "sync-resumed@1" in events(), f"{pushed()} {head()} {writer_line('seat')} {events()}")
+        rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=w.surface, capture_output=True,
+                                text=True, encoding="utf-8")
+        stopped = any((w.surface / ".git" / d).is_dir() for d in ("rebase-merge", "rebase-apply"))
+        resolved = None
+        if not stopped:
+            check("the scripted `git rebase origin/main` stops on the conflict", False,
+                  f"exit {rebase.returncode}: {rebase.stderr.strip() or rebase.stdout.strip()}")
+        else:
+            target.write_text("# resolved by the Chief of Staff\n")
+            w.sh("git", "add", rel, cwd=w.surface)
+            resolved = subprocess.run(["git", "-c", "core.editor=true", "rebase", "--continue"],
+                                      cwd=w.surface, capture_output=True, text=True,
+                                      encoding="utf-8", env={**os.environ, "GIT_EDITOR": "true"})
+            if resolved.returncode != 0:
+                check("the scripted `git rebase --continue` completes", False,
+                      f"exit {resolved.returncode}: {resolved.stderr.strip()}")
+
+        def resumed_after_conflict() -> bool:
+            lines = journal.read_text(encoding="utf-8").splitlines() if journal.is_file() else []
+            return any(x["type"] == "sync-resumed@1" and x.get("after") == "conflict"
+                       for x in map(json.loads, lines))
+
+        if resolved is not None and resolved.returncode == 0:
+            check("the Chief of Staff's resolution is pushed by the writer, `seat` is `synced`",
+                  until(lambda: pushed() == head()
+                        and writer_line("seat").startswith("writer: synced"), 60)
+                  and resumed_after_conflict(),
+                  f"{pushed()} {head()} {writer_line('seat')} {events()}")
     finally:
         w.writerless = True  # the board is stopped: no writer, whatever entry a kill leaves
         bp.stop()
