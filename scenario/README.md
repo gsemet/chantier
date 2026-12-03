@@ -97,6 +97,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
   prints the plugin mode's line; the checkout's `.venv` unchanged across the calls; the mode
   matches the CLI's rule on every cell (unit: parallel)
   (test: test_launcher.py::test_the_mode_matches_the_cli_rule_and_the_print_and_the_run_keep_the_form).
+- a checkout's plugin build, run for real with `uvx` in a throwaway uv cache (it downloads) on a
+  throwaway clone of the committed head: an edit of its source is printed with no version bump, the
+  dev check stays green and `git status` lists only the edited file; a copy with no `.git` and a
+  `git+file://` source stay copies (unit: parallel)
 - help topics: `help lease` prints a topic whole with no batch; every topic resolves on every host
   and every topic a CLI line names exists in pytest (unit: parallel)
   (test: test_help_topics.py::test_every_topic_resolves_on_every_host).

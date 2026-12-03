@@ -84,9 +84,9 @@ chantier is four things in one repository:
    for holders (a session's
    start, a batch's start, a merge that changes `uv.lock`); chantier's own sessions never run
    `uvx --from <checkout>`; other projects run the plugin mode, `uvx --from "<plugin root>"`, even
-   from this checkout (see "In this checkout" below). uv caches a local source by its version, so even with `--refresh` it can
-   serve an older build (on 2026-11-14 it served a board with no Triage view and no
-   `js/i18n/fr-write.js`, both on main at ce00ec3). Its scope is the frame
+   from this checkout (see "In this checkout" below). The plugin build of a checkout points at its
+   source (`scripts/hatch_build.py`), while a host's plugin copy is a copy that changes with its
+   version. Its scope is the frame
    the agents work in: the CR lifecycle (`file`, `triage`, `abandon`, `open`, the stages,
    `cancel`, `pause`, `close`), the batch's limits and record (`take`, `round`, `handback`,
    `ship`, `release go`; `rails.py` says what is refused), the means to synchronise (`order`,
@@ -228,7 +228,8 @@ skills/chantier/
                               `session_usage.py`
 scenario/                   ← one whole batch, scripted, no model
 evals/                      ← eval campaigns with real agents, and their reports
-scripts/                    ← version tooling, run by `just`
+scripts/                    ← version tooling, run by `just`, and the wheel's build hook,
+                              `hatch_build.py`
 docs/                       ← diagrams, screenshots, the user docs (tutorial, use cases, reference pages), release notes
 ```
 
@@ -266,16 +267,17 @@ checkout's `.venv`; the sync itself runs only when the environment is out of dat
 process holds it; otherwise the session goes on unsynced with `sync pending` and stops nothing,
 but its own board and watcher on the user's yes; chantier's own sessions never run `uvx --from <checkout>`.
 
-Another project runs chantier from its checkout in plugin mode, a build uv caches by version: it
-changes at each version bump. The board server, its writer and the forge hub, started from
-another project's session, run that build and serve every project of the surface, chantier
-included, with no notice while the version is equal, until the next version bump or until replaced;
-while a chantier dev session holds its seat (its `seat.json` names a `build`, its watcher's lock is
-held) its checkout's build serves the surface and other projects' watchers start no board, and a
-board of another build is replaced by `serve --restart` on the user's yes; a chantier session in the
-dev mode is told, on `status`, the watcher's start line and `serve`, when the board runs another
-build than its checkout's, even at the same version string (`server.json` records each entry's
-`source`).
+Another project runs chantier from its checkout in plugin mode, a build that points at the
+checkout's source, so each new process runs the code the checkout holds, with no version bump; uv
+builds again only when `pyproject.toml` changes. A process already running (a board, its writer,
+the forge hub, a watcher) keeps the modules it has loaded until it is replaced (for the board,
+`serve --restart` on the user's yes), and anything it loads or serves later (a module, a card, a web
+client file) comes from the checkout as it then stands, with no notice at equal versions. While a
+chantier dev session holds its seat (its `seat.json` names a `build`, its watcher's lock is held),
+watchers of another build (a plugin copy, another checkout) start no board, and a board of another
+build is replaced by `serve --restart` on the user's yes; a plugin-mode session of the same checkout
+is the same build. The dev session is still told, on `status`, the watcher's start line and `serve`,
+when the board runs another build than its checkout's (`server.json` records each entry's `source`).
 
 ## Daily work
 

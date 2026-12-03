@@ -135,22 +135,26 @@ def test_the_five_skills_hold_one_launch_paragraph() -> None:
     assert "never in a shell variable" in shell
 
 
-STALE_BUILD = (
-    "Another project runs chantier from its checkout in plugin mode, a build uv caches by version: "
-    "it changes at each version bump. The board server, its writer and the forge hub, started "
-    "from another project's session, run that build and serve every project of the surface, "
-    "chantier included, with no notice while the version is equal, until the next version bump "
-    "or until replaced; while a chantier dev session holds its seat (its `seat.json` names a "
-    "`build`, its watcher's lock is held) its checkout's build serves the surface and other "
-    "projects' watchers start no board, and a board of another build is replaced by `serve "
-    "--restart` on the user's yes; a chantier session in the dev mode is told, on `status`, the "
-    "watcher's start line and `serve`, when the board runs another build than its checkout's, "
-    "even at the same version string (`server.json` records each entry's `source`)."
+CHECKOUT_BUILD = (
+    "Another project runs chantier from its checkout in plugin mode, a build that points at the "
+    "checkout's source, so each new process runs the code the checkout holds, with no version "
+    "bump; uv builds again only when `pyproject.toml` changes. A process already running (a "
+    "board, its writer, the forge hub, a watcher) keeps the modules it has loaded until it is "
+    "replaced (for the board, `serve --restart` on the user's yes), and anything it loads or "
+    "serves later (a module, a card, a web client file) comes from the checkout as it then "
+    "stands, with no notice at equal versions. While a chantier dev session holds its seat (its "
+    "`seat.json` names a `build`, its watcher's lock is held), watchers of another build (a "
+    "plugin copy, another checkout) start no board, and a board of another build is replaced by "
+    "`serve --restart` on the user's yes; a plugin-mode session of the same checkout is the same "
+    "build. The dev session is still told, on `status`, the watcher's start line and `serve`, "
+    "when the board runs another build than its checkout's (`server.json` records each entry's "
+    "`source`)."
 )
 
 
-def test_the_shipped_docs_state_the_dev_mode_rule_and_the_stale_build() -> None:
-    """The dev mode only for chantier itself, in the same words, and the accepted stale build."""
+def test_the_shipped_docs_state_the_dev_mode_rule_and_the_checkout_build() -> None:
+    """The dev mode only for chantier itself, in the same words, and the build a checkout's
+    plugin mode runs."""
     refs = SKILL / "references"
     for path in (
         PLUGIN_ROOT / "AGENTS.md",
@@ -160,10 +164,12 @@ def test_the_shipped_docs_state_the_dev_mode_rule_and_the_stale_build() -> None:
     ):
         assert "when the session's project is chantier" in _flat(path), path.name
     for name in ("AGENTS.md", "CONTRIBUTING.md"):
-        assert _flat(PLUGIN_ROOT / name).count(STALE_BUILD) == 1, name
+        assert _flat(PLUGIN_ROOT / name).count(CHECKOUT_BUILD) == 1, name
     assert (
-        "A board started from another project's session runs that build for every project, "
-        "chantier too, with no notice at equal versions."
+        "A board started from another project's session runs that session's build for every "
+        "project, chantier too, with no notice at equal versions. A plugin copy's build stays as "
+        "built; a checkout's build keeps the modules already loaded until restarted, and what it "
+        "loads or serves later comes from the checkout as it then stands."
     ) in _flat(refs / "topics" / "board-restart.md")
 
 

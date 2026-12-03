@@ -84,7 +84,7 @@ OPENED: dict[str, str] = {}  # the PR the scripted Driver opened for a CR
 # the main batch's sections; GitLab runs only the `gitlab` unit.
 UNITS = {
     "parallel": (380, ["github"], ["scenario", "close_batch", "retro_cases", "next_advice",
-                                   "launcher_modes"]),
+                                   "launcher_modes", "checkout_build"]),
     "stack": (
         750,
         ["github"],
@@ -12807,8 +12807,83 @@ def launcher_modes(w: World) -> None:
           "environment)", before is not None and before == after, f"{before} {after}")
 
 
+def checkout_build(w: World) -> None:
+    note("\n## 19f. A checkout's plugin build points at its source (its own uv cache, so a download)")
+    checkout = HERE.parent
+    root = w.root / "cb"  # short names: uv's git checkouts, inside its cache, are deep (Windows)
+    clone, copy, cache = root / "c", root / "n", root / "u"
+    root.mkdir()
+    sha = w.sh("git", "rev-parse", "HEAD", cwd=checkout)  # the committed head is what is tried
+    w.sh("git", "clone", "--quiet", str(checkout), str(clone), cwd=root)
+    w.sh("git", "checkout", "--quiet", "--detach", sha, cwd=clone)
+    shutil.copytree(clone, copy, ignore=shutil.ignore_patterns(".git"))
+    # PYTHONPATH would run the running checkout's code over the build's; never the user's cache
+    dropped = {"PYTHONPATH", "CHANTIER_SKILL_DIR", "VIRTUAL_ENV", "UV_OFFLINE",
+               "UV_PROJECT_ENVIRONMENT"}
+    env = {k: v for k, v in w.env.items() if k.upper() not in dropped}
+    env["UV_CACHE_DIR"] = str(cache)
+    edited = "skills/chantier/scripts/cli/src/chantier/commands/help.py"
+
+    def run(*args: str) -> tuple[int, list[str], str]:
+        p = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        note(f"    $ {' '.join(args)}  → exit {p.returncode}")
+        out = p.stdout.strip().splitlines()
+        for ln in out[:2]:
+            note(f"      {ln}")
+        return p.returncode, out, p.stderr.strip()[-400:]
+
+    def printed(source: Path) -> str:
+        """The first line a plugin-mode `help` of `source` prints, else what went wrong."""
+        code, out, err = run("uvx", "--from", source.as_posix(), "chantier", "--skill",
+                             (source / "skills" / "chantier").as_posix(), "help")
+        return out[0] if code == 0 and out else f"exit {code}: {err}"
+
+    def edit(source: Path, marker: str) -> None:
+        """Mark `help`'s first line, with no version change. Each marker has its own length:
+        Python tells a stale `.pyc` by the source's whole-second time and its size."""
+        file = source / edited
+        text, found = re.subn(r'f"topics[^:"]*: \{len', f'f"topics {marker}: {{len',
+                              file.read_text(encoding="utf-8"))
+        check(f"`help`'s printed line is edited in the throwaway copy ({marker})", found == 1,
+              f"{found} lines found in {edited}")
+        file.write_text(text, encoding="utf-8")
+
+    first = printed(clone)
+    edit(clone, "one")
+    second = printed(clone)
+    check("a plugin-mode call of a checkout prints an edit of its source, with no version change",
+          first.startswith("topics: ") and second.startswith("topics one: "), f"{first} | {second}")
+
+    code, _, err = run("uv", "sync", "--locked", "--project", clone.as_posix())
+    edit(clone, "twice")
+    code2, _, err2 = run("uv", "sync", "--locked", "--check", "--project", clone.as_posix())
+    third = printed(clone)
+    check("after a sync and a further edit the dev check stays green and the plugin call prints the "
+          "newest line", code == 0 and code2 == 0 and third.startswith("topics twice: "),
+          f"{code} {err} | {code2} {err2} | {third}")
+    status = w.sh("git", "status", "--short", cwd=clone)
+    check("the checkout's `git status` lists only the edited source file",
+          status == f"M {edited}", status)
+
+    first = printed(copy)
+    edit(copy, "one")
+    second = printed(copy)
+    check("a copy with no `.git` keeps its build: the same edit and call print the old line",
+          first.startswith("topics: ") and second == first, f"{first} | {second}")
+
+    # `@<sha>`: uv finds no default branch in a shallow clone, as CI's checkout gives
+    code, out, err = run("uvx", "--from", f"git+{clone.as_uri()}@{sha}", "python", "-c",
+                         "import chantier, pathlib; "
+                         "site = pathlib.Path(chantier.__file__).parents[1]; print(site.name); "
+                         "print(len(list(site.glob('_chantier_checkout.pth'))))")
+    check("a `git+file://` build, made from uv's cache, holds the package copy and no `.pth` file",
+          code == 0 and out == ["site-packages", "0"], f"{code} {out} {err}")
+
+
 CASES = {
     "launcher_modes": launcher_modes,
+    "checkout_build": checkout_build,
     "scenario": scenario,
     "close_batch": close_batch,
     "retro_cases": retro_cases,
