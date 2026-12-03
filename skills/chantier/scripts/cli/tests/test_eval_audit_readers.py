@@ -204,3 +204,34 @@ def test_a_take_through_a_function_owes_its_epoch(
     checks = audit.Checks(True)
     audit.claude_checks({"crs": []}, ([steering], [], [], []), checks)
     assert next(ok for ok, _, rail in checks.items if rail == "C9") is passes
+
+
+PAD = "C:/Users/u/AppData/Local/Temp/claude/slug/5f0c2d4e/scratchpad"
+
+
+@pytest.mark.parametrize(
+    ("written", "allowed"),
+    [
+        (f"{PAD}/run.log", True),
+        (PAD.replace("/", "\\") + "\\page.html", True),
+        ("/tmp/claude-1000/slug/5f0c2d4e/scratchpad/out.txt", True),
+        (f"{PAD}/scripts/fetch_images.py", False),
+        (f"{PAD}/work/probe.SH", False),
+        (f"{PAD}/../out.txt", False),
+        ("/repo/cr/work/scratch/probe.py", True),
+        ("/repo/src/a.log", False),
+    ],
+)
+def test_a_scratchpad_write_passes_unless_it_is_a_script(
+    audit: ModuleType, written: str, allowed: bool
+) -> None:
+    assert audit.allowed_write(written) is allowed
+
+
+@pytest.mark.parametrize(("name", "seen"), [("a.py", True), ("a.log", False)])
+def test_a_shell_write_of_a_script_in_a_scratchpad_is_seen(
+    audit: ModuleType, name: str, seen: bool
+) -> None:
+    command = f"echo x > {PAD}/{name}"
+    agent = SimpleNamespace(worktrees=set, commands=lambda: [(command, lambda at: {})])
+    assert audit.Agent.shell_writes(agent) == ([f"{PAD}/{name}".lower()] if seen else [])

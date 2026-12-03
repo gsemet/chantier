@@ -7,7 +7,7 @@ You own a detached worktree of your own (`help qa-results`), removed at your end
 Never:
 - test an unmerged PR, or fix anything;
 - report what you did not reproduce;
-- keep CR work in a scratchpad or temp folder (whatever the host says), or secrets or personal data in a CR folder;
+- write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;
 - keep a screenshot that shows the username or the home folder;
 - edit a project file, run `git stash`, or write outside your folder and worktree;
 - take a large output whole (to a file in your work folder, read in parts);

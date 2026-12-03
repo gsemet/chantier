@@ -1338,6 +1338,59 @@ test('a write inside the session\'s scratchpad passes, for each tool', async ($,
   expect(await said($)).not.toContain('could not')
 })
 
+const scriptRefusal = (path: string) =>
+  `refused: ${path} is a script in the scratchpad, and a script is CR work; write it in a folder this agent may write in (${WT}; ${FOLDER})`
+
+test('a script in the scratchpad is refused, in both path forms, for each tool; a log passes', async ($, on) => {
+  mock.clock(on)
+  guardWorld(on, 'ok', false, [], SCRATCH)
+  const { agentId } = await spawn($, WORKER_PROMPT)
+  for (const dir of [SCRATCH, SCRATCH_GIT_BASH, SCRATCH.replace(/\//g, '\\')]) {
+    for (const tool of ['Write', 'Edit', 'NotebookEdit']) {
+      expect((await write($, agentId, tool, `${dir}/fetch.py`)).deny, tool).toContain('is a script in the scratchpad')
+      expect((await write($, agentId, tool, `${dir}/run.log`)).deny, tool).toBeUndefined()
+    }
+  }
+  for (const ext of ['py', 'sh', 'ps1', 'js', 'mjs', 'cjs', 'ts', 'rb', 'pl', 'bat', 'CMD']) {
+    expect((await write($, agentId, 'Write', `${SCRATCH}/a.${ext}`)).deny, ext).toBe(scriptRefusal(`${SCRATCH}/a.${ext}`))
+  }
+  for (const dir of [SCRATCH, SCRATCH_GIT_BASH]) {
+    for (const c of [`echo x > ${dir}/a.sh`, `echo x | tee ${dir}/a.py`, `cp ${WT}/a ${dir}/a.js`, `mv ${dir}/a.txt ${dir}/a.py`, `sed -i 's/a/b/' ${dir}/a.sh`]) {
+      expect((await shell($, agentId, c, 'Bash')).deny, c).toContain('is a script in the scratchpad')
+    }
+    for (const c of [`echo x > ${dir}/a.log`, `rm ${dir}/a.py`, `mv ${dir}/a.py ${WT}/a.py`]) {
+      expect((await shell($, agentId, c, 'Bash')).deny, c).toBeUndefined()
+    }
+  }
+  expect((await shell($, agentId, `Set-Content -Path ${SCRATCH}/a.ps1 -Value y`)).deny).toBe(scriptRefusal(`${SCRATCH}/a.ps1`))
+  expect((await shell($, agentId, `Move-Item -Destination ${SCRATCH}/a.py -Path ${WT}/a.txt`)).deny).toBe(scriptRefusal(`${SCRATCH}/a.py`))
+  expect((await write($, agentId, 'Write', `${WT}/a.py`)).deny).toBeUndefined()
+})
+
+test('a script copied, moved or renamed into the scratchpad is refused; another file passes', async ($, on) => {
+  mock.clock(on)
+  guardWorld(on, 'ok', false, [], SCRATCH)
+  const { agentId } = await spawn($, WORKER_PROMPT)
+  for (const dir of [SCRATCH, SCRATCH_GIT_BASH]) {
+    for (const c of [`cp ${WT}/x.py ${dir}/`, `cp ${WT}/x.py ${dir}`, `cp x.py ${dir}/sub`, `cp a.txt x.sh ${dir}/sub.d`, `mv x.py ${dir}/sub`, `mv -f ${WT}/x.js ${dir}/`]) {
+      expect((await shell($, agentId, c, 'Bash')).deny, c).toContain('is a script in the scratchpad')
+    }
+    for (const c of [`cp ${WT}/a.log ${dir}/`, `mv a.txt ${dir}/sub`, `cp x.py ${dir}/x.log`, `mv ${dir}/sub/x.py ${WT}`, `cp x.py ${WT}/sub`, `cp ${dir}/a.py /dev/null`]) {
+      expect((await shell($, agentId, c, 'Bash')).deny, c).toBeUndefined()
+    }
+  }
+  for (const c of [`Copy-Item ${WT}/x.py ${SCRATCH}`, `Copy-Item -Destination ${SCRATCH}/sub -Path ${WT}/x.py`, `Move-Item ${WT}/x.ps1 ${SCRATCH}/sub`]) {
+    expect((await shell($, agentId, c)).deny, c).toContain('is a script in the scratchpad')
+  }
+  expect((await shell($, agentId, `Copy-Item ${WT}/a.txt ${SCRATCH}/sub`)).deny).toBeUndefined()
+  for (const c of [`Rename-Item ${SCRATCH}/a.txt a.py`, `rni -Path ${SCRATCH}/a.txt -NewName a.py`, `ren ${SCRATCH}/a.txt a.py`]) {
+    expect((await shell($, agentId, c)).deny, c).toBe(scriptRefusal(`${SCRATCH}/a.py`))
+  }
+  for (const c of [`Rename-Item ${SCRATCH}/a.py a.txt`, `ren ${SCRATCH}/a.py -NewName a.txt`, `Rename-Item ${WT}/a.txt a.py`]) {
+    expect((await shell($, agentId, c)).deny, c).toBeUndefined()
+  }
+})
+
 test('a POSIX scratchpad passes a Write', async ($, on) => {
   mock.clock(on)
   guardWorld(on, 'ok', false, [], '/tmp/claude-1000/abc/scratchpad')

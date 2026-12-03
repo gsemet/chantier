@@ -624,8 +624,9 @@ function minutesSince(iso: string | null, now: number): number | null {
 // sed -i, cp, mv, rm, Set-Content...); git, gh, glab and the chantier CLI write by their nature and
 // pass. A guard that cannot judge lets the call pass and says so in the board's note: a guard at
 // fault must cost nothing. What it cannot see (an interpreter's inline code, a script) is left alone.
-// A write inside the session's scratchpad, which the host names through `$.session.info()`, passes,
-// and so does a null device closing a command substitution.
+// A write inside the session's scratchpad, which the host names through `$.session.info()`, passes
+// unless it makes or changes a script file (by extension): a script is CR work. A null device
+// closing a command substitution passes too.
 
 type Worker = { folders: string[]; cwd: string }
 
@@ -768,6 +769,20 @@ const FIRST_PATH = new Set(['set-content', 'sc', 'add-content', 'ac', 'out-file'
 const LAST_PATH = new Set(['cp', 'copy', 'cpi', 'copy-item'])
 const VALUED = new Set(['-value', '-encoding', '-stream', '-filter', '-include', '-exclude', '-credential', '-itemtype', '-newname', '-name', '-width'])
 
+/** The arguments of a command that are not flags, nor a flag's value; a comma list is cut. */
+function plain(args: string[]): string[] {
+  const found: string[] = []
+  for (let k = 0; k < args.length; k++) {
+    const x = args[k] as string
+    if (x.startsWith('-') && x.length > 1) {
+      if (VALUED.has(x.toLowerCase())) k++
+      continue
+    }
+    found.push(...x.split(',').filter(p => p !== ''))
+  }
+  return found
+}
+
 /** The paths a segment writes, by the forms the guard knows; each is as written. */
 function writtenBy(seg: Seg): string[] {
   const out = [...seg.redirs]
@@ -775,18 +790,6 @@ function writtenBy(seg: Seg): string[] {
   while (w.length > 0 && /^[A-Za-z_]\w*=/.test(w[0] as string)) w = w.slice(1)
   const name = (w[0] ?? '').replace(/\\/g, '/').split('/').pop()!.toLowerCase().replace(/\.exe$/, '')
   const args = w.slice(1)
-  const plain = (xs: string[]) => {
-    const found: string[] = []
-    for (let k = 0; k < xs.length; k++) {
-      const x = xs[k] as string
-      if (x.startsWith('-') && x.length > 1) {
-        if (VALUED.has(x.toLowerCase())) k++
-        continue
-      }
-      found.push(...x.split(',').filter(p => p !== ''))
-    }
-    return found
-  }
   if (name === 'tee') out.push(...plain(args))
   else if (name === 'sed' || name === 'perl') {
     if (args.some(a => /^-[a-z]*i/.test(a) || a.startsWith('--in-place'))) {
@@ -814,9 +817,45 @@ function writtenBy(seg: Seg): string[] {
   return out
 }
 
-/** The one write the call makes outside the folders (a refusal), and the targets the guard could not read. */
-function judgeShell(command: string, cwd: string, folders: string[]): { outside: string | null; unjudged: string[] } {
+const SCRIPT = /\.(py|sh|ps1|js|mjs|cjs|ts|rb|pl|bat|cmd)$/i
+const REMOVERS = new Set(['rm', 'del', 'erase', 'ri', 'remove-item'])
+const MOVES = new Set(['mv', 'move', 'mi', 'move-item'])
+const RENAMES = new Set(['rename-item', 'rni', 'ren'])
+
+/**
+ * What a delete, copy, move or rename does to names: the paths it only takes away (no script is made
+ * there), and the script files it makes without writing their path (a rename's new name, a script
+ * source copied or moved into a folder, told by a destination with no extension).
+ */
+function namesOf(name: string, args: string[], written: string[]): { taken: string[]; made: string[] } {
+  if (REMOVERS.has(name)) return { taken: written, made: [] }
+  const found = plain(args)
+  const valueOf = (flag: RegExp) => {
+    const at = args.findIndex(a => flag.test(a))
+    return at >= 0 ? args[at + 1] : undefined
+  }
+  if (RENAMES.has(name)) {
+    const source = written[0] ?? ''
+    const next = valueOf(/^-newname$/i) ?? found[found.indexOf(source) + 1]
+    if (next === undefined || /[$%]/.test(source) || source.startsWith('~')) return { taken: written, made: [] }
+    return { taken: written, made: [slash(source).replace(/[^/]*$/, '') + next] }
+  }
+  if (!MOVES.has(name) && !LAST_PATH.has(name)) return { taken: [], made: [] }
+  const dest = valueOf(/^-destination$/i) ?? found[found.length - 1] ?? ''
+  const sources = found.filter(p => p !== dest)
+  const taken = MOVES.has(name) ? sources : []
+  const last = slash(dest).replace(/\/+$/, '').split('/').pop()!
+  const folder = /[\\/]$/.test(dest) || sources.length > 1 || !/[^.]\.[A-Za-z0-9]+$/.test(last)
+  if (!folder || NULLS.test(dest) || /[$%]/.test(dest) || dest.startsWith('~')) return { taken, made: [] }
+  const into = slash(dest).replace(/\/+$/, '')
+  const made = sources.map(p => slash(p).split('/').pop()!).filter(p => SCRIPT.test(p)).map(p => `${into}/${p}`)
+  return { taken, made }
+}
+
+/** The one write the call may not make (a refusal), and the targets the guard could not read. A write in `scratch`, the session's scratchpad, passes but a script's (`script`). */
+function judgeShell(command: string, cwd: string, folders: string[], scratch: string | null = null): { outside: string | null; script: boolean; unjudged: string[] } {
   let outside: string | null = null
+  let script = false
   const unjudged: string[] = []
   let moved = false
   for (const seg of splitShell(command)) {
@@ -826,6 +865,9 @@ function judgeShell(command: string, cwd: string, folders: string[]): { outside:
     if (MOVERS.has(name)) moved = true
     if (EXEMPT.has(name) || /^\$(env:)?chantier$/i.test(w[0] ?? '') || (name === 'uv' && /chantier\.py/.test(seg.raw))) continue
     const targets = writtenBy(seg)
+    const names = namesOf(name, w.slice(1), targets.slice(seg.redirs.length))
+    const taken = new Set(names.taken)
+    targets.push(...names.made)
     for (const m of seg.raw.matchAll(/\[(?:System\.)?IO\.File\]::(?:Write|AppendAll)\w*\s*\(\s*(?:(['"])([^'"]*)\1)?/gi)) {
       if (m[2] === undefined) unjudged.push('a [IO.File] write with a path it cannot read')
       else targets.push(m[2])
@@ -835,10 +877,17 @@ function judgeShell(command: string, cwd: string, folders: string[]): { outside:
       const path = slash(raw)
       if (/[$%]/.test(path) || path.startsWith('~')) unjudged.push(`${raw} holds a variable or ~`)
       else if (moved && !isAbsolute(path)) unjudged.push(`${raw} follows a change of folder`)
-      else if (outside === null && !folders.some(f => guardInside(f, isAbsolute(path) ? path : cwd + '/' + path))) outside = path
+      else if (outside === null) {
+        const abs = isAbsolute(path) ? path : cwd + '/' + path
+        if (folders.some(f => guardInside(f, abs))) continue
+        const scratched = scratch !== null && guardInside(scratch, abs)
+        if (scratched && (!SCRIPT.test(path) || (taken.has(raw) && !seg.redirs.includes(raw)))) continue
+        outside = path
+        script = scratched
+      }
     }
   }
-  return { outside, unjudged }
+  return { outside, script, unjudged }
 }
 
 /** The path field of a guarded tool's call (the arguments sit flat beside `tool`); null for any other tool. */
@@ -954,6 +1003,8 @@ export const register: Register = on => {
         return scratch
       }
       const listed = (known: Worker) => (scratch === null ? known.folders : [...known.folders, scratch]).join('; ')
+      const scriptRefusal = (path: string, known: Worker) =>
+        `refused: ${path} is a script in the scratchpad, and a script is CR work; write it in a folder this agent may write in (${known.folders.join('; ')})`
       if (shell && known !== undefined) {
         const command = (e as Record<string, unknown>).command
         if (typeof command !== 'string' || command.trim() === '') {
@@ -967,10 +1018,12 @@ export const register: Register = on => {
           }
           if (judged !== null && judged.outside !== null) {
             const dir = await scratchpad()
-            if (dir !== null) judged = judgeShell(command, known.cwd, [...known.folders, dir])
+            if (dir !== null) judged = judgeShell(command, known.cwd, known.folders, dir)
           }
           if (judged !== null && judged.outside !== null) {
-            refusal = `refused: a shell write to ${judged.outside} is outside the folders this agent may write in (${listed(known)}); the shell follows the same rule as Write and Edit`
+            refusal = judged.script
+              ? scriptRefusal(judged.outside, known)
+              : `refused: a shell write to ${judged.outside} is outside the folders this agent may write in (${listed(known)}); the shell follows the same rule as Write and Edit`
           } else if (judged !== null && judged.unjudged.length > 0) {
             note = `Write guard: could not judge the ${tool} call of agent ${String(id)} (${judged.unjudged.join('; ')}); the call passed.`
           }
@@ -986,6 +1039,8 @@ export const register: Register = on => {
             const dir = await scratchpad()
             if (dir === null || !guardInside(dir, abs)) {
               refusal = `refused: ${path} is outside the folders this agent may write in (${listed(known)}); write there`
+            } else if (SCRIPT.test(path)) {
+              refusal = scriptRefusal(path, known)
             }
           }
         }
