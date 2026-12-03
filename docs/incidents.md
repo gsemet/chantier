@@ -66,10 +66,12 @@ its card, topic, floor line or refusal, never here.
 - Rule: no shell call changes its folder into a CR folder, and whoever starts a background task
   stops it once it no longer counts. The CLI waits up to 10 s for a held CR folder, then refuses
   with the likely holders.
-- Where it lives: `chantier help session-shell`
+- Where it lives: `chantier help session-shell` for a Driver or a steering session
   ([stopping a task](../skills/chantier/references/topics/session-shell.md),
-  [the folder rule](../skills/chantier/references/topics/session-shell.md)), and the CLI's
-  refusal of a CR folder move.
+  [the folder rule](../skills/chantier/references/topics/session-shell.md)), a worker's card
+  (its `Shell:` line, "no `cd` into a CR folder") and `chantier help worker-shell`
+  ([a worker's background task](../skills/chantier/references/topics/worker-shell.md)), and the
+  CLI's refusal of a CR folder move.
 
 ## A second stack driver started on silence (2026-11-20)
 

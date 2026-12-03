@@ -289,10 +289,11 @@
   on a row not marked proved, with one sentence saying the path was never tried for real here; it
   writes nothing and reads no network; built on the user's answer simplify-cards-Q13, with no
   measured cost.
-  `help`: read-only, it prints a help topic whole from the plugin's own cards
-  (`references/topics.json` names each topic's readings, the roles it serves and the line that
-  names it), lists the topics, or one role's with `--for`, reading roles only as that data; it
-  needs no batch and no project, writes nothing, reads no network and never runs through a
+  `help`: read-only, it prints one help topic or several, each whole under its own header, from
+  the plugin's own cards (`references/topics.json` names each topic's readings, the roles it
+  serves and the line that names it; one unknown name refuses the whole call), lists the topics,
+  or one role's with `--for`, reading roles only as that data; it needs no batch (`--batch` is
+  accepted and ignored) and no project, writes nothing, reads no network and never runs through a
   profile; the CLI names a topic in a refusal or a line where a rare case starts; built on the
   user's answer simplify-cards-Q18 (2026-11-24), with no measured cost.
   `judge`: it words the steering session's ask to the user for a CR handed back, from the record

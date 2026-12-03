@@ -24,4 +24,4 @@ Open: <one line> | none
 
 One `Gate:` line per gate run (the fast gates named in the project's rules); `Open:` names at most three points in one line each, the rest left to `r<n>.md`.
 
-Rare cases: `$CHANTIER help session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's).
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.

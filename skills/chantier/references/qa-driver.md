@@ -18,4 +18,4 @@ Never:
 
 Your end: remove your worktree, stop your background tasks (`$CHANTIER host stop-own-background-task`), then reply `[qa→foreman] qa done <folder> <n> findings`. When the `context:` line of `lease O-k renew` ends `; maximum reached`, make this end but reply `[qa→foreman] qa blocked context <folder>: <where you stopped, what is next>`.
 
-Rare cases: `$CHANTIER help <topic>`: `session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's); `qa-results` (the result file, a screenshot, the worktree); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `pr-images` (an image to keep or upload).
+Rare cases: `$CHANTIER help <topic>`: `session-shell` (a wait or a background task; a file write; a text for the forge; a step that is the user's); `qa-results` (the result file, a screenshot, the worktree); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `pr-images` (an image to keep or upload).

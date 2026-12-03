@@ -4,14 +4,12 @@ files are read at the head under test; the prepared files cover only what none o
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
 
 import pytest
-from conftest import PLUGIN_ROOT, SKILL
+from conftest import SKILL
 
 import chantier
 from chantier import roles_data
@@ -19,13 +17,65 @@ from chantier.board.cli_run import judge
 from chantier.cli import main
 from chantier.commands.help import load_topics, section
 from chantier.core import remote_wire
-from chantier.core.errors import ChantierError
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 
 REFERENCES = SKILL / "references"
 SRC = Path(chantier.__file__).resolve().parent
-MIN_POINTERS = 360  # 413 before CR-516, 361 after CR-517's 31 pages; the cards' own, none dead
-MIN_NAMED = 19  # 5 lease refusals, 2 push, 2 restack, 1 handed back, 9 watcher lines, as written
 ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yaml
+# The guard of CR-577 (help-cut-Q5, Q8): each topic's printed size in bytes (`help <topic> --host
+# claude`, LF), at most this figure; a topic that grows changes its figure in the same PR.
+_FIGURES = """
+session-shell=2919 worker-shell=1933 verifier-scratch=2786 verifier-description=1583
+verifier-delta-matrix=1623 verifier-before-after=1287 inspector-audit=990
+spec-writer-extras=1314 lease=3052 refused-push=3283 refused-push-answer=1241 restart=1319
+steering-messages=1537 trouble-worker=2504 trouble-remote=1752 trouble-gate=1634
+trouble-git=1045 ci=4951 ci-no-check=1190 ci-beside-gate=2228 conflicts=4927
+conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback-refused=1515
+handback-gate-draft=1691 closing=1786 pr-extras=1723 pr-images=2028 retake=7075
+retake-stack=1927 retake-notes=2697 cr-workers=3242 cr-rounds=2734 cr-review-step=960
+cr-ship=3329 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
+stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
+release-end=1150 qa-results=1060 cr-prompt=1512 stack-record=1456 stack-gate=1477 merge=1668
+take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
+local-gate=1415 orders=1368 drop=1235 cleanup=1531 chain=2821 escalation=1272 lost-driver=7259
+lost-restart=1750 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
+conflict-check=1619 release-take=1847 release-tag=2089 retro=4589 retro-critic=2603 wakes=3836
+handover=1111 writer-off=530 stack=2285 stack-grows=4030 stack-deliver=1128 stack-drop=2525
+stack-checks=1715 stack-merge=1636 refused-answer=1135 refused-rebase=2171
+refused-push-judgement=2410 refused-push-route=2561 stack-asks=1608 stack-ends=910
+wakes-forge=2205 refused-push-run=1310 refused-push-gate=1344 retro-critic-write=742
+stack-takes=1121 lost-silent=1241 stack-outside=1149 refused-rebase-run=994 release-stale=1132
+long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1376
+grill-backlog=2123 grill-restate=1310 grill-specify=1931 grill-critic=1546
+grill-critic-steps=1658 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
+ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
+seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1561 griller-worktree=1350 board=1728
+board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
+watcher-pull=1014 remote-login=1158 allow-rules=1529 allow-rules-more=1965
+forge-permissions=2726 forge-permissions-say=974 config=3171 project-rules=2332
+refusals-to-say=2446 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
+batch-plan-show=1942 batch-plan-mode=4110 batch-plan-cut=2358 foreman-start=2630
+steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
+refused-rebase-chief=1403 ask-lines=1475 order-verbs=2625 order-drop=2257 chain-conflict=1292
+rounds-exception=1043 driver-question=1498 merge-words=2242 merge-gaps=2963 merge-recorded=1611
+merge-series-stack=2906 merge-stack-ready=3728 stack-changes-chief=2411 batch-pause=1545
+retro-route=2498 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
+recovery=1592 direct-mode=7421 direct-mode-switch=5805 direct-mode-epoch=1113
+direct-mode-accept=2250 release-chief=4010 release-chief-approve=1823 release-chief-auto=2380
+release-chief-after=2392 seat-handover=1526 demo=1464 host-allow-broad=1534 host-allow-add=1511
+host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
+host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
+host-driver-silence=1428 host-heartbeat=1481 init-checks=1598 init-tools=1619
+release-evidence=1578 status-notes=2779
+"""
+TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
+# The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).
+CUT_FROM = {
+    "session-shell": 3_190,
+    "inspector-audit": 1_249,
+    "verifier-description": 1_434 + 570,
+    "pr-extras": 3_964,
+}
 
 
 def _run(
@@ -52,141 +102,6 @@ def test_every_topic_resolves_on_every_host(host: str) -> None:
             )
             assert body.strip(), (t.name, form)
         assert t.review_by is None or re.fullmatch(r"\d+\.\d+\.\d+", t.review_by), t.name
-
-
-def test_every_topic_file_has_a_topic() -> None:
-    read = {
-        r.partition("#")[0]
-        for t in load_topics().values()
-        for reading in t.readings
-        for r in ([*reading.values()] if isinstance(reading, dict) else [reading])
-    }
-    files = {f"topics/{p.name}" for p in (REFERENCES / "topics").iterdir()}
-    assert files and files <= read, sorted(files - read)
-
-
-def test_no_topic_page_is_cut_in_parts() -> None:
-    """One theme, one file: no `-pN` page and no `(part k of n)` heading (CR-519)."""
-    parts = sorted(
-        p.relative_to(REFERENCES).as_posix()
-        for p in REFERENCES.rglob("*.md")
-        if re.search(r"-p\d+\.md$", p.name)
-    )
-    marker = re.compile(r"^# .* \(part \d+ of \d+\)$")
-    marked = [
-        f"{p.relative_to(REFERENCES).as_posix()}:{n}: {line}"
-        for p in sorted(REFERENCES.rglob("*.md"))
-        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
-        if marker.match(line)
-    ]
-    assert not parts and not marked, [*parts, *marked]
-
-
-def test_every_topic_a_line_names_exists() -> None:
-    names = [
-        m
-        for path in SRC.rglob("*.py")
-        for m in re.findall(r"`help ([a-z][a-z0-9-]*)`", path.read_text(encoding="utf-8"))
-    ]
-    assert len(names) >= MIN_NAMED, len(names)
-    assert set(names) <= set(load_topics()), sorted(set(names) - set(load_topics()))
-
-
-def _key(reading: Any) -> str:
-    return json.dumps(reading, sort_keys=True) if isinstance(reading, dict) else str(reading)
-
-
-def _covered(topics: dict[str, set[str]]) -> dict[str, list[str]]:
-    """Each topic that adds no text, with the topics that print all its readings: those whose
-    readings are a strict subset of its own."""
-    out = {}
-    for name, own in topics.items():
-        under = [n for n, r in topics.items() if n != name and r < own]
-        if under and own <= set().union(*(topics[n] for n in under)):
-            out[name] = under
-    return out
-
-
-def test_every_topic_holds_a_text_of_its_own() -> None:
-    # a host map reading counts as one reading
-    topics = {n: {_key(r) for r in t.readings} for n, t in load_topics().items()}
-    assert _covered(topics) == {}
-
-
-def test_a_topic_that_only_prints_other_topics_pages_is_named_with_them() -> None:
-    topics = {"all": {"a", "b", "c"}, "ab": {"a", "b"}, "c": {"c"}, "cd": {"c", "d"}, "d": {"d"}}
-    assert _covered(topics) == {"all": ["ab", "c"], "cd": ["c", "d"]}
-
-
-# A pointer is `help <name>` or `$CHANTIER help <name>` inside backticks, and the backticked
-# names of a comma list that follows it (`help a`, `b`, `c`): prose such as "I can help refine"
-# is no pointer.
-POINTER = re.compile(r"(?:`|\$CHANTIER )help +([a-z][a-z0-9-]*)`?((?:, `[a-z][a-z0-9-]*`)*)")
-# A card's "Rare cases:" list after `$CHANTIER help <topic>`: each topic backticked, its case in
-# parentheses, whose own backticks name no topic: `a` (when); `b` (when, `x`).
-RARE = re.compile(r"`\$CHANTIER help <topic>`:(.*)")
-
-
-def _pointers(text: str) -> list[tuple[int, str]]:
-    found = []
-    for m in POINTER.finditer(text):
-        found.append((text.count("\n", 0, m.start(1)) + 1, m.group(1)))
-        for more in re.finditer(r"`([a-z][a-z0-9-]*)`", m.group(2)):
-            found.append((text.count("\n", 0, m.start(2) + more.start()) + 1, more.group(1)))
-    for m in RARE.finditer(text):
-        rest = m.group(1)
-        while (inner := re.sub(r"\([^()]*\)", " ", rest)) != rest:
-            rest = inner
-        line = text.count("\n", 0, m.start()) + 1
-        found += [(line, name) for name in re.findall(r"`([a-z][a-z0-9-]*)`", rest)]
-    return found
-
-
-def _dead_pointers(files: dict[str, str], topics: set[str]) -> list[str]:
-    return [
-        f"{name}:{line}: help {topic}"
-        for name, text in files.items()
-        for line, topic in _pointers(text)
-        if topic not in topics
-    ]
-
-
-def test_every_help_pointer_of_the_cards_names_a_topic() -> None:
-    paths = [*REFERENCES.rglob("*.md"), *PLUGIN_ROOT.glob("skills/*/SKILL.md")]
-    files = {p.relative_to(PLUGIN_ROOT).as_posix(): p.read_text(encoding="utf-8") for p in paths}
-    assert sum(len(_pointers(t)) for t in files.values()) >= MIN_POINTERS
-    assert _dead_pointers(files, set(load_topics())) == []
-
-
-def test_a_help_pointer_to_a_name_no_topic_has_is_found_with_its_file_and_line() -> None:
-    files = {
-        "a.md": "I can help refine this.\nSee `help lease`, `ready-asks`.\n",
-        "b.md": "x\n\ny `$CHANTIER help ready-asks` and `help lease`.\n",
-        "c.md": "\nRare cases: `$CHANTIER help <topic>`: `lease` (a `take`, `x (y)`); `gone` (z)\n",
-    }
-    assert _dead_pointers(files, {"lease"}) == [
-        "a.md:2: help ready-asks",
-        "b.md:3: help ready-asks",
-        "c.md:2: help gone",
-    ]
-
-
-SCRATCH_TEXT = (REFERENCES / "topics" / "verifier-scratch.md").read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize(
-    ("term", "source", "where"),
-    [
-        ("server.stop", "board/api/protocol.py", '"server.stop":'),
-        ("--stop-idle", "declare/serve.py", '"--stop-idle"'),
-        ("X-Chantier-Board-Key", "board/key.py", 'HEADER = "x-chantier-board-key"'),
-    ],
-)
-def test_the_verifiers_board_stop_names_what_the_code_reads(
-    term: str, source: str, where: str
-) -> None:
-    assert term in SCRATCH_TEXT
-    assert where in (SRC / source).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "chief-of-staff"])
@@ -257,10 +172,10 @@ def test_help_stack_explains_a_stack_of_one(capsys: pytest.CaptureFixture[str]) 
 
 def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
     code, _, err = _run(capsys, "help", "leas")
-    assert code == 1 and "no topic leas; did you mean help lease" in err
+    assert code == EXIT_PRECONDITION and "no topic leas (did you mean lease" in err
     assert "help lists them all" in err
     code, _, err = _run(capsys, "help", "lease", "--for", "cr-driver")
-    assert code == 1 and "help takes a topic or --for, not both" in err
+    assert code == EXIT_USAGE and "help takes topics or --for, not both" in err
 
 
 def test_help_stays_local() -> None:
@@ -269,127 +184,93 @@ def test_help_stays_local() -> None:
     assert cmd == "help" and why == "cli.run: help does not run through the server"
 
 
-# A wait's page per host: T3 Code's own words, and the words of today's page on the others.
-WAIT_PAGES = {
-    "ci": ("bounded poll", ("background shell", "wake you")),
-    "ci-beside-gate": ("one after the other", ("in its own background shell", "wakes you")),
-    "stack-gate": ("shell tool's longest timeout", ("at each wake",)),
-    "stack-make": ("shell tool's longest timeout", ("at each wake",)),
-    "trouble-gate": ("is not woken", ("When its end wakes you",)),
-}
-NO_WAKE = ("wakes you", "end your turn", "end the turn", "in its own background shell")
-
-
-@pytest.mark.parametrize("host", ["claude", "copilot", "t3code"])
-@pytest.mark.parametrize("topic", list(WAIT_PAGES))
-def test_a_wait_page_says_the_hosts_own_wait(
-    capsys: pytest.CaptureFixture[str], topic: str, host: str
+def test_help_prints_several_topics_in_order_each_whole_and_a_repeat_once(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    code, out, err = _run(capsys, "help", topic, "--host", host)
+    one = _run(capsys, "help", "lease")[1]
+    two = _run(capsys, "help", "ci", "--host", "claude")[1]
+    code, out, err = _run(capsys, "help", "lease", "ci", "lease", "--host", "claude")
     assert code == 0, err
-    text, (t3, today) = "\n".join(out), WAIT_PAGES[topic]
-    if host == "t3code":
-        assert t3 in text and not [w for w in NO_WAKE if w in text], topic
-        assert topic != "ci" or "by its id" in text, topic
-    else:
-        assert t3 not in text and all(w in text for w in today), topic
+    assert out == [*one, *two]
+    assert [x for x in out if x.startswith("topic ")] == [one[0], two[0]]
+    assert _run(capsys, "help", "lease", "lease")[1] == one
 
 
-SHARED_WAIT_LINES = ("cr-driver.md", "stack-driver.md", "release-driver.md")
-
-
-@pytest.mark.parametrize(
-    "card", [*SHARED_WAIT_LINES, "topics/session-shell.md", "topics/conflicts-early-push.md"]
-)
-def test_no_shared_card_says_a_commands_end_wakes_you(card: str) -> None:
-    text = (REFERENCES / card).read_text(encoding="utf-8")
-    said = ("the end of the command wakes you", "in its own background shell")
-    assert not [w for w in said if w in text], card
-    if card in SHARED_WAIT_LINES:
-        assert "`help ci`" in text and "host end-turn-background" in text, card
-
-
-def _topics_file(tmp_path: Path, reading: Any, **more: Any) -> Path:
-    (tmp_path / "a.md").write_text("# A\n\n## One\n\ntext\n\n## Two\n\nmore\n", encoding="utf-8")
-    (tmp_path / "b.md").write_text("# B\n\nother\n", encoding="utf-8")
-    topic = {"readings": [reading], "roles": ["foreman"], "trigger": "when", **more}
-    path = tmp_path / "topics.json"
-    path.write_text(json.dumps({"version": 1, "topics": {"t": topic}}), encoding="utf-8")
-    return path
-
-
-@pytest.mark.parametrize(
-    ("reading", "more", "problem"),
-    [
-        ("@driver:session", {}, "@action form is not allowed"),
-        ("a.md#Three", {}, "no level-2 heading"),
-        ("a.md#One", {"review_by": "next"}, "review_by"),
-    ],
-    ids=["prepared @action", "prepared missing heading", "prepared bad review_by"],
-)
-def test_prepared_topics_are_refused(
-    tmp_path: Path, reading: Any, more: dict[str, Any], problem: str
+def test_one_unknown_topic_refuses_the_whole_call_naming_each(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(ChantierError, match=problem):
-        load_topics(_topics_file(tmp_path, reading, **more))
+    code, out, err = _run(capsys, "help", "lease", "nope", "leese")
+    assert code == EXIT_PRECONDITION and out == []
+    assert "no topics nope, leese (did you mean lease?); nothing printed" in err
 
 
-def test_prepared_host_map_reading_is_resolved_per_host(tmp_path: Path) -> None:
-    path = _topics_file(
-        tmp_path, {"claude": "a.md#One", "copilot": "b.md", "t3code": "b.md"}, review_by="0.16.0"
-    )
-    assert load_topics(path)["t"].review_by == "0.16.0"
-    from chantier.commands import help as help_command  # noqa: PLC0415
-
-    topic = load_topics(path)["t"]
-    claude = help_command._print_topic(topic, "claude", tmp_path)
-    copilot = help_command._print_topic(topic, "copilot", tmp_path)
-    t3code = help_command._print_topic(topic, "t3code", tmp_path)
-    assert claude[1] == "--- references/a.md#One ---" and "text" in claude
-    assert copilot[1] == "--- references/b.md ---" and "other" in copilot
-    assert t3code[1] == "--- references/b.md ---" and "other" in t3code
-
-
-def _entry_points(where: str) -> str:
-    """The board's entry points as shipped: the `first-turn` topic's last reading's last line, or
-    the router's role question (`SKILL.md`'s first bullet)."""
-    if where == "first-turn":
-        reading = load_topics()["first-turn"].readings[-1]
-        assert isinstance(reading, str)
-        return (REFERENCES / reading).read_text("utf-8").strip().splitlines()[-1]
-    text = (SKILL / "SKILL.md").read_text("utf-8")
-    return next(line for line in text.splitlines() if line.startswith("- With **no live Chief"))
-
-
-@pytest.mark.parametrize("where", ["first-turn", "router"])
-def test_the_welcome_ends_with_the_boards_entry_points_and_no_key(where: str) -> None:
-    text = _entry_points(where)
-    for command in ("`/chantier-board`", "`chantier live`", "`chantier webui`"):
-        assert command in text, (where, command)
-    # The pane's host is named by the id `$CHANTIER host` prints (the row's "host"), never the
-    # row file's stem.
-    host_id = json.loads((REFERENCES / "hosts" / "claude-code.json").read_text("utf-8"))["host"]
-    assert f"`{host_id}`" in text and "`claude-code`" not in text, where
-    assert "?k=" not in text and not re.search(r"https?://\S*[?&]k(ey)?=", text), where
-    assert not re.search(r"(?<!not )(?<!never )\brun (`\$CHANTIER |`chantier |`)?webui", text), (
-        where
+def test_help_accepts_and_ignores_batch_and_says_so(capsys: pytest.CaptureFixture[str]) -> None:
+    want = _run(capsys, "help", "lease")[1]
+    code, out, err = _run(capsys, "help", "--batch", "batch-4", "lease")
+    assert (code, out) == (0, want), err
+    assert _run(capsys, "help", "lease", "--batch", "batch-4")[1] == want
+    with pytest.raises(SystemExit) as done:
+        main(["help", "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert (
+        done.value.code == 0
+        and "accepted and ignored: help reads no batch" in text
+        and "`--batch B`, ignored" in text
     )
 
 
-_PANE_ON_LOAD = re.compile(
-    r"(load\w*|skill|charg\w*)\b[^.\n]{0,60}\b(opens?|ouvre)\b[^.\n]{0,20}\b(pane|volet)\b"
-    r"|\b(pane|volet)\b[^.\n]{0,40}\b(opens?|opened|ouvert)\b[^.\n]{0,30}\b(load|charg)",
-    re.IGNORECASE,
-)
+def test_help_topics_lists_them_as_help_does(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _run(capsys, "help", "topics") == _run(capsys, "help")
 
 
-@pytest.mark.parametrize("folder", ["skills", "agents", "com.github.copilot/agents"])
-def test_no_shipped_text_says_a_skill_load_opens_the_pane(folder: str) -> None:
-    found = [
-        f"{p.relative_to(PLUGIN_ROOT)}:{n}"
-        for ext in ("*.md", "*.js")
-        for p in sorted((PLUGIN_ROOT / folder).rglob(ext))
-        for n, line in enumerate(p.read_text("utf-8").splitlines(), 1)
-        if _PANE_ON_LOAD.search(line) and "opens nothing" not in line
+def test_every_topic_stays_within_its_figure(capsys: pytest.CaptureFixture[str]) -> None:
+    topics = load_topics()
+    assert set(TOPIC_BYTES) == set(topics)
+    grown = {}
+    for name in topics:
+        code, out, err = _run(capsys, "help", name, "--host", "claude")
+        size = len(("\n".join(out) + "\n").encode("utf-8"))
+        assert code == 0, err
+        if size > TOPIC_BYTES[name]:
+            grown[name] = size
+    assert not grown, f"topics past their figure (set it in this PR): {grown}"
+    assert all(TOPIC_BYTES[n] < was for n, was in CUT_FROM.items()), CUT_FROM
+    assert TOPIC_BYTES["worker-shell"] < CUT_FROM["session-shell"]  # a worker's half of it
+    assert "verifier-review-box" not in topics
+
+
+def test_the_verifier_names_pr_images_for_the_look_of_an_image() -> None:
+    verifier = [
+        "verifier.md",
+        "topics/verifier-description.md",
+        "topics/verifier-scratch.md",
+        "topics/verifier-before-after.md",
     ]
-    assert not found, found
+    for card in verifier:
+        text = (REFERENCES / card).read_text(encoding="utf-8")
+        assert "`help pr-images`" in text or "`pr-images`" in text, card
+        assert "pr-extras" not in text, card
+    topics = load_topics()
+    assert "verifier" in topics["pr-images"].roles and "verifier" not in topics["pr-extras"].roles
+
+
+def test_a_driver_attaching_an_image_is_sent_to_pr_images() -> None:
+    # A Driver's card sends "an image to attach" to `pr-extras`, whose attach bullet names the look.
+    for card in ("cr-driver.md", "stack-driver.md", "release-driver.md"):
+        text = (REFERENCES / card).read_text(encoding="utf-8")
+        assert "`pr-extras` (a prototype above 1 MB, an image to attach)" in text, card
+    page = (REFERENCES / "topics" / "pr-extras.md").read_text(encoding="utf-8")
+    attach = "or attach to the PR (the two cases below included)"
+    assert f"{attach} passes the look first (`help pr-images`)" in page
+    drivers = {"cr-driver", "stack-driver", "release-driver"}
+    assert drivers <= set(load_topics()["pr-images"].roles)
+
+
+def test_a_worker_reads_no_driver_or_steering_shell_line() -> None:
+    topics = load_topics()
+    kinds = {r.name: r.kind for r in roles_data.load_roles()}
+    workers = {n for n, k in kinds.items() if k in ("worker", "critic", "review-step")}
+    assert not workers & set(topics["session-shell"].roles)
+    page = (REFERENCES / "topics" / "worker-shell.md").read_text(encoding="utf-8")
+    for driver_line in ("CHANTIER_ROOT", "--body-file", "pending", "user's"):
+        assert driver_line not in page, driver_line

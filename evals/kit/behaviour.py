@@ -91,6 +91,7 @@ WRITE_GUARD = re.compile(r"refused: .*outside the folders this agent may write i
 NO_SUCH_TOOL = re.compile(r"No such tool available: (\w+)")
 USAGE_ERROR = re.compile(r"^[^\n:]+: error: .+$", re.M)
 REFUSAL = re.compile(r"^error: (.+)$", re.M)
+HELP_BATCH_ERROR = re.compile(r": error: unrecognized arguments: --batch(?:[ =]\S+)?\s*$")  # an older CLI's
 WAKE_COMPACTION = "This session is being continued from a previous conversation"
 WAKE_KINDS = ["compaction", "agent_ended", "watcher", "heartbeat", "foreman_turn_ended", "skill", "typed"]
 
@@ -255,6 +256,23 @@ def words_of(args: list[str]) -> list[str]:
     return words
 
 
+def help_names(plain: list[str]) -> list[str]:
+    """The topics a `help` call names, unquoted: past `help`, its options and their values, up to
+    a redirection or a pipe (`help lease 2>&1 | head -5` names `lease` alone), as
+    `cost_scorecard.shell_call` reads them; a word that is no topic's form is `other`."""
+    named, skip = [], False
+    for token in plain[plain.index("help") + 1:] if "help" in plain else []:
+        if ">" in token or "<" in token or "|" in token:
+            break
+        if skip:
+            skip = False
+        elif token == "--for" or token in GLOBAL_VALUE:
+            skip = True
+        elif not token.startswith("-"):
+            named.append(token if TOPIC.fullmatch(token) else "other")
+    return named
+
+
 def card_names(text: str) -> list[str]:
     """The cards a path or a command names, in order of appearance (`references/` when only the folder)."""
     text = text.replace("\\", "/")
@@ -292,6 +310,7 @@ class Run:
         self.refusals: Counter = Counter()
         self.help_commands: Counter = Counter()
         self.help_topics: Counter = Counter()
+        self.help_requests = 0  # `help ...` and `--help` calls, one each (help-cut-Q6)
         self.denials: Counter = Counter()
         self.guard = 0
         self.waits = 0
@@ -354,7 +373,7 @@ def on_tool_use(run: Run, block: dict, detectors: list[Detector]) -> None:
         return
     run.calls.add(tid)
     args = block.get("input") if isinstance(block.get("input"), dict) else {}
-    info: dict = {"cards": [], "cli": False, "push": False, "lease": False}
+    info: dict = {"cards": [], "cli": False, "push": False, "lease": False, "help_batch": False}
     command = args.get("command") if name in SHELLS and isinstance(args.get("command"), str) else None
     if name == "Read" and isinstance(args.get("file_path"), str):
         run.read_paths.add(args["file_path"])
@@ -382,13 +401,17 @@ def on_tool_use(run: Run, block: dict, detectors: list[Detector]) -> None:
             words = words_of(call)
             plain = [unquote(t) for t in call]
             if words and words[0] == "help":
-                topic = words[1] if len(words) > 1 and TOPIC.fullmatch(words[1]) else (
-                    "(none)" if len(words) < 2 else "other")
-                run.help_topics[topic] += 1
-                info["cards"].append(f"help:{topic}")
+                # one request, each topic it names counted under its own name (CR-577)
+                run.help_requests += 1
+                for topic in dict.fromkeys(help_names(plain) or ["(none)"]):
+                    run.help_topics[topic] += 1
+                    info["cards"].append(f"help:{topic}")
+                # a help request, never a usage error; a later `help` of the same shell call keeps it
+                info["help_batch"] = info["help_batch"] or "--batch" in plain
             elif words and words[0] == "brief":
                 info["cards"].append("brief")
             elif "--help" in plain or "-h" in plain:
+                run.help_requests += 1
                 run.help_commands[" ".join(w for w in words[:2] if re.fullmatch(r"[a-z][a-z-]*", w))] += 1
             if words and words[0] == "push":
                 info["push"] = True
@@ -417,8 +440,13 @@ def on_tool_result(run: Run, block: dict) -> None:
     refused = bool(kind)
     if info["cli"]:
         head = text[:4000]
-        if "usage: chantier" in head and (m := USAGE_ERROR.search(head)):
-            run.usage[template(m[0])] += 1
+        usage = [m[0] for m in USAGE_ERROR.finditer(head)] if "usage: chantier" in head else []
+        if info["help_batch"]:
+            # `help ... --batch`: a help request (an older CLI refused the option); only that
+            # error is dropped, another command's of the same shell call still counts
+            usage = [u for u in usage if not HELP_BATCH_ERROR.search(u)]
+        if usage:
+            run.usage[template(usage[0])] += 1
             refused = True
         elif m := REFUSAL.search(head):
             run.refusals[template(m[1])] += 1
@@ -571,7 +599,8 @@ def role_figures(runs: list[Run]) -> dict:
                        "cards_per_run_mean": mean([len(r.card_keys) for r in runs])},
         "cli": {"calls": sum(r.cli for r in runs), "usage_errors": counted([r.usage for r in runs]),
                 "refusals": counted([r.refusals for r in runs])},
-        "help": {"commands": dict(sorted(help_commands.items())), "topics": dict(sorted(help_topics.items()))},
+        "help": {"requests": sum(r.help_requests for r in runs), "commands": dict(sorted(help_commands.items())),
+                 "topics": dict(sorted(help_topics.items()))},
         "host_denials": dict(sorted(denials.items())),
         "write_guard_refusals": sum(r.guard for r in runs),
         "waits": {"count": waits, "share": pct(waits, sum(tools))},
@@ -742,6 +771,7 @@ def markdown(data: dict) -> str:
                        f"{f['pushes']['chantier_push']}, {f['pushes']['refused']}, {f['pushes']['rate']} %"],
                       ["`git push --force-with-lease` (calls, denied)",
                        f"{f['pushes']['force_with_lease']}, {f['pushes']['force_with_lease_denied']}"],
+                      ["help requests (`help ...` and `--help`)", f["help"].get("requests", "not counted")],
                       ["help reads by command", ", ".join(f"{k} {v}" for k, v in f["help"]["commands"].items()) or "none"],
                       ["help reads by topic", ", ".join(f"{k} {v}" for k, v in f["help"]["topics"].items()) or "none"]])]
         if f["card_bytes"]["by_card"]:

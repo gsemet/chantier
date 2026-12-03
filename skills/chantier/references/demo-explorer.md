@@ -15,4 +15,4 @@ Never:
 
 Reply: the path of `demo/demo.md` and the open questions, at most ten lines.
 
-Rare cases: `$CHANTIER help session-shell` (a shell call that chains, assigns, waits, backgrounds or changes folder; a file write; a text for the forge; a step that is the user's).
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.

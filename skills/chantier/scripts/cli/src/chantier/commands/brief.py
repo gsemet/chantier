@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chantier.board.projects import project_name
+from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.crs import batch_cr
 from chantier.commands.driver import _cr_driver_block, stack_block
@@ -52,7 +53,6 @@ from chantier.roles_data import Role, load_roles
 from chantier.stack_shape import shape_line
 from chantier.status.views import shown_title
 
-CLOSING = "`$CHANTIER next` says what is due; `$CHANTIER help <topic>` when a line names one."
 STEERING_ROLES = ("foreman", "chief-of-staff")
 DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver")
 ORDER, STACK, FOLDER, NONE = "order", "stack", "folder", "none"
@@ -367,7 +367,7 @@ def brief(args: argparse.Namespace) -> list[str]:
         "=== facts\n" + "\n".join(facts.lines),
         *([points_section(args.points, repo.changes)] if args.points is not None else []),
         f"=== host rows: {host}\n" + "\n".join(_rows(role, host)),
-        CLOSING,
+        closing(role.name),
     ]
     name = folder.name if folder else (args.unit or "none")
     path = (
