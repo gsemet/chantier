@@ -41,7 +41,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     t3code-host-mismatch  a run set up for claude, its batch on t3code: the audit's host check fails
     t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
     t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
-    audit-cost-no-uv   the README and the runbooks at the head (the two audit commands, the T3 Code budget $30/$45, the `one hour` wait, no `gh workflow run`); the cost call's argv, recorded in the process, runs no `uv`; after `uv sync --locked --check` exits 0, with a `uv` shim first on PATH that exits 1 and a staged venv executable held open, the audit of the clean batch on Claude and on T3 Code prints a `## Cost` figure and calls no `uv` for it; in a staged venv lacking `chantier` it prints `not measured (<the child's first line>)` with its own exit code; on Copilot the cost is today's `uv run --locked --project <ROOT> chantier cost` call
+    audit-cost-no-uv   the README and the runbooks at the head (the two audit commands, the launch step's sync and served build check, the T3 Code budget $30/$45, the `one hour` wait, no `gh workflow run`); the cost call's argv, recorded in the process, runs no `uv`; after `uv sync --locked --check` exits 0, with a `uv` shim first on PATH that exits 1 and a staged venv executable held open, the audit of the clean batch on Claude and on T3 Code prints a `## Cost` figure and calls no `uv` for it; in a staged venv lacking `chantier` it prints `not measured (<the child's first line>)` with its own exit code; on Copilot the cost is today's `uv run --locked --project <ROOT> chantier cost` call
 
 Everything lives in one temporary folder, removed at the end unless --keep: a bare repository that
 stands for the sandbox's origin, the workspace, the fake forge's state (`sandbox_forge.py`) and the
@@ -2455,13 +2455,20 @@ def case_t3code_store_unreadable(run: Run) -> str:
 OLD_AUDIT = "uv run --locked --project <this checkout> python evals/kit/audit.py"
 NEW_AUDIT = ("uv sync --locked --check --project <this checkout>",
              "uv run --no-sync --project <this checkout> python evals/kit/audit.py")
+# the launch step's own texts, which the audit's two commands do not hold: the README's, then a runbook's
+README_LAUNCH = ("**The checkout synced, its served build checked.**",
+                 'uvx --from "<this checkout>" python -P -c',
+                 'sys.exit(bool(d))" "<this checkout>"',
+                 "the operator does not start")
+LAUNCH = ("Before the operator starts: `uv sync --locked --check --project <this checkout>`",
+          "`uvx --from <this checkout>` check")
 # the README and the runbooks at the head: (file, the texts it holds, the texts it does not)
 DOC_CHECKS = [
-    ("README.md", ["$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
-    ("full/RUNBOOK.md", [*NEW_AUDIT, "one hour"], [OLD_AUDIT, "gh workflow run"]),
-    ("real-foreman/RUNBOOK.md", [*NEW_AUDIT, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
-    ("real-direct/RUNBOOK.md", [*NEW_AUDIT, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
-    ("claude-planted/RUNBOOK.md", [*NEW_AUDIT], [OLD_AUDIT, "gh workflow run"]),
+    ("README.md", [*README_LAUNCH, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("full/RUNBOOK.md", [*NEW_AUDIT, *LAUNCH, "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("real-foreman/RUNBOOK.md", [*NEW_AUDIT, *LAUNCH, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("real-direct/RUNBOOK.md", [*NEW_AUDIT, *LAUNCH, "$30", "$45", "one hour"], [OLD_AUDIT, "gh workflow run"]),
+    ("claude-planted/RUNBOOK.md", [*NEW_AUDIT, *LAUNCH], [OLD_AUDIT, "gh workflow run"]),
 ]
 UV_SHIM_TEXT = "dry run: the uv shim, no rebuild of the checkout's environment"
 
@@ -2579,7 +2586,7 @@ def case_audit_cost_no_uv(run: Run) -> str:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-    return (f"README and runbooks at the head: the two audit commands, $30/$45, `one hour`, no `gh workflow run`; "
+    return (f"README and runbooks at the head: the two audit commands, the launch step, $30/$45, `one hour`, no `gh workflow run`; "
             f"`uv sync --locked --check` exit 0; the cost call's argv, recorded in this process, runs no `uv`; "
             f"a `uv` shim first on PATH and a held venv executable: "
             f"{'; '.join(said)}")

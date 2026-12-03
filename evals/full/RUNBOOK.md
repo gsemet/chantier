@@ -25,6 +25,11 @@ The CRs are frozen: they are specified already, with no grill to replay. They si
 
 ## Start
 
+Before the operator starts: `uv sync --locked --check --project <this checkout>` exits 0 and the
+`uvx --from <this checkout>` check of the served build passes, once the checkout is synced, as the
+[evals README](../README.md#a-sandbox-campaign) says ("The checkout synced, its served build
+checked"); else the operator does not start.
+
 In a new Code session of the Claude Desktop app opened on the workspace (not under Remote
 Control), with the plugin installed from this checkout, the user types:
 
@@ -44,8 +49,9 @@ root, so the app does not ask to trust it (setup refuses a workspace outside it;
 
 On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
 [real-foreman](../real-foreman/RUNBOOK.md)'s "On T3 Code" says: the launch condition read from
-`status` and stated in the ask, the preparation it runs (no PR automation known, no board left,
-`sandbox.py reset` on the named eval sandbox after reading its plan, then
+`status` and stated in the ask, the preparation it runs (no PR automation known, no board left
+running from an earlier run, the checkout synced and its served build checked, a stop of a process
+only on its own yes, `sandbox.py reset` on the named eval sandbox after reading its plan, then
 `setup.py full <workspace> --host t3code`), the operator's thread by `t3_project_create` and
 `t3_thread_launch` with setup's `prompt` line (the skill `chantier:chief-of-staff`, the argument
 `foreman`, this runbook's absolute path), and the operator's first act before `preflight`. The

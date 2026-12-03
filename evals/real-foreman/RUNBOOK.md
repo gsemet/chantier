@@ -24,6 +24,11 @@ with each other.
 
 ## Start
 
+Before the operator starts: `uv sync --locked --check --project <this checkout>` exits 0 and the
+`uvx --from <this checkout>` check of the served build passes, once the checkout is synced, as the
+[evals README](../README.md#a-sandbox-campaign) says ("The checkout synced, its served build
+checked"); else the operator does not start.
+
 ### On Claude Desktop
 
 In a new Code session of the Claude Desktop app opened on the workspace (not under Remote
@@ -48,10 +53,12 @@ owner's yes. Its ask states the launch condition, read from `status` first: no P
 this machine's chantier checkout can merge meanwhile, and the owner merges nothing on chantier's
 repository until the run ends; a `status` that shows another PR able to merge stops the launch.
 The yes covers the whole preparation, which the Chief of Staff runs as the
-[evals README](../README.md#a-sandbox-campaign) says: no PR automation is known to turn off on
-T3 Code; no board left running; `sandbox.py reset`, its plan read (only on the eval sandbox it
-names on its first line, never on chantier's own repository: any other name stops the launch and
-the owner is told), then `reset --yes`; then
+[evals README](../README.md#a-sandbox-campaign) says; it does not cover a stop of a process, which
+takes its own yes. The preparation is: no PR automation is known to turn off on T3 Code; no board
+left running from an earlier run; the checkout synced and its served build checked;
+`sandbox.py reset`, its plan read (only on the eval sandbox it names on its first line, never on
+chantier's own repository: any other name stops the launch and the owner is told), then
+`reset --yes`; then
 `uv run --no-project python evals/kit/setup.py real-foreman <workspace> --host t3code`.
 
 It then starts the operator: `t3_project_create` on the workspace folder (the `workspace` line

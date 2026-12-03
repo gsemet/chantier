@@ -14,8 +14,10 @@ after each merge and the eval's launch word (CR-550), and for every brief with a
 its `work:` line, for the workers by their work folder's source and for every starter by the
 brief passed unchanged (CR-556), and for the stack driver by its line that reads a `ship` output
 whole (CR-558), and for the retro critic by its `planning folder:` line and its `=== points`
-section, here one short point (CR-567). The paths of the run are counted as one byte each, so the
-figures hold on every machine."""
+section, here one short point (CR-567), and for the Chief of Staff by its eval line, which names
+chantier's own main checkout and who is told (CR-569), on a card that also asks before
+`close --unpriced`. The paths of the run are counted as one byte each, so the figures hold on
+every machine."""
 
 from __future__ import annotations
 
@@ -42,7 +44,7 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_400,
+    "chief-of-staff": 9_600,
     "griller": 5_700,
     "foreman": 7_000,
 }

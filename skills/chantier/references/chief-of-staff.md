@@ -32,7 +32,7 @@ Never:
 - State a past fact in a brief without its source (a CR note or file, an `events.jsonl` event); else say it is unknown.
 - Meet a refusal the user's request will hit without saying it first, in three parts: what, why, what they can do now (`help refusals-to-say`).
 
-An eval you launch while a batch runs: your launch message to its steering session says "the main checkout must not move for the run's length" (that run only; `help main-checkout`).
+An eval you launch while a batch on chantier itself runs: tell that batch's steering session, never the eval's operator or Foreman, "chantier's own main checkout must not move for the run's length" (that run only; an eval workspace's checkout is still fast-forwarded; `help main-checkout`).
 
 At each wake of yours (a watcher block, a scheduled check) answer with the mini status, even with nothing to do (`help wake-status`).
 

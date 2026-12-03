@@ -45,10 +45,11 @@ repeat it. The `claude-planted` campaign needs only the first two items and the 
   "A sandbox campaign", "Preparation"). On T3 Code none is known (same place).
 
 The steps of a sandbox campaign, in order: the preparation (the automations off, no board left
-running, then `sandbox.py publish` the first time or `reset`, then `setup.py`); start the operator
-with the `prompt` line setup printed; the runbook's turns; the audit; `close --yes`; the cost; the
-report. Each is described under "A sandbox campaign". On Claude Desktop the user prepares the run
-and starts the operator; on T3 Code the Chief of Staff does both, on the owner's yes.
+running, the checkout synced and its served build checked, then `sandbox.py publish` the first
+time or `reset`, then `setup.py`); start the operator with the `prompt` line setup printed; the
+runbook's turns; the audit; `close --yes`; the cost; the report. Each is described under "A
+sandbox campaign". On Claude Desktop the user prepares the run and starts the operator; on T3
+Code the Chief of Staff does both, on the owner's yes.
 
 ## Campaigns
 
@@ -92,7 +93,7 @@ own host only); the steps that differ by host:
 
 | Step | Claude Desktop | T3 Code |
 | --- | --- | --- |
-| Preparation | the user: automations off, `sandbox.py reset --yes`, `setup.py` | the Chief of Staff runs it all on the owner's yes to launch (below) |
+| Preparation | the user: automations off, no board left, the checkout synced and its build checked, `sandbox.py reset --yes`, `setup.py` | the Chief of Staff runs it all, the sync and the build check included, on the owner's yes to launch; a stop of a process takes its own yes (below) |
 | Operator's session | a Code session of the Desktop app on the workspace | a thread the Chief of Staff launches: `t3_project_create` on the workspace folder, then `t3_thread_launch` (`projectId`, `workspaceStrategy` `root`, the `prompt` line), the owner's yes first |
 | Foreman | typed at the desk; no session can start another under Remote Control | started by the operator through the host row `start-foreman` (`t3_thread_launch`); no desk |
 | PR automations | global Auto-fix and auto-archive off; per-PR `mcp__ccd_pr__set_monitor` off | none known: T3 Code's host rows name no PR automation and no per-PR monitor; the report records what the run saw (events on a sandbox PR skewing the cost or the record) |
@@ -107,7 +108,8 @@ in this section is `untested` today, and a run puts each to the test.
 
 - **Preparation, before the run.** These steps prepare the run and are not steps of it, in this
   order. On Claude Desktop the user does them. On T3 Code the owner's yes to launch covers the
-  Chief of Staff running them all, the reset included, within two limits: the reset runs only on
+  Chief of Staff running them all, the reset, the checkout's sync and the build check included
+  (a stop of a process takes its own yes, step 3), within two limits: the reset runs only on
   the eval sandbox that `sandbox.py` names on its first line, after the Chief of Staff has read the
   plan it prints, and never on chantier's own repository: a plan that names anything else stops
   the launch, and the owner is told. **The launch condition on T3 Code:** during an eval the main
@@ -124,13 +126,56 @@ in this section is `untested` today, and a run puts each to the test.
      say the global toggle may not reach PRs of local sessions), and **auto-archive / auto-close on
      PR merge or close off**, so the app does not archive a session when a run's PR merges. The
      per-PR switch is the operator's own job during the run (see "Auto-fix during the run").
-  2. **No board left running from an earlier run:** stop any `chantier serve` still running; a
-     board left running no longer makes the next run's board fail (it takes the next free port
-     above 8765), but it still serves the old surface and holds its writer. Check for a running
-     board on 8765 and the ports just above it, on PowerShell,
-     `Get-NetTCPConnection -State Listen` filtered on the `chantier` process; on POSIX,
-     `lsof -iTCP -sTCP:LISTEN`; or by the surface's `server.json`.
-  3. **The sandbox.** The first time, your own:
+  2. **No board left running from an earlier run:** a board left running no longer makes the next
+     run's board fail (it takes the next free port above 8765), but it still serves the old
+     surface and holds its writer. Check for a running `chantier serve` on 8765 and the ports just
+     above it, on PowerShell, `Get-NetTCPConnection -State Listen` filtered on the `chantier`
+     process; on POSIX, `lsof -iTCP -sTCP:LISTEN`; or by the surface's `server.json`. No process
+     is stopped without the user's yes. The session that launches stops only its own board, on that
+     yes, by the host's stop of its background task (`$CHANTIER host stop-own-background-task`),
+     never by PID, as [`sync-checkout.md`](../skills/chantier/references/sync-checkout.md) says
+     how. Any other one is named to the user with its PID and the command that stops it
+     (`taskkill /PID <n> /T /F` on Windows, `kill <n>` elsewhere), for the user to run by hand,
+     and the launch waits. A board the launching session starts again in step 3 is not one of an
+     earlier run.
+  3. **The checkout synced, its served build checked.** On every host: the Chief of Staff does it
+     on T3 Code, the user on Claude Desktop. It comes once the checkout is at the head under test
+     and before the operator starts. The launch goes on only when all of this passes:
+     - **The head.** `git -C <this checkout> rev-parse HEAD` is the head under test, and
+       `git -C <this checkout> status --porcelain --untracked-files=no` prints nothing.
+     - **The sync.** Follow [`sync-checkout.md`](../skills/chantier/references/sync-checkout.md)
+       with this checkout as the plugin root: check, list the holders, sync only with none. Then
+       `uv sync --locked --check --project <this checkout>` must exit 0. While the sync is
+       pending, or on any other failure, the operator does not start.
+     - **Processes running from the checkout.** None is stopped without the user's yes. The
+       session that started the run's launch stops only its own board and watcher, on that yes,
+       as `sync-checkout.md` says (when, what the offer says, how to stop them); a user preparing
+       the run with no session has no own board to be offered. The yes to launch the run does not
+       cover this stop. Any other holder is named to the user and waited on. After a stop, that
+       session starts its board and watcher again, as `sync-checkout.md` says, whatever the sync's
+       result. The launch has no rule of its own for when the stop is offered: it waits as that
+       page says.
+     - **The served build.** The code `uvx --from <this checkout>` serves must be that of the head
+       under test. Run this, with `<this checkout>` spelled with forward slashes both times:
+
+       ```bash
+       uvx --from "<this checkout>" python -P -c "import chantier,pathlib,subprocess,sys; c=pathlib.Path(sys.argv[1])/'skills/chantier/scripts/cli/src/chantier'; b=pathlib.Path(chantier.__file__).parent; own=b.samefile(c); s=set() if own else set(subprocess.check_output(['git','-C',str(c),'ls-files'],encoding='utf-8').splitlines()); i=set() if own else {p.relative_to(b).as_posix() for p in b.rglob('*') if p.is_file() and '__pycache__' not in p.parts}; d=sorted(n for n in s|i if n not in s&i or (c/n).read_bytes()!=(b/n).read_bytes()); print(b); print(d[:20] or ('served code is the checkout source' if own else 'served copy matches the checkout')); sys.exit(bool(d))" "<this checkout>"
+       ```
+
+       The first line printed is the served package's folder. It passes in two cases only. That
+       folder is the checkout's own source folder (the same folder on disk): exit 0. Or it is any
+       other folder, a copy: every file in it is compared with the files git tracks in the
+       checkout's package, byte for byte, both ways (a file missing on either side counts), and
+       the exit is 0 only when none differs. `-P` keeps the working directory off Python's path:
+       without it, a run from a source folder would import that folder instead of the served build
+       and pass. Exit 0 goes on. Any other exit, an import failure included, stops the launch: the
+       operator does not start, and the user is told what was printed. chantier never cleans the
+       user's uv cache, and no other way to run the CLI is tried. The check does not cover: the
+       build's dependency list; a process already running (it keeps the modules it loaded); an
+       untracked file in the checkout's source, when that is the served folder (the head's
+       `status` does not list untracked files); a host that runs a copy of the plugin rather than
+       this checkout.
+  4. **The sandbox.** The first time, your own:
      `uv run --no-project python evals/kit/sandbox.py publish <you>/<name>` (the plan; then the
      same with `--yes`). It creates a public repository, pushes the base to its `main` and writes
      `evals/kit/sandbox.local.json` (git-ignored) so the kit names it from then on; no `reset` is
@@ -142,7 +187,7 @@ in this section is `untested` today, and a run puts each to the test.
      base), so a misnamed real repository is safe. One run at a time on a sandbox: a reset ends
      any other run. Each of these commands prints the repository it acts on, and where the name
      was read, on its first line.
-  4. `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, and on T3 Code
+  5. `uv run --no-project python evals/kit/setup.py <campaign> <workspace>`, and on T3 Code
      `uv run --no-project python evals/kit/setup.py <campaign> <workspace> --host t3code` (with no
      `--host`, the campaign's own host; `ticket-summary` and `copilot` refuse `t3code`), with
      `<workspace>` a new folder inside the eval root (see the [prerequisites](#prerequisites)), for example
@@ -240,7 +285,8 @@ in this section is `untested` today, and a run puts each to the test.
   line to the steering session. The workspace's main checkout does not stay at the base during a
   run: after each merge it records, the steering session fast-forwards it to the sandbox's `main`
   (a clean checkout on `main`, `merge --ff-only --no-overwrite-ignore` only, J26); the operator
-  leaves the workspace's tracked files alone, so it does. In parallel mode the operator merges in the order the CRs become
+  leaves the workspace's tracked files alone, so it does. The operator never tells its Foreman to
+  hold the workspace's checkout still. In parallel mode the operator merges in the order the CRs become
   ready; in series, in the series' order; in a stack, from the bottom up, as the merge topics say
   for the mode (`chantier help merge`, `chantier help merge-series-stack`).
 - **A PR head with no check** (GitHub Actions gave the head no check, after an incident on its
@@ -328,7 +374,9 @@ The session that gets the prompt is the operator: it plays both the Chief of Sta
 chantier skill) and the user (it answers, merges and gives orders as the runbook says). On
 Claude Desktop it is a Code session on this repository; on T3 Code, a thread the Chief of Staff
 launches on this checkout (`t3_thread_launch`, `workspaceStrategy` `root`) on the owner's yes,
-under the same launch condition and operator's rules as a sandbox campaign.
+under the same launch condition and operator's rules as a sandbox campaign. Its launch takes the
+same step before the operator starts: [the checkout synced, its served build
+checked](#a-sandbox-campaign) (step 3 of the preparation). It has no `sandbox.py` step.
 ### Before you start
 
 What the [prerequisites](#prerequisites) do not hold:

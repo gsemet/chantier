@@ -17,6 +17,11 @@ follows. The text common to the sandbox campaigns is in
 
 ## Start
 
+Before the operator starts: `uv sync --locked --check --project <this checkout>` exits 0 and the
+`uvx --from <this checkout>` check of the served build passes, once the checkout is synced, as the
+[evals README](../README.md#a-sandbox-campaign) says ("The checkout synced, its served build
+checked"); else the operator does not start.
+
 On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
 real-foreman's "On T3 Code" says (the launch condition read from `status` and stated in the ask,
 the preparation with `--host t3code`, the operator's thread by `t3_project_create` and
