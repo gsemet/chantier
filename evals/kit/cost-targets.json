@@ -1,0 +1,28 @@
+{
+  "targets": [
+    {"id": "help-requests", "cr": "help-cut", "figure": "run.help_requests", "op": "<", "value": 60,
+     "text": "help requests (topics and --help) < 60 for the run"},
+    {"id": "usage-errors", "cr": "help-cut", "figure": "run.usage_errors", "op": "<", "value": 10,
+     "text": "usage errors < 10"},
+    {"id": "instruction-chars", "cr": "help-cut", "figure": "run.instruction_chars", "op": "<",
+     "baseline": {"campaign": "real-foreman", "run": 7},
+     "text": "help and card characters below run 7's"},
+    {"id": "first-call-tokens", "cr": "help-cut", "figure": "roles.*.first_call_highest", "op": "<=",
+     "baseline": {"campaign": "real-foreman", "run": 8},
+     "text": "no role's highest first-call tokens above run 8's for that role"},
+    {"id": "audit-judge", "cr": "help-cut", "figure": ["quality.audit_failed", "quality.judge_fails"], "op": "<=",
+     "baseline": {"campaign": "real-foreman", "run": 8},
+     "text": "audit checks failed and judge fails no more than run 8's"},
+    {"id": "driver-commands", "cr": "bookkeeping", "figure": "roles.cr-driver.chantier_commands_highest",
+     "op": "<", "value": 25, "text": "chantier commands per CR Driver < 25 (the highest Driver)"},
+    {"id": "driver-calls", "cr": "bookkeeping", "figure": "roles.cr-driver.calls_highest", "op": "<=",
+     "value": 45, "text": "model calls per CR Driver <= 45 (the highest Driver)"},
+    {"id": "worker-threads", "cr": "native-workers", "figure": "run.worker_threads", "op": "==", "value": 0,
+     "text": "workers started as threads: 0"},
+    {"id": "driver-effort", "cr": "effort", "figure": "roles.cr-driver.effort", "op": "only", "value": "medium",
+     "text": "every CR Driver's records carry effort `medium`"},
+    {"id": "driver-first-call", "cr": "light-start", "figure": "roles.cr-driver.first_call_highest", "op": "<",
+     "value": 25000, "text": "CR Driver first call < 25,000 tokens",
+     "or": "the limit written down with its proof in `light-start`'s folder"}
+  ]
+}

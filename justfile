@@ -44,6 +44,10 @@ quiz *args:
 behaviour *args:
     {{run-cli}} -I evals/kit/behaviour.py {{args}}
 
+# The cost scorecard of a sandbox run, from its workspace, closed or not (local transcripts; never in CI)
+cost-scorecard *args:
+    {{run-cli}} evals/kit/cost_scorecard.py {{args}}
+
 # Refresh the Copilot model catalog from GitHub's tables (network; by hand, not in check)
 copilot-models *args:
     {{run-cli}} scripts/copilot_models.py {{args}}
