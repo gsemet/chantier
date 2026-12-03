@@ -12,16 +12,16 @@ from chantier.commands.cost.breakdown import (
     split_parts,
     wake_figures,
 )
+from chantier.commands.cost.chief import _Chief, chief_outside
 from chantier.commands.cost.pricing import sum_unpriced, unpriced_of
-from chantier.commands.cost.sessions import _Chief, chief_outside
 from chantier.core.records import BatchRecord
 from chantier.core.steering import NO_SESSION, never_steered
 from chantier.rails import UNKNOWN_PART
 
 
 def unread_receipt(chief: _Chief | str, cause: str) -> dict[str, Any]:
-    """The receipt of a batch whose steering cannot be read (T3 Code): `unknown`, with its cause,
-    never a $0.00."""
+    """The receipt of a batch closed with `close --unpriced --yes`, its final cost unknown on any
+    host: `unknown`, with its cause (no path or id), never a $0.00."""
     return {**_unsteered(chief, cause), "unknown": [cause]}
 
 

@@ -37,6 +37,7 @@ TASK_COLUMNS = (
 )
 NATIVE_REF = ("nativeThreadRef", "nativeId")  # the provider's own thread id, in `payload_json`
 CLAUDE_PROVIDER = "claudeAgent"
+MCP_PREFIX = "mcp:"  # the one prefix a bare recorded thread id is matched with
 APP_OWNED = "app_owned"  # a task T3 started (`delegate_task`), a thread of its own
 NOT_AS_READ = "T3 Code's store is not as chantier reads it"
 LOCK_WAIT = 2.0  # seconds a read waits on T3 Code's own write lock before it says so
@@ -52,7 +53,7 @@ class StoreError(ChantierError):
     """T3 Code's store cannot be read: its cause on one line, with no path or id in it."""
 
     def __init__(self, cause: str):
-        super().__init__(cause, EXIT_EXTERNAL)
+        super().__init__(cause, EXIT_EXTERNAL, cause)
         self.cause = cause
 
 
@@ -108,22 +109,11 @@ class T3Store:
         except sqlite3.Error as e:
             raise _sql_error(e) from e
 
-    def parts(self, ident: str) -> list[Part]:
-        """The provider parts of a thread, by its T3 thread id, or by the Claude session uuid of
-        a T3 thread (a session recorded by `$CLAUDE_CODE_SESSION_ID` inside T3 Code); empty when
-        the store holds neither."""
-        rows = self._rows(
-            f"SELECT provider, payload_json FROM {THREADS} WHERE thread_id = ? ORDER BY rowid",
-            (ident,),
-        )
-        if rows:
-            return [Part(str(p), _native(str(pl))) for p, pl in rows]
-        return [Part(CLAUDE_PROVIDER, ident)] if self.thread_of(ident) else []
+    def _has(self, thread: str) -> bool:
+        return bool(self._rows(f"SELECT 1 FROM {THREADS} WHERE thread_id = ? LIMIT 1", (thread,)))
 
-    def thread_of(self, ident: str) -> str | None:
-        """The T3 thread id of a thread id or of a T3 thread's Claude session uuid."""
-        if self._rows(f"SELECT 1 FROM {THREADS} WHERE thread_id = ? LIMIT 1", (ident,)):
-            return ident
+    def _by_session(self, ident: str) -> str | None:
+        """The T3 thread whose Claude provider's session uuid is `ident`, if any."""
         like = "%" + ident.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         for thread, provider, payload in self._rows(
             f"SELECT thread_id, provider, payload_json FROM {THREADS} "
@@ -133,6 +123,41 @@ class T3Store:
             if provider == CLAUDE_PROVIDER and _native(str(payload)) == ident:
                 return str(thread)
         return None
+
+    def _resolve(self, ident: str) -> tuple[str, bool] | None:
+        """The T3 thread a recorded id names, and whether it named it by its Claude session uuid.
+        In this order, each an exact match: the thread id; a thread's Claude session uuid; the
+        thread id `mcp:` + `ident` (a T3 thread id recorded without its prefix), unless `ident`
+        already starts with `mcp:`. Nothing else is tried."""
+        if self._has(ident):
+            return ident, False
+        if thread := self._by_session(ident):
+            return thread, True
+        if not ident.startswith(MCP_PREFIX) and self._has(MCP_PREFIX + ident):
+            return MCP_PREFIX + ident, False
+        return None
+
+    def parts(self, ident: str) -> list[Part]:
+        """The provider parts of a thread named by `ident` (see `_resolve`): all of a thread's
+        parts, or, for a thread named by its Claude session uuid (a session recorded by
+        `$CLAUDE_CODE_SESSION_ID` inside T3 Code), that session alone; empty when the store holds
+        none of them."""
+        found = self._resolve(ident)
+        if found is None:
+            return []
+        thread, by_session = found
+        if by_session:
+            return [Part(CLAUDE_PROVIDER, ident)]
+        rows = self._rows(
+            f"SELECT provider, payload_json FROM {THREADS} WHERE thread_id = ? ORDER BY rowid",
+            (thread,),
+        )
+        return [Part(str(p), _native(str(pl))) for p, pl in rows]
+
+    def thread_of(self, ident: str) -> str | None:
+        """The T3 thread id that `ident` names (see `_resolve`), or None."""
+        found = self._resolve(ident)
+        return found[0] if found else None
 
     def task(self, agent: str) -> Task | None:
         """A task by its id (what `agents set` records), or by its child thread's id."""

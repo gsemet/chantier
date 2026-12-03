@@ -32,7 +32,7 @@ def foreman(args: argparse.Namespace) -> list[str]:
             raise ChantierError("foreman set <session-id> --epoch <n>", EXIT_USAGE)
         require_epoch(args.epoch, "foreman set <session-id> --epoch <n>")
     else:
-        require_epoch(args.epoch, "foreman transcript <uuid> --epoch <n>")
+        require_epoch(args.epoch, "foreman transcript <transcript id> --epoch <n>")
     with RenderedBatch(repo, batch, actor="foreman") as b:
         if args.action == "set":
             return _claim(b, args)
@@ -61,7 +61,7 @@ def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
 
 def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     if not args.value:
-        raise ChantierError("foreman transcript <session-uuid>", EXIT_USAGE)
+        raise ChantierError("foreman transcript <transcript id>", EXIT_USAGE)
     claimed = b.record.foreman_transcript
     if claimed and claimed != args.value:
         # One number, one Foreman: a second session that starts as Foreman must not take over.

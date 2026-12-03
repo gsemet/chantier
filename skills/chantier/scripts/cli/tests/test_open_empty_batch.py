@@ -156,6 +156,8 @@ def test_close_of_a_batch_that_never_held_a_cr(
         order = {"id": "O-1", "kind": "factory", "note": "off", "done": data["created"]}
         write_record(repo, {**data, "factory": True, "orders": [order]})
         assert "factory" not in " ".join(chantier("status")[1])
+    code, _, err = chantier("close", "--unpriced")  # priced, or nothing to price: refused
+    assert code == EXIT_PRECONDITION and "with --unpriced: the flag covers only" in err, err
     code, preview, err = chantier("close")
     assert code == 0, err
     assert "0 CRs move from 3-done" in " ".join(preview)
@@ -177,22 +179,98 @@ def test_close_of_a_batch_that_never_held_a_cr(
         assert "$0.00" not in shown.split("Chief of Staff")[0]
 
 
-def test_close_still_refuses_a_batch_that_held_a_cr_with_no_steering_transcript(
-    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+def test_a_never_steered_close_with_an_invalid_chantier_yaml_is_refused_and_writes_nothing(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    open_batch(repo, chantier, monkeypatch, "Held", seat=False)
+    """Nothing to price, but the Chief of Staff's prices cannot be read: `close` stops, as it
+    always did, with the configuration's error, and keeps none of it in a record."""
+    monkeypatch.setenv("CHANTIER_CLAUDE_PROJECTS", str(tmp_path / "claude-projects"))
+    assert empty(repo, chantier, monkeypatch)[0] == 0
+    monkeypatch.setenv("CHANTIER_BATCH", record(repo)["id"])
+    bad = "prices:\n  mystery-model:\n    input: 1\n"  # four of a price's five figures missing
+    (repo / "chantier.yaml").write_text(bad, encoding="utf-8")
+
+    def files() -> dict[Path, bytes]:
+        return {p: p.read_bytes() for p in changes(repo).rglob("*") if p.is_file()}
+
+    before = files()
+    for args in (("close",), ("close", "--yes")):
+        code, _, err = chantier(*args)
+        assert code == EXIT_PRECONDITION and "chantier.yaml is not valid" in err, err
+    assert files() == before  # nothing written: no closed record, no `batch-NN.md`
+
+
+def _done_and_paused(repo: Path, figures: list[float | None]) -> None:
+    """Every CR of the batch merged in `3-done`, each with its recorded figure, the batch
+    paused."""
     data = record(repo)
-    entry = data["crs"][0]
     done = changes(repo) / "4-batch" / "3-done"
     done.mkdir(exist_ok=True)
-    folder = changes(repo) / entry["path"]
-    folder.rename(done / folder.name)
-    entry.update(status="merged", path=f"4-batch/3-done/{folder.name}")
-    (changes(repo) / "4-batch" / "batch.json").write_text(
-        json.dumps({**data, "status": "paused"}), encoding="utf-8"
+    for entry, usd in zip(data["crs"], figures, strict=True):
+        folder = changes(repo) / entry["path"]
+        folder.rename(done / folder.name)
+        entry.update(status="merged", path=f"4-batch/3-done/{folder.name}", cost_usd=usd)
+    write_record(repo, {**data, "status": "paused", "stack_agent": None})
+
+
+def _gone_replaced_foreman(repo: Path, tmp_path: Path) -> None:
+    """A replaced Foreman whose transcript is gone; the current one ended, with a priced call."""
+    folder = tmp_path / "claude-projects" / slug(repo)
+    folder.mkdir(parents=True)
+    last = {"role": "assistant", "stop_reason": "end_turn", "content": [{"type": "text"}]}
+    text = msg("f0", 300) + json.dumps({"type": "assistant", "message": last}) + "\n"
+    (folder / "uuid-now.jsonl").write_text(text, encoding="utf-8")
+    data = record(repo)
+    claims = [{"transcript": "uuid-gone", "since": data["created"]}]
+    claims.append({"transcript": "uuid-now", "since": "2999-01-01T00:00:00Z"})
+    data.update(foreman_transcripts=["uuid-gone", "uuid-now"], foreman_claims=claims)
+    write_record(repo, data)
+
+
+@pytest.mark.parametrize(
+    "case",  # (a replaced Foreman's transcript is gone, the cause kept)
+    [
+        (False, "no Foreman transcript recorded"),
+        (True, "the Foreman transcript is not found"),
+    ],
+)
+def test_close_refuses_a_claude_batch_it_cannot_price_and_unpriced_closes_it_unknown(
+    repo: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    case: tuple[bool, str],
+) -> None:
+    gone, cause = case
+    monkeypatch.setenv("CHANTIER_CLAUDE_PROJECTS", str(tmp_path / "claude-projects"))
+    open_batch(repo, chantier, monkeypatch, "Held", "Bare", seat=False)
+    if gone:
+        _gone_replaced_foreman(repo, tmp_path)
+    _done_and_paused(repo, [0.5, None])
+    for args in (("close",), ("close", "--yes")):
+        code, _, err = chantier(*args)
+        assert code == EXIT_PRECONDITION and "cannot be priced" in err and "--unpriced" in err
+    code, out, err = chantier("close", "--unpriced", "--yes")
+    assert code == 0, err
+    records = changes(repo) / "5-archives" / "batches"
+    data = json.loads((records / "batch-01.json").read_text("utf-8"))
+    text = (records / "batch-01.md").read_text("utf-8")
+    assert data["closed_unpriced"]["cause"].startswith(cause), data["closed_unpriced"]
+    kept = (records / "batch-01.json").read_text("utf-8") + text  # the whole files, as published
+    where = str(tmp_path)
+    for secret in (where, json.dumps(where)[1:-1], tmp_path.as_posix(), "claude-projects"):
+        assert secret not in kept and secret not in out[-1], secret
+    for session in ("uuid-gone", "uuid-now"):  # no session id of the batch, the current one too
+        assert session not in kept and session not in out[-1], session
+    archived = [next((changes(repo) / "5-archives").glob(f"*{n}-*")) for n in ("101", "102")]
+    figure, bare = (json.loads((a / "STATUS.json").read_text("utf-8")) for a in archived)
+    assert figure["final_cost"] is False and figure["final_cost_unknown"] is True
+    page = (archived[0] / "STATUS.md").read_text("utf-8")
+    assert "$0.50, the last figure recorded, not final: the final cost is unknown." in page
+    page = (archived[1] / "STATUS.md").read_text("utf-8")
+    assert (
+        "The final cost is unknown; no figure was recorded." in page and bare["final_cost_unknown"]
     )
-    code, _, err = chantier("close")
-    assert code != 0 and "no Foreman transcript recorded" in err
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])

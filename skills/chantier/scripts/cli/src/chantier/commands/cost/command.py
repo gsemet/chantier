@@ -16,8 +16,9 @@ from chantier.commands.cost.breakdown import (
     orchestration,
     restarted_drivers,
 )
+from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import hints, spend, sum_unpriced
-from chantier.commands.cost.sessions import chief_line, cost_rows, foreman_uuid
+from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord

@@ -90,8 +90,9 @@ def close_record(  # noqa: PLR0913, PLR0917 - the batch's figures, then its even
     unknown: str | None = None,
 ) -> Rec:
     """`d` is the batch as it is at `close`, its CRs' `path` already the archives'. A `total` of
-    None is a batch no session steered, or one whose cost cannot be read (`unknown`, its cause):
-    `cost_usd` is null, with `cost_cause` beside it."""
+    None is a batch no session steered, or one closed by `close --unpriced` because its final
+    cost cannot be priced (`unknown`, its cause, with no path or id): `cost_usd` is null, with
+    `cost_cause` beside it."""
     crs = sorted(d.crs, key=lambda c: c.order)
     cause = unknown or NO_SESSION
     return {
@@ -111,6 +112,18 @@ def stopped_agents(stopped: list[Rec], closed: str) -> Rec:
     kept in the record as `stopped_agents` with the close time; empty when there are none, so the
     key is there only when the flag was given."""
     return {"stopped_agents": [{**s, "declared": closed} for s in stopped]} if stopped else {}
+
+
+def closed_unpriced(cause: str | None, closed: str) -> Rec:
+    """`close --unpriced --yes`: the cause the final cost cannot be priced and the close time,
+    kept in the record as `closed_unpriced`; empty without the flag, so the key is there only
+    when it was given."""
+    return {"closed_unpriced": {"cause": cause, "declared": closed}} if cause else {}
+
+
+def unpriced_line(cause: str) -> str:
+    """The line under Cost in `batch-NN.md`, and printed by `close --unpriced --yes`."""
+    return f"Closed with its final cost unknown, on the user's word: {cause}"
 
 
 def link_to(archive: str | None) -> str:
@@ -196,6 +209,11 @@ def close_markdown(record: Rec, summary: list[str], retro: str | None, release: 
         *(
             f"- Declared stopped on the user's word: {s['agent']} ({s['cause']})"
             for s in record.get("stopped_agents", [])
+        ),
+        *(
+            [f"- {unpriced_line(record['closed_unpriced']['cause'])}"]
+            if record.get("closed_unpriced")
+            else []
         ),
         "",
         "## Retro",

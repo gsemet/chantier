@@ -208,8 +208,11 @@ measured: the calls, the model, the shares of cost, the calls after the cache ex
 restarted Drivers.
 
 On a batch with no recorded steering transcript yet (no Foreman started, or the Chief of Staff's
-steering not claimed), `cost` and `close` both refuse: `close` deletes nothing it cannot price.
-On T3 Code, a steering thread `close` cannot read closes the batch with `Spent: unknown: <cause>`.
+steering not claimed), `cost` and `close` both refuse: `close` deletes nothing it cannot price,
+except on your yes, with the cost recorded as unknown. On every host, T3 Code included (a steering
+thread it cannot read), `close` refuses a final cost it cannot price, naming the cause and what to
+do; on your yes to closing with the cost unknown, `close --unpriced` shows what goes and
+`close --unpriced --yes` closes the batch, its record keeping `closed_unpriced` with the cause.
 Once a batch is paused, `status` and `cost` without `--batch` read the only paused batch by
 themselves; a command that would act on a paused batch without `--batch` names it and `--batch <name>`.
 

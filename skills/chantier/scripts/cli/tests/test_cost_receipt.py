@@ -3,21 +3,34 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
+from chantier.commands.close_archive import UNREAD, Unpriceable
+from chantier.commands.cost import chief as chief_mod
+from chantier.commands.cost import pricing
 from chantier.commands.cost.breakdown import cost_summary
-from chantier.commands.cost.receipt import cost_receipt
-from chantier.commands.cost.sessions import (
+from chantier.commands.cost.chief import (
     STEER_OUT,
     _Chief,
     _Part,
     chief_line,
     chief_outside,
 )
+from chantier.commands.cost.receipt import cost_receipt
+from chantier.commands.cost.t3rows import T3Unknown
+from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
+from chantier.costs import copilot, sessions
+from chantier.costs.sessions import Scope, session_costs
+from chantier.costs.t3code import StoreError
 
 
 def row(agent: str, kind: str, usd: float, calls: int, **fields: Any) -> dict[str, Any]:
@@ -158,3 +171,165 @@ def test_the_models_are_by_cost_add_up_in_cents_and_the_split_counts_the_priced_
     if unpriced_only:
         assert models[-1] == {"model": "zz", "calls": 0, "usd": 0.0, "unpriced": 4}
     assert sum(p["calls"] for p in got["split"]) == sum(r["calls"] for r in rows)
+
+
+SECRET = "C:/Users/someone/.claude/projects/proj/uuid-made-up-0001"  # a path and an id, made up
+
+
+def _missing(tmp: Path) -> None:
+    session_costs(tmp / "uuid-made-up-0001.jsonl")
+
+
+def _empty(tmp: Path) -> None:
+    (tmp / "uuid-made-up-0001.jsonl").write_text("", encoding="utf-8")
+    session_costs(tmp / "uuid-made-up-0001.jsonl", scope=Scope(kind="chief-of-staff"))
+
+
+def _broken(tmp: Path) -> None:
+    def fail(*_: object) -> None:
+        raise ChantierError(f"cannot parse {SECRET}")
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(sessions, "_session_costs", fail)
+        session_costs(tmp / "x.jsonl")
+
+
+def _usage(script: str) -> Callable[[Path], None]:
+    def run(tmp: Path) -> None:
+        with pytest.MonkeyPatch.context() as m:
+            (tmp / "usage.py").write_text(script, encoding="utf-8")
+            argv = [sys.executable, str(tmp / "usage.py")] if script else [str(tmp / "no-uv")]
+            m.setenv("CHANTIER_SESSION_USAGE", subprocess.list2cmdline(argv))
+            copilot.copilot_session_costs("uuid-made-up-0001")
+
+    return run
+
+
+GOOD = (
+    '{"type": "assistant", "timestamp": "2026-12-01T10:00:00Z", "message": {"id": "m1", '
+    '"model": "claude-opus-5-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}\n'
+)
+
+
+def _corrupt(line: str, whose: str = "", sub: str | None = None) -> Callable[[Path], None]:
+    """A transcript with one bad line: the main one, or, with `sub`, a subagent's beside a good
+    main one (`sub` its agent type, `""` for a subagent with no metadata)."""
+
+    def run(tmp: Path) -> None:
+        main = tmp / "uuid-made-up-0001.jsonl"
+        main.write_text(GOOD if sub is not None else line, encoding="utf-8")
+        if sub is not None:
+            folder = tmp / "uuid-made-up-0001" / "subagents"
+            folder.mkdir(parents=True)
+            (folder / "agent-uuid-made-up-0002.jsonl").write_text(line, encoding="utf-8")
+            meta = folder / "agent-uuid-made-up-0002.meta.json"
+            if sub:
+                meta.write_text(f'{{"agentType": "{sub}"}}', encoding="utf-8")
+        kind = "foreman" if not whose else "driver"
+        session_costs(main, scope=Scope(kind, allow_empty=bool(whose), whose=whose))
+
+    return run
+
+
+def _yaml(_: Path) -> None:
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(pricing, "read_playbook", lambda *_: (None, [f"bad key in {SECRET}"]))
+        pricing.price_table(cast(Repo, None), "claude")
+
+
+@pytest.mark.parametrize(
+    ("source", "cause"),
+    [
+        (_missing, "the Foreman transcript is not found"),
+        (_empty, "no priced calls in the Chief of Staff transcript"),
+        (_broken, "the Foreman transcript cannot be read"),
+        (_corrupt(f"{SECRET}\n"), "the Foreman transcript has an unreadable record"),
+        (_corrupt("[1]\n", "a Driver's"), "a Driver's transcript has an invalid record"),
+        (_corrupt('{"type": "assistant", "message": 1}\n', "a worker's"), "a worker's transcript"),
+        (
+            _corrupt('{"timestamp": "' + SECRET + '"}\n', "", "chantier:coder"),
+            "a chantier:coder subagent's transcript in the Foreman session has an unreadable time",
+        ),
+        (_corrupt("{", "a Driver's", ""), "an unnamed subagent's transcript in a Driver's session"),
+        (_usage(""), "copilot-session-usage cannot run: uv is not found"),
+        (_usage(f"import sys; sys.stderr.write('{SECRET}'); sys.exit(3)"), "failed on a steering"),
+        (_usage(f"print('{SECRET}')"), "copilot-session-usage printed a record chantier cannot"),
+        (_usage('print(\'{"model": "m"}\')'), "a call of a steering session has no price"),
+        (lambda _: copilot._rows("uuid-made-up-0001", ""), "found no priced call in a steering"),
+        (_yaml, "chantier.yaml is not valid, the prices cannot be read"),
+        (lambda _: (_ for _ in ()).throw(T3Unknown("Foreman transcripts", "x: gone")), "x: gone"),
+        (lambda _: (_ for _ in ()).throw(StoreError("T3 Code's store is locked")), "is locked"),
+        (lambda _: (_ for _ in ()).throw(ChantierError(f"read {SECRET}")), UNREAD),
+    ],
+)
+def test_every_unpriced_cause_names_what_failed_with_no_path_or_id(
+    tmp_path: Path, source: Callable[[Path], None], cause: str
+) -> None:
+    """The cause a record, `batch-NN.md` and the `Spent:` lines keep; the refusal keeps it all."""
+    with pytest.raises(ChantierError) as raised:
+        source(tmp_path)
+    refusal = Unpriceable("batch-01", raised.value)
+    assert cause in refusal.cause, refusal.cause
+    for secret in (SECRET, "uuid-made-up", str(tmp_path), tmp_path.as_posix(), "Users"):
+        assert secret not in refusal.cause, refusal.cause
+    assert str(raised.value) in str(refusal)  # the session's refusal keeps the full text
+
+
+def _unread_meta(tmp: Path) -> None:
+    _corrupt(GOOD, "", "chantier:coder")(tmp)  # a good subagent, then its metadata unreadable
+    (tmp / "uuid-made-up-0001" / "subagents" / "agent-uuid-made-up-0002.meta.json").write_text(
+        "{", encoding="utf-8"
+    )
+    session_costs(tmp / "uuid-made-up-0001.jsonl", scope=Scope("foreman"))
+
+
+def _yaml_gone(_: Path) -> None:
+    def fail(*_: object) -> None:
+        raise OSError("denied")
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(pricing, "read_playbook", fail)
+        pricing.price_table(cast(Repo, None), "claude")
+
+
+@pytest.mark.parametrize("source", [_unread_meta, _yaml_gone])
+def test_a_read_that_stopped_the_command_still_stops_it(
+    tmp_path: Path, source: Callable[[Path], None]
+) -> None:
+    """No pricing error: as before, it stops `pause`, the budget check and `close` alike."""
+    with pytest.raises((OSError, ValueError)) as raised:
+        source(tmp_path)
+    assert not isinstance(raised.value, ChantierError)
+
+
+@pytest.mark.parametrize("public", [False, True])
+def test_the_chief_of_staff_read_keeps_a_price_table_error_outside_an_unpriced_close(
+    public: bool,
+) -> None:
+    """Only `close --unpriced` (`public`) takes an invalid price table as a cause, with no path;
+    elsewhere it stops the command, as it always did."""
+    d = cast(BatchRecord, SimpleNamespace(host="claude"))
+    bad = ChantierError(f"bad key in {SECRET}", public="chantier.yaml is not valid")
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(chief_mod, "chief_sessions", lambda _: ["uuid-made-up-0001"])
+        m.setattr(chief_mod, "price_table", lambda *_: (_ for _ in ()).throw(bad))
+        if public:
+            assert chief_mod.chief_read(cast(Repo, None), d, public=True) == bad.public
+        else:
+            with pytest.raises(ChantierError) as raised:
+                chief_mod.chief_read(cast(Repo, None), d)
+            assert raised.value is bad
+
+
+def test_the_chief_of_staff_cause_of_an_unpriced_close_has_no_path(tmp_path: Path) -> None:
+    """A Chief of Staff transcript that cannot be read: its cause with no path on the unpriced
+    close, the full text elsewhere."""
+    d = cast(BatchRecord, SimpleNamespace(host="claude", created=""))
+    repo = cast(Repo, SimpleNamespace(session_root=tmp_path / "proj"))
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(chief_mod, "chief_sessions", lambda _: ["uuid-made-up-0001"])
+        m.setattr(chief_mod, "price_table", lambda *_: None)
+        m.setattr(chief_mod, "_claimed_windows", lambda *_: None)
+        public = chief_mod.chief_read(repo, d, public=True)
+        assert public == "the Chief of Staff transcript is not found", public
+        assert "uuid-made-up-0001" in str(chief_mod.chief_read(repo, d))

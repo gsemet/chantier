@@ -44,9 +44,11 @@ def write_batch(repo: Repo, d: BatchRecord, folder: Path) -> None:
     _write(folder, batch_markdown(v), v)
 
 
-def write_final_pages(repo: Repo, d: BatchRecord, folder: Path) -> None:
+def write_final_pages(repo: Repo, d: BatchRecord, folder: Path, unknown: bool = False) -> None:
     """At `close` only, once the cost is priced: the CR pages that outlive the batch's files
-    (the archived ones) say their cost is final. Nothing before `close` may say so."""
+    (the archived ones) say their cost is final. Nothing before `close` may say so. After
+    `close --unpriced --yes` (`unknown`) they say the final cost is unknown, never final, with
+    the last figure recorded, if any."""
     d = d.model_copy(update={"closing": True})
     events = _events_by_cr(repo, folder)
     for c in d.crs:
@@ -58,6 +60,8 @@ def write_final_pages(repo: Repo, d: BatchRecord, folder: Path) -> None:
             and not c.moved_to()  # moved to the backlog or `3-ready`: no final page there
         ):
             v = cr_view(repo, d, c, (cr_folder, events.get(c.id, []), False))
+            if unknown:
+                v["final_cost"], v["final_cost_unknown"] = False, True
             _write(cr_folder, cr_markdown(v), v)
 
 

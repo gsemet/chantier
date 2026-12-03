@@ -19,8 +19,9 @@ from chantier.commands.batch_status_rows import (
 from chantier.commands.batch_status_since import check_since, since_lines
 from chantier.commands.checkout_line import main_checkout_line
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
+from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE, sum_unpriced
-from chantier.commands.cost.sessions import chief_line, cost_rows, foreman_uuid
+from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.writer_line import writer_lines
 from chantier.core.batch import (
     Batch,

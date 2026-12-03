@@ -709,7 +709,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
   current Foreman's session id, refused for a subagent the batch does not hold, an earlier
   Foreman's session id, an unknown name, an ended agent, a transcript that cannot be read and the
   stack agent, and never past another held running agent or a record cause; a
-  pricing failure refused the same way; the declaration kept in the record
+  pricing failure refused the same way, naming the cause, `close` again once fixed, and
+  `close --unpriced` then `close --unpriced --yes` on the user's yes; `--unpriced` showing
+  `Spent: unknown: <cause>` and deleting nothing without `--yes`, passing a failed Copilot
+  `copilot-session-usage` run with a cause that holds no path, refused on a batch whose cost can
+  be priced and never past a record cause (test:
+  test_cost_t3code.py::test_unpriced_passes_only_the_pricing_refusal); the declaration kept in the record
   (`stopped_agents`), under Cost in `batch-NN.md` and in what `close --yes` prints, and absent
   from a record closed without the flag; a reopened batch named as such; then the final cost
   printed (with a call made after the last `pause`) and the folder deleted by `close --yes`, the

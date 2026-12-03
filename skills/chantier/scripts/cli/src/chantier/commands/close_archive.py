@@ -1,4 +1,5 @@
-"""What `close --yes` does: the CRs archived, the batch's record completed, its files removed."""
+"""What `close --yes` does: the CRs archived, the batch's record completed, its files removed;
+and the refusal of a final cost that cannot be priced, which `close --unpriced` alone passes."""
 
 from __future__ import annotations
 
@@ -10,7 +11,6 @@ from pathlib import Path
 from chantier.commands.cost.breakdown import cost_groups
 from chantier.commands.cost.pricing import sum_unpriced
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
-from chantier.commands.cost.t3rows import T3Unknown
 from chantier.core.batch import move_directory
 from chantier.core.batch_records import (
     Rec,
@@ -26,7 +26,13 @@ from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
 from chantier.core.steering import never_steered
-from chantier.history import close_markdown, close_record, release_retro_line, stopped_agents
+from chantier.history import (
+    close_markdown,
+    close_record,
+    closed_unpriced,
+    release_retro_line,
+    stopped_agents,
+)
 from chantier.lifecycle.filing import shown
 from chantier.lifecycle.stages import STATE_FOLDERS, archive_name, stage_layout
 from chantier.rails import group_usd
@@ -50,7 +56,7 @@ class Closing:
     summary: list[str]
     stopped: list[Rec] = field(default_factory=list)
     receipt: Rec | None = None  # the receipt's figures, kept in the record as `cost_receipt`
-    unknown: str | None = None  # why the cost cannot be read (T3 Code), kept as `cost_cause`
+    unknown: str | None = None  # `close --unpriced`: why the cost cannot be priced, `cost_cause`
 
     def preview(self) -> list[str]:
         """The lines `close` prints about what it does: the files that go, the CRs archived,
@@ -92,28 +98,58 @@ def batch_files(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.name not in STATE_FOLDERS)
 
 
+UNPRICED_WAY = (
+    "Fix that cause and run `chantier close` again. Only on the user's yes, close it with its "
+    "cost unknown: `chantier close --unpriced` shows what goes, then "
+    "`chantier close --unpriced --yes`."
+)
+# a cause with no `public` text of its own: it names no part, as it does not know which failed
+UNREAD = "a read the final cost needs failed"
+
+
+class Unpriceable(ChantierError):
+    """The batch's final cost cannot be priced: the refusal, with the pricing error whole, and
+    `cause`, what failed and whose transcript it was, with no path, id or helper output: the
+    text a published record and the `Spent:` lines keep after `close --unpriced --yes`."""
+
+    def __init__(self, batch: str, e: ChantierError):
+        super().__init__(
+            f"cannot close {batch}: its final cost cannot be priced ({e}). Nothing was deleted.\n"
+            + UNPRICED_WAY,
+            EXIT_PRECONDITION,
+        )
+        self.cause = e.public or UNREAD
+
+
+def unpriced_refused(batch: str) -> ChantierError:
+    """`--unpriced` on a batch whose final cost can be priced (a floor included) or that has
+    nothing to price."""
+    return ChantierError(
+        f"cannot close {batch} with --unpriced: the flag covers only a batch whose final cost "
+        "cannot be priced, and this one's can (or it has nothing to price); run `chantier close` "
+        "without it. Nothing was deleted.",
+        EXIT_PRECONDITION,
+    )
+
+
 def final_rows(repo: Repo, batch: str, d: BatchRecord) -> list[Rec]:
-    """The batch priced to now, once, before anything is touched. Calls of a model with no price
-    do not refuse the close: they are counted apart and the cost is a floor. It is refused (exit 2)
-    with its cause when nothing can be priced (no Foreman transcript recorded, no priced call in
-    the whole batch), never closed on a false $0.00. A T3 Code steering thread that cannot be read
-    is not refused: `T3Unknown` goes up, and the batch closes with its cost unknown, its cause
-    kept."""
+    """The batch priced to now, once, before anything is touched. Calls of a model with no price,
+    and a Driver's or a worker's thread that cannot be read, do not refuse the close: the cost is
+    a floor. On every host it is refused (`Unpriceable`, exit 2) when the final cost cannot be
+    priced (no steering transcript recorded, none that can be read, a T3 Code steering thread
+    included, no priced call in the whole batch), never closed on a false $0.00: `close
+    --unpriced`, on the user's yes, alone closes it with its cost unknown."""
     if never_steered(d):
         return []  # nothing to price: cost stays None (never a false $0.00)
     try:
         return cost_rows(repo, d, d.host, foreman_uuid(d))
-    except T3Unknown:
-        raise
     except ChantierError as e:
-        raise ChantierError(
-            f"cannot close {batch}: its final cost cannot be priced ({e}). Nothing was deleted.",
-            EXIT_PRECONDITION,
-        ) from e
+        raise Unpriceable(batch, e) from e
 
 
 def _final_pages(k: Closing, d: BatchRecord) -> None:
-    """The archived CR pages outlive the batch: priced to now, they alone say the cost is final."""
+    """The archived CR pages outlive the batch: priced to now, they alone say the cost is final;
+    after `close --unpriced --yes` they say it is unknown."""
     by_cr = cost_groups(k.repo, k.batch, k.rows, "cr")
     crs = [
         c.model_copy(update={"cost_usd": group_usd(by_cr[c.id]), "cost_unpriced": by_cr[c.id][2]})
@@ -121,7 +157,7 @@ def _final_pages(k: Closing, d: BatchRecord) -> None:
         else c
         for c in d.crs
     ]
-    write_final_pages(k.repo, d.model_copy(update={"crs": crs}), k.folder)
+    write_final_pages(k.repo, d.model_copy(update={"crs": crs}), k.folder, bool(k.unknown))
 
 
 def _close_files(k: Closing, record: BatchRecord) -> tuple[Rec, str]:
@@ -154,6 +190,7 @@ def _close_files(k: Closing, record: BatchRecord) -> tuple[Rec, str]:
         ),
         "cost_receipt": k.receipt,
         **stopped_agents(k.stopped, closed),
+        **closed_unpriced(k.unknown, closed),
     }
     return final, close_markdown(final, k.summary, k.retro, release_retro_line(k.repo, record))
 
