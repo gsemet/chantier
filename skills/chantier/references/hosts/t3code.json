@@ -228,7 +228,7 @@
         "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief retro-critic`.",
         "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "message-driver",
@@ -254,7 +254,7 @@
         "`t3_thread_send` to the Chief of Staff's `threadId` (from `seat`) with `mode: \"auto\"`.",
         "The Foreman's lines and a Griller's `ready` line travel the same way."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "driver-hand-back",
