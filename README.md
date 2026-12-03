@@ -46,9 +46,7 @@ To see all of it from outside, without asking an agent, open the board
 Everything starts with a new session and one boot skill, `/chantier:chief-of-staff`, with or
 without an argument. With none, the mode follows the surface; `foreman` or `direct` forces one.
 
-The detailed view first, then two simpler views, one per mode.
-
-![How chantier works](docs/how-chantier-works.svg)
+![How Chantier works](docs/batch-flow-server.svg)
 
 **Foreman mode** (`/chantier:chief-of-staff` at the desktop, or `/chantier:chief-of-staff foreman`):
 a nested Foreman session steers each batch; your Chief of Staff stays free for a natural, dynamic
@@ -61,6 +59,9 @@ conversation while it runs.
 remote session; to grill while a batch runs, open a Griller session.
 
 ![How chantier works, in direct mode](docs/how-chantier-works-simple-direct.svg)
+
+The plugin ships a Claude Code mod (`/chantier-board`) that shows the CR board right beside your
+session in Claude Code (not available in Remote Control; see [boards](docs/boards.md)).
 
 ![A direct batch: the Chief of Staff's transcript, its Drivers and a Verifier in the Background tasks, and the CR board](docs/direct-mode-session.png)
 
