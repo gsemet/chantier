@@ -80,9 +80,15 @@ probe shows it does (`evals/copilot/RUNBOOK.md`, "Models"). A Spec-writer or Spe
 generic, or as your own agent, is counted with the Chief of Staff's steering, not on the grill line
 of `chantier cost` (`cost --explain` says so).
 
-On T3 Code every role starts through `delegate_task` with its `brief` prompt, with no agent file of
-the plugin; its model is `inherit` (the thread's own) by default, or the `<model>` or
-`<provider>/<model>` you set under `hosts.t3code.roles` ([supported hosts](hosts.md)).
+On T3 Code a Driver starts through `delegate_task` with its `brief` prompt, with no agent file of
+the plugin, and its model is `inherit` (the thread's own) by default. A worker starts as the
+plugin's agent (`chantier:<role>`) through the native `Agent` tool: with `inherit` or no model it
+runs its agent file's model, not the parent's; a model you set under `hosts.t3code.roles` is passed
+as `Agent`'s `model` when the `Agent` tool's or the session's model list gives it an alias, else
+(another provider's model, or an id no listed alias names) the worker starts through
+`delegate_task` with that model. On a provider with no `chantier:<role>` type, a worker starts
+through that provider's own subagent tool with its brief's prompt unchanged, else through
+`delegate_task`; neither was tried ([supported hosts](hosts.md)).
 
 ### The file's keys
 
@@ -219,7 +225,8 @@ Known gaps:
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
-agent file's. On T3 Code every role's default is `inherit`: the model of the thread that starts it.
+agent file's. On T3 Code every role's default is `inherit`: for a Driver, the model of the thread
+that starts it; for a worker, started as the plugin's agent, its agent file's model.
 
 | Role | Claude | Copilot |
 | --- | --- | --- |

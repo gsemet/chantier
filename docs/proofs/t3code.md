@@ -83,6 +83,24 @@ Proved (2026-11-29, macOS, T3 Code):
   `childThreadId`), and returned `taskId`, `childThreadId`, `link`, `status: "completed"`,
   `workState: "result_available"`, `providerInstanceId`, `model` and `summary`.
 
+Way `Agent` (a worker), proved (2026-12-03, Windows, T3 Code on the Claude provider; CR-575's own
+Driver, batch-33), two native foreground starts from a Driver delegated by `delegate_task`:
+
+- `Agent` with `subagent_type: "chantier:investigator"`, `run_in_background: false`, no `model`:
+  its transcript's meta (`subagents/agent-a06e80bfadf841004.meta.json` of session `085e058f`)
+  reads `agentType: "chantier:investigator"`, `requestShape: "foreground"`,
+  `model: "claude-sonnet-5-5"` (the agent file's, not the parent's) and `modelNotNamed: true`;
+  its first tool call reads the CR-575 investigator brief.
+- `Agent` with `subagent_type: "chantier:coder"` and `model: "opus"`: its meta reads
+  `agentType: "chantier:coder"`, `requestShape: "foreground"`, `model: "opus"`, and the worker
+  runs as `claude-opus-5-5`.
+
+Way `delegate_task` (a worker), untested: no worker was started on another provider's model, on
+an id of this provider that no `Agent` alias names, or from a provider with no native subagent tool.
+
+A worker started from a provider other than Claude (no `chantier:<role>` type there), through that
+provider's own subagent tool with the brief's prompt unchanged: never tried (CR-575, 2026-12-03).
+
 ## model-at-start
 
 Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`
@@ -90,15 +108,26 @@ on enabled providers (`antigravity`, `claudeAgent`, `acpRegistry_github_copilot`
 providers (`codex`, `cursor`, `grok`, `opencode`, `fx`, `kiro`, `muse`, `pi`) report
 `canRunChildTask: false`. Cross-provider `delegate_task` `target` override not yet trialled.
 
+A worker's `Agent` `model` (CR-575, 2026-12-03): seen only for `opus`, and for no `model` (the
+agent file's `claude-sonnet-5-5` ran, see `start-driver`). Not tried: `sonnet`, `haiku`, `fable`,
+an explicit `inherit`, and an id that no alias names. The row says an alias stands for an id only
+when the `Agent` tool's or the session's model list names that id for it; that rule itself was not
+tried. That `opus` ran as `claude-opus-5-5` rests on that one start's transcript (its replies all
+carry `claude-opus-5-5`), not on a read of the alias table.
+
 ## start-generic-agent
 
 Untested beyond the `start-driver` trial (`delegate_task` uses no separate `.agent.md` wrapper).
+No generic worker was started as a native `Agent` (CR-575, 2026-12-03): `general-purpose` is the
+generic type of Claude Code's `Agent` tool, not read from that tool's list on this host.
 
 ## fallback-start
 
 Mark: untested (CR-538, 2026-12-02)
 
 No trial recorded on this host: a real limit cannot be provoked on demand, so neither the wording of a limit's refusal nor a start on the next model of the user's `fallback` list was observed here.
+A worker's next model through `Agent`'s `model`, and another provider's through `delegate_task`,
+were not tried either (CR-575, 2026-12-03).
 
 ## model-ran-on
 
@@ -171,7 +200,8 @@ Untested. Intended path: `t3_thread_interrupt(threadId=..., stop=True)` on a top
 
 ## agent-ids
 
-Untested in a batch run; T3 Code uses `roles.yaml` directly without wrapper files.
+Untested in a batch run; T3 Code uses `roles.yaml` directly, with no wrapper file for a Driver; a
+worker runs as the plugin's agent type `chantier:<role>`.
 
 ## models
 
