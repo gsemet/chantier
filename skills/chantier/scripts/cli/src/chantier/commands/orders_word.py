@@ -25,6 +25,7 @@ class Word:
     order_id: str = ""
     stopped: list[str] | None = None  # `order merged`: the line of a gate stopped before the locks
     ended: bool = False  # set by the handler: this order ended the batch's last CR
+    unchanged: bool = False  # set by the handler: nothing to change, so no order is recorded
     add: str = ""  # `order after --add`: the refs to add
     remove: str = ""  # `order after --remove`: the refs to take out
     recorded: str | None = None  # set by the handler: the note the order records (`after`'s ids)

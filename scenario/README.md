@@ -447,7 +447,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   - a ready PR's checks failing print `forge saw checks red` at the watcher's end and never in
     `status` (unit: surface-board) (test:
     test_forge_hub.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version);
-  - `order merged <cr>` twice: the second answers `<cr> already merged` (unit: surface-board);
+  - `order merged <cr>` twice: the second answers `<cr> already merged` and records no order
+    (unit: surface-board);
   - CR-484, one board per surface: `serve` started by hand and a watcher that spawns a board,
     started together, leave one serving process (`server.json`'s `server` PID lives, no second
     `serve` of the surface runs), a `hub` entry that names a PID and no `idle` beside the running

@@ -330,6 +330,8 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
         req = _Req(cr, note, own, new_release, f"O-{len(b.record.orders) + 1}", stopped)
         w = _word(b, args, req)
         effect = reopened + apply_order(w)
+        if w.unchanged:  # no order, so no line to send; with no event the batch is not saved
+            return effect
         if w.recorded is not None:  # `after`: the resulting list, as ids
             req.note = note = w.recorded
         cr = req.cr

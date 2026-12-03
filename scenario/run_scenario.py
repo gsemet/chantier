@@ -2789,10 +2789,12 @@ def forge_hub(w: World) -> None:
               and len([x for x in out if x.startswith("forge saw merged:")]) == 3, str(out))
         # 5. recording: `order merged` twice, the second answers `already merged`
         sw.chantier("order", "merged", a[0], "--epoch", 1, "--batch", a_batch)
+        orders = len(batch("demo")["orders"])
         sw.chantier("order", "merged", a[0], "--epoch", 1, "--batch", a_batch, expect=None)
-        check("`order merged` twice: the second answers `already merged`",
-              f"{a[0]} already merged" in "\n".join(sw.last_out) + sw.last_stderr,
-              f"{sw.last_out} {sw.last_stderr}")
+        check("`order merged` twice: the second answers `already merged` and records no order",
+              f"{a[0]} already merged" in "\n".join(sw.last_out) + sw.last_stderr
+              and len(batch("demo")["orders"]) == orders,
+              f"{sw.last_out} {sw.last_stderr} {batch('demo')['orders']}")
         # 6. every watcher ended: the board lives on, its hub idle, the forge no longer read
         wb.stop()
         idle = f"forge hub: PID {first_hub}, the surface server, idle (no client subscribed)"
