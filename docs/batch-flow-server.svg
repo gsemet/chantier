@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 828" width="1240" height="828" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
+  <title>How Chantier works</title>
+  <desc>How Chantier works, with the surface server (chantier serve). A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. A server stores events and routes states — CoS, Foreman, and Drivers watch events. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. Five Driver branches execute the batch: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver run short-lived Workers; QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver. The surface server (event and state router, forge events) reads the forge (GitHub or GitLab), serves live state to the web board and chantier live, and connects to CoS, Foreman, and Drivers through watchers and events. Chief of Staff reports to you, and you merge the pull requests.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-coral" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#a16207"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1240" height="828" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="32" y="44" font-size="25" font-weight="700" fill="#0f172a">🏗️ How Chantier works</text>
+  <text x="32" y="68" font-size="13.5" fill="#475569">Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to a Foreman session.</text>
+  <text x="32" y="86" font-size="13.5" fill="#475569">A server stores events and routes states — CoS, Foreman, and Drivers watch events.</text>
+
+  <!-- Top-right CR definition callout -->
+  <rect x="908" y="22" width="300" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="924" y="48" font-size="14" fill="#0f172a"><tspan font-weight="700" fill="#1e3a8a">CR</tspan> = Change Request</text>
+  <text x="924" y="68" font-size="12.5" fill="#475569">idea, request, grilled and specified</text>
+
+  <!-- Legend -->
+  <g font-size="12.5" font-weight="500" fill="#475569">
+    <rect x="32" y="102" width="16" height="12" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+    <text x="55" y="112.5">Griller</text>
+
+    <rect x="112" y="102" width="16" height="12" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="135" y="112.5">Driver</text>
+
+    <rect x="192" y="102" width="16" height="12" rx="3.5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="215" y="112.5">Worker</text>
+
+    <rect x="278" y="102" width="16" height="12" rx="3.5" fill="#eef2f7" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="301" y="112.5">Surface server</text>
+
+    <line x1="408" y1="108" x2="436" y2="108" stroke="#334155" stroke-width="1.8"/>
+    <text x="444" y="112.5">Dispatch</text>
+
+    <line x1="518" y1="108" x2="546" y2="108" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="5 3.5"/>
+    <text x="554" y="112.5">Report / wake</text>
+
+    <line x1="656" y1="108" x2="684" y2="108" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round"/>
+    <text x="692" y="112.5">Surface watcher / events</text>
+  </g>
+
+  <!-- Column 1: You -->
+  <text x="64" y="342" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">You</text>
+  <circle cx="64" cy="381" r="26" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+  <circle cx="64" cy="372.5" r="7.5" fill="#1e3a8a"/>
+  <path d="M51,394 a13,10.5 0 0 1 26,0 z" fill="#1e3a8a"/>
+
+  <!-- Grillers (2 sessions, 1 topic = 1 thread) -->
+  <text x="241" y="138" font-size="12.5" font-weight="600" fill="#a16207" text-anchor="middle">1 topic = 1 thread</text>
+  <g font-size="14" font-weight="700" fill="#713f12" text-anchor="middle">
+    <rect x="166" y="148" width="150" height="40" rx="20" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.7"/>
+    <text x="241" y="173">🔥 Griller · #1</text>
+
+    <rect x="166" y="200" width="150" height="40" rx="20" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.7"/>
+    <text x="241" y="225">🔥 Griller · #2</text>
+  </g>
+
+  <!-- You <-> Grillers -->
+  <g fill="none" stroke="#a16207" stroke-width="1.6" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)">
+    <path d="M78,354 C92,248 116,168 160,168"/>
+    <path d="M86,362 C106,288 124,220 160,220"/>
+  </g>
+  <text x="94" y="218" font-size="12" font-weight="600" fill="#a16207" text-anchor="end">grill</text>
+
+  <!-- Grillers -> Chief of Staff -->
+  <g fill="none" stroke="#a16207" stroke-width="1.6" marker-end="url(#arrow-amber)">
+    <path d="M316,168 C354,168 336,274 294,332"/>
+    <path d="M316,220 C340,220 320,282 280,332"/>
+  </g>
+  <text x="342" y="266" font-size="12" font-weight="600" fill="#a16207">ready CR</text>
+
+  <!-- Spec-writer (stacked card = 1 per CR, dispatched by Chief of Staff) -->
+  <rect x="462" y="202" width="176" height="54" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <rect x="456" y="196" width="176" height="54" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="544" y="220" font-size="14.5" font-weight="700" fill="#14532d" text-anchor="middle">✍️ Spec-writer</text>
+  <text x="544" y="239" font-size="12" fill="#166534" text-anchor="middle">writes spec · 1 per CR</text>
+
+  <!-- Chief of Staff -> Spec-writer -->
+  <path d="M372,338 C406,278 416,223 450,223" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- 01: You -> Chief of Staff -->
+  <line x1="92" y1="381" x2="192" y2="381" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="148" y="367" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">01</tspan>
+    <tspan fill="#475569"> One session</tspan>
+  </text>
+
+  <!-- 07: Chief of Staff -> You (Report) -->
+  <path d="M226,426 C186,486 106,486 74,413" fill="none" stroke="#ea580c" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrow-coral)"/>
+  <text x="148" y="492" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#c2410c">07</tspan>
+    <tspan fill="#c2410c" font-weight="600"> Reports to you</tspan>
+  </text>
+  <text x="148" y="510" font-size="12" fill="#64748b" text-anchor="middle">you merge the PRs</text>
+
+  <!-- Column 2: Chief of Staff -->
+  <rect x="198" y="338" width="186" height="86" rx="14" fill="#1e3a8a"/>
+  <text x="291" y="367" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text>
+  <text x="291" y="388" font-size="12" fill="#dbeafe" text-anchor="middle">your main session</text>
+  <text x="291" y="407" font-size="11.5" fill="#bfdbfe" text-anchor="middle">grills small requests · plans</text>
+
+  <!-- 02: Chief of Staff -> Foreman -->
+  <line x1="384" y1="381" x2="466" y2="381" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="425" y="367" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">02</tspan>
+    <tspan fill="#475569"> Orders</tspan>
+  </text>
+
+  <!-- Foreman -> Chief of Staff (asks / reports) -->
+  <path d="M490,418 C460,462 390,462 358,428" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-coral)"/>
+  <text x="420" y="474" font-size="12" font-weight="600" fill="#c2410c" text-anchor="middle">asks / reports</text>
+
+  <!-- Column 3: Foreman (optional) -->
+  <rect x="472" y="346" width="152" height="70" rx="14" fill="#ea580c"/>
+  <text x="548" y="378" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">👷 Foreman</text>
+  <text x="548" y="400" font-size="12" fill="#ffedd5" text-anchor="middle">steers the batch</text>
+  <text x="548" y="435" font-size="12.5" font-weight="600" fill="#475569" font-style="italic" text-anchor="middle">optional</text>
+  <text x="548" y="451" font-size="11.5" fill="#64748b" text-anchor="middle">(Chief of Staff can steer directly)</text>
+
+  <!-- 03: Foreman -> 5 Drivers -->
+  <text x="692" y="150" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">03</tspan>
+    <tspan fill="#475569"> One driver per unit</tspan>
+  </text>
+  <g fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)">
+    <path d="M624,357 C676,357 672,190 720,190"/>
+    <path d="M624,369 C672,369 676,306 720,306"/>
+    <path d="M624,381 C672,381 676,422 720,422"/>
+    <path d="M624,393 C674,393 674,558 720,558"/>
+    <path d="M624,405 C676,405 670,626 720,626"/>
+  </g>
+
+  <!-- Column 4: 5 Drivers -->
+  <g font-size="14.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+    <rect x="726" y="166" width="190" height="48" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="821" y="195">🚜 CR Driver · #1</text>
+
+    <rect x="726" y="282" width="190" height="48" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="821" y="311">🚜 CR Driver · #2</text>
+
+    <rect x="726" y="398" width="190" height="48" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="821" y="427">🧱 Stack Driver</text>
+
+    <rect x="726" y="534" width="190" height="48" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="821" y="563">🦺 QA Driver</text>
+
+    <rect x="726" y="602" width="190" height="48" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="821" y="631">🚚 Release Driver</text>
+  </g>
+
+  <!-- Notes for QA and Release Drivers -->
+  <text x="934" y="553" font-size="12" fill="#64748b">focuses tests on recent changes &amp;</text>
+  <text x="934" y="570" font-size="12" fill="#64748b">what is <tspan font-weight="700" fill="#475569">NOT</tspan> covered by existing e2e tests</text>
+  <text x="934" y="630" font-size="12.5" fill="#64748b">follows your release procedure</text>
+
+  <!-- 04: Drivers -> Workers -->
+  <text x="956" y="130" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">04</tspan>
+    <tspan fill="#475569"> Dispatch &amp; follow</tspan>
+  </text>
+  <g fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)">
+    <path d="M916,184 C962,184 972,163 1014,163"/>
+    <path d="M916,196 C962,196 972,215 1014,215"/>
+    <path d="M916,300 C962,300 972,279 1014,279"/>
+    <path d="M916,312 C962,312 972,331 1014,331"/>
+    <line x1="916" y1="422" x2="1014" y2="422"/>
+  </g>
+
+  <!-- Column 5: Workers -->
+  <text x="1114" y="130" font-size="12" fill="#64748b" text-anchor="middle">Short-lived · 1 worktree / CR</text>
+  <g font-size="14" font-weight="700" fill="#14532d" text-anchor="middle">
+    <rect x="1020" y="142" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="168">🔦 Investigator</text>
+
+    <rect x="1020" y="194" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="220">🔨 Coder</text>
+
+    <rect x="1020" y="258" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="284">📏 Inspector</text>
+
+    <rect x="1020" y="310" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="336">✅ Verifier</text>
+
+    <rect x="1020" y="401" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="427">⛓️ Conflict resolver</text>
+  </g>
+
+  <!-- 05: Worker -> Driver (Report) -->
+  <path d="M1114,445 C1074,492 924,492 862,452" fill="none" stroke="#ea580c" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrow-coral)"/>
+  <text x="998" y="502" font-size="13" text-anchor="middle">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#c2410c">05</tspan>
+    <tspan fill="#c2410c" font-weight="600"> Done or blocked: returns to driver</tspan>
+  </text>
+
+  <!-- 06: Surface watchers & events (distinct dotted violet arrows: CoS, Foreman, Drivers) -->
+  <!-- Chief of Staff watcher -->
+  <line x1="291" y1="706" x2="291" y2="430" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
+  <rect x="239" y="562" width="104" height="32" rx="16" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="291" y="582.5" font-size="12.5" font-weight="700" fill="#6d28d9" text-anchor="middle">👀 watcher</text>
+
+  <!-- Foreman watcher -->
+  <line x1="548" y1="706" x2="548" y2="462" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
+  <rect x="496" y="562" width="104" height="32" rx="16" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="548" y="582.5" font-size="12.5" font-weight="700" fill="#6d28d9" text-anchor="middle">👀 watcher</text>
+
+  <!-- Drivers <-> Surface server (states & events) -->
+  <line x1="821" y1="654" x2="821" y2="702" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-start="url(#arrow-violet)" marker-end="url(#arrow-violet)"/>
+  <text x="835" y="677" font-size="12.5" text-anchor="start">
+    <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#6d28d9">06</tspan>
+    <tspan fill="#6d28d9" font-weight="600"> States &amp; events</tspan>
+  </text>
+  <text x="835" y="694" font-size="11.5" fill="#64748b" text-anchor="start">all drivers · handback · msg@1</text>
+
+  <!-- Bottom Left: Web board & live -->
+  <rect x="32" y="716" width="192" height="80" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+  <text x="128" y="751" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🌐 Web board · ⌨️ live</text>
+  <text x="128" y="774" font-size="12" fill="#475569" text-anchor="middle">live UI &amp; API</text>
+
+  <line x1="288" y1="756" x2="230" y2="756" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <text x="259" y="747" font-size="12" fill="#1e3a8a" font-weight="600" text-anchor="middle">state</text>
+
+  <!-- Bottom Center: Surface server -->
+  <rect x="288" y="708" width="672" height="96" rx="14" fill="#eef2f7" stroke="#1e3a8a" stroke-width="2.2"/>
+  <text x="308" y="733" font-size="14.5" font-weight="700" fill="#1e3a8a">🖥️ Surface server <tspan font-weight="400" fill="#64748b">·</tspan> <tspan font-size="13.5" font-family="ui-monospace, Menlo, Consolas, monospace">chantier serve</tspan></text>
+
+  <rect x="306" y="746" width="310" height="44" rx="9" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="461" y="773" font-size="13.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">🔀 Event &amp; state router</text>
+
+  <rect x="632" y="746" width="310" height="44" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="787" y="773" font-size="13.5" font-weight="700" fill="#c2410c" text-anchor="middle">🏛️ Forge events</text>
+
+  <!-- Bottom Right: Forge -->
+  <rect x="1024" y="716" width="184" height="80" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+  <text x="1116" y="751" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">🦊 Forge</text>
+  <text x="1116" y="774" font-size="12" fill="#475569" text-anchor="middle">GitHub · GitLab</text>
+
+  <line x1="1024" y1="756" x2="966" y2="756" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <text x="995" y="747" font-size="12" fill="#1e3a8a" font-weight="600" text-anchor="middle">reads</text>
+</svg>
