@@ -89,11 +89,22 @@ Driver, batch-33), two native foreground starts from a Driver delegated by `dele
 - `Agent` with `subagent_type: "chantier:investigator"`, `run_in_background: false`, no `model`:
   its transcript's meta (`subagents/agent-a06e80bfadf841004.meta.json` of session `085e058f`)
   reads `agentType: "chantier:investigator"`, `requestShape: "foreground"`,
-  `model: "claude-sonnet-5-5"` (the agent file's, not the parent's) and `modelNotNamed: true`;
-  its first tool call reads the CR-575 investigator brief.
+  `model: "claude-sonnet-5-5"` (the agent file's, which is also the parent Driver's) and
+  `modelNotNamed: true`; its first tool call reads the CR-575 investigator brief.
 - `Agent` with `subagent_type: "chantier:coder"` and `model: "opus"`: its meta reads
   `agentType: "chantier:coder"`, `requestShape: "foreground"`, `model: "opus"`, and the worker
   runs as `claude-opus-5-5`.
+
+That a worker started with no `model` runs its agent file's model and not the parent's shows in an
+earlier native start (2026-12-01, Windows, T3 Code on the Claude provider, entrypoint `t3-code`):
+`Agent` with `subagent_type: "chantier:retro-critic"`, `run_in_background: false`, no `model`, from
+a parent that ran `claude-sonnet-5-5`; its meta (`subagents/agent-ad9fdb1e6401a1b51.meta.json` of
+session `41d73ddb`) reads `agentType: "chantier:retro-critic"`, `requestShape: "foreground"`,
+`model: "claude-opus-5-5"` and `modelNotNamed: true`, and its replies all carry `claude-opus-5-5`,
+the model of `agents/retro-critic.md`.
+
+Not tried: passing an agent the user named, as printed. Both starts above used the plugin's
+`chantier:<role>` types.
 
 Way `delegate_task` (a worker), untested: no worker was started on another provider's model, on
 an id of this provider that no `Agent` alias names, or from a provider with no native subagent tool.
@@ -109,7 +120,8 @@ providers (`codex`, `cursor`, `grok`, `opencode`, `fx`, `kiro`, `muse`, `pi`) re
 `canRunChildTask: false`. Cross-provider `delegate_task` `target` override not yet trialled.
 
 A worker's `Agent` `model` (CR-575, 2026-12-03): seen only for `opus`, and for no `model` (the
-agent file's `claude-sonnet-5-5` ran, see `start-driver`). Not tried: `sonnet`, `haiku`, `fable`,
+agent file's model ran, not the parent's: the `chantier:retro-critic` start of session `41d73ddb`,
+see `start-driver`). Not tried: `sonnet`, `haiku`, `fable`,
 an explicit `inherit`, and an id that no alias names. The row says an alias stands for an id only
 when the `Agent` tool's or the session's model list names that id for it; that rule itself was not
 tried. That `opus` ran as `claude-opus-5-5` rests on that one start's transcript (its replies all
@@ -210,6 +222,9 @@ Proved (2026-11-29, macOS, T3 Code):
 - `orchestrator_capabilities` returned `parentThreadId`, `inheritedProviderInstanceId`,
   `inheritedModel`, `runtimeMode`, `interactionMode`, all configured providers with enabled/disabled
   state, model ids, labels and per-model options, plus `features`.
+
+Not tried (CR-575, 2026-12-03): a worker's `<provider>/<model>` on the parent's own provider,
+passed as `Agent`'s `model` by its `<model>` part. No worker was started that way.
 
 ## session-skills-tools
 
