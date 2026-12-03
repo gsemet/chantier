@@ -23,7 +23,8 @@
       ],
       "means": [
         "`$T3CODE_THREAD_ID`, which matches `t3_thread_configure`'s `threadId`.",
-        "`t3_thread_read` with that `threadId` (`limit: 1`) returns `thread.title`, `thread.link`, `thread.providerInstanceId` and `thread.model`."
+        "`t3_thread_read` with that `threadId` (`limit: 1`) returns `thread.title`, `thread.link`, `thread.providerInstanceId` and `thread.model`.",
+        "`foreman set`, `foreman transcript`, `seat take`: `$T3CODE_THREAD_ID` exactly as printed, any prefix such as `mcp:` kept, never shortened, never added to."
       ],
       "mark": "proved"
     },

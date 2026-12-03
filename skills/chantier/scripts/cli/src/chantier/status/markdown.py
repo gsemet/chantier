@@ -53,15 +53,22 @@ def cr_markdown(v: dict[str, Any]) -> str:
         "## Cost",
         "",
     ]
+    lines.append(_cost_line(v))
+    return "\n".join(lines) + "\n"
+
+
+def _cost_line(v: dict[str, Any]) -> str:
+    """A CR page's cost: so far, final at `close`, or unknown after `close --unpriced --yes`."""
     usd = v["cost_usd"]
     floor = "at least " if v["cost_unpriced"] else ""
-    lines.append(
-        "No figure yet."
-        if usd is None
-        else f"{floor}${usd:.2f}{'' if v['final_cost'] else ' so far (at the last heartbeat)'}."
-        + (f" {_not_priced(v['cost_unpriced'])}." if floor else "")
-    )
-    return "\n".join(lines) + "\n"
+    unknown = v.get("final_cost_unknown")
+    if usd is None:
+        return "The final cost is unknown; no figure was recorded." if unknown else "No figure yet."
+    if unknown:
+        when = ", the last figure recorded, not final: the final cost is unknown"
+    else:
+        when = "" if v["final_cost"] else " so far (at the last heartbeat)"
+    return f"{floor}${usd:.2f}{when}." + (f" {_not_priced(v['cost_unpriced'])}." if floor else "")
 
 
 def _rows_markdown(rows: list[dict[str, Any]]) -> list[str]:

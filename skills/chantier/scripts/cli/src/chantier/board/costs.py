@@ -9,9 +9,10 @@ import time
 from typing import Any
 
 from chantier.commands.cost.breakdown import cost_groups
+from chantier.commands.cost.chief import chief_read
 from chantier.commands.cost.pricing import sum_unpriced
 from chantier.commands.cost.receipt import cost_receipt
-from chantier.commands.cost.sessions import chief_read, cost_rows, foreman_uuid
+from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.records import read_batch_json

@@ -84,6 +84,7 @@ def copilot_session_costs(session: str) -> list[dict[str, Any]]:
         raise ChantierError(
             f"`{cmd[0]}` not found: chantier needs uv to run copilot-session-usage on Copilot",
             EXIT_PRECONDITION,
+            "copilot-session-usage cannot run: uv is not found",
         )
     argv = [
         *cmd,
@@ -106,7 +107,11 @@ def copilot_session_costs(session: str) -> list[dict[str, Any]]:
     )
     if p.returncode != 0:
         last = (p.stderr.strip().splitlines() or ["no output"])[-1]
-        raise ChantierError(f"copilot-session-usage failed ({p.returncode}): {last}", EXIT_EXTERNAL)
+        raise ChantierError(
+            f"copilot-session-usage failed ({p.returncode}): {last}",
+            EXIT_EXTERNAL,
+            "copilot-session-usage failed on a steering session",
+        )
     return _rows(session, p.stdout)
 
 
@@ -115,12 +120,15 @@ def _call(line: str) -> dict[str, Any]:
         c: dict[str, Any] = json.loads(line)
     except ValueError as e:
         raise ChantierError(
-            f"copilot-session-usage: unreadable record: {line[:80]}", EXIT_EXTERNAL
+            f"copilot-session-usage: unreadable record: {line[:80]}",
+            EXIT_EXTERNAL,
+            "copilot-session-usage printed a record chantier cannot read",
         ) from e
     if c.get("estimated_usd") is None:
         raise ChantierError(
             f"copilot-session-usage: a call has no price (model {c.get('model')})",
             EXIT_EXTERNAL,
+            "copilot-session-usage: a call of a steering session has no price",
         )
     return c
 
@@ -153,6 +161,8 @@ def _rows(session: str, output: str) -> list[dict[str, Any]]:
         m["usd"] += c["estimated_usd"]
     if not rows:
         raise ChantierError(
-            f"copilot-session-usage found no priced call for session {session}", EXIT_EXTERNAL
+            f"copilot-session-usage found no priced call for session {session}",
+            EXIT_EXTERNAL,
+            "copilot-session-usage found no priced call in a steering session",
         )
     return list(rows.values())

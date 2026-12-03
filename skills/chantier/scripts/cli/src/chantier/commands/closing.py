@@ -9,12 +9,19 @@ from typing import TYPE_CHECKING
 
 from chantier.commands import tidy
 from chantier.commands.batch_status import record_costs
-from chantier.commands.close_archive import Closing, archive_and_delete, batch_files, final_rows
+from chantier.commands.close_archive import (
+    Closing,
+    Unpriceable,
+    archive_and_delete,
+    batch_files,
+    final_rows,
+    unpriced_refused,
+)
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
+from chantier.commands.cost.chief import chief_line, chief_read
 from chantier.commands.cost.pricing import TO_DATE
 from chantier.commands.cost.receipt import cost_receipt, unread_receipt
-from chantier.commands.cost.sessions import chief_line, chief_read, cost_rows, foreman_uuid
-from chantier.commands.cost.t3rows import T3Unknown
+from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.leftover import left, way_back, way_out
 from chantier.core import leases
 from chantier.core.batch import check_epoch, require_epoch, resolve_batch
@@ -26,6 +33,7 @@ from chantier.core.git import branch_exists
 from chantier.core.ids import normalize_batch
 from chantier.core.records import LIVE, BatchRecord, read_batch_json, read_events
 from chantier.core.repo import Repo
+from chantier.history import unpriced_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, stage_layout
 from chantier.rails_idle import check_idle
@@ -248,16 +256,22 @@ def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
 
 
 def _close_cost(
-    repo: Repo, batch: str, d: BatchRecord
+    repo: Repo, batch: str, d: BatchRecord, unpriced: bool
 ) -> tuple[list[Rec], list[str], Rec | None, str | None]:
-    """Final cost rows, summary lines, receipt and, for a T3 Code steering thread that cannot be
-    read, the cause the record keeps beside a null cost."""
+    """Final cost rows, summary lines, receipt and, with `--unpriced` on a batch whose final cost
+    cannot be priced, the cause the record keeps beside a null cost, with no path or id (the
+    Chief of Staff's cause too). Without the flag that batch is refused; with it, a batch that
+    can be priced or has nothing to price is refused."""
     try:
         rows = final_rows(repo, batch, d)
-    except T3Unknown as e:
-        chief = chief_read(repo, d)
+    except Unpriceable as e:
+        if not unpriced:
+            raise
+        chief = chief_read(repo, d, public=True)
         summary = [f"Spent: unknown: {e.cause}", *chief_line(repo, d, chief)]
         return [], summary, unread_receipt(chief, e.cause), e.cause
+    if unpriced:
+        raise unpriced_refused(batch)
     chief = chief_read(repo, d)  # the Chief of Staff's transcripts, read once
     by_driver = cost_groups(repo, batch, rows, "driver")
     summary = cost_summary(
@@ -271,19 +285,19 @@ def _closing(
     batch: str,
     folder: Path,
     d: BatchRecord,
-    idle: tuple[list[Rec], list[Ending]],
+    how: tuple[list[Rec], list[Ending], bool],
 ) -> tuple[Closing, list[str]]:
-    """What `close` acts on, and the lines it prints after those of the `Closing`; `idle`: the
-    agents declared stopped, and the other transcripts that run or cannot be read, listed apart
-    and never judged."""
-    stopped, apart = idle
+    """What `close` acts on, and the lines it prints after those of the `Closing`; `how`: the
+    agents declared stopped, the other transcripts that run or cannot be read, listed apart and
+    never judged, and whether `--unpriced` was given."""
+    stopped, apart, unpriced = how
     done = stage_layout(repo)["done"]
     archived = [
         (c, cr_directory(repo, c)) for c in d.crs if c.path and cr_directory(repo, c).parent == done
     ]
     dropped = _to_remove(repo, d)
     check_closable(repo, number_of(batch))
-    rows, summary, receipt, unknown = _close_cost(repo, batch, d)
+    rows, summary, receipt, unknown = _close_cost(repo, batch, d, unpriced)
     k = Closing(
         repo,
         batch,
@@ -313,6 +327,10 @@ def _closing(
     return k, tail
 
 
+def _yes_command(args: argparse.Namespace) -> str:
+    return f"chantier close{' --unpriced' if args.unpriced else ''} --yes"
+
+
 def close(args: argparse.Namespace) -> tuple[list[str], int]:
     """The batch's own files go, its `retro.md` after it is kept in the batch's record
     (`5-archives/batches/batch-NN.md`, with the Completion table and the final cost, beside
@@ -320,10 +338,11 @@ def close(args: argparse.Namespace) -> tuple[list[str], int]:
     of Staff shows the user what would happen, with the dropped CRs' worktrees and branches it
     removes itself on the same word, and passes `--yes`. Without it, nothing is touched. It
     refuses while anything runs or `1-pending` or `2-actives` holds a CR, with or without `--yes`,
-    and it prices the batch up to now: this is the final cost, printed either way. It refuses,
-    with or without `--yes`, when nothing can be priced (no Foreman transcript recorded, no priced
-    call in the whole batch). Calls of a model with no price do not refuse it: the final cost is a
-    floor, printed with the calls not priced.
+    and it prices the batch up to now: this is the final cost, printed either way. On every host
+    it refuses when the final cost cannot be priced (`final_rows`), naming the cause and what to
+    do; calls of a model with no price make it a floor, printed with them. `--unpriced`, on the
+    user's yes only, passes that refusal alone and closes with the cost unknown (`_close_cost`,
+    `closed_unpriced` in the record); it is refused on a batch whose cost can be priced.
 
     Whether anything runs is read from the batch's record and from the end of the Claude
     transcripts of the agents the batch holds (the current Foreman, and each id `agents set`
@@ -349,13 +368,14 @@ def close(args: argparse.Namespace) -> tuple[list[str], int]:
             {"agent": e.name, "transcript": str(e.path), "cause": e.cause} for e in stopped_endings
         ]
         _held(batch, folder)
-        k, tail = _closing(repo, batch, folder, d, (declared, apart))
+        k, tail = _closing(repo, batch, folder, d, (declared, apart, args.unpriced))
         if not args.yes:
-            return [*k.preview(), *tail, "ask the user, then `chantier close --yes`"], 0
+            return [*k.preview(), *tail, f"ask the user, then `{_yes_command(args)}`"], 0
         archive_and_delete(k)
         write_dashboard(repo, stage_layout(repo))
     return [
         f"closed {batch}: its files are deleted, {len(k.archived)} CRs archived",
         *k.done_lines()[1:],
         *tail,
+        *([unpriced_line(k.unknown)] if k.unknown else []),
     ], 0

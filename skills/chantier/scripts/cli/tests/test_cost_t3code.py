@@ -14,7 +14,7 @@ from conftest import PLUGIN_ROOT, Chantier
 from cost_world import call_usd, money, msg, slug
 from t3_world import CHIEF, STEER, STEER_CALLS, TIED_CALLS, UNTIED_CALLS, T3World, t3_world
 
-from chantier.core.errors import EXIT_BUDGET, EXIT_EXTERNAL
+from chantier.core.errors import EXIT_BUDGET, EXIT_EXTERNAL, EXIT_PRECONDITION
 from chantier.costs import t3code
 from chantier.costs.t3code import STORE_FILE
 
@@ -262,18 +262,32 @@ def test_an_unreadable_t3_store_checks_the_budget_on_the_last_recorded_figure(
     assert record(world.repo)["spent_usd"] == STORED
 
 
-def _closed(w: T3World) -> dict[str, object]:
+def _paused(w: T3World) -> None:
     for i, cr in enumerate(w.ids, 1):
         assert w.chantier("order", "drop", cr, "--note", "trash")[0] == 0
         assert w.chantier("cancel", cr, "--epoch", "1")[0] == 0
         assert w.chantier("order", "done", f"O-{i}", "--epoch", "1")[0] == 0
     code, out, err = w.chantier("pause", "--epoch", "1")
     assert code == 0, (out, err)
-    code, out, err = w.chantier("close", "--yes")
-    assert code == 0, (out, err)
+
+
+def _archived(w: T3World) -> tuple[dict[str, object], str]:
     path = w.repo / ".agents" / "changes" / "5-archives" / "batches" / "batch-01.json"
     data: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
-    return data
+    return data, path.with_suffix(".md").read_text(encoding="utf-8")
+
+
+def _closed(w: T3World) -> dict[str, object]:
+    _paused(w)
+    code, out, err = w.chantier("close", "--yes")
+    assert code == 0, (out, err)
+    return _archived(w)[0]
+
+
+def _files(w: T3World) -> dict[str, bytes]:
+    """Every file of the planning folder, to show that a refusal touched none."""
+    root = w.repo / ".agents" / "changes"
+    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
 def test_close_keeps_a_t3_receipt_or_a_null_with_its_cause(world: T3World) -> None:
@@ -281,18 +295,86 @@ def test_close_keeps_a_t3_receipt_or_a_null_with_its_cause(world: T3World) -> No
     calls = STEER_CALLS + TIED_CALLS + UNTIED_CALLS
     assert data["cost_usd"] == pytest.approx(calls * PRICED, abs=1e-3)
     assert isinstance(data["cost_receipt"], dict)
+    assert "closed_unpriced" not in data
 
 
-def test_close_of_an_unread_t3_steering_thread_keeps_a_null_and_the_cause(
-    world: T3World,
+def _other_provider(w: T3World) -> None:
+    w.threads[0] = (STEER, "codex", "native-steer")
+    w.store()
+
+
+UNPRICED_WAY = (
+    "Only on the user's yes, close it with its cost unknown: `chantier close --unpriced` shows "
+    "what goes, then `chantier close --unpriced --yes`."
+)
+
+
+@pytest.mark.parametrize(
+    ("change", "cause"),
+    [
+        (_steer_gone, "the Foreman's thread: not in T3 Code's store"),
+        (_other_provider, "the Foreman's thread: provider codex: no transcript chantier reads"),
+    ],
+)
+def test_close_refuses_an_unread_t3_steering_thread_and_unpriced_closes_it_unknown(
+    world: T3World, change: Callable[[T3World], None], cause: str
 ) -> None:
-    _steer_gone(world)
-    data = _closed(world)
-    assert data["cost_usd"] is None
-    assert data["cost_cause"] == "the Foreman's thread: not in T3 Code's store"
+    change(world)
+    _paused(world)
+    before = _files(world)
+    for args in (("close",), ("close", "--yes")):
+        code, _, err = world.chantier(*args)
+        assert code == EXIT_PRECONDITION, err
+        assert cause in err and "Nothing was deleted." in err, err
+        assert "run `chantier close` again" in err and UNPRICED_WAY in err, err
+    assert _files(world) == before
+    code, out, err = world.chantier("close", "--unpriced")
+    assert code == 0, err
+    assert f"Spent: unknown: {cause}" in out
+    assert out[-1] == "ask the user, then `chantier close --unpriced --yes`", out
+    assert _files(world) == before
+    code, out, err = world.chantier("close", "--unpriced", "--yes")
+    assert code == 0, err
+    line = f"Closed with its final cost unknown, on the user's word: {cause}"
+    assert out[-1] == line, out
+    data, text = _archived(world)
+    assert data["cost_usd"] is None and data["cost_cause"] == cause
+    unpriced = data["closed_unpriced"]
+    assert isinstance(unpriced, dict) and unpriced["cause"] == cause and unpriced["declared"]
     receipt = data["cost_receipt"]
-    assert isinstance(receipt, dict)
-    assert receipt["unknown"] == ["the Foreman's thread: not in T3 Code's store"]
+    assert isinstance(receipt, dict) and receipt["unknown"] == [cause]
+    assert f"- {line}" in text and "$0.00" not in text.split("Chief of Staff")[0]
+
+
+def _stack_agent(w: T3World) -> None:
+    write_record(w.repo, {**record(w.repo), "stack_agent": "agent-stack-made-up"})
+
+
+@pytest.mark.parametrize(
+    ("change", "refused"),
+    [
+        (None, "with --unpriced: the flag covers only a batch whose final cost cannot be priced"),
+        (_unpriced, "with --unpriced: the flag covers only a batch whose final cost cannot be"),
+        (_stack_agent, "something still runs: stack agent agent-stack-made-up is recorded"),
+    ],
+)
+def test_unpriced_passes_only_the_pricing_refusal(
+    world: T3World, change: Callable[[T3World], None] | None, refused: str
+) -> None:
+    if change is _stack_agent:
+        _steer_gone(world)  # unpriceable, and an agent still recorded as running
+    elif change is not None:
+        change(world)  # `_unpriced`: a floor is a priced cost
+    _paused(world)
+    if change is _stack_agent:
+        _stack_agent(world)
+    before = _files(world)
+    for args in (("close", "--unpriced"), ("close", "--unpriced", "--yes")):
+        code, _, err = world.chantier(*args)
+        assert code == EXIT_PRECONDITION and refused in err, err
+    assert _files(world) == before
+    if change is not _stack_agent:
+        assert world.chantier("close", "--yes")[0] == 0
 
 
 @pytest.mark.parametrize(

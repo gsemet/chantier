@@ -99,7 +99,8 @@ twice runs once. `status` keeps two lines: `orders pending` for the orders nothi
 (a note, a QA, the drop of a live CR), and one for those the CLI has applied, which the Foreman
 still has to mark `order done`. `pause` waits until both are done. Without a Foreman, `order done
 <O-k>` ends them so that `pause` can pass, but `close` needs a recorded steering transcript, here
-the Foreman's: it prices the batch from it.
+the Foreman's: it prices the batch from it, and refuses without one unless you say yes to closing
+with the cost unknown (`close --unpriced`, then `close --unpriced --yes`).
 
 ## When the batch is paused, and when you close it
 

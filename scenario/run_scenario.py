@@ -5905,12 +5905,28 @@ def close_refusals(w: World) -> None:
     only = main.with_name("uuid-unpriced.jsonl")
     only.write_text(call)
     os.utime(only, (aged.st_atime, aged.st_mtime))
+    way = ("run `chantier close` again", "`chantier close --unpriced` shows what goes",
+           "then `chantier close --unpriced --yes`")
     refused("a batch where nothing can be priced (every call of a model with no price)",
-            "its final cost cannot be priced", {"foreman_transcript": "uuid-unpriced",
-                                                "foreman_transcripts": ["uuid-unpriced"]})
+            ("its final cost cannot be priced", *way), {"foreman_transcript": "uuid-unpriced",
+                                                        "foreman_transcripts": ["uuid-unpriced"]})
     only.unlink()
-    refused("a batch with no recorded Foreman transcript", "no Foreman transcript recorded",
-            {"foreman_transcript": None, "foreman_transcripts": []})
+    unsteered = {"foreman_transcript": None, "foreman_transcripts": []}
+    refused("a batch with no recorded Foreman transcript",
+            ("its final cost cannot be priced (no Foreman transcript recorded", *way), unsteered)
+    # `--unpriced`, on the user's yes only: it passes the pricing refusal and nothing else
+    before = sorted(p.name for p in w.folder().iterdir())
+    out = closes(unsteered, "--unpriced")
+    check("`close --unpriced` of a batch whose final cost cannot be priced shows what goes, with "
+          "`Spent: unknown: <cause>` and the ask for `close --unpriced --yes`, and deletes nothing",
+          any(x.startswith("Spent: unknown: no Foreman transcript recorded") for x in out)
+          and out[-1] == "ask the user, then `chantier close --unpriced --yes`"
+          and sorted(p.name for p in w.folder().iterdir()) == before, out)
+    refused("`--unpriced` on a batch whose final cost can be priced",
+            "the flag covers only a batch whose final cost cannot be priced", flags=("--unpriced",))
+    refused("`--unpriced` with an agent still recorded, which the flag never passes",
+            "stack agent agent-stack is recorded", {**unsteered, "stack_agent": "agent-stack"},
+            flags=("--unpriced",))
 
     # Copilot: the session's events file is the only time the CLI reads
     home = w.root / "copilot-home"
@@ -5947,6 +5963,12 @@ def close_refusals(w: World) -> None:
           code == 2 and "its final cost cannot be priced" in w.last_stderr
           and "lease" not in w.last_stderr and "not measured" not in w.last_stderr,
           w.last_stderr)
+    code, out = w.chantier("close", "--batch", name, "--unpriced", env=env)
+    check("on Copilot, `close --unpriced` passes a failed copilot-session-usage run, with a cause "
+          "that holds no path",
+          code == 0 and any(x == "Spent: unknown: copilot-session-usage cannot run: uv is not found"
+                            for x in out)
+          and not any(str(w.root) in x for x in out if x.startswith("Spent:")), out)
     state.write_text(base)
     # the Chief of Staff's own session writes all the time and never blocks its own close
     os.utime(main.with_name("uuid-chief.jsonl"), None)

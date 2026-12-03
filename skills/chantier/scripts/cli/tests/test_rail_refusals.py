@@ -143,7 +143,7 @@ def test_a_ready_cr_goes_back_to_a_driver_only_with_a_note_and_cancel_needs_the_
 
 STEERING = (
     (("foreman", "set", "local_x"), "foreman set <session-id> --epoch <n>"),
-    (("foreman", "transcript", "uuid-x"), "foreman transcript <uuid> --epoch <n>"),
+    (("foreman", "transcript", "uuid-x"), "foreman transcript <transcript id> --epoch <n>"),
     (("status", "--stop-heartbeat"), "status --stop-heartbeat --epoch <n>"),
     (("take", "CR-102"), "take CR-102 --epoch <n>"),
     (("take", "stack"), "take stack --epoch <n>"),

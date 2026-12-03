@@ -12,12 +12,16 @@ from typing import Any
 
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.costs.copilot import copilot_home
+from chantier.costs.transcript_errors import TranscriptError, subagent_meta
 from chantier.costs.transcripts import Reading, transcript_path, usage
 
 
 def _held(row: dict[str, Any]) -> int:
     """The calls of a row, priced or not."""
     return int(row["calls"] + sum(row["unpriced"].values()))
+
+
+WHOSE = {"foreman": "Foreman", "chief-of-staff": "Chief of Staff", "driver": "Driver"}
 
 
 @dataclass(frozen=True)
@@ -32,30 +36,63 @@ class Scope:
     prices: dict[str, Any] | None = None
     steering: tuple[tuple[str, str], ...] | None = None
     windows: tuple[tuple[str, str], ...] | None = None  # priced instead of `since`/`until`
+    whose: str = ""  # whose transcript, in the public text of an error: `the Foreman` by `kind`
+
+    def owner(self) -> str:
+        return self.whose or f"the {WHOSE.get(self.kind, 'session')}"
 
 
 def session_costs(
     main: Path, since: str = "", until: str = "", scope: Scope | None = None
 ) -> list[dict[str, Any]]:
     """One row for the main transcript and one per subagent with calls in the window. A window
-    without a call is an error unless allowed."""
+    without a call is an error unless allowed. An error says, in its `public` text, what failed
+    and whose transcript it was, with no path."""
     scope = scope or Scope()
+    try:
+        return _session_costs(main, since, until, scope)
+    except TranscriptError as e:
+        owner = scope.owner()
+        e.public = (
+            f"{e.subagent} subagent's transcript in {owner} session {e.what}"
+            if e.subagent
+            else f"{owner} transcript {e.what}"
+        )
+        raise
+    except ChantierError as e:
+        if e.public is None:
+            e.public = f"{scope.owner()} transcript cannot be read"
+        raise
+
+
+def _session_costs(main: Path, since: str, until: str, scope: Scope) -> list[dict[str, Any]]:
     kind, split, prices, steering = scope.kind, scope.split, scope.prices, scope.steering
     allow_empty = scope.allow_empty
     label = kind.replace("-", " ").capitalize()
     if not main.is_file():
-        raise ChantierError(f"{label} transcript not found: {main}", EXIT_EXTERNAL)
+        raise ChantierError(
+            f"{label} transcript not found: {main}",
+            EXIT_EXTERNAL,
+            f"{scope.owner()} transcript is not found",
+        )
     windows = scope.windows
     foreman = usage(main, since, until, Reading(split, prices, steering, windows))
     if not _held(foreman) + (_held(foreman["grill"]) if split else 0) and not allow_empty:
-        raise ChantierError(f"no priced calls in {label} transcript: {main}", EXIT_EXTERNAL)
+        raise ChantierError(
+            f"no priced calls in {label} transcript: {main}",
+            EXIT_EXTERNAL,
+            f"no priced calls in {scope.owner()} transcript",
+        )
     rows = [{"agent": "main", "type": kind, "description": "", **foreman}]
     sub = main.with_suffix("") / "subagents"
     if sub.exists():
         for f in sorted(sub.glob("agent-*.jsonl")):
-            meta_path = f.with_suffix("").with_suffix(".meta.json")
-            meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-            row = usage(f, since, until, Reading(prices=prices, windows=windows))
+            meta = subagent_meta(f)
+            try:
+                row = usage(f, since, until, Reading(prices=prices, windows=windows))
+            except TranscriptError as e:
+                e.subagent = f"a {meta['agentType']}" if meta.get("agentType") else "an unnamed"
+                raise
             if _held(row):
                 rows.append(
                     {

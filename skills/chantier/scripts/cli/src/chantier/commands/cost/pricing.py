@@ -29,6 +29,7 @@ def price_table(repo: Repo, host: str) -> dict[str, Any] | None:
             + "\n".join(problems)
             + "\nrun `$CHANTIER playbook`",
             EXIT_PRECONDITION,
+            "chantier.yaml is not valid, the prices cannot be read",
         )
     return (resolved or {}).get("prices") or None
 

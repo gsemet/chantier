@@ -5,18 +5,21 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import PLUGIN_ROOT, Chantier
+from t3_world import STEER, t3_world, write_store
 from test_playbook_timing import _timing
 
 from chantier.board import griller_host
 from chantier.board.projects import Project
-from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
+from chantier.costs.t3code import STORE_FILE, T3Store
 from chantier.host_rows import load_rows
 from chantier.playbook import edit, models
 from chantier.plugin_files import detect_host, own_transcript, plugin_roles
@@ -164,10 +167,18 @@ def test_t3code_open_take_and_driver_brief(
     ):
         code, _, err = chantier(*step)
         assert code == 0, (step, err)
-    code, out, err = chantier("close")
+    _close_unread_t3_batch(repo, chantier)
+
+
+def _close_unread_t3_batch(repo: Path, chantier: Chantier) -> None:
+    """A T3 batch whose store is gone: refused, then closed only with `--unpriced`."""
     store_gone = "T3 Code's store is not found"
+    for args in (("close",), ("close", "--yes")):  # never closed on an unknown cost unasked
+        code, out, err = chantier(*args)
+        assert code == EXIT_PRECONDITION and store_gone in err and "--unpriced" in err, (out, err)
+    code, out, err = chantier("close", "--unpriced")
     assert code == 0 and any(x.startswith(f"Spent: unknown: {store_gone}") for x in out), out
-    code, out, err = chantier("close", "--yes")
+    code, out, err = chantier("close", "--unpriced", "--yes")
     assert code == 0, (out, err)
     assert out[0].startswith("closed batch-01:")
     closed = json.loads(
@@ -177,6 +188,71 @@ def test_t3code_open_take_and_driver_brief(
     )
     assert closed["cost_usd"] is None
     assert str(closed["cost_cause"]).startswith(store_gone)
+    assert str(closed["closed_unpriced"]["cause"]).startswith(store_gone)
+
+
+def test_the_shipped_foreman_card_and_t3_row_ask_for_the_whole_thread_id() -> None:
+    """Read from the checkout under test: no `<uuid>` asked of a T3 Code Foreman, and the row
+    says the id is given exactly as `$T3CODE_THREAD_ID` prints it."""
+    card = (PLUGIN_ROOT / "skills/chantier/references/foreman.md").read_text(encoding="utf-8")
+    assert "foreman transcript <uuid>" not in card
+    (row,) = [r for r in load_rows("t3code") if r.capability == "own-session-id"]
+    means = " ".join(row.means)
+    assert "`$T3CODE_THREAD_ID` exactly as printed" in means
+    for words in ("any prefix such as `mcp:` kept", "never shortened", "never added to"):
+        assert words in means, means
+
+
+def _store(tmp_path: Path, threads: list[tuple[str, str]]) -> T3Store:
+    write_store(tmp_path, [(t, "claudeAgent", n) for t, n in threads], [])
+    return T3Store(sqlite3.connect(tmp_path / STORE_FILE))
+
+
+@pytest.mark.parametrize(
+    ("threads", "found"),
+    [
+        ([("mcp:thread-made-up", "uuid-a")], "uuid-a"),  # the bare id recorded, `mcp:` stored
+        ([("thread-made-up", "uuid-a"), ("mcp:thread-made-up", "uuid-b")], "uuid-a"),  # exact wins
+        ([("t3-other", "thread-made-up"), ("mcp:thread-made-up", "uuid-b")], "thread-made-up"),
+        ([("mcp:launch:thread-made-up", "uuid-a")], None),  # another prefix: no match
+        ([("acp:thread-made-up", "uuid-a")], None),
+        ([("mcp:thread-made-up-2", "uuid-a"), ("xthread-made-up", "uuid-b")], None),  # look-alikes
+    ],
+)
+def test_the_t3_lookup_adds_only_the_mcp_prefix_by_exact_match(
+    tmp_path: Path, threads: list[tuple[str, str]], found: str | None
+) -> None:
+    store = _store(tmp_path, threads)
+    parts = store.parts("thread-made-up")
+    assert [p.session for p in parts][:1] == ([found] if found else [])
+    store.db.close()
+
+
+def test_an_id_already_prefixed_never_gets_a_second_mcp_prefix(tmp_path: Path) -> None:
+    """`mcp:thread-made-up` is not stored, `mcp:mcp:thread-made-up` is: the recorded id, already
+    prefixed, finds nothing, where a second `mcp:` would have found that thread."""
+    store = _store(tmp_path, [("mcp:mcp:thread-made-up", "uuid-a")])
+    assert store.parts("mcp:thread-made-up") == []
+    assert store.thread_of("mcp:thread-made-up") is None
+    assert [p.session for p in store.parts("mcp:mcp:thread-made-up")] == ["uuid-a"]  # it is there
+    store.db.close()
+
+
+@pytest.mark.parametrize("stored", [f"mcp:{STEER}", f"mcp:launch:{STEER}", f"{STEER}-2"])
+def test_a_bare_recorded_steering_id_prices_its_mcp_thread_and_its_tasks(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stored: str
+) -> None:
+    w = t3_world(repo, chantier, monkeypatch, tmp_path)
+    code, whole, err = w.run("cost")
+    assert code == 0, err
+    w.threads = [(stored if t == STEER else t, p, n) for t, p, n in w.threads]
+    w.tasks = [(a, stored if t == STEER else t, c, title) for a, t, c, title in w.tasks]
+    w.store()
+    code, out, err = w.run("cost")
+    if stored == f"mcp:{STEER}":
+        assert code == 0 and out[0] == whole[0], (out, err)  # the tasks it started counted too
+    else:
+        assert code == EXIT_EXTERNAL and "the Foreman's thread: not in T3 Code's store" in err
 
 
 def test_t3code_board_griller_refuses_cleanly(

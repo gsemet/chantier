@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from chantier.core.errors import EXIT_EXTERNAL, ChantierError
+from chantier.costs.transcript_errors import TranscriptError, at
 from chantier.playbook.config import PRICE_NAMES as PRICE_KEYS
 
 # $/MTok: input, 5-min write, 1-h write, cache read, output, per exact model (a dated id of the
@@ -81,7 +81,7 @@ def _transcript_lines(path: Path) -> Iterator[str]:
         with path.open(encoding="utf-8") as transcript:
             yield from transcript
     except (OSError, UnicodeError) as e:
-        raise ChantierError(f"cannot read Claude transcript {path}: {e}", EXIT_EXTERNAL) from e
+        raise TranscriptError(f"cannot read Claude transcript {path}: {e}", "cannot be read") from e
 
 
 def _wakes(record: dict[str, Any]) -> bool:
@@ -101,7 +101,7 @@ def _when(text: Any, path: Path, number: int) -> datetime | None:
     try:
         when = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
     except ValueError as e:
-        raise ChantierError(f"unreadable timestamp at {path}:{number}", EXIT_EXTERNAL) from e
+        raise at("unreadable timestamp at", path, number, "has an unreadable time") from e
     return when if when.tzinfo else when.replace(tzinfo=UTC)
 
 
@@ -207,11 +207,11 @@ def _record(line: str, path: Path, number: int) -> dict[str, Any] | None:
     try:
         d = json.loads(line)
     except ValueError as e:
-        raise ChantierError(
-            f"unreadable Claude transcript record {path}:{number}", EXIT_EXTERNAL
+        raise at(
+            "unreadable Claude transcript record", path, number, "has an unreadable record"
         ) from e
     if not isinstance(d, dict):
-        raise ChantierError(f"invalid Claude transcript record {path}:{number}", EXIT_EXTERNAL)
+        raise at("invalid Claude transcript record", path, number, "has an invalid record")
     return d
 
 
@@ -219,7 +219,7 @@ def _tokens(u: dict[str, Any], path: Path, number: int) -> tuple[Any, ...]:
     """The five token counts of a usage record, checked: input, 5m and 1h writes, read, out."""
     cc = u.get("cache_creation") or {}
     if not isinstance(cc, dict):
-        raise ChantierError(f"invalid Claude cache usage at {path}:{number}", EXIT_EXTERNAL)
+        raise at("invalid Claude cache usage at", path, number, "has an invalid usage record")
     t = (
         u.get("input_tokens", 0),
         cc.get("ephemeral_5m_input_tokens", 0),
@@ -228,7 +228,7 @@ def _tokens(u: dict[str, Any], path: Path, number: int) -> tuple[Any, ...]:
         u.get("output_tokens", 0),
     )
     if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in t):
-        raise ChantierError(f"invalid Claude token counts at {path}:{number}", EXIT_EXTERNAL)
+        raise at("invalid Claude token counts at", path, number, "has invalid token counts")
     return t
 
 
@@ -263,16 +263,21 @@ class _Scan:
         path = self.path
         m = d.get("message")
         if not isinstance(m, dict):
-            raise ChantierError(f"invalid Claude assistant record {path}:{number}", EXIT_EXTERNAL)
+            raise at("invalid Claude assistant record", path, number, "has an invalid record")
         if not m.get("usage") or m.get("model") == "<synthetic>":
             return  # an API error or a session limit: no tokens, no price
         message_id, model, u = m.get("id"), m.get("model"), m["usage"]
         if not isinstance(message_id, str) or not message_id:
-            raise ChantierError(f"Claude usage has no message id at {path}:{number}", EXIT_EXTERNAL)
+            raise at(
+                "Claude usage has no message id at",
+                path,
+                number,
+                "has a usage record with no message id",
+            )
         if message_id in self.seen:
             return
         if not isinstance(model, str) or not model or not isinstance(u, dict):
-            raise ChantierError(f"invalid Claude usage at {path}:{number}", EXIT_EXTERNAL)
+            raise at("invalid Claude usage at", path, number, "has an invalid usage record")
         t = _tokens(u, path, number)
         if not any(t):
             return  # a record without tokens

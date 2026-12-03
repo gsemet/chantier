@@ -36,7 +36,7 @@ class T3Unknown(ChantierError):
     cause (`cause`, one line, no id)."""
 
     def __init__(self, transcripts: str, cause: str):
-        super().__init__(f"no priced calls in the {transcripts}: {cause}", EXIT_EXTERNAL)
+        super().__init__(f"no priced calls in the {transcripts}: {cause}", EXIT_EXTERNAL, cause)
         self.cause = cause
 
 
@@ -179,19 +179,13 @@ class TaskWalk:
         if t.agent in self.seen or depth > MAX_DEPTH:
             return
         self.seen.add(t.agent)
-        who = (
-            "an agent's thread"
-            if untied
-            else "a worker's thread"
-            if parent
-            else "a Driver's thread"
-        )
-        paths, un = claude_paths(self.store, self.root, t.thread, who)
+        whose = "an agent's" if untied else "a worker's" if parent else "a Driver's"
+        paths, un = claude_paths(self.store, self.root, t.thread, f"{whose} thread")
         paths = [p for p in paths if p not in self.priced]  # a transcript is priced once
         self.priced.update(paths)
         got: list[dict[str, Any]] = []
         for path in paths:
-            scope = Scope("driver", allow_empty=True, prices=self.prices)
+            scope = Scope("driver", allow_empty=True, prices=self.prices, whose=whose)
             got += session_costs(path, self.since, scope=scope)
         own = {"agent": t.agent, "type": T3_TASK, "parent": parent, "description": t.title}
         heads = [r for r in got if r["agent"] == "main"] or [{**empty_row(), "agent": "main"}]
