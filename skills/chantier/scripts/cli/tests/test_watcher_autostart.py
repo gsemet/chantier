@@ -1,5 +1,6 @@
-"""The line that tells the Chief of Staff to start its watcher, the lock that says whether one
-runs, and the cut that keeps the line last."""
+"""The line that tells a session to start its watcher (the outputs that end with it; by the seat:
+`test_watcher_line_seat.py`), the lock that says whether one runs, and the cut that keeps the line
+last."""
 
 from __future__ import annotations
 
@@ -8,7 +9,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import FROM_AGENTS_MD, host, open_batch, prepared, record, write_record
+from batch_helpers import (
+    FROM_AGENTS_MD,
+    host,
+    open_batch,
+    prepared,
+    record,
+    write_record,
+    write_seat,
+)
 from conftest import Chantier
 from watch_fakes import served
 
@@ -20,7 +29,8 @@ from chantier.plugin_files import cli_command
 
 ME, OTHER = "s-me", "s-other"
 VAR = "CLAUDE_CODE_SESSION_ID"
-LINE = "watch: not running: for the Chief of Staff, start in the background: "
+CHIEF = "watch: not running: for the Chief of Staff, "
+LINE = CHIEF + "start in the background: "
 
 
 def test_watchers_lists_the_held_locks_of_one_project(
@@ -155,6 +165,9 @@ def test_the_outputs_end_with_the_line_when_no_watcher_of_this_session_runs(
     host(monkeypatch)
     monkeypatch.setenv(VAR, ME)
     run = SETUPS[command](repo, chantier, monkeypatch)
+    seated = command != "status-paused"  # that one runs with no seat recorded
+    if seated and not command.startswith("seat-"):  # those two take the seat themselves
+        write_seat(repo, ME)
     found = Repo.find()
     journal.append(
         found,
@@ -177,7 +190,10 @@ def test_the_outputs_end_with_the_line_when_no_watcher_of_this_session_runs(
         w.close()
     pull = f"{cli_command(found)} watch --once --after 2"
     no = "; after the user's no, at each user message: "
-    last = f"{LINE}{cli_command(found)} watch --after 2 --stream{no}{pull}"  # host: claude
+    take = f"take the seat first ({cli_command(found)} seat take <session id>), then "
+    first = "" if seated else take
+    start = f"{CHIEF}{first}start in the background: "
+    last = f"{start}{cli_command(found)} watch --after 2 --stream{no}{pull}"  # host: claude
     if who == "mine":
         assert not any(x.startswith("watch: not running") for x in out)
     else:

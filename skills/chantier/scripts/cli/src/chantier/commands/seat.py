@@ -1,4 +1,8 @@
-"""`chantier foreman` and `chantier seat`."""
+"""`chantier foreman` and `chantier seat`.
+
+`foreman transcript` records this session's own id whole when it ends with `:` followed by the
+value given (T3 Code's `mcp:<uuid>` for `<uuid>`), so that the watcher's key and the record
+agree."""
 
 from __future__ import annotations
 
@@ -59,42 +63,56 @@ def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     ]
 
 
+def _whole_id(value: str, claimed: str | None) -> str:
+    """This session's own id when it ends with `:` followed by `value`, else `value`, as with no
+    host or no session id. A record that already holds `value` is not corrected."""
+    if claimed == value:
+        return value
+    try:
+        own = own_transcript(detect_host())
+    except ChantierError:  # no host known (a bare terminal): nothing to compare with
+        return value
+    return own if own and own.endswith(f":{value}") else value
+
+
 def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     if not args.value:
         raise ChantierError("foreman transcript <transcript id>", EXIT_USAGE)
     claimed = b.record.foreman_transcript
-    if claimed and claimed != args.value:
+    value = _whole_id(args.value, claimed)
+    if claimed and claimed != value:
         # One number, one Foreman: a second session that starts as Foreman must not take over.
         raise ChantierError(
             f"Foreman n°{b.record.foreman_epoch} of {b.id} is already run "
             f"by transcript {claimed}; stop now",
             EXIT_CONFLICT,
         )
-    b.record.foreman_transcript = args.value
-    if args.value not in b.record.foreman_transcripts:  # a relay keeps the earlier ones
-        b.record.append("foreman_transcripts", args.value)
+    b.record.foreman_transcript = value
+    if value not in b.record.foreman_transcripts:  # a relay keeps the earlier ones
+        b.record.append("foreman_transcripts", value)
     claims = b.record.foreman_claims
-    if not claims or claims[-1].transcript != args.value:
+    if not claims or claims[-1].transcript != value:
         # each steering stint is priced from its claim to the next one, a returning session too
-        b.record.append("foreman_claims", ClaimRecord(transcript=args.value, since=now()))
-    out = [f"transcript {args.value}"]
+        b.record.append("foreman_claims", ClaimRecord(transcript=value, since=now()))
+    out = [f"transcript {value}"]
     chief = b.record.chief_transcript
-    if b.record.steering == "direct" and chief and args.value != chief:
+    if b.record.steering == "direct" and chief and value != chief:
         b.record.steering = "foreman"  # a Foreman took the batch over from the Chief of Staff
-        b.log("steering", None, steering="foreman", transcript=args.value)
-    elif b.record.steering == "foreman" and chief and args.value == chief:
+        b.log("steering", None, steering="foreman", transcript=value)
+    elif b.record.steering == "foreman" and chief and value == chief:
         b.record.steering = "direct"  # the Chief of Staff took the batch over from its Foreman
-        b.log("steering", None, steering="direct", transcript=args.value)
+        b.log("steering", None, steering="direct", transcript=value)
         n = b.record.foreman_epoch
         out.append(f"steering direct: the Chief of Staff steers {b.id} as Foreman n°{n}")
         out += not_running_line(repo)
-    b.log("foreman-transcript", None, transcript=args.value)
+    b.log("foreman-transcript", None, transcript=value)
     return out
 
 
 def _own_watch_line(repo: Repo, transcript: str | None) -> list[str]:
-    """The `watch: not running` line when the seat's transcript, kept as the watcher's key is, is
-    this CLI run's own key (the seat is this session's) and no watcher of it runs."""
+    """The `watch: not running` line (`not_running_line`) when the seat's transcript, kept as the
+    watcher's key is, is this CLI run's own key (the seat is this session's) and no watcher of it
+    runs: `seat get` and `seat take` print none otherwise."""
     return not_running_line(repo) if holds_seat(transcript) else []
 
 

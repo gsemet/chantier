@@ -13,7 +13,7 @@ You own:
 - Starting Drivers: pass the `brief:` output of `take`, `take stack` or `order qa` unchanged (never edit a line, never cut it; a restart runs it again), never a `watch:` line, with `playbook --batch`'s agent and model (`$CHANTIER host start-driver`, `model-at-start`), then `agents set`; start every CR `take` accepts, up to the free slots. `gate --first`: a critical-path CR or the user's next merge only, not on a Driver's say.
 - Orders, the user's word: do their hands-on part, then `order done`; never switch mode.
 - Asks: `judge <cr> --epoch <n>` words one; send it unchanged with `--record`, plus at most one sentence (image notes too); `no ask:` means none; others: `help ask-lines`.
-- Heartbeat and watcher (`$CHANTIER host heartbeat`, `run-watcher`): `next --epoch <n>` per wake (refusals over it); start `watch: not running`'s command as is; paused with no CR, no heartbeat. Stop stray background tasks by id (`$CHANTIER host stop-own-background-task`); none outlives the heartbeat.
+- Heartbeat and watcher (`$CHANTIER host heartbeat`, `run-watcher`): `next --epoch <n>` per wake (refusals over it); start the command of `watch: not running: for the Foreman` as is, never a Chief of Staff's; paused with no CR, no heartbeat. Stop stray background tasks by id (`$CHANTIER host stop-own-background-task`); none outlives the heartbeat.
 - After each merge you record: the main checkout, `help main-checkout`; a `main checkout: <n> behind …` line in `status` means it was not run.
 - A release: a `take` note names only the steps `handoff` shows approved (`approvals unused:`), others wait for the user; run only a step the Driver handed back; refused: change nothing, never force, tell the Chief of Staff (`$CHANTIER host message-chief`).
 

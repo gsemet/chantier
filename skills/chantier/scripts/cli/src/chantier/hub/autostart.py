@@ -3,7 +3,17 @@
 The CLI never starts the watcher: each block it tells (streaming) or its end must wake the session
 it is for, so it is that session's background task. The session is the Chief of Staff's, or, for a
 running or paused batch that records this session as its Foreman (`foreman_batch`), the Foreman's.
-A session that holds no watcher lock gets one line, the last of the output."""
+A session that holds no watcher lock gets at most one line, the last of the output. The first case
+that matches wins (`not_running_line`):
+
+- a command run for a client of the surface server, or a session that holds a watcher lock of the
+  project: nothing;
+- the batch's Foreman: the Foreman's line, whatever the seat;
+- a session with no key: the Chief of Staff's line;
+- `seat.json` cannot be read, or a seat with no transcript: the seat cannot be told, repair or take
+  it first;
+- no seat recorded: take the seat first;
+- the seat is this session's: the Chief of Staff's line; another session's: nothing."""
 
 from __future__ import annotations
 
@@ -17,6 +27,7 @@ from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
+from chantier.core.seat import read_seat
 from chantier.hub import journal, lock, state
 from chantier.plugin_files import cli_command, detect_host, own_transcript
 
@@ -140,11 +151,26 @@ def pull_command(repo: Repo, n: int) -> str:
     return f"{cli_command(repo)} watch --once --after {n}"
 
 
+_FOR_CHIEF = "watch: not running: for the Chief of Staff, "
+_THEN = "start in the background: {watch}; after the user's no, at each user message: {pull}"
+NOT_RUNNING = _FOR_CHIEF + _THEN
+TAKE_SEAT_FIRST = _FOR_CHIEF + "take the seat first ({cli} seat take <session id>), then " + _THEN
+SEAT_UNTOLD = (
+    _FOR_CHIEF
+    + "the seat cannot be told ({why}): repair or take it first (`help seat`), another "
+    + "session's only on the user's word, then "
+    + _THEN
+)
+
+
 def not_running_line(repo: Repo) -> list[str]:
     """The line for a session whose watcher does not run, whatever the batch's status (a batch
-    running, paused or none), else nothing; in the Foreman's session of a running or paused batch
-    it names the Foreman's watcher, with no pull path. A command that runs for a client of the
-    surface server (`CHANTIER_VIA_SERVER`) prints none: this machine's watcher says nothing of that
+    running, paused or none), else nothing. In the Foreman's session of a running or paused batch
+    it names the Foreman's watcher, with no pull path, whatever the seat. Any other session reads
+    the seat as the watcher's seat rule does (`watch_seat.seat_rule`): with no key, or holding the
+    seat, the Chief of Staff's line; with no seat, or one that cannot be told, the line says so
+    first; with another session's seat, none. A command that runs for a client of the surface
+    server (`CHANTIER_VIA_SERVER`) prints none: this machine's watcher says nothing of that
     client's Chief of Staff."""
     if os.environ.get(VIA_SERVER):
         return []
@@ -156,9 +182,24 @@ def not_running_line(repo: Repo) -> list[str]:
             "watch: not running: for the Foreman, start in the background: "
             + watch_command(repo, n)
         ]
+    line, why = NOT_RUNNING, ""
+    if session_key() != NONE:
+        try:
+            seat = read_seat(repo)
+        except (ChantierError, OSError, ValueError):  # never fails the command that prints it
+            line, why = SEAT_UNTOLD, "seat.json cannot be read"
+        else:
+            if seat is None:
+                line = TAKE_SEAT_FIRST
+            elif not kept(seat.transcript):
+                line, why = SEAT_UNTOLD, "no session transcript recorded"
+            elif not holds_seat(seat.transcript):
+                return []  # the seat is another session's: this one needs no watcher
     return [
-        "watch: not running: for the Chief of Staff, start in the background: "
-        + watch_command(repo, n)
-        + "; after the user's no, at each user message: "
-        + pull_command(repo, n)
+        line.format(
+            cli=cli_command(repo),
+            why=why,
+            watch=watch_command(repo, n),
+            pull=pull_command(repo, n),
+        )
     ]
