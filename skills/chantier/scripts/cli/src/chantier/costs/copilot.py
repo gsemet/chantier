@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +42,7 @@ def _copilot_agents(session: str) -> dict[str, dict[str, Any]]:
     agents: dict[str, dict[str, Any]] = {}
     if not path.exists():
         return agents
-    for line in path.open(encoding="utf-8"):
+    for line in _events(path):
         try:
             e = json.loads(line)
         except ValueError:
@@ -53,6 +54,20 @@ def _copilot_agents(session: str) -> dict[str, dict[str, Any]]:
                 "description": f"{d.get('agentDisplayName', '')} {d.get('agentDescription', '')}",
             }
     return agents
+
+
+def _events(path: Path) -> Iterator[str]:
+    """The lines of a session's `events.jsonl`; one that cannot be opened or decoded is a pricing
+    error."""
+    try:
+        with path.open(encoding="utf-8") as events:
+            yield from events
+    except (OSError, UnicodeError) as e:
+        raise ChantierError(
+            f"cannot read Copilot session events {path}: {e}",
+            EXIT_EXTERNAL,
+            "the events of a steering session cannot be read",
+        ) from e
 
 
 def _split(command: str) -> list[str]:

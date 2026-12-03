@@ -100,7 +100,9 @@ twice runs once. `status` keeps two lines: `orders pending` for the orders nothi
 still has to mark `order done`. `pause` waits until both are done. Without a Foreman, `order done
 <O-k>` ends them so that `pause` can pass, but `close` needs a recorded steering transcript, here
 the Foreman's: it prices the batch from it, and refuses without one unless you say yes to closing
-with the cost unknown (`close --unpriced`, then `close --unpriced --yes`).
+with the cost unknown (`close --unpriced`, then `close --unpriced --yes`). An agent that is stopped
+but whose transcript is gone or cannot be read passes on your word alone (`close --stopped <name>`),
+not while its unit holds a live lease.
 
 ## When the batch is paused, and when you close it
 
@@ -117,7 +119,7 @@ grown. A paused batch still blocks a new plan: new work joins it. A CR you send 
 > "Close the batch."
 
 Only on your word. The Chief of Staff runs the check: it refuses, naming the cause, while a CR is
-not merged, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
+not merged, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back, or whose transcript cannot be read, passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
 can be priced. When it passes, you see the final cost and what goes, and you say yes. Then the
 batch's own files are deleted, each merged CR (and an abandoned release) moves to `5-archives`, and the dropped CRs' worktrees and branches are removed (an abandoned release keeps its own). Without your yes,
 everything stays.

@@ -191,7 +191,7 @@ def _execute(
 ) -> int:
     """Run the row's command; returns its exit code (board: 0 for 200, else the status)."""
     if row.name == "close":  # no Foreman transcript in a test: nothing to price
-        monkeypatch.setattr("chantier.commands.closing.final_rows", lambda *a: [])
+        monkeypatch.setattr("chantier.commands.close_cost.final_rows", lambda *a: [])
     if row.command.startswith("board"):
         call = _board(surface, monkeypatch)
         method, route = argv[0].split()

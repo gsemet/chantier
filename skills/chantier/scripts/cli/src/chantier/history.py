@@ -5,6 +5,8 @@ they are read and written is in `chantier.core.batch_records`.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from chantier.core.batch_records import Rec, open_record
 from chantier.core.cr_times import ended
 from chantier.core.ended import ABANDONED
@@ -14,6 +16,9 @@ from chantier.core.repo import Repo
 from chantier.core.steering import NO_SESSION
 from chantier.rails import group_usd, usd_text
 from chantier.status.words import forge_word, shape_word, steering_word
+
+if TYPE_CHECKING:
+    from chantier.costs.endings import Ending
 
 NO_RETRO = "No retro was written."
 
@@ -107,11 +112,27 @@ def close_record(  # noqa: PLR0913, PLR0917 - the batch's figures, then its even
     }
 
 
-def stopped_agents(stopped: list[Rec], closed: str) -> Rec:
+def _stopped_entry(e: Ending, no_path: bool) -> Rec:
+    if not no_path:
+        return {"agent": e.name, "transcript": str(e.path), "cause": e.cause}
+    agent = "the current Foreman" if e.foreman else e.name
+    return {"agent": agent, "cause": e.cause if e.state == "running" else e.public_cause()}
+
+
+def stopped_agents(stopped: list[Ending], closed: str, unread_meta: bool = False) -> Rec:
     """The agents the user declared stopped (`close --stopped`), each `{agent, transcript, cause}`,
     kept in the record as `stopped_agents` with the close time; empty when there are none, so the
-    key is there only when the flag was given."""
-    return {"stopped_agents": [{**s, "declared": closed} for s in stopped]} if stopped else {}
+    key is there only when the flag was given. When one of their transcripts cannot be read, or
+    the close passes an unread `.meta.json` (`unread_meta`) or more files than a name took before,
+    no entry keeps a path, the current Foreman is named so and not by its session id, and an
+    unreadable one's cause is a fixed wording."""
+    no_path = unread_meta or any(e.hides_path for e in stopped)
+    entries: list[Rec] = []
+    for e in stopped:
+        entry = _stopped_entry(e, no_path)
+        if entry not in entries:
+            entries.append(entry)
+    return {"stopped_agents": [{**s, "declared": closed} for s in entries]} if stopped else {}
 
 
 def closed_unpriced(cause: str | None, closed: str) -> Rec:

@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import contextlib
 import shutil
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from chantier.commands.cost.breakdown import cost_groups
 from chantier.commands.cost.pricing import sum_unpriced
@@ -36,8 +38,12 @@ from chantier.history import (
 from chantier.lifecycle.filing import shown
 from chantier.lifecycle.stages import STATE_FOLDERS, archive_name, stage_layout
 from chantier.rails import group_usd
+from chantier.rails_idle import close_command
 from chantier.status.views import shown_title
 from chantier.status.write import write_final_pages
+
+if TYPE_CHECKING:
+    from chantier.costs.endings import Ending
 
 
 @dataclass
@@ -54,9 +60,10 @@ class Closing:
     own: list[Path]
     retro: str | None
     summary: list[str]
-    stopped: list[Rec] = field(default_factory=list)
+    stopped: list[Ending] = field(default_factory=list["Ending"])  # declared by `--stopped`
     receipt: Rec | None = None  # the receipt's figures, kept in the record as `cost_receipt`
     unknown: str | None = None  # `close --unpriced`: why the cost cannot be priced, `cost_cause`
+    unread_meta: bool = False  # `close --unpriced` passed a `.meta.json` that cannot be read
 
     def preview(self) -> list[str]:
         """The lines `close` prints about what it does: the files that go, the CRs archived,
@@ -68,10 +75,7 @@ class Closing:
             if self.retro is not None
             else "retro: no retro"
         )
-        declared = [
-            f"declared stopped on the user's word: {s['agent']}: {s['cause']} ({s['transcript']})"
-            for s in self.stopped
-        ]
+        declared = [_declared_line(e) for e in self.stopped]
         return [
             f"close {self.batch} deletes its files in {shown(r, self.folder)}: "
             f"{', '.join(p.name for p in self.own) or 'none'}",
@@ -92,17 +96,28 @@ class Closing:
         return lines
 
 
+def _declared_line(e: Ending) -> str:
+    """The session's line for one transcript declared stopped: why, and the file."""
+    why = e.cause if e.state == "running" else f"its transcript cannot be read: {e.cause}"
+    where = "" if e.missing else f" ({e.path})"
+    return f"declared stopped on the user's word: {e.name}: {why}{where}"
+
+
 def batch_files(folder: Path) -> list[Path]:
     """What `close` deletes: everything in `4-batch/` but the three state folders, `retro.md`
     included (its text goes into the batch's record first)."""
     return sorted(p for p in folder.iterdir() if p.name not in STATE_FOLDERS)
 
 
-UNPRICED_WAY = (
-    "Fix that cause and run `chantier close` again. Only on the user's yes, close it with its "
-    "cost unknown: `chantier close --unpriced` shows what goes, then "
-    "`chantier close --unpriced --yes`."
-)
+def _unpriced_way(stopped: Sequence[str]) -> str:
+    """What the refusal of an unpriced cost says to do, each command keeping `--stopped`."""
+    return (
+        f"Fix that cause and run `{close_command(stopped)}` again. Only on the user's yes, close "
+        f"it with its cost unknown: `{close_command(stopped, '--unpriced')}` shows what goes, "
+        f"then `{close_command(stopped, '--unpriced', '--yes')}`."
+    )
+
+
 # a cause with no `public` text of its own: it names no part, as it does not know which failed
 UNREAD = "a read the final cost needs failed"
 
@@ -112,27 +127,27 @@ class Unpriceable(ChantierError):
     `cause`, what failed and whose transcript it was, with no path, id or helper output: the
     text a published record and the `Spent:` lines keep after `close --unpriced --yes`."""
 
-    def __init__(self, batch: str, e: ChantierError):
+    def __init__(self, batch: str, e: ChantierError, stopped: Sequence[str] = ()):
         super().__init__(
             f"cannot close {batch}: its final cost cannot be priced ({e}). Nothing was deleted.\n"
-            + UNPRICED_WAY,
+            + _unpriced_way(stopped),
             EXIT_PRECONDITION,
         )
         self.cause = e.public or UNREAD
 
 
-def unpriced_refused(batch: str) -> ChantierError:
+def unpriced_refused(batch: str, stopped: Sequence[str] = ()) -> ChantierError:
     """`--unpriced` on a batch whose final cost can be priced (a floor included) or that has
     nothing to price."""
     return ChantierError(
         f"cannot close {batch} with --unpriced: the flag covers only a batch whose final cost "
-        "cannot be priced, and this one's can (or it has nothing to price); run `chantier close` "
-        "without it. Nothing was deleted.",
+        "cannot be priced, and this one's can (or it has nothing to price); run "
+        f"`{close_command(stopped)}` without it. Nothing was deleted.",
         EXIT_PRECONDITION,
     )
 
 
-def final_rows(repo: Repo, batch: str, d: BatchRecord) -> list[Rec]:
+def final_rows(repo: Repo, batch: str, d: BatchRecord, stopped: Sequence[str] = ()) -> list[Rec]:
     """The batch priced to now, once, before anything is touched. Calls of a model with no price,
     and a Driver's or a worker's thread that cannot be read, do not refuse the close: the cost is
     a floor. On every host it is refused (`Unpriceable`, exit 2) when the final cost cannot be
@@ -144,7 +159,7 @@ def final_rows(repo: Repo, batch: str, d: BatchRecord) -> list[Rec]:
     try:
         return cost_rows(repo, d, d.host, foreman_uuid(d))
     except ChantierError as e:
-        raise Unpriceable(batch, e) from e
+        raise Unpriceable(batch, e, stopped) from e
 
 
 def _final_pages(k: Closing, d: BatchRecord) -> None:
@@ -189,7 +204,7 @@ def _close_files(k: Closing, record: BatchRecord) -> tuple[Rec, str]:
             k.unknown,
         ),
         "cost_receipt": k.receipt,
-        **stopped_agents(k.stopped, closed),
+        **stopped_agents(k.stopped, closed, k.unread_meta),
         **closed_unpriced(k.unknown, closed),
     }
     return final, close_markdown(final, k.summary, k.retro, release_retro_line(k.repo, record))

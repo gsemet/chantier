@@ -12,7 +12,7 @@ from typing import Any
 
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.costs.copilot import copilot_home
-from chantier.costs.transcript_errors import TranscriptError, subagent_meta
+from chantier.costs.transcript_errors import TranscriptError, name_meta_owner, subagent_meta
 from chantier.costs.transcripts import Reading, transcript_path, usage
 
 
@@ -62,6 +62,9 @@ def session_costs(
     except ChantierError as e:
         if e.public is None:
             e.public = f"{scope.owner()} transcript cannot be read"
+        raise
+    except (OSError, ValueError) as e:
+        name_meta_owner(e, scope.owner())
         raise
 
 
@@ -163,27 +166,6 @@ def idle_seconds(
 
 HANDBACK_TOOL = "SubagentHandback"  # the host's hand-back tool (Claude Code)
 _TURN_ENDS = {"end_turn", "stop_sequence"}
-
-
-@dataclass(frozen=True)
-class Ending:
-    """One Claude transcript's state: `label` (`transcript <session>` plus ` agent-<id>` for a
-    subagent), `name` as `close --stopped` takes it (the subagent's file stem, the session id of a
-    main transcript), the file's `path`, and a `state`: `ended`, `running` (with its `cause`) or
-    `unreadable` (with its reason in `cause`)."""
-
-    label: str
-    name: str
-    path: Path
-    state: str
-    cause: str = ""
-    missing: bool = False  # a held agent whose file is nowhere: no path to print
-
-    def text(self) -> str:
-        """The cause line `close` prints for a transcript that runs or cannot be read."""
-        verb = "still runs" if self.state == "running" else "cannot be read"
-        where = "" if self.missing else f" ({self.path})"
-        return f"{self.label} {verb}: {self.cause}{where}"
 
 
 def _lines_from_end(path: Path) -> Iterator[bytes]:
