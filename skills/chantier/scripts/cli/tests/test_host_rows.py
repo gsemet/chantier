@@ -153,11 +153,11 @@ def _watcher_row(host_name: str) -> HostRow:
 
 def test_the_t3code_watcher_row_names_its_task_and_its_ways() -> None:
     row = _watcher_row("t3code")
-    assert row.mark == "untested" and len(row.means) == MAX_MEANS
+    assert row.mark == "proved" and len(row.means) == MAX_MEANS
     # a way added between the first and the last needs no edit here
     first, last = row.ways[0], row.ways[-1]
     assert [(w.tool, w.mark) for w in (first, last)] == [
-        ("Monitor", "untested"),
+        ("Monitor", "proved"),
         ("a background command", "untested"),
     ]
     task = (

@@ -242,7 +242,7 @@
         "`t3_thread_send` to the Driver's `childThreadId` with `mode: \"auto\"` for mid-run updates.",
         "To stop or replace a Driver, use `task_cancel` on its `taskId`, never `t3_thread_interrupt` on `childThreadId`."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "message-chief",
@@ -518,7 +518,7 @@
         "Arm a recurring schedule (`schedule_task` or `schedule`) running `$CHANTIER status --refresh --batch <batch> --epoch <n>` at the session wake.",
         "At every pause, delete the schedule (`delete_scheduled_task` or `manage_task` `kill`) and record `chantier status --stop-heartbeat --batch <batch> --epoch <n>`."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "run-watcher",
@@ -542,7 +542,7 @@
             "The board outlives the expiry: the watcher run again links to it from the cursor in that command, so no event is lost; never arm it before the expiry.",
             "With no batch running or paused, do not arm it again at its expiry: start the watcher again at the user's next message."
           ],
-          "mark": "untested"
+          "mark": "proved"
         },
         {
           "tool": "a background command",
@@ -554,7 +554,7 @@
           "mark": "untested"
         }
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "watcher-session-end",
