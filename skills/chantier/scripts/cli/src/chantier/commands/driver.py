@@ -303,8 +303,8 @@ def _handback_locked(
             return [line, f"{args.cr} released, in 3-done", *kept]
         if not c.pr:
             raise ChantierError(f"{args.cr}: ready means a PR recorded (`chantier ship`)")
-        basis = handback_refusals(repo, b, c, no_gate, prepared)
         said = (note, no_gate, prepared)
+        basis = handback_refusals(repo, b, c, said)
         return _record_ready(repo, b, c, said, (basis, reason if was_blocked else ""))
 
 

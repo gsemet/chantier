@@ -21,6 +21,7 @@ from chantier.commands.crs import (
     last_verdict,
     short_head,
 )
+from chantier.commands.handback_text import text_missing
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
@@ -275,11 +276,13 @@ class GateBasis:
 
 
 def handback_refusals(
-    repo: Repo, b: Batch, c: CrEntry, no_gate: str | None, prepared: bool
+    repo: Repo, b: Batch, c: CrEntry, said: tuple[str, str | None, bool]
 ) -> GateBasis:
-    """A ready CR is shipped at the worktree's head, clean, pushed, gated and verified. A CR
-    whose long gate is waived (`order waive`) and is not its part's top needs no gate pass. The
-    basis that let it pass, if it is not a pass at its head."""
+    """A ready CR is shipped at the worktree's head, clean, pushed, gated and verified, and the
+    hand-back's text holds what the cards owe it. A CR whose long gate is waived (`order waive`)
+    and is not its part's top needs no gate pass. The basis that let it pass, if it is not a pass
+    at its head. `said` is the hand-back's text, its `--no-gate` reason and `prepared`."""
+    note, no_gate, prepared = said
     events, head = cr_events(repo, b.id, c.id), c.head
     wt = cr_worktree(c)
     missing = []
@@ -317,6 +320,7 @@ def handback_refusals(
         text, basis.verdict_carried = _verdict_missing(repo, b, c, events)
         if text:
             missing.append(text)
+    missing += text_missing(repo, c, note)
     if missing:
         raise ChantierError("\n".join(missing), EXIT_PRECONDITION)
     return basis
