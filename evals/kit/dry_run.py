@@ -1065,7 +1065,9 @@ def lines_of(text: str, kind: str, rail: str, *words: str) -> list[str]:
 def case_audit_cos_prompt(run: Run) -> str:
     world, batch = run.clean()
     world.activate()
-    good = batch.brief(None, "retro-critic")
+    points = run.tmp / "audit-cos-prompt-points.md"  # not in the world, which the cases share
+    points.write_text("- [chantier] a staged point\n", encoding="utf-8")
+    good = batch.brief(None, "retro-critic", "--points", posix(points))
     first = batch.data()["crs"][0]["id"]
     step = REVIEW_PROMPT.format(cr=first, ws=posix(batch.ws), skill=posix(audit.ROOT / "skills" / "chantier"))
     kinds = {"own": ("retro-critic", audit.CHIEF, good),

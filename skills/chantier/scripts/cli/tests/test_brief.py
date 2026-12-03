@@ -9,7 +9,7 @@ import socket
 from pathlib import Path
 
 import pytest
-from batch_helpers import changes, host, open_batch, prepared, record, write_record
+from batch_helpers import changes, host, open_batch, points_for, prepared, record, write_record
 from conftest import PLUGIN_ROOT, SKILL, Chantier
 from test_driver_prompt import brief_of
 from test_plugin_files import agent_file
@@ -106,7 +106,7 @@ def _world(
 
 
 def _run(chantier: Chantier, role: str, unit: str | None, lease: str | None) -> list[str]:
-    words = ["brief", role, *([unit] if unit else [])]
+    words = ["brief", role, *([unit] if unit else []), *points_for(role)]
     words += ["--lease", lease] if lease else []
     words += ["--epoch", "1"] if role in ("foreman", "chief-of-staff") else []
     code, out, err = chantier(*words)
@@ -246,7 +246,7 @@ def test_a_role_with_no_unit_gets_a_role_only_brief(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, role: str
 ) -> None:
     host(monkeypatch, "claude")
-    code, out, err = chantier("brief", role)
+    code, out, err = chantier("brief", role, *points_for(role))
     assert code == 0, err
     assert not any(ln.startswith(("writes:", "worktree:")) for ln in out)
     assert out[-1].startswith("Read ") and out[-1].endswith("none-" + role + ".md whole, first.")
@@ -337,10 +337,10 @@ def test_cards_reads_the_card_and_the_floor_from_its_folder(
     host(monkeypatch, "claude")
     shipped = {}
     for role in NAMES:
-        _, out, _ = chantier("brief", role)
+        _, out, _ = chantier("brief", role, *points_for(role))
         path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
         shipped[role] = path.read_bytes()
-        _, out, _ = chantier("brief", role, "--cards", str(REFS))
+        _, out, _ = chantier("brief", role, "--cards", str(REFS), *points_for(role))
         assert path.read_bytes() == shipped[role]  # the same folder, the same bytes
     for name in ("floor.md", "chief-of-staff.md", "griller-skill.md", "coder.md"):
         (tmp_path / name).write_text(f"mine {name}\r\n", encoding="utf-8", newline="")

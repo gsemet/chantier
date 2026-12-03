@@ -7,7 +7,8 @@ from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command
 HELP = (
     "write one role's start brief (its card, the floor, its unit's facts, its host rows (a "
     "worker's whole, the other roles' by name)) in the git folder and print the short prompt "
-    "that points at it; it records nothing and renews no lease"
+    "that points at it; for the retro critic it reads the points file --points names; it records "
+    "nothing and renews no lease"
 )
 
 
@@ -30,4 +31,10 @@ def register(sub: Subparsers) -> None:
         "--cards",
         metavar="FOLDER",
         help="read the card and the floor from this folder (<card's file name>, floor.md)",
+    )
+    s.add_argument(
+        "--points",
+        metavar="FILE",
+        help="the retro critic's points: this file is read (a point is a '- ' item, its further "
+        "lines indented), looked for in the planning folder, then in the working folder",
     )
