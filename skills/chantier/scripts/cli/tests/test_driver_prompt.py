@@ -200,13 +200,21 @@ STEPS = (
 )
 
 
+# the effort of a worker with none of its own, per host: Copilot cannot apply one
+DEFAULT_EFFORT = {"claude": "medium", "t3code": "high", "copilot": None}
+
+
 @pytest.mark.parametrize(
-    ("which", "team", "steps"),
+    ("which", "team", "steps", "on"),
     [
-        ("change", False, False),
-        ("change", True, False),
-        ("change", False, True),
-        ("stack", True, True),
+        ("change", False, False, "claude"),
+        ("change", True, False, "claude"),
+        ("change", False, True, "claude"),
+        ("stack", True, True, "claude"),
+        ("change", False, False, "t3code"),
+        ("change", True, False, "t3code"),
+        ("change", False, False, "copilot"),
+        ("change", True, False, "copilot"),
     ],
 )
 def test_a_drivers_team_line_holds_the_configured_team_then_the_extra_review_steps(  # noqa: PLR0913, PLR0917 - one prepared state per row
@@ -216,16 +224,19 @@ def test_a_drivers_team_line_holds_the_configured_team_then_the_extra_review_ste
     which: str,
     team: bool,
     steps: bool,
+    on: str,
 ) -> None:
     if team:
         (repo / "chantier.yaml").write_text(
-            "hosts:\n  claude:\n    roles:\n      coder:\n        model: opus\n", encoding="utf-8"
+            f"hosts:\n  {on}:\n    roles:\n      coder:\n        skills: [jira]\n",
+            encoding="utf-8",
         )
     if steps:
         with (repo / "AGENTS.md").open("a", encoding="utf-8") as f:
             f.write(PROJECT_SECTION)
     mode = ("--mode", "stack") if which == "stack" else ()
-    open_batch(repo, chantier, monkeypatch, "One", "Two", args=mode)
+    open_batch(repo, chantier, monkeypatch, "One", "Two", args=mode, on=on)
+    assert record(repo)["host"] == on
     target = "stack" if which == "stack" else "CR-101"
     code, out, err = chantier("take", target, "--note", "why", "--epoch", 1)
     assert code == 0, err
@@ -235,11 +246,21 @@ def test_a_drivers_team_line_holds_the_configured_team_then_the_extra_review_ste
     who = found[0].removesuffix(STEPS) if steps else found[0]
     assert found[0].endswith(STEPS) == steps and "review step" not in who
     printed = [ln.removeprefix("team: ") for ln in facts if ln.startswith("team: ")]
+    effort = DEFAULT_EFFORT[on]
+    assert ("effort=" in who) == bool(effort)
     if not team:
-        assert who == "the plugin's agents" and not printed
+        assert who == "the plugin's agents" + (f", effort={effort}" if effort else "")
+        assert not printed
     else:
-        assert who.startswith("coder model=") and "[repository]" in who
-        assert which == "stack" or who == "; ".join(printed)
+        assert who.startswith("coder ") and "skills=jira [repository]" in who
+        others = [f"other workers effort={effort}"] if effort else []
+        assert which == "stack" or who == "; ".join([*printed, *others])
+    if which == "change":  # `handoff` prints the same `team:` lines as the brief
+        code, shown, err = chantier("handoff", "CR-101")
+        assert code == 0, err
+        handed = [ln.removeprefix("team: ") for ln in shown if ln.startswith("team: ")]
+        assert handed == printed and bool(printed) == team
+        assert all((f" effort={effort}" in ln) == bool(effort) for ln in handed)
 
 
 @pytest.mark.parametrize("missing", ["qa-driver", "cr-driver"])

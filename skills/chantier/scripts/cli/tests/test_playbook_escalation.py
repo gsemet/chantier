@@ -63,7 +63,7 @@ def test_a_user_escalation_is_on_the_team_line_and_the_recorded_map_is_kept(
     }
     assert held["debugger"]["id"] == "claude-opus-5-5" and "layer" not in held["debugger"]
     _, took, _ = chantier("take", ids[0], "--epoch", 1)
-    assert team(took) == [f"team: coder escalation={SONNET} [repository]"]
+    assert team(took) == [f"team: coder effort=medium escalation={SONNET} [repository]"]
     yaml.write_text(HEAD + A + "escalation: haiku\n", encoding="utf-8")  # the batch keeps its map
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
     assert out[-2].startswith(f"escalate: coder {SONNET}; conflict-resolver opus")
@@ -186,7 +186,7 @@ def test_the_fallback_list_is_read_live_by_a_batch_and_never_recorded(
     held = json.dumps(record(repo)).replace(json.dumps(str(repo))[1:-1], "")  # the run's path
     assert "fallback" not in held  # live: nothing of it in the record
     _, after, _ = chantier("take", ids[1], "--epoch", 1)
-    assert team(after) == team(before) == ["team: coder skills=jira [repository]"]
+    assert team(after) == team(before) == ["team: coder effort=medium skills=jira [repository]"]
     assert not [ln for ln in before + after if "fallback:" in ln or "sonnet" in ln]
     yaml.write_text(HEAD + A + "skills: [jira]\n" + "    fallback: [sonnet, sonnet]\n", "utf-8")
     _, out, _ = chantier("playbook", "--batch", batch)

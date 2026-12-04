@@ -63,6 +63,9 @@ NAMED_AGENT_MODEL_AT_START = {"claude": True, "copilot": False, "t3code": True}
 # Whether this host can start an agent with an effort (the host row `effort-at-start`): where it
 # cannot, the `effort` key is refused, never ignored.
 EFFORT_AT_START = {"claude": True, "copilot": False, "t3code": True}
+# The host's default effort, as its `effort-at-start` row records it: what a Driver passes a worker
+# with no effort of its own, which would else take the Driver's.
+WORKER_EFFORT = {"claude": "medium", "t3code": "high"}
 
 
 def _shown(models: Iterable[Model]) -> str:

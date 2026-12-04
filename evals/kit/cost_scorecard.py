@@ -438,7 +438,14 @@ def judge_target(target: dict, results: dict, baselines: list[dict]) -> tuple[st
     pairs: list[tuple[str, object, object]] = []  # (name, this run's, the limit)
     left_out: list[str] = []
     for path in paths:
-        if path.startswith("roles.*."):
+        if path.startswith("workers.*."):  # each role a Driver starts, against its host's value
+            roles = figures["roles"]
+            if is_unknown(roles):
+                return "unknown", roles
+            limit = target["value"].get(results["host"]) or unknown(f"no value for host {results['host']}")
+            pairs += [(role, look(figures, path.replace("workers.*", f"roles.{role}")), limit)
+                      for role in roles if role in audit.WORKERS]
+        elif path.startswith("roles.*."):
             roles = figures["roles"]
             if is_unknown(roles):
                 return "unknown", roles

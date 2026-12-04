@@ -36,7 +36,7 @@ from chantier.driver_prompt import (
 )
 from chantier.host_rows import HostRow, load_rows, row_lines
 from chantier.lifecycle.stages import cr_directory
-from chantier.playbook.lines import team_lines, timing_lines
+from chantier.playbook.lines import team_lines, timing_lines, worker_effort
 from chantier.plugin_files import (
     chief_prompt_lines,
     cli_command,
@@ -151,6 +151,7 @@ def _cr_roles(
         facts = cr_facts(repo, batch, d, c)
         block = _cr_driver_block(repo, batch, c, facts)
         block.team, block.reviews = team_lines(d), review_steps(repo, host)
+        block.effort = worker_effort(d)
         block.lease, block.number = leases.driver_line(c.id, lease), lease.n
         block.note = _take_note(repo, batch, c.id, lease.n)
         return _driver_facts(row, d, block, facts[0]), batch, host, d

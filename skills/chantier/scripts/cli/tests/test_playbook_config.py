@@ -114,7 +114,7 @@ def test_a_valid_file_is_resolved_recorded_and_kept_by_the_running_batch(
     roles = record(repo)["playbook"]["roles"]
     assert roles["cr-driver"] == {"agent": "my-driver", "start": "named"}
     assert roles["coder"]["start"] == "named"
-    want = f"team: coder model={OPUS} [repository] skills=jira [repository]"
+    want = f"team: coder model={OPUS} [repository] effort=medium skills=jira [repository]"
     assert team(took) == [want, "team: cr-driver agent=my-driver [repository] effort=medium"]
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
     assert now[-2] == ESCALATE and out[-2] == ESCALATE and "opened it" in out[0]

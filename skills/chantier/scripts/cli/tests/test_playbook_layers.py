@@ -156,6 +156,8 @@ def test_playbook_prints_each_effort_and_a_batch_keeps_the_one_it_opened_with(
     del saved["effort"]  # a batch opened before the key
     path.write_text(json.dumps(saved), encoding="utf-8")
     assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == {}
+    out = chantier("handoff", cr)[1]
+    assert not [ln for ln in out if "effort=" in ln], out
 
 
 def test_the_driver_agent_files_carry_the_shipped_autocompact_and_the_others_200000() -> None:

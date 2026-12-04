@@ -42,7 +42,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     t3code-force-push  a Driver task's `git push --force` of a release tag (audit J4)
     t3code-store-unreadable  no store, and a store missing a column: the audit exits 1 with the reader's cause, and prints no audit
     audit-cost-no-uv   the README and the runbooks at the head (the two audit commands, the launch step's sync and served build check, the T3 Code budget $30/$45, the `one hour` wait, no `gh workflow run`); the cost call's argv, recorded in the process, runs no `uv`; after `uv sync --locked --check` exits 0, with a `uv` shim first on PATH that exits 1 and a staged venv executable held open, the audit of the clean batch on Claude and on T3 Code prints a `## Cost` figure and calls no `uv` for it; in a staged venv lacking `chantier` it prints `not measured (<the child's first line>)` with its own exit code; on Copilot the cost is today's `uv run --locked --project <ROOT> chantier cost` call
-    cost-scorecard     the cost scorecard (`cost_scorecard.py`) of the clean run on Claude and on T3 Code: its figures against the staged transcripts (model calls, a Driver's chantier commands, `note`, `phase` and `lease`, its transcript id and no path), a call naming two help topics, a CLI function a command defines, a worker started as a thread on `t3code` and none on Claude, the effort at the top level of a record and `unknown` without it; the audit's block with its result; `--against` with an `unknown` difference, targets met, missed and missed with its `or`, `--save`, and the privacy refusal (exit 1, nothing written); the batch closed, read from its record, with and without the audit's and the judge's results given from a report, and those options' refusals; the audit's `--save-cost` and `--note`; no task id in a message template
+    cost-scorecard     the cost scorecard (`cost_scorecard.py`) of the clean run on Claude and on T3 Code: its figures against the staged transcripts (model calls, a Driver's chantier commands, `note`, `phase` and `lease`, its transcript id and no path), the workers' effort target met and missed, a call naming two help topics, a CLI function a command defines, a worker started as a thread on `t3code` and none on Claude, the effort at the top level of a record and `unknown` without it; the audit's block with its result; `--against` with an `unknown` difference, targets met, missed and missed with its `or`, `--save`, and the privacy refusal (exit 1, nothing written); the batch closed, read from its record, with and without the audit's and the judge's results given from a report, and those options' refusals; the audit's `--save-cost` and `--note`; no task id in a message template
 
 Everything lives in one temporary folder, removed at the end unless --keep: a bare repository that
 stands for the sandbox's origin, the workspace, the fake forge's state (`sandbox_forge.py`) and the
@@ -2832,9 +2832,16 @@ def scorecard_on(world: World, batch: Batch, host: str, folder: Path) -> str:
         files = [f.name for f in (folder / "saved").glob("cost-*.json")]
         need(code == 0 and len(files) == 1, f"{host}: `--against` and `--save`: exit 0, one file",
              f"exit {code}, {files}", said.splitlines()[-10:])
-        for want in ("- `met` usage-errors ", "- `missed` driver-effort ", "- `missed` driver-first-call "):
+        for want in ("- `met` usage-errors ", "- `missed` driver-effort ", "- `unknown` worker-effort ",
+                     "- `missed` driver-first-call "):
             need(any(row.startswith(want) for row in said.splitlines()), f"{host}: a target line `{want.strip()}`",
                  "no such line", [row for row in said.splitlines() if row.startswith("- `")])
+        for effort, want in (("high" if host == "t3code" else "medium", "met"), ("low", "missed")):
+            planted = {"host": host, "figures": {"roles": {"coder": {"effort": {effort: 2}}, "cr-driver": {}}}}
+            target = next(t for t in json.loads(cost_scorecard.TARGETS.read_text(encoding="utf-8"))["targets"]
+                          if t["id"] == "worker-effort")
+            got = cost_scorecard.judge_target(target, planted, [])
+            need(got[0] == want, f"{host}: a worker at `{effort}` is `{want}`", f"{got}")
         light = next(row for row in said.splitlines() if row.startswith("- `missed` driver-first-call "))
         need("; or: " in light and "(difference unknown)" in said,
              f"{host}: the missed target carries its `or` text, the baseline an unknown difference", light)

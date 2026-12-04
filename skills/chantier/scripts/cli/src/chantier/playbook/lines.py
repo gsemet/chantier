@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.playbook.config import FILE, default_agent
-from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START
+from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, WORKER_EFFORT
+from chantier.roles_data import load_roles
 
 GENERIC_AGENT = "(generic)"
 GENERIC_TOOLS = "(the caller's, not restricted)"
@@ -222,6 +223,23 @@ def ci_source(resolved: dict[str, Any] | None) -> str:
     return _layer_names(resolved or {}, "ci")
 
 
+def worker_effort(record: Any) -> str | None:
+    """The effort of a worker with none of its own, on the batch's host: none on a host that
+    cannot apply one, and none in a batch opened before the key."""
+    return None if record.effort is None else WORKER_EFFORT.get(record.host)
+
+
+def _team_effort(record: Any) -> dict[str, Any]:
+    """The record's effort map, where every role a Driver starts has a value: its own, else the
+    host's default (a reset worker included)."""
+    effort = dict(record.effort or {})
+    if default := worker_effort(record):
+        for role in load_roles():
+            if "driver" in role.started_by and "value" not in effort.get(role.name, {}):
+                effort[role.name] = {"value": default}
+    return effort
+
+
 def team_lines(record: Any) -> list[str]:
     """One `team:` line per role the batch's record configures, with the keys set and its effort,
     each with its layer."""
@@ -229,7 +247,7 @@ def team_lines(record: Any) -> list[str]:
     if not resolved:
         return []
     layers = resolved.get("layers", {})
-    effort = record.effort or {}
+    effort = _team_effort(record)
     return [
         f"team: {role} "
         + _escalated(

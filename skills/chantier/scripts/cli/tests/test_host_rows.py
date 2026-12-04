@@ -15,7 +15,7 @@ from conftest import PLUGIN_ROOT, SKILL, Chantier
 from chantier import host_rows
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.host_rows import FILES, UNTESTED, HostRow, HostWay, load_rows, row_lines
-from chantier.playbook.models import MODELS
+from chantier.playbook.models import MODELS, WORKER_EFFORT
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
@@ -272,3 +272,15 @@ def test_no_host_and_no_batch_is_refused(repo: Path, chantier: Chantier) -> None
     assert "cannot tell the host" in err
     code, out, _ = chantier("host", "start-driver", "--batch", "9")
     assert code != 0 and not out
+
+
+@pytest.mark.parametrize("name", CARDS)
+def test_a_workers_default_effort_is_the_one_the_hosts_row_records(name: str) -> None:
+    path = SKILL / "references" / "hosts" / f"{CARDS[name]}.json"
+    rows = json.loads(path.read_text("utf-8"))["rows"]
+    means = next(r["means"] for r in rows if r["capability"] == "effort-at-start")
+    found = re.findall(r"else `(\w+)`, the host's default", " ".join(means))
+    assert found == ([WORKER_EFFORT[name]] if name in WORKER_EFFORT else [])
+    targets = json.loads((PLUGIN_ROOT / "evals" / "kit" / "cost-targets.json").read_text("utf-8"))
+    value = next(t["value"] for t in targets["targets"] if t["id"] == "worker-effort")
+    assert value.get(name) == WORKER_EFFORT.get(name)
