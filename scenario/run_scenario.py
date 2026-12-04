@@ -4309,10 +4309,10 @@ def remote_board(w: World) -> None:
                       <= set(r) for r in rows.values())
               and {"asks_unread", "last_event_at"} <= set(api["projects"][0]),
               f"{code} {sorted(rows)}")
-        check("the read data names `phase` (`coder r1`, `waits for the user`) and `next_to_start` on "
+        check("the read data names `phase` (`CI`, `waits for the user`) and `next_to_start` on "
               "the queued CR of the lowest order with nothing to wait for, and on none once the "
               "budget is spent",
-              rows[one]["phase"] == "coder r1" and rows[two]["phase"] == "waits for the user"
+              rows[one]["phase"] == "CI" and rows[two]["phase"] == "waits for the user"
               and rows[three]["phase"] is None
               and [k for k, r in rows.items() if r["next_to_start"]] == [three], str(rows))
         batch_file = w.folder() / "batch.json"
