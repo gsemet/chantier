@@ -11,10 +11,16 @@ from typing import Any
 
 from chantier.playbook.board_check import board_key
 from chantier.playbook.ci_check import ci_key
+from chantier.playbook.effort import role_effort
 from chantier.playbook.events_check import events_key
 from chantier.playbook.fallback_check import check_fallback
 from chantier.playbook.limits_check import batch_key, context_key, specifying_key
-from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, resolve
+from chantier.playbook.models import (
+    HOST_FILES,
+    HOST_NAMES,
+    NAMED_AGENT_MODEL_AT_START,
+    resolve,
+)
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
 from chantier.store import CONFIG_FILES
@@ -24,13 +30,10 @@ FILE = FILES[0]
 Bad = Callable[[int, str], None]
 
 
-ROLE_KEYS = ("agent", "model", "escalation", "skills", "tools")
+ROLE_KEYS = ("agent", "model", "effort", "escalation", "skills", "tools")
 
 
 PRICE_NAMES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
-
-
-HOST_FILES = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
 
 
 ROLES_MOVED = (
@@ -379,6 +382,8 @@ def _role(host: str, role: str, node: Node, bad: Bad) -> dict[str, Any]:
             got = _role_agent(role, kline, value, bad)
         elif key in ("model", "escalation"):
             got = _role_model(host, role, key, (kline, value), bad)
+        elif key == "effort":
+            got = role_effort(role, kline, value, bad)
         else:
             got = _role_list(role, key, kline, value, bad)
         if got is not None:

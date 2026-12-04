@@ -144,6 +144,24 @@
       "mark": "untested"
     },
     {
+      "capability": "effort-at-start",
+      "name": "Effort at an agent's start",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver",
+        "griller"
+      ],
+      "means": [
+        "None: chantier has no means on this host to start an agent with an effort.",
+        "The configuration check refuses `effort` under `hosts.copilot.roles`: none is printed, none is passed."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "start-generic-agent",
       "name": "Start a generic agent",
       "roles": [

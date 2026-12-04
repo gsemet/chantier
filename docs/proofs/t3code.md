@@ -127,6 +127,12 @@ when the `Agent` tool's or the session's model list names that id for it; that r
 tried. That `opus` ran as `claude-opus-5-5` rests on that one start's transcript (its replies all
 carry `claude-opus-5-5`), not on a read of the alias table.
 
+## effort-at-start
+
+Mark: untested (2026-12-04: a Driver that was a `delegate_task` child at `effort: medium` started a native worker with none, which ran at `medium`; no chantier batch has started an agent with a configured effort)
+
+Card row: Effort at an agent's start. Default: `high` for `claude-sonnet-5-5`, as `orchestrator_capabilities` lists it.
+
 ## start-generic-agent
 
 Untested beyond the `start-driver` trial (`delegate_task` uses no separate `.agent.md` wrapper).

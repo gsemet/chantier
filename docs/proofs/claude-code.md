@@ -64,6 +64,12 @@ Mark: untested (card: proved 2026-11-10: a trial started a plugin agent through 
 
 Card row: Models at an agent's start (capability, start value).
 
+## effort-at-start
+
+Mark: untested (the start with an effort was run on 2026-12-04, Claude Code 2.1.332 headless: a `driver` subagent started with `Agent`'s `effort` ran at it, and its worker, given none, ran at the same value; no chantier batch has started an agent with a configured effort)
+
+Card row: Effort at an agent's start. Default when none is set anywhere: `medium` (same run, model `sonnet`).
+
 ## start-generic-agent
 
 Mark: untested (card: see below)

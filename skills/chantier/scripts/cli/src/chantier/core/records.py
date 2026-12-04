@@ -224,6 +224,7 @@ class BatchRecord(Record):
     playbook: dict[str, Any] | None = None
     timing: dict[str, Any] | None = None
     escalation: dict[str, Any] | None = None
+    effort: dict[str, Any] | None = None  # none recorded: no effort
     paused: str | None = None
     summary: list[str] = Field(default=[])
     closing: bool = False

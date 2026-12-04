@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.core.repo import Repo
-from chantier.playbook import config, escalation, events_check, limits_check
+from chantier.playbook import config, effort, escalation, events_check, limits_check
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
 
@@ -322,6 +322,7 @@ def _model_problems(
     problems: list[str] = []
     for role, rec in list(roles.items()):
         problems += escalation.escalation_problems(role, rec, nodes, host, refusals)
+        problems += effort.effort_problems(role, rec, nodes, host, refusals)
         if "agent" not in rec and rec.get("model", {}).get("id") == default_model(
             defaults, host, role
         ):

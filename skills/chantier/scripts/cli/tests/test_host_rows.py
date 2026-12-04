@@ -28,7 +28,7 @@ HISTORY = re.compile(
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
 MIN_WAY_MEANS = 1
-KNOWN = 54
+KNOWN = 55
 
 
 def _raw(host_name: str) -> dict[str, object]:

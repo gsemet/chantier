@@ -60,6 +60,9 @@ MODELS = {
 # "Models") shows a named agent ran the requested model, together with the removal of
 # `model-policy: required` from the agent files the proof covers. It is the one switch.
 NAMED_AGENT_MODEL_AT_START = {"claude": True, "copilot": False, "t3code": True}
+# Whether this host can start an agent with an effort (the host row `effort-at-start`): where it
+# cannot, the `effort` key is refused, never ignored.
+EFFORT_AT_START = {"claude": True, "copilot": False, "t3code": True}
 
 
 def _shown(models: Iterable[Model]) -> str:
@@ -110,3 +113,4 @@ def _contains(parts: list[str], run: list[str]) -> bool:
 
 
 HOST_NAMES = {"claude": "Claude Code", "copilot": "Copilot", "t3code": "T3 Code"}
+HOST_FILES = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}

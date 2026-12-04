@@ -31,6 +31,14 @@ def _labelled(text: str, labels: dict[str, str], key: str) -> str:
     return f"{text} [{labels[key]}]" if labels.get(key) else text
 
 
+def _effort_text(effort: dict[str, str]) -> str:
+    """An entry of the effort map: the value with its layer when a user layer set it, or the
+    layer that took it back."""
+    if "reset" in effort:
+        return f"effort=(none) [reset in {effort['reset']}]"
+    return _labelled(f"effort={effort['value']}", effort, "layer")
+
+
 def _fields(
     rec: dict[str, Any],
     agent: str | None,
@@ -40,7 +48,8 @@ def _fields(
 ) -> str:
     """A role's keys, each followed by the layer that set it, or `reset in <layer>` when a layer
     took the value back. A value no user layer set has no label. A role started generic prints
-    `agent=(generic)` and, after its model, that its tools are the caller's."""
+    `agent=(generic)` and, after its model, that its tools are the caller's. `rec["effort"]` is
+    the role's entry of the effort map (or None), printed after the model."""
     labels, resets = labels or {}, resets or {}
 
     def one(key: str, text: str) -> str:
@@ -53,6 +62,8 @@ def _fields(
         parts.append(one("model", f"model={_model_text(rec['model'])}"))
     elif unset_model:
         parts.append(one("model", "model=(its file's)"))
+    if rec.get("effort"):
+        parts.append(_effort_text(rec["effort"]))
     if rec.get("start") == "generic":
         parts.append(f"tools={GENERIC_TOOLS}")
     for key in ("skills", "tools"):
@@ -98,10 +109,11 @@ def playbook_lines(
     host: str,
     roles: list[str],
     recorded: str | None = None,
-    escalation: dict[str, Any] | None = None,
+    maps: tuple[dict[str, Any] | None, dict[str, Any] | None] = (None, None),
 ) -> list[str]:
-    """The playbook, one line per role of the plugin, then one per need. A role with an
-    `escalation` (the effective map) prints it after its model."""
+    """The playbook, one line per role of the plugin, then one per need. `maps` are the effective
+    escalation and effort maps: a role with one prints it after its model, the effort first."""
+    escalation, effort = (one or {} for one in maps)
     if resolved is None:
         head = "playbook: no chantier.yaml, the plugin's agents and models"
     elif recorded:
@@ -113,19 +125,14 @@ def playbook_lines(
     layers = (resolved or {}).get("layers", {})
     for role in roles:
         rec = configured.get(role, {})
-        lines.append(
-            f"{role}: "
-            + _escalated(
-                _fields(
-                    rec,
-                    _agent(rec) or default_agent(host, role),
-                    True,
-                    {k: v for k, v in rec_labels(layers, role).items() if k in rec},
-                    layers.get("resets", {}).get(role),
-                ),
-                (escalation or {}).get(role),
-            )
+        fields = _fields(
+            {**rec, "effort": effort.get(role)},
+            _agent(rec) or default_agent(host, role),
+            True,
+            {k: v for k, v in rec_labels(layers, role).items() if k in rec},
+            layers.get("resets", {}).get(role),
         )
+        lines.append(f"{role}: " + _escalated(fields, escalation.get(role)))
     if resolved and resolved.get("prices"):
         names = _layer_names(resolved, "prices")
         lines.append(f"prices: {', '.join(resolved['prices'])} ({names}, above the built-in table)")
@@ -215,15 +222,23 @@ def ci_source(resolved: dict[str, Any] | None) -> str:
     return _layer_names(resolved or {}, "ci")
 
 
-def team_lines(resolved: dict[str, Any] | None) -> list[str]:
-    """One `team:` line per configured role, with the keys set only, each with its layer."""
+def team_lines(record: Any) -> list[str]:
+    """One `team:` line per role the batch's record configures, with the keys set and its effort,
+    each with its layer."""
+    resolved = record.playbook
     if not resolved:
         return []
     layers = resolved.get("layers", {})
+    effort = record.effort or {}
     return [
         f"team: {role} "
         + _escalated(
-            _fields(rec, _agent(rec), False, rec_labels(layers, role)),
+            _fields(
+                {**rec, "effort": effort.get(role)},
+                _agent(rec),
+                False,
+                rec_labels(layers, role),
+            ),
             _team_escalation(rec, layers, role),
         )
         for role, rec in resolved.get("roles", {}).items()

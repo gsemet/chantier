@@ -78,7 +78,7 @@ def stack_block(
         {"<batch>": batch, "<root>": repo.root.as_posix()},
         f"{cli_command(repo)} <command> --batch {batch}",
         [head, *rows],
-        team=team_lines(d.playbook),
+        team=team_lines(d),
         reviews=review_steps(repo, d.host),
         note=note,
         remote=project_remote(repo),

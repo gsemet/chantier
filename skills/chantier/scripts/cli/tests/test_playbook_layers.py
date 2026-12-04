@@ -68,10 +68,94 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
     # one per agent file
     assert sorted(roles) == sorted(ALL_ROLES) == sorted(plugin_roles(host_name))
     for role, (_, node) in roles.items():
-        assert set(node.value) in ({"model"}, {"model", "escalation"})
+        assert set(node.value) - {"escalation", "effort"} == {"model"}
         assert not any(is_reset(n) for _, n in node.value.values())  # no reset
         declared = _front(agent_file(role, host_name))[0]["model"].strip("[]").split(", ")[-1]
         assert node.value["model"][1].value == declared, role
+
+
+def test_the_shipped_effort_is_medium_for_the_four_drivers_and_in_no_agent_file() -> None:
+    tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
+    assert tree is not None and not problems
+    held = {
+        host_name: {
+            role: node.value["effort"][1].value
+            for role, (_, node) in block.value["roles"][1].value.items()
+            if "effort" in node.value
+        }
+        for host_name, (_, block) in tree.value["hosts"][1].value.items()
+    }
+    drivers = dict.fromkeys(DRIVER_ROLES, "medium")
+    assert held == {"claude": drivers, "copilot": {}, "t3code": drivers}
+    for host_name in ("claude", "copilot"):
+        assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
+
+
+EFFORT_REFUSED = 'role "coder": effort "huge" is not one of low, medium, high, xhigh, max'
+NO_MEANS = (
+    'role "coder": Copilot cannot start an agent with an effort (references/hosts/copilot.json, '
+    'row "effort-at-start"): remove "effort" for coder under hosts.copilot.roles'
+)
+EFFORT_CHECKS = [
+    ("claude", "medium", "effort=medium [repository]"),
+    ("t3code", "medium", "effort=medium [repository]"),
+    ("claude", "huge", EFFORT_REFUSED),
+    ("copilot", "medium", NO_MEANS),
+    ("claude", "default", "effort=(none) [reset in repository]"),
+]
+
+
+@pytest.mark.parametrize("case", EFFORT_CHECKS)
+def test_an_effort_is_accepted_refused_in_one_line_or_taken_back(
+    surface: Surface,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    case: tuple[str, str, str],
+) -> None:
+    host_name, value, want = case
+    host(monkeypatch, host_name)
+    role = "cr-driver" if value == "default" else "coder"  # a reset of a shipped value too
+    text = f"hosts:\n  {host_name}:\n    roles:\n      {role}:\n{A}effort: {value}\n"
+    (surface.clone / "chantier.yaml").write_text(text, encoding="utf-8")
+    code, out, err = plain(chantier("playbook"))
+    said = "\n".join(out) + err
+    refused = want in (EFFORT_REFUSED, NO_MEANS)
+    assert (code == EXIT_PRECONDITION) == refused and want in said, said
+    if not refused:
+        assert next(ln for ln in out if ln.startswith(f"{role}: ")).endswith(want), said
+
+
+def _efforts(out: list[str]) -> dict[str, str]:
+    found = (re.match(r"(?:team: )?([a-z-]+):? .*?effort=(.*)", ln) for ln in out)
+    return {m[1]: m[2] for m in found if m}
+
+
+def test_playbook_prints_each_effort_and_a_batch_keeps_the_one_it_opened_with(
+    surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(monkeypatch)
+    shipped = dict.fromkeys(DRIVER_ROLES, "medium")
+    assert _efforts(plain(chantier("playbook"))[1]) == shipped
+    own = surface.project / "chantier.yaml"
+    put(own, "effort: low")
+    low = shipped | {"coder": "low [surface project]"}
+    assert _efforts(plain(chantier("playbook"))[1]) == low
+    item = prepared(surface.root, chantier, "Effort kept")
+    code, _, err = chantier("open", str(item), *FROM_AGENTS_MD)
+    assert code == 0, err
+    path = next((surface.project / "changes").rglob("batch.json"))
+    opened = json.loads(path.read_text("utf-8"))
+    batch, cr = opened["id"], opened["crs"][0]["id"]
+    put(own, "effort: high")
+    assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == low
+    code, out, err = chantier("handoff", cr)
+    assert code == 0, err
+    team = [ln for ln in out if ln.startswith("team: ")]
+    assert team == ["team: coder effort=low [surface project]"], out
+    saved = json.loads(path.read_text("utf-8"))
+    del saved["effort"]  # a batch opened before the key
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == {}
 
 
 def test_the_driver_agent_files_carry_the_shipped_autocompact_and_the_others_200000() -> None:
@@ -219,7 +303,7 @@ def test_a_batch_opened_in_a_surface_keeps_its_configuration_when_a_surface_file
     root_file.write_text(HEAD + A + "agent: other-coder\n", encoding="utf-8")
     code, out, err = plain(chantier("playbook", "--batch", saved["id"]))
     assert code == 0 and "opened it" in out[0], err
-    assert "cr-driver: agent=my-driver [surface] model=(its file's)" in out
+    assert "cr-driver: agent=my-driver [surface] model=(its file's) effort=medium" in out
     assert "other-coder" not in "".join(out) and len(ci_line(out)) == 1
 
 

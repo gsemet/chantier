@@ -20,7 +20,7 @@ roles:
     first: 'chantier cr-driver for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Drives one chantier change request through rounds, ship, CI and hand-back, updating its branch by rebase only. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: cr
-    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, effort-at-start, end-turn-background, stop-own-background-task, compact, write-guard]
     commands: [take, round, note, phase, gate, push, ship, handback, handoff, lease, wait, msg, next, host, help]
     hosts:
       claude:
@@ -56,7 +56,7 @@ roles:
     first: 'chantier stack-driver for the stack of batch <batch>, in the project <root>.'
     description: 'Orders, restacks by rebase only and ships a chantier stack of pull requests, and makes one stack on the forge, merged in one go. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: stack
-    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact, write-guard]
+    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, effort-at-start, end-turn-background, stop-own-background-task, compact, write-guard]
     commands: [take, note, gate, push, ship, stack, forge-stack, handback, handoff, lease, msg, brief, next, host, help]
     hosts:
       claude:
@@ -308,7 +308,7 @@ roles:
     first: null
     description: 'Grills one chantier CR with the user until its specification can be written. Started by the user.'
     unit: none
-    rows: [set-own-title, start-spec-critic, end-turn-background, compact, reload-after-compact]
+    rows: [set-own-title, start-spec-critic, effort-at-start, end-turn-background, compact, reload-after-compact]
     commands: [seat, access, rules, file, triage, summary, host, help]
     hosts:
       claude:

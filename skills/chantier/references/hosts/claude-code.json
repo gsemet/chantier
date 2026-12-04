@@ -123,7 +123,7 @@
       ],
       "means": [
         "`Agent` with `subagent_type: chantier:<role>`; `run_in_background: true` for a Driver.",
-        "The `model` parameter only when `$CHANTIER` printed a start value (an alias), as printed; no effort."
+        "The `model` parameter only when `$CHANTIER` printed a start value (an alias), as printed; `effort`: see `effort-at-start`."
       ],
       "mark": "proved"
     },
@@ -142,6 +142,24 @@
         "A named agent starts with a model through the `model` parameter of `Agent`, set to an alias: `opus`, `sonnet` or `haiku`.",
         "The CLI maps the identifier to the alias: `claude-opus-5-5` is `opus`, `claude-sonnet-5-5` is `sonnet`, `claude-haiku-5-5` is `haiku`.",
         "The full identifier is not recorded as accepted; the agent's tools stay unchanged."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "effort-at-start",
+      "name": "Effort at an agent's start",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver",
+        "griller"
+      ],
+      "means": [
+        "`$CHANTIER` printed `effort=<value>`: pass it as the `effort` parameter of `Agent`; none printed: none, but a Driver's worker.",
+        "A Driver passes each worker an effort: the role's when printed, else `medium`, the host's default; a worker given none takes the Driver's."
       ],
       "mark": "untested"
     },
@@ -200,7 +218,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-writer`; no effort.",
+        "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-writer`; `effort`: see `effort-at-start`.",
         "The prompt is the output of `$CHANTIER brief spec-writer`, unchanged.",
         "The `model` parameter as in `start-driver`, only when `$CHANTIER playbook` printed one."
       ],
@@ -214,7 +232,7 @@
         "griller"
       ],
       "means": [
-        "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-critic`; no effort.",
+        "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-critic`; `effort`: see `effort-at-start`.",
         "The prompt is the output of `$CHANTIER brief spec-critic`, unchanged.",
         "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
       ],
@@ -228,7 +246,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`Agent` with `subagent_type: chantier:retro-critic`; no effort.",
+        "`Agent` with `subagent_type: chantier:retro-critic`; `effort`: see `effort-at-start`.",
         "The prompt is the output of `$CHANTIER brief retro-critic --points <file>`, unchanged.",
         "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
       ],

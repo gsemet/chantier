@@ -150,7 +150,7 @@ def _cr_roles(
         assert lease is not None
         facts = cr_facts(repo, batch, d, c)
         block = _cr_driver_block(repo, batch, c, facts)
-        block.team, block.reviews = team_lines(d.playbook), review_steps(repo, host)
+        block.team, block.reviews = team_lines(d), review_steps(repo, host)
         block.lease, block.number = leases.driver_line(c.id, lease), lease.n
         block.note = _take_note(repo, batch, c.id, lease.n)
         return _driver_facts(row, d, block, facts[0]), batch, host, d
@@ -240,7 +240,7 @@ def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) ->
         f"batch: {batch}",
         f"epoch: {epoch if epoch is not None else d.foreman_epoch}",
         *shape_line(d),
-        *team_lines(d.playbook),
+        *team_lines(d),
         *timing_lines(recorded_timing(d), d.host),
         *(ln.strip() for ln in needs_line(d.playbook, "foreman")),
     ]
