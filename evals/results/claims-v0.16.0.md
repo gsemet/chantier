@@ -1,11 +1,17 @@
 # Claims of v0.16.0
 
-Since v0.15.1, at 58942c0 (origin/main). Runs: real-foreman-2026-12-03-run8.md.
+Since v0.15.1, at b3ac827 (origin/main). Runs: real-foreman-2026-12-03-run8.md, real-foreman-2026-12-04-run9.md.
 
-One eval run only: real-foreman, run 8, 2026-12-03, T3 Code, in stack mode. **Run 8 failed its audit (exit 1), so it does not count toward the release**; this table says what it brought to the test. A claim is `exercised` only when run 8 marked its Rail `seen, right` or `seen, wrong` and the claim's own situation came up. A claim that a changed check of `just test` or `just scenario` proves is `scenario only`; its evidence names the test or scenario files the commit changed that are still in the tree (not each case, and not run by the eval's operator). Every other claim is `not exercised`.
+Two eval runs, neither of which counts. The first: real-foreman, run 8, 2026-12-03, T3 Code, in stack mode. **Run 8 failed its audit (exit 1), so it does not count toward the release**; this table says what it brought to the test. A claim is `exercised` only when run 8 marked its Rail `seen, right` or `seen, wrong` and the claim's own situation came up. A claim that a changed check of `just test` or `just scenario` proves is `scenario only`; its evidence names the test or scenario files the commit changed that are still in the tree (not each case, and not run by the eval's operator). Every other claim is `not exercised`.
+
+The second: real-foreman, run 9, 2026-12-04, same host and mode, on `main` plus an unmerged stack. It failed its audit too (exit 1). The first four rows are the commits merged after run 8, and run 9 is the evidence of the first two; the other rows are as run 8 left them.
 
 | Claim | Commit | Rail | Can come up in | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| Start T3 Code workers as native subagents, not threads | 9716cdee | J2 | full, real-foreman, real-direct, claude-planted | exercised | real-foreman-2026-12-04-run9.md, J2 seen, right: all 36 workers were native subagents, none a thread |
+| One rule for scripts in the scratchpad, in the cards, the write guard and the audit | ef3a5868 | J3 | full, real-foreman, real-direct, claude-planted | exercised | real-foreman-2026-12-04-run9.md, J3 seen, right: the write guard refused a script of an inspector in its scratchpad |
+| Read a chantier command run through a shell function or alias | c0f6675a | none: no row for the eval kit | no campaign | scenario only | test_eval_audit_readers.py |
+| Print a cost scorecard of a run and end every batch with it | 6152bb78 | none: no row for the eval kit | no campaign | not exercised |  |
 | Never commit a file git holds unmerged | e62e524e | none: no row for the surface writer | no campaign | scenario only | test_writer_cycle.py, test_writer_unmerged.py |
 | Let the user's yes close past a transcript that cannot be read | f79cdb25 | none: no row for an unreadable transcript at close | no campaign | scenario only | run_scenario.py, test_close_stopped_unreadable.py, test_store_command_table.py, test_surface_writes.py |
 | Print a watcher line that fits its session and names the seat first | 4ec1e8d1 | none: no row for the watcher | no campaign | scenario only | run_scenario.py, test_eval_audit_readers.py, test_watcher_autostart.py, test_watcher_line_seat.py |
