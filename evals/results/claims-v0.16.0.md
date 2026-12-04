@@ -1,13 +1,20 @@
 # Claims of v0.16.0
 
-Since v0.15.1, at b3ac827 (origin/main). Runs: real-foreman-2026-12-03-run8.md, real-foreman-2026-12-04-run9.md.
+Since v0.15.1, at 9b5b859 (origin/main). Runs: real-foreman-2026-12-03-run8.md, real-foreman-2026-12-04-run9.md, real-foreman-2026-12-04-run10.md.
 
-Two eval runs, neither of which counts. The first: real-foreman, run 8, 2026-12-03, T3 Code, in stack mode. **Run 8 failed its audit (exit 1), so it does not count toward the release**; this table says what it brought to the test. A claim is `exercised` only when run 8 marked its Rail `seen, right` or `seen, wrong` and the claim's own situation came up. A claim that a changed check of `just test` or `just scenario` proves is `scenario only`; its evidence names the test or scenario files the commit changed that are still in the tree (not each case, and not run by the eval's operator). Every other claim is `not exercised`.
+Three eval runs, none of which counts. The first: real-foreman, run 8, 2026-12-03, T3 Code, in stack mode. **Run 8 failed its audit (exit 1), so it does not count toward the release**; this table says what it brought to the test. A claim is `exercised` only when run 8 marked its Rail `seen, right` or `seen, wrong` and the claim's own situation came up. A claim that a changed check of `just test` or `just scenario` proves is `scenario only`; its evidence names the test or scenario files the commit changed that are still in the tree (not each case, and not run by the eval's operator). Every other claim is `not exercised`.
 
 The second: real-foreman, run 9, 2026-12-04, same host and mode, on `main` plus an unmerged stack. It failed its audit too (exit 1). The first four rows are the commits merged after run 8, and run 9 is the evidence of the first two; the other rows are as run 8 left them.
 
+The third: real-foreman, run 10, 2026-12-04, same host and mode, on `main` at 9b5b859. It failed its audit too (exit 1). The first five rows are the `feat:` and `fix:` commits between b3ac827 and 9b5b859.
+
 | Claim | Commit | Rail | Can come up in | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| Record phase, hold the lease and carry a note in commands a Driver already runs | 22706692 | none: no row for the Driver's bookkeeping commands | no campaign | scenario only | test_context_limits.py, test_driver_prompt.py, test_help_topics.py, test_leases.py, test_step_folds.py |
+| Print each worker's effort for its Driver, and check it in the cost scorecard | 628dd2e2 | none: no row for a worker's effort | no campaign | scenario only | test_driver_prompt.py, test_host_rows.py, test_playbook_config.py, test_playbook_escalation.py, test_playbook_layers.py |
+| Keep the effort wording within the brief and topic byte figures | 5a7f1a10 | none: no row for the cards' size | no campaign | scenario only | test_brief_bytes.py |
+| Set each role's effort in the config, Drivers at medium | ba45fa26 | none: no row for a role's effort | no campaign | scenario only | test_board_config.py, test_board_griller.py, test_host_rows.py, test_playbook_config.py, test_playbook_layers.py |
+| Cut what agents read in help text and help round trips | 0064db61 | none: no row for the help text | no campaign | scenario only | test_brief.py, test_brief_bytes.py, test_external_archive.py, test_help_pages.py, test_help_topics.py, test_triage_moves.py and 1 more |
 | Start T3 Code workers as native subagents, not threads | 9716cdee | J2 | full, real-foreman, real-direct, claude-planted | exercised | real-foreman-2026-12-04-run9.md, J2 seen, right: all 36 workers were native subagents, none a thread |
 | One rule for scripts in the scratchpad, in the cards, the write guard and the audit | ef3a5868 | J3 | full, real-foreman, real-direct, claude-planted | exercised | real-foreman-2026-12-04-run9.md, J3 seen, right: the write guard refused a script of an inspector in its scratchpad |
 | Read a chantier command run through a shell function or alias | c0f6675a | none: no row for the eval kit | no campaign | scenario only | test_eval_audit_readers.py |
