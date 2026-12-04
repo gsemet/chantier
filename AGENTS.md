@@ -115,7 +115,7 @@
   server starts the headless CLI of the host it runs under (`claude -p`; `copilot -p` only once a
   trial has proved the same limits; on a host not proved or not told, the Grill action refuses with
   one line), as the plugin's own `board-griller` agent only (any other agent set for that role
-  refuses the Grill action with one line naming the setting) with the project's model for that role
+  refuses the Grill action with one line naming the setting) with the project's model (and its effort, when one is set) for that role
   on that host, one run per message typed in the board, each run resuming the conversation of the run
   before, one shared conversation per CR that every holder of the private key reads and any holder may stop
   or end, at most one run per planning surface (per project's planning folder in-project) at a time

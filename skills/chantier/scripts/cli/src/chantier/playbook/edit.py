@@ -210,13 +210,13 @@ def _host(
 
 
 def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
-    """The merged tree's leaves, each with its layer, but each role's `agent`, `model` and
-    `escalation` and each host's `fallback`."""
+    """The merged tree's leaves, each with its layer, but each role's `agent`, `model`,
+    `escalation` and `effort` (not shown) and each host's `fallback`."""
     if node.kind == "map":
         return [
             leaf for key, (_, child) in node.value.items() for leaf in _flat(child, (*path, key))
         ]
-    if path[:1] == ("hosts",) and path[-1] in KEYS:
+    if path[:1] == ("hosts",) and path[-1] in (*KEYS, "effort"):
         return []
     if path[:1] == ("hosts",) and path[2:] == ("fallback",):
         return []  # the Models tab shows it

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from chantier import plugin_files
+from chantier import plugin_effort, plugin_files
 from chantier.board import griller_files as files
 from chantier.board.projects import Project
 from chantier.core.errors import ChantierError
@@ -85,6 +85,7 @@ CLAUDE: dict[str, Any] = {
     "print": ["-p", "--output-format", "json"],
     "agent": "--agent",
     "model": "--model",
+    "effort": "--effort",
     "new": "--session-id",
     "resume": "--resume",
     "no-settings": ["--setting-sources", ""],
@@ -120,6 +121,9 @@ def allow_list(run: Run) -> list[str]:
 def _claude(run: Run, exe: str) -> list[str]:
     flags = CLAUDE
     argv = [exe, *flags["print"], flags["agent"], run.agent, flags["model"], run.model]
+    found, _ = plugin_effort.read_effort(run.project.repo, run.host)
+    if value := found.get(ROLE, {}).get("value"):
+        argv += [flags["effort"], value]
     argv += [flags["new"] if run.first else flags["resume"], run.session]
     argv += [*flags["no-settings"], flags["plugin"], str(run.plugin_root), *flags["no-mcp"]]
     argv += [*flags["refuse"], flags["allow"], *allow_list(run)]

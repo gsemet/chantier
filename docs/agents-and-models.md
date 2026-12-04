@@ -246,6 +246,15 @@ that starts it; for a worker, started as the plugin's agent, its agent file's mo
 
 The board's Griller runs only the plugin's own agent: its model is yours to set, its agent is not (see [the web board](web-board.md#the-boards-griller)).
 
+**Effort** is a key beside the model, per role and per host:
+`hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
+takes a layer's value back and passes none. The shipped defaults set `medium` for the four Drivers
+(CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its host's default,
+which its Driver passes it, so a Driver's effort does not lower its workers. Claude Code and
+T3 Code apply it at the agent's start (`chantier host effort-at-start`), and the board's Griller
+run gets it too. Copilot refuses the key. A running batch keeps the efforts it opened with; the
+board's Configuration page neither shows nor changes them.
+
 By default every role but the Spec-writer, the Spec critic, the Retro critic and the board's Griller runs Sonnet 5.5 on Claude Code. The roles that judge
 keep cards with goals and boundaries, not procedures. On a named trouble a coding task goes to a new
 agent on the role's `escalation` model (Opus 5.5 by default, set per role in the configuration),

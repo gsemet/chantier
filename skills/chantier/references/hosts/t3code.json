@@ -122,7 +122,7 @@
       ],
       "means": [
         "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
-        "Pass it `target: {providerInstanceId, model}` when its role sets a non-`inherit` model; keep the returned `taskId` and `childThreadId`.",
+        "`target: {providerInstanceId, model}` for a non-`inherit` model, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
         "A worker, its brief's prompt unchanged (a Driver's coder, inspector, verifier, investigator, debugger, conflict resolver; the demo explorer): the ways below.",
         "On a provider with no `chantier:<role>` type: its own native subagent tool (never tried here), else `delegate_task`; say which in your note."
       ],
@@ -132,7 +132,8 @@
           "means": [
             "Every worker but the next way's: `subagent_type: \"chantier:<role>\"`, also for a bare role name or no agent printed, `run_in_background: false`.",
             "An agent the user named is passed as printed; a printed model that `Agent`'s `model` offers goes there (see `model-at-start`).",
-            "No model printed, or `inherit`: no `model`, and the agent file's model runs, not the parent's."
+            "No model printed, or `inherit`: no `model`, and the agent file's model runs, not the parent's.",
+            "Its `effort`: see `effort-at-start`."
           ],
           "mark": "proved"
         },
@@ -161,8 +162,28 @@
       "means": [
         "A worker's `Agent` `model`: an alias it lists; for an id, the alias only when `Agent`'s or the session's own model list names that id for it.",
         "A worker with no model or `inherit`: no `model`, the agent file's model runs; an id no listed alias names goes by `delegate_task` (`start-driver`).",
-        "Before the first `delegate_task`, `orchestrator_capabilities` once per thread; there `inherit` omits `target`, `<provider>/<model>` sets both fields.",
+        "Before the first `delegate_task`, `orchestrator_capabilities` once; `inherit` omits `target` (but `effort-at-start`), `<provider>/<model>` sets both.",
         "If the requested provider or model is disabled or absent, stop and report it with its exact text."
+      ],
+      "mark": "untested"
+    },
+    {
+      "capability": "effort-at-start",
+      "name": "Effort at an agent's start",
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver",
+        "griller"
+      ],
+      "means": [
+        "A Driver (`delegate_task`), when printed: `target.options: {\"effort\": \"<value>\"}`; with model `inherit`, `target` holds provider and options alone.",
+        "No `effort` option for that provider in `orchestrator_capabilities`: start without it and say one line naming role, effort and provider.",
+        "A Driver passes each worker an effort: the role's when printed, else `high`, the host's default; one given none takes the Driver's.",
+        "A worker's goes as `Agent`'s `effort`; any `delegate_task` child, of any role, gets it as `target.options`."
       ],
       "mark": "untested"
     },
@@ -222,7 +243,7 @@
       ],
       "means": [
         "`delegate_task` with `role: \"design\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-writer`.",
-        "Pass `target` when `hosts.t3code.roles.spec-writer.model` is not `inherit`."
+        "Pass `target` when `hosts.t3code.roles.spec-writer.model` is not `inherit`, or for an effort (`effort-at-start`)."
       ],
       "mark": "untested"
     },
@@ -235,7 +256,7 @@
       ],
       "means": [
         "`delegate_task` with `role: \"review\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-critic`.",
-        "Pass `target` when `hosts.t3code.roles.spec-critic.model` is not `inherit`."
+        "Pass `target` when `hosts.t3code.roles.spec-critic.model` is not `inherit`, or for an effort (`effort-at-start`)."
       ],
       "mark": "untested"
     },
@@ -248,7 +269,7 @@
       ],
       "means": [
         "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt of `$CHANTIER brief retro-critic --points <file>`.",
-        "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`."
+        "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`, or for an effort (`effort-at-start`)."
       ],
       "mark": "proved"
     },

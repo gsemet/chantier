@@ -209,16 +209,18 @@ def _run_of(w: World) -> gh.Run:
     return griller._run_of(start, "the-id", True)
 
 
-@pytest.mark.parametrize("model", ["", "claude-sonnet-5-5"])
+@pytest.mark.parametrize(("model", "effort"), [("", ""), ("claude-sonnet-5-5", "low")])
 def test_the_command_line_holds_the_four_shapes_the_model_and_a_clean_environment(
-    in_project: World, model: str, monkeypatch: pytest.MonkeyPatch
+    in_project: World, model: str, effort: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if model:
         (in_project.project.repo.root / "chantier.yaml").write_text(
-            f"{ROLE_YAML}        model: {model}\n", encoding="utf-8"
+            f"{ROLE_YAML}        model: {model}\n        effort: {effort}\n", encoding="utf-8"
         )
     run = _run_of(in_project)
     argv = gh._claude(run, "claude")
+    got = [argv[i + 1] for i, word in enumerate(argv) if word == "--effort"]
+    assert got == ([effort] if effort else [])  # none set: no flag
     assert argv[argv.index("--model") + 1] == (model or "claude-opus-5-5")
     assert argv[argv.index("--agent") + 1] == "chantier:board-griller"
     assert "--session-id" in argv and "--resume" not in argv

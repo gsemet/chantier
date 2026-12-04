@@ -31,6 +31,8 @@ BOTH = {"project": "board:\n  port: 1\n", "yml": "board:\n  port: 2\n"}
 FALLBACK_FILE = MINE_FILE + "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol] # mine too\n"
 FALLBACK_TWICE = "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol, gpt-6.1-sol]\n"
 SHIPPED_MAXIMUM = 400000
+HAIKU = "claude-haiku-5-5"
+EFFORT_FILE = "hosts:\n  claude:\n    roles:\n      coder:\n        effort: low # kept\n"
 RESETS = (
     "hosts:\n  copilot:\n    roles:\n      coder:\n        model: default\n"
     "      inspector:\n        model: ~\n"
@@ -77,6 +79,7 @@ CASES = [
     ("refused start", {}, [("coder", "agent", "mine"), ("coder", "model", TERRA)], OK),
     ("overridden", {"repo": TOWARDS}, [("coder", "model", TERRA)], OK),
     ("keeps fallback", {"project": FALLBACK_FILE}, [("coder", "model", TERRA)], OK),
+    ("keeps effort", {"project": EFFORT_FILE}, [("coder", "model", HAIKU, "claude")], OK),
     ("bad fallback", {"project": FALLBACK_TWICE}, [("coder", "model", TERRA)], CONFLICT),
 ]  # fmt: skip
 
@@ -108,6 +111,10 @@ def test_the_configuration_is_written_or_refused_through_the_cli(
         text = written.decode()
         assert "fallback: [gpt-6.1-sol] # mine too" in text and "port: 8123 # kept" in text
         assert f"model: {TERRA}" in text
+    elif name == "keeps effort":  # the line stays, and the page shows no effort
+        assert "        effort: low # kept\n" in written.decode()
+        assert HAIKU in written.decode()
+        assert not [o for o in answer["view"]["others"] if o["path"].endswith(".effort")]
     elif name == "write":
         assert b"# mine" in written and b"# kept" in written and TERRA.encode() in written
         assert answer["journal"][0]["text"] == f"coder.model = {TERRA} (copilot)"

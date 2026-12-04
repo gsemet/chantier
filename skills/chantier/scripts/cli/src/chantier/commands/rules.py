@@ -24,6 +24,7 @@ from chantier.playbook.lines import (
     timing_warnings,
 )
 from chantier.playbook.long_gate import load_long_gate
+from chantier.plugin_effort import read_effort
 from chantier.plugin_files import (
     INSTRUCTIONS,
     chief_prompt_lines,
@@ -115,7 +116,7 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
     if args.batch:
         d = read_batch(repo, resolve_batch(repo, args.batch))
         made, host, timing = d.playbook, d.host, recorded_timing(d)
-        escalation = recorded_escalation(d)
+        maps = (recorded_escalation(d), d.effort)
         label = d.id or args.batch
         fallen, lost = read_fallback(repo, host)  # live: never in the record
     else:
@@ -123,6 +124,7 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
         made, problems = read_playbook(repo, host)
         timing, more = read_timing(repo, host)
         escalation, extra = read_escalation(repo, host)
+        maps = (escalation, read_effort(repo, host)[0])  # its problems are the escalation's
         _, last = read_limits(repo)
         fallen, lost = read_fallback(repo, host)
         problems += [p for p in dict.fromkeys([*more, *extra, *last, *lost]) if p not in problems]
@@ -135,7 +137,8 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
             ], EXIT_PRECONDITION
     if getattr(args, "context", False):
         return _context_list(repo, host, made)
-    lines = playbook_lines(made, host, plugin_roles(host), label, escalation)
+    lines = playbook_lines(made, host, plugin_roles(host), label, maps)
+    escalation = maps[0]
     lines += _live_lines(repo, host, timing, made, bool(args.batch))
     # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only
     # those of the agents whose description says the Foreman starts them

@@ -152,7 +152,7 @@ def unit_facts(
     merged, from the journal (read here when the caller passes none)."""
     return (
         _cr_facts_head(repo, batch, d, c, landed)
-        + team_lines(d.playbook)
+        + team_lines(d)
         + ci_lines(d.playbook)
         + timing_lines(recorded_timing(d), d.host)
     )

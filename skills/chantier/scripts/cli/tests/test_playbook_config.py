@@ -57,8 +57,8 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     code, out, _ = chantier("playbook")
     assert code == 0 and out[0].startswith("playbook: no chantier.yaml") and has(out, CODER)
     assert out[-2] == ESCALATE
-    assert "stack-driver: agent=chantier:stack-driver model=(its file's)" in out
-    assert "release-driver: agent=chantier:release-driver model=(its file's)" in out
+    assert "stack-driver: agent=chantier:stack-driver model=(its file's) effort=medium" in out
+    assert "release-driver: agent=chantier:release-driver model=(its file's) effort=medium" in out
     prompts = sorted(ln for ln in out if " prompt, first line: " in ln)
     assert len(prompts) == len(
         PROMPTERS
@@ -105,14 +105,17 @@ def test_a_valid_file_is_resolved_recorded_and_kept_by_the_running_batch(
     coder = f"coder: agent=chantier:coder {opus} skills=jira [repository]"
     code, now, _ = chantier("playbook")
     assert code == 0 and now[0] == "playbook: chantier.yaml, valid, host claude"
-    assert has(now, coder) and "cr-driver: agent=my-driver [repository] model=(its file's)" in now
+    assert (
+        has(now, coder)
+        and "cr-driver: agent=my-driver [repository] model=(its file's) effort=medium" in now
+    )
     ids = open_batch(repo, chantier, monkeypatch, "Playbook set one", "Playbook set two")
     _, took, _ = chantier("take", ids[0], "--epoch", 1)
     roles = record(repo)["playbook"]["roles"]
     assert roles["cr-driver"] == {"agent": "my-driver", "start": "named"}
     assert roles["coder"]["start"] == "named"
     want = f"team: coder model={OPUS} [repository] skills=jira [repository]"
-    assert team(took) == [want, "team: cr-driver agent=my-driver [repository]"]
+    assert team(took) == [want, "team: cr-driver agent=my-driver [repository] effort=medium"]
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
     assert now[-2] == ESCALATE and out[-2] == ESCALATE and "opened it" in out[0]
     kept = [ln for ln in now[1:] if " prompt, first line: " not in ln]

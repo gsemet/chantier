@@ -36,6 +36,7 @@ from chantier.lifecycle.stages import (
 )
 from chantier.playbook.context import context_warnings
 from chantier.playbook.lines import ci_lines, ci_source, timing_text
+from chantier.plugin_effort import read_effort
 from chantier.plugin_files import (
     detect_host,
     own_transcript,
@@ -208,16 +209,17 @@ def _short(p: Path | str) -> str:
 
 
 def _read_configuration(repo: Repo, host: str) -> tuple[Any, Any, Any, Any]:
-    """The playbook, the timing and the escalation to freeze in the record, and the limits;
-    all the problems found, each once, stop the opening."""
+    """The playbook, the timing and the maps (escalation, effort) to freeze in the record, and
+    the limits; all the problems found, each once, stop the opening."""
     team, problems = read_playbook(repo, host)
     timing, more = read_timing(repo, host)
     escalation, extra = read_escalation(repo, host)
+    effort, _ = read_effort(repo, host)  # its problems are the escalation's
     limits, last = read_limits(repo)
     more = [*more, *(p for p in [*extra, *last] if p not in problems and p not in more)]
     if problems or more:
         raise ChantierError("\n".join([*problems, *more]), EXIT_PRECONDITION)
-    return team, timing, escalation, limits
+    return team, timing, (escalation, effort), limits
 
 
 def _slots_from(args: argparse.Namespace, limits: dict[str, Any]) -> str:
@@ -264,18 +266,18 @@ def _direct_needs_a_chief(args: argparse.Namespace, chief: str | None) -> None:
         )
 
 
-def _freeze_rules(data: Any, team: Any, escalation: Any, timing: Any) -> None:
-    """A running batch keeps the playbook, escalation and timing it opened with."""
+def _freeze_rules(data: Any, team: Any, maps: Any, timing: Any) -> None:
+    """A running batch keeps the playbook, escalation, effort and timing it opened with."""
     if team:  # the prices are read live at each pricing, not frozen with the roles
         data.playbook = {k: v for k, v in team.items() if k not in ("prices", "price_layers")}
-    data.escalation = escalation
+    data.escalation, data.effort = maps
     data.timing = timing
 
 
 def open_batch(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
     host = detect_host()
-    team, timing, escalation, limits = _read_configuration(repo, host)  # before any folder moves
+    team, timing, maps, limits = _read_configuration(repo, host)  # before any folder moves
     where = _slots_from(args, limits)
     settings = open_settings(repo, args)
     repo.config.update(settings)
@@ -287,7 +289,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
     if len(set(selected)) != len(selected):
         raise ChantierError("the same CR was selected more than once", EXIT_USAGE)
     data = new_record(args, host, settings, chief)
-    _freeze_rules(data, team, escalation, timing)
+    _freeze_rules(data, team, maps, timing)
     with changes_lock(repo):
         check_no_open_batch(repo)
         with RenderedBatch(repo, None, actor="chief-of-staff", create=data) as b:

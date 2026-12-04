@@ -64,6 +64,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: Models at an agent's start (capability, start value): named agent with a model: no, until the probe of `evals/copilot/RUNBOOK.md`, "Models", shows a named agent ran a requested model (`NAMED_AGENT_MODEL_AT_START`). Documented, unproved: a model given at the start wins over the file's unless the file sets `model-policy: required` ([CLI command reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#command-line-options)). Start value: the identifier, used by a generic start. A model changed in the configuration starts a generic agent; the user's own agent with a model is refused. Observed in the Copilot App (CR-296 rounds 5 and 6, 2026-11-16; record: the planning surface's `296-improve-skill-boot/work/handoff.md`, "Model evidence"): a plugin agent started through `task` with another model runs on its file's model, the host saying "Required model enforcement replaced requested model ..."; a generic agent took the model passed (`modelSelectionSource: explicit_override`)
 
+## effort-at-start
+
+Mark: untested (no means was tried)
+
+Card row: Effort at an agent's start: none; the configuration check refuses `effort` under `hosts.copilot.roles`.
+
 ## start-generic-agent
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
