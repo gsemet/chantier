@@ -17,6 +17,9 @@ whole (CR-558), and for the retro critic by its `planning folder:` line and its 
 section, here one short point (CR-567), and for the Chief of Staff by its eval line, which names
 chantier's own main checkout and who is told (CR-569), on a card that also asks before
 `close --unpriced`. CR-577 grew no brief and set each figure to its new measure, rounded up.
+CR-576 raised the stack driver's and the Chief
+of Staff's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
+name.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -32,7 +35,7 @@ from test_brief import NAMES, ROLES, _run, _world
 BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_300,
     "release-driver": 7_700,
-    "stack-driver": 7_800,
+    "stack-driver": 7_900,
     "qa-driver": 3_400,
     "coder": 4_200,
     "conflict-resolver": 4_100,
@@ -45,7 +48,7 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_500,
+    "chief-of-staff": 9_600,
     "griller": 5_700,
     "foreman": 7_000,
 }
