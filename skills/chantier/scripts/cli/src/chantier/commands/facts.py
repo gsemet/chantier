@@ -305,9 +305,9 @@ def _gate_lines(repo: Repo, batch: str, d: BatchRecord, c: CrEntry) -> list[str]
     gate = load_long_gate(repo)
     named = " ".join(gate.commands) if gate.commands and not gate.problems else ""
     form = (
-        f"gate {c.id} {named}"
+        f"gate {c.id} {named} --lease <n>"
         if named
-        else f"gate {c.id} <name> (none in chantier.yaml: ask the steering session)"
+        else f"gate {c.id} <name> --lease <n> (none in chantier.yaml: ask the steering session)"
     )
     long_gate = (
         [
@@ -329,7 +329,7 @@ def _gate_lines(repo: Repo, batch: str, d: BatchRecord, c: CrEntry) -> list[str]
     return [
         *([waiver] if waiver else []),
         f"gates before handback ready, at the PR's head {head or 'not shipped yet'} "
-        "(the full SHA; the gate log's first line names it):",
+        "(full SHA: gate log's first line):",
         *long_gate,
         f'{verdict_box} (the Verifier: verdict {c.id} VERIFIED|"NOT VERIFIED")',
     ]

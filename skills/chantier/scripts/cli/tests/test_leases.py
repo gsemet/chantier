@@ -13,8 +13,9 @@ from conftest import Chantier
 from stack_world import TAKEN, Batch, stack_of
 
 from chantier.commands.closing import _live_lease_lines
-from chantier.core import clock, leases
+from chantier.core import clock
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
+from chantier.core.phases import HOLD_DEFAULT
 from chantier.core.repo import Repo
 from chantier.rails_idle import running
 
@@ -188,7 +189,7 @@ def test_the_lease_command_shows_renews_and_holds_and_runs_nothing(leased: Led) 
     lapsed = [e for e in events(repo) if e["kind"] == "lease-late"]
     assert len(lapsed) == 1 and lapsed[0]["minutes"] == HOLD_LATE  # it was not confirmed
     last = [e for e in events(repo) if e["kind"] == "lease"][-1]
-    assert (last["lease"], last["minutes"]) == (1, leases.HOLD_DEFAULT)
+    assert (last["lease"], last["minutes"]) == (1, HOLD_DEFAULT)
     at(40)  # a renewal never shortens what a hold set
     assert chantier.bare("lease", one, "renew", "--lease", 1)[0] == 0
     assert cr_of(repo, one)["lease"]["expires"] == "2030-01-01T01:15:00Z"

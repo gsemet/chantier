@@ -93,7 +93,8 @@ def _second_positional(argv: list[str], after: int) -> int | None:
     i = after + 1
     while i < len(argv):
         t = argv[i]
-        if t in VALUE_OPTIONS:
+        holds = t == "--hold" and i + 1 < len(argv) and argv[i + 1].isdigit()
+        if t in (*VALUE_OPTIONS, "--note") or holds:
             i += 2
             continue
         if not t.startswith("-"):

@@ -67,7 +67,7 @@ def test_playbook_context_lists_the_limits_with_their_source_and_warns_never_ref
         "driver windows (Claude Code agent files): "
         + ", ".join(f"{r} 300000" for r in DRIVER_ROLES),
         "applies from each Driver's next take",
-        "measured by: round, note, phase release, lease O-k renew, stack",
+        "measured by: round, note, phase --note, phase release, lease O-k renew, stack",
     ]
     _lay(surface, "repository", "context:\n  maximum: 200000\n")
     code, out, err = _cli(chantier, "playbook", "--context")

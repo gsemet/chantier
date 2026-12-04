@@ -15,3 +15,4 @@ PHASES = (
     "release",
 )
 PHASE_DETAIL_MAX = 40
+HOLD_DEFAULT, HOLD_MAX = 45, 90  # a lease hold's minutes: the default and the most

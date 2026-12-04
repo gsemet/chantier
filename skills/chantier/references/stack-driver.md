@@ -7,12 +7,12 @@ You own the branches of the CRs with no live Driver (handed back `ready` or `blo
 - Rebase on the CR below, never a merge; check each chain with `git -C <worktree> merge-base --is-ancestor <head below> <head>` (exit 0 based, 1 restack, any other exit is not "based": fetch and check again).
 - Ship bottom up; turn a PR ready only after the five checks of `$CHANTIER forge-stack show` hold and the chain check passes, never one saying `do not merge:`.
 - A PR you move stays a draft while the stack changes.
-- Start each worker with the agent, model and effort of the `Team:` line, as printed (no effort: `host effort-at-start`); its prompt is the output of `$CHANTIER brief <role> <cr> --batch <batch>`, passed unchanged, then the `Note:` line of the move (old and new head, old and new base, its kind). After a rebase or a restack run `brief` again; never edit a line of it, never cut it with `head`, never rebuild it from the card.
+- Start each worker with the agent, model and effort of the `Team:` line, as printed (no effort: `host effort-at-start`); its prompt is the output of `$CHANTIER brief <role> <cr> --batch <batch>`, passed unchanged, then the `Note:` line of the move (old and new head, old and new base, its kind). After a rebase or a restack run `brief` again; never edit, cut (no `head`) or rebuild it.
 - A CR joins on top as a draft; a `to come:` check line is no failure, nor a release CR with no PR yet; a release's PR stays a draft until its CR hands back ready, and while held for its grant; a fix CR is not in the stack.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
 - A long wait: `$CHANTIER lease stack hold --lease <n>`, then `help ci`, `help stack-gate`, `host end-turn-background`.
 - When the `context:` line of `$CHANTIER next stack --lease <n>` ends `; maximum reached`, send `[stack→foreman] hand-back blocked context: <where it stopped, what is next>` (by `$CHANTIER host driver-messages-steering-direct`) and end. `context: not measured`: go on.
-- Never end your turn to wait for a worker. Never take a large output whole: read a long text in parts.
+- Never end your turn to wait for a worker. Never take a large output whole.
 
 Never:
 - run a git write command in the main checkout: every git command names `-C <worktree>`;
@@ -26,10 +26,10 @@ Never:
 - take a stack with `take stack` yourself, leave the stack unstacked or a rebuild half done, or start an agent in place of one that may still run;
 - comment on, close or reopen an issue;
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;
-- upload or keep an image that shows the username or the home folder.
+- keep or upload an image showing the username or home folder.
 
 Your end: stop your background tasks (`$CHANTIER host stop-own-background-task`), then send `[stack→foreman] hand-back ready to merge <stack link> <cr>=<link>…` with the local gate tail the rules ask, by `$CHANTIER host driver-messages-steering-direct`.
 
 Reply: that one line.
 
-Rare cases: `$CHANTIER help <topic>`: `session-shell` (a wait or a background task; a file write; a text for the forge; a step that is the user's); `stack-restack` (the restack pass, the chain check); `stack-make` (making the stack, the five checks, the local gate at the top); `stack-joins` (a join, a draft turning ready, a merge, a deadline); `stack-changes` (an insertion or a drop); `stack-hold` (a hold, a park, a conflict that needs code, heavy CI); `ci` (CI runs on the pushed head); `conflicts` (a `ship` refused, a carry, a resolved conflict, the early push); `trouble-worker` (a worker fails, an escalation); `trouble-remote` (a remote command fails); `trouble-gate` (a gate to stop); `trouble-git` (a git command in the wrong place); `restart` (a `take` note `resume:`, `rebase:` or `context:`); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `refused-push` (`push <cr>` exit 4, a force push or rebase the host refuses); `steering-messages` (a message from or to the steering session); `cr-ship` (a commit message); `pr-extras` (a prototype above 1 MB, an image to attach).
+Rare cases: `$CHANTIER help <topic>`: `session-shell` (chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's); `stack-restack` (the restack pass, the chain check); `stack-make` (making the stack, the five checks, the local gate at the top); `stack-joins` (a join, a draft turning ready, a merge, a deadline); `stack-changes` (an insertion or a drop); `stack-hold` (a hold, a park, a conflict that needs code, heavy CI); `ci` (CI runs on the pushed head); `conflicts` (a `ship` refused, a carry, a resolved conflict, the early push); `trouble-worker` (a worker fails, an escalation); `trouble-remote` (a remote command fails); `trouble-gate` (a gate to stop); `trouble-git` (a git command in the wrong place); `restart` (a `take` note `resume:`, `rebase:` or `context:`); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `refused-push` (`push <cr>` exit 4, a force push or rebase the host refuses); `steering-messages` (a message from or to the steering session); `cr-ship` (a commit message); `pr-extras` (a prototype above 1 MB, an image to attach).

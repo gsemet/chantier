@@ -18,8 +18,10 @@ from chantier.commands.crs import (
     work,
 )
 from chantier.commands.driver import context_line
+from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.facts import stack_lines
 from chantier.commands.forge_base import read_state
+from chantier.commands.leases import refuse_hold
 from chantier.commands.merge_check import refuse_merge_commit
 from chantier.commands.release_rail import cleared_marks, refuse_held_draft, refuse_wrong_side
 from chantier.core import leases
@@ -241,14 +243,15 @@ def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | N
 
 def ship(args: argparse.Namespace) -> list[str]:
     """Record the PR the Driver pushed at the worktree's head and say what is off (uncommitted
-    change, head not pushed, no long gate). Refuse, recording nothing, an out-of-draft PR on
-    the default branch whose head carries another CR's commits: draft it first, ship again.
-    Refuse too a head that lacks the recorded head of the CR below it (`chain_check.py`), holds a
-    merge commit of its own (`merge_check.py`) or the changes of a release that left or was
-    abandoned (`release_rail.py`). No flag skips any."""
+    change, head not pushed, no long gate). Refuse, recording nothing: an out-of-draft PR on the
+    default branch carrying another CR's commits (draft it first); a head that lacks the recorded
+    head of the CR below (`chain_check.py`), holds its own merge commit (`merge_check.py`) or a
+    left or abandoned release's changes (`release_rail.py`). No flag skips any."""
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
-    leases.require(repo, d, c.id, args.lease, f"ship {c.id}", ended_ok=True)
+    what = f"ship {c.id}"
+    refuse_hold(c.id, what, args.lease, args.hold)
+    leases.require(repo, d, c.id, args.lease, what, ended_ok=True)
     wt = cr_worktree(c)
     if "://" not in args.pr:
         raise ChantierError("ship <cr> <pr link>", EXIT_USAGE)
@@ -259,8 +262,7 @@ def ship(args: argparse.Namespace) -> list[str]:
     seen, missing = _archive_seen(repo, c, wt, head)
     off += missing
     events = cr_events(repo, batch, c.id)
-    conflict = bool(args.conflict)
-    carry, carry_lines = ({}, []) if conflict else ship_carry(repo, d, c, head, events)
+    carry, carry_lines = ({}, []) if args.conflict else ship_carry(repo, d, c, head, events)
     if not (
         gate_passed(events, head) or carry_at(events, head, "gate_from") or "gate_from" in carry
     ):
@@ -270,11 +272,11 @@ def ship(args: argparse.Namespace) -> list[str]:
     if base == repo.config["default_branch"] and draft is False:
         _refuse_foreign(_foreign_crs(repo, d, c, wt, head), c, args.pr, base, head)
     refuse_off_chain(repo, d, c, wt, head)
-    extra: dict[str, object] = {"conflict": True} if conflict else {}
+    extra: dict[str, object] = {"conflict": True} if args.conflict else {}
     if cleared := cleared_marks(repo, d, c, wt, head):
         extra["cleared"] = cleared
     with RenderedBatch(repo, batch, actor="driver") as b:
-        leases.claim(b, c.id, args.lease, what=f"ship {c.id}", required=True, ended_ok=True)
+        claimed = leases.claim(b, c.id, args.lease, what=what, required=True, ended_ok=True)
         b.touch(b.cr(c.id), pr=args.pr, pr_base=base, pr_draft=draft, head=head, archive_seen=seen)
         if cleared:
             b.cr(c.id).unset("carries")
@@ -282,11 +284,10 @@ def ship(args: argparse.Namespace) -> list[str]:
         b.log("ship", c.id, **found, **extra)
         if carry:
             b.log("carry", c.id, **carry)
+        record_own_phase(b, c.id, claimed, "ci", hold=args.hold)
     state = "draft not read" if draft is None else "draft" if draft else "out of draft"
-    said = shown or f"base {base}"
-    return [f"recorded {args.pr} ({said}, head {short}, {state})", *carry_lines] + [
-        f"off: {x}" for x in off
-    ]
+    first = f"recorded {args.pr} ({shown or f'base {base}'}, head {short}, {state})"
+    return [first, *carry_lines, *(f"off: {x}" for x in off)]
 
 
 def stack(args: argparse.Namespace) -> list[str]:
