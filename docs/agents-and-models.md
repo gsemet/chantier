@@ -249,8 +249,9 @@ The board's Griller runs only the plugin's own agent: its model is yours to set,
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
 takes a layer's value back and passes none. The shipped defaults set `medium` for the four Drivers
-(CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its host's default,
-which its Driver passes it, so a Driver's effort does not lower its workers. Claude Code and
+(CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its host's default.
+The Driver's `Team:` line prints each worker's effort, that default included, for the Driver to pass,
+so its own effort does not lower its workers. Claude Code and
 T3 Code apply it at the agent's start (`chantier host effort-at-start`), and the board's Griller
 run gets it too. Copilot refuses the key. A running batch keeps the efforts it opened with; the
 board's Configuration page neither shows nor changes them.

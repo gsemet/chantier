@@ -84,16 +84,17 @@ def write_seat(repo: Path, transcript: str | None) -> None:
     (changes(repo) / "seat.json").write_text(json.dumps(data), encoding="utf-8")
 
 
-def open_batch(
+def open_batch(  # noqa: PLR0913 - keyword options of one prepared state
     repo: Path,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
     *titles: str,
     args: tuple[object, ...] = (),
     seat: bool = True,
+    on: str = "claude",
 ) -> list[str]:
-    """Open a batch of the titled CRs as the Foreman; returns the CR ids."""
-    host(monkeypatch)
+    """Open a batch of the titled CRs as the Foreman on the host `on`; returns the CR ids."""
+    host(monkeypatch, on)
     folders = [prepared(repo, chantier, t) for t in titles]
     code, _, err = chantier("open", *map(str, folders), *FROM_AGENTS_MD, *args)
     assert code == 0, err

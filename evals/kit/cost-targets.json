@@ -21,6 +21,9 @@
      "text": "workers started as threads: 0"},
     {"id": "driver-effort", "cr": "effort", "figure": "roles.cr-driver.effort", "op": "only", "value": "medium",
      "text": "every CR Driver's records carry effort `medium`"},
+    {"id": "worker-effort", "cr": "effort", "figure": "workers.*.effort", "op": "only",
+     "value": {"claude": "medium", "t3code": "high"},
+     "text": "every worker's records carry its host's default effort (Claude `medium`, T3 Code `high`)"},
     {"id": "driver-first-call", "cr": "light-start", "figure": "roles.cr-driver.first_call_highest", "op": "<",
      "value": 25000, "text": "CR Driver first call < 25,000 tokens",
      "or": "the limit written down with its proof in `light-start`'s folder"}

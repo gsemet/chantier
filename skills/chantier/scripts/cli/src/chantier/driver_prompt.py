@@ -52,6 +52,7 @@ class DriverBlock:
     writes: str | None = None
     team: list[str] = field(default_factory=list)
     reviews: list[str] = field(default_factory=list)  # `<name>: <what it checks>`, in order
+    effort: str | None = None  # of a worker no `team:` line names (`lines.worker_effort`)
     note: str = ""
     lease: str | None = None  # the `lease:` line, when the command started one
     number: int = 0  # the lease's number, set with `lease`
@@ -157,9 +158,14 @@ def _rewrites_line(row: DriverRow, block: DriverBlock) -> list[str]:
 
 
 def _team_line(block: DriverBlock) -> str:
-    """Who runs each worker: the `team:` lines, as printed, or the plugin's agents, then each
-    extra review step, in the order the Driver runs them after the Inspector."""
-    team = [t.removeprefix("team: ") for t in block.team] or ["the plugin's agents"]
+    """Who runs each worker: the `team:` lines, as printed, or the plugin's agents, with the
+    effort of the workers no line names, then each extra review step, in the order the Driver runs
+    them after the Inspector."""
+    team = [t.removeprefix("team: ") for t in block.team]
+    if not team:
+        team = ["the plugin's agents" + (f", effort={block.effort}" if block.effort else "")]
+    elif block.effort:
+        team.append(f"other workers effort={block.effort}")
     return "Team: " + "; ".join([*team, *(f"review step {r}" for r in block.reviews)])
 
 

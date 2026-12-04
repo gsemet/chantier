@@ -41,7 +41,7 @@ from chantier.hub import journal
 from chantier.hub.autostart import not_running_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, done_cr, start_cr
-from chantier.playbook.lines import team_lines, timing_lines
+from chantier.playbook.lines import team_lines, timing_lines, worker_effort
 from chantier.plugin_files import archive_path, cli_command, recorded_timing, review_steps
 from chantier.rails import (
     check_budget,
@@ -80,6 +80,7 @@ def stack_block(
         [head, *rows],
         team=team_lines(d),
         reviews=review_steps(repo, d.host),
+        effort=worker_effort(d),
         note=note,
         remote=project_remote(repo),
         number=n,

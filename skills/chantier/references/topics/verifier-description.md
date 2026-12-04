@@ -7,7 +7,7 @@ The description, as posted on the forge, is a claim. `NOT VERIFIED` when:
 - a claim stated as fact has no proof in `verify.md`, the gates or the evidence (the Driver marks it `UNVERIFIED` or narrows it);
 - a `STALE` mark is left;
 - Known gaps lacks a bullet for an `**UNVERIFIED:**` claim, a pair `before-after.md` says was not captured, or a failed claim accepted rather than fixed, or says "None" while one exists;
-- a role name is the doer of the work outside Internal references (a product term of a change to that role is not: [pr-template](../pr-template.md), "The rules": the bullet on internal references and the one after it);
+- a role name is the doer of the work outside Internal references (a product term of a change to that role is not: [pr-template.md](../pr-template.md), "The rules": the bullet on internal references and the next one);
 - the Review box (`Review: approved at <sha7>`) has no Driver's note of an approved pass at its SHA (`$CHANTIER log <cr>`, complete: the reviewed `head`, the round's `committed as <sha>`, the move's head, or the sha7 of `carried from`). The box proves a review happened, not the code.
 
 Given only the description, check only it. A `NOT VERIFIED` description cancels an earlier `VERIFIED` at that head until a later pass says `VERIFIED`.
