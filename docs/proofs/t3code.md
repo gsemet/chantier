@@ -112,6 +112,81 @@ an id of this provider that no `Agent` alias names, or from a provider with no n
 A worker started from a provider other than Claude (no `chantier:<role>` type there), through that
 provider's own subagent tool with the brief's prompt unchanged: never tried (CR-575, 2026-12-03).
 
+A Driver's first call, the trials of CR-579 (2026-12-04, Windows, T3 Code on the Claude provider,
+Claude Code 2.1.332, `claude-sonnet-5-5`). First-call tokens are input, cache write and cache read
+of the first assistant record of the child's transcript; tool counts and characters come from its
+`api-request-shape` record. For T0 and T1 the parent was a Driver, itself a `delegate_task` child
+thread; each child had the same one-command task (`chantier --version`), `mode: "async"`,
+`isolation: "shared"`, a `title`, and a `target` with that model and `effort: medium` unless said.
+Every child ended by itself.
+
+T0, the baseline (2026-12-04), and T1, `delegate_task`'s own settings (2026-12-04):
+
+| Trial | Setting | First call (tokens) | Tools | Tool characters |
+| --- | --- | --- | --- | --- |
+| T0 | `role: implementation` | 68,589 | 20 | 92,147 |
+| T1 | `role: research` | 68,585 | 20 | 92,147 |
+| T1 | `role: review` | 62,169 | 26 | 73,360 |
+| T1 | `role: design` | 68,587 | 20 | 92,147 |
+| T1 | `role: test` | 62,172 | 26 | 73,360 |
+| T1 | `role: general` | 68,574 | 20 | 92,147 |
+| T1 | no `role` | 68,574 | 20 | 92,147 |
+| T1 | `interactionMode: default` | 62,172 | 26 | 73,360 |
+| T1 | `options.effort: low` | 62,170 | 26 | 73,360 |
+| T1 | `options.ultracode: true` | 68,461 | 26 | 73,360 |
+
+A real Driver start, with its brief's prompt, read 62,385 tokens and 26 tools. No setting makes the
+start lighter. The two sizes follow whether the `claude-artifacts` MCP server had connected at the
+first call, not `role`, `interactionMode` or `effort`: not connected, Claude Code's own `Artifact`
+tool is sent (37,533 characters; 20 tools, about 68,600 tokens); connected, its seven MCP tools
+take its place (26 tools, about 62,200 tokens). `ultracode: true` adds about 6,300 tokens.
+
+Not tried: `interactionMode: plan` (a plan asks the user to approve it, and a Driver cannot write
+in it); a `runtimeMode` narrower than the parent's (it pauses for the user's approval); `fastMode`
+(not listed for `claude-sonnet-5-5`); effort values above `medium`; `isolation: "worktree"` and
+`mode: "wait"` (a Driver is not started with them).
+
+T3, the parts of the prefix (2026-12-04), from T0's transcript (68,589 tokens, 197,581 characters):
+the 20 tool definitions are 92,147 characters (47 %), the largest single tool being `Artifact`,
+37,533 (19 %); the first user message (project instructions and memory, context and attribution
+reminders, task) 51,867 (26 %); the skills list (38 skills) 20,301 (10 %); the agent types list
+(26) 10,198 (5 %); deferred tool names (107), environment and the rest 7,630 (4 %); the system
+prompt 15,438 (8 %), of which T3 Code's orchestration text 4,589 (2 %). The project's own
+instructions there are about 17,000 tokens, not the host's. They come off the first calls of 62,172
+and 68,589 tokens, leaving about 45,000 to 52,000 tokens of host text. chantier's own entries (5 skills and
+15 agent types) are 6,605 characters, 3.3 % of T0's first call (about 2,300 tokens): under a tenth,
+so no follow-up request is written.
+
+T2, the native background subagent (2026-12-04), measured and never applied, as T3 Code's
+orchestration text says "Background agent: `delegate_task`, never a background `Agent`". Each
+parent was a `delegate_task` child thread, which started the child with `Agent`,
+`subagent_type: "chantier:cr-driver"`, `run_in_background: true`. First calls: 35,283 tokens for
+the child that was messaged and stopped, 35,848 for the child that tried the abilities, and 35,698
+for an earlier run of it that the agent file refused, its prompt not starting with
+`chantier cr-driver` ("I run inside a chantier batch only. [...]"); 12 tools, 43,515 characters
+each. That saves 26,300 to 33,300 tokens on the first call against a thread, and is still above
+25,000, the project's instructions included. The four abilities:
+
+1. It starts a worker, and the worker's end reaches it: yes. A `chantier:inspector` started with
+   `run_in_background: false` (27,675 tokens, 6 tools) returned "trial ok: # Inspector"; it was
+   asked only to read the first line of its brief.
+2. Its `msg steering` line reaches the steering session's watcher: yes. "msg: seq 277 note from
+   CR-579 to the Foreman (batch-33): delivered to its watcher, told at its next wake", exit 0.
+3. Its end reaches a parent whose turn has ended: yes, in this trial. The parent ended its turn at
+   01:29:29 UTC; at 01:40:39 its thread received the `<task-notification>`
+   (`<status>completed</status>`, `Agent "trial child A" finished`) and answered it in a new run.
+   `SendMessage`: `{"success":true,"message":"Message queued for delivery to ab4f7e34e4b4d1c48 at
+   its next tool round. [...]"}`, and the child's next shell call printed "got message: trial
+   message M1". `TaskStop`: `{"message":"Successfully stopped task: ab4f7e34e4b4d1c48 (trial child
+   B)",[...]}`, then a notification with `<status>killed</status>`.
+4. A command longer than 10 minutes, as a bounded poll inside the turn: yes. A 660 s foreground
+   wait with `timeout: 600000` returned "Command did not complete within its 600s timeout and was
+   moved to the background (ID: blclesztl). [...]"; `TaskStop` on that id succeeded; the same
+   command run again returned "checks done".
+
+Not tried in T2: a top-level thread as the parent; a `SendMessage` or `TaskStop` sent from a later
+turn of the parent; T3 Code restarted meanwhile; the long gate itself.
+
 ## model-at-start
 
 Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`

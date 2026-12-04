@@ -123,8 +123,8 @@
       "means": [
         "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
         "`target: {providerInstanceId, model}` for a non-`inherit` model, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
-        "A worker, its brief's prompt unchanged (a Driver's coder, inspector, verifier, investigator, debugger, conflict resolver; the demo explorer): the ways below.",
-        "On a provider with no `chantier:<role>` type: its own native subagent tool (never tried here), else `delegate_task`; say which in your note."
+        "Driver's whole first call in chantier's repo: 62-69k tokens, host text 45-52k; no `delegate_task` setting lowers it: `docs/proofs/t3code.md#start-driver`.",
+        "A worker (demo explorer too), brief unchanged: ways below; no `chantier:<role>` type: native subagent (never tried here), else `delegate_task`; note which."
       ],
       "ways": [
         {
