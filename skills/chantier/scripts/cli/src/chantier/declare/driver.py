@@ -12,6 +12,7 @@ from chantier.commands.registry import (
     PATH_FORMS,
     Subparsers,
     add_command,
+    add_hold,
     add_lease,
 )
 from chantier.core.phases import PHASES
@@ -125,6 +126,10 @@ def _register_notes(sub: Subparsers) -> None:
     s.add_argument("cr")
     s.add_argument("phase", choices=PHASES)
     s.add_argument("detail", nargs="*", help="review: the step's name; gate, release: optional")
+    s.add_argument(
+        "--note", help="first record this note, as `note` does, and print the context: line"
+    )
+    add_hold(s)
     add_lease(s)
 
     s = add_command(

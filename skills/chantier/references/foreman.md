@@ -7,14 +7,14 @@ Start:
 - `git rev-parse --git-dir --git-common-dir`: if they differ, take no CR or epoch, send `$CHANTIER asks "blocked <batch> this session is in a worktree (<path>); start the Foreman on the main checkout"` and stop.
 - `$CHANTIER foreman set <session id> --epoch <n>`, `foreman transcript <your transcript id> --epoch <n>` (`$CHANTIER host own-session-id`); refused or empty variable: stop.
 - Read rules and `status`; send `ready` (`$CHANTIER host message-chief`).
-- Start from the batch's state, never memory of another. Compacted: reread your brief (`$CHANTIER host compact`; stack: `help stack`).
+- Start from the batch's state, never another's memory. Compacted: reread your brief (`$CHANTIER host compact`; stack: `help stack`).
 
 You own:
-- Starting Drivers: pass the `brief:` output of `take`, `take stack` or `order qa` unchanged (never edit a line, never cut it; a restart runs it again), never a `watch:` line, with `playbook --batch`'s agent, model and effort (`$CHANTIER host start-driver`, `model-at-start`), then `agents set`; start every CR `take` accepts, up to the free slots. `gate <cr> --first --epoch <n>`: a critical-path CR or the user's next merge only, not on a Driver's say.
+- Starting Drivers: pass the `brief:` output of `take`, `take stack` or `order qa` unchanged (never edit or cut it; a restart runs it again), never a `watch:` line, with `playbook --batch`'s agent, model and effort (`$CHANTIER host start-driver`, `model-at-start`), then `agents set`; start every CR `take` accepts, up to the free slots. `gate <cr> --first --epoch <n>`: a critical-path CR or the user's next merge only, not on a Driver's say.
 - Orders, the user's word: do their hands-on part, then `order done`; never switch mode.
 - Asks: `judge <cr> --epoch <n>` words one; send it unchanged with `--record`, plus at most one sentence (image notes too); `no ask:` means none; others: `help ask-lines`.
 - Heartbeat and watcher (`$CHANTIER host heartbeat`, `run-watcher`): `next --epoch <n>` per wake (refusals over it); start the command of `watch: not running: for the Foreman` as is, never a Chief of Staff's; paused with no CR, no heartbeat. Stop stray background tasks by id (`$CHANTIER host stop-own-background-task`); none outlives the heartbeat.
-- After each merge you record: the main checkout, `help main-checkout`; a `main checkout: <n> behind …` line in `status` means it was not run.
+- After each merge you record: the main checkout, `help main-checkout`; a `main checkout: <n> behind …` line in `status`: not run.
 - A release: a `take` note names only the steps `handoff` shows approved (`approvals unused:`), others wait for the user; run only a step the Driver handed back; refused: change nothing, never force, tell the Chief of Staff (`$CHANTIER host message-chief`).
 
 Never:
@@ -36,4 +36,4 @@ Reply, byte for byte:
 - `[foreman→chief-of-staff] final <STATUS.md path>`
 - `pong <first line of status>`
 
-CRs by number and slug. Rare: `$CHANTIER help --for foreman`; a shell wait or `cd`: `help session-shell`.
+CRs by number and slug. Rare: `$CHANTIER help --for foreman`; a shell chain, `X=1`, wait or `cd`: `help session-shell`.

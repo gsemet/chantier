@@ -31,7 +31,6 @@ TTL_S = 10 * 60
 RENEW_S = 3 * 60
 TEST_TTL = "CHANTIER_LEASE_TEST_TTL"  # seconds; read here only
 TEST_MINUTE = "CHANTIER_LEASE_TEST_MINUTE"  # seconds a hold's minute lasts (60); read here only
-HOLD_DEFAULT, HOLD_MAX = 45, 90  # a hold's minutes: the default and the most
 MINUTE_S = 60
 LIVE, NOT_CONFIRMED, ENDED = "live", "not confirmed", "ended"
 
@@ -207,8 +206,8 @@ def line(repo: Repo, unit: str, lease: Lease | None) -> str:
 def driver_line(unit: str, lease: Lease) -> str:
     """What `take` tells a CR's Driver about its lease."""
     return (
-        f"lease: {lease.n} (pass --lease {lease.n} on your commands; renew at each wake: "
-        f"lease {unit} renew --lease {lease.n})"
+        f"lease: {lease.n} (pass --lease {lease.n} on your commands, each renews it; at a wake "
+        f"that runs none: lease {unit} renew --lease {lease.n})"
     )
 
 

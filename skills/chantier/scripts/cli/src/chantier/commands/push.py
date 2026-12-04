@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from chantier.commands.crs import batch_cr, cr_worktree, short_head
+from chantier.commands.driver_notes import record_own_phase
 from chantier.core import leases
 from chantier.core.errors import EXIT_CONFLICT, EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
@@ -34,7 +35,12 @@ def push(args: argparse.Namespace) -> list[str]:
     leases.require(repo, d, unit, args.lease, what)
     wt = cr_worktree(c)
     _refuse_worktree(c, wt)
-    leases.renewed_in_session(repo, batch, unit, args.lease, what=what, required=True)
+    with RenderedBatch(repo, batch, actor="driver") as b:
+        claimed = leases.claim(b, unit, args.lease, what=what, required=True)
+        if claimed is not None:
+            b.log("lease", unit, lease=args.lease)
+        if args.unit is None:  # the CR's own push starts its `pr` step, whatever git answers
+            record_own_phase(b, c.id, claimed, "pr")
     remote = repo.config["remote"]
     expected = git(
         "rev-parse", "--verify", "--quiet", f"refs/remotes/{remote}/{c.branch}", cwd=wt, check=False

@@ -1,4 +1,5 @@
-"""The Driver's `note` and `phase`: what it records in its CR's state between rounds."""
+"""The Driver's `note` and `phase`: what it records in its CR's state between rounds, and the one
+function by which a command that starts a step records its phase."""
 
 from __future__ import annotations
 
@@ -6,12 +7,13 @@ import argparse
 from pathlib import Path
 
 from chantier.commands.context_size import context_line
+from chantier.commands.leases import hold_claimed, refuse_hold
 from chantier.core import leases
-from chantier.core.batch import find_cr_batch
+from chantier.core.batch import Batch, find_cr_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.phases import PHASE_DETAIL_MAX
-from chantier.core.records import LIVE
+from chantier.core.records import LIVE, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 
@@ -36,16 +38,49 @@ def note(args: argparse.Namespace) -> list[str]:
             if draft not in c.drafts:
                 c.append("drafts", draft)
             text = text or f"draft: {draft}"
-        c.append("notes", text)
-        b.touch(c)
-        b.log("note", args.cr, note=text)
+        _record_note(b, c, args.cr, text)
         context = context_line(repo, b.record, c.agent)
     return ["ok", context]
 
 
+def _record_note(b: Batch, c: CrEntry, cr: str, text: str) -> None:
+    c.append("notes", text)
+    b.touch(c)
+    b.log("note", cr, note=text)
+
+
+def _record_phase(b: Batch, c: CrEntry, phase: str, detail: str) -> None:
+    keeps = phase in {"review", "gate", "release"}
+    b.touch(c, phase=phase, phase_at=now())
+    if keeps and detail:
+        c.phase_detail = detail
+    else:
+        c.unset("phase_detail")
+    b.log("phase", c.id, phase=phase, note=detail or None)
+
+
+def record_own_phase(  # noqa: PLR0913 - the command's claim and what it starts
+    b: Batch,
+    cr: str,
+    claimed: Lease | None,
+    phase: str,
+    detail: str = "",
+    *,
+    hold: int | None = None,
+) -> None:
+    """The phase of the step a command starts (`gate`, `push`, `ship`): only when the command's
+    session claimed the CR's own lease (`claimed`), and the CR is live. `hold`: the command's
+    `--hold`, applied after it."""
+    c = b.cr(cr)
+    if claimed is not None and c.status in LIVE:
+        _record_phase(b, c, phase, detail[:PHASE_DETAIL_MAX])
+    hold_claimed(b, cr, claimed, hold)
+
+
 def phase(args: argparse.Namespace) -> list[str]:
     """A Driver records the step its CR is at, shown by the status, the board and the pane.
-    Prints `ok`; `phase <cr> release` adds the Driver's `context:` line."""
+    `--note` records a note first, as `note` does; `--hold` also holds the lease, as `lease hold`
+    does. Prints `ok`; `--note` and `phase <cr> release` add the Driver's `context:` line."""
     repo = Repo.find()
     detail = " ".join(args.detail).strip()
     if len(detail) > PHASE_DETAIL_MAX:
@@ -54,21 +89,23 @@ def phase(args: argparse.Namespace) -> list[str]:
         )
     if args.phase == "review" and not detail:
         raise ChantierError("phase <cr> review <the review step's name>", EXIT_PRECONDITION)
+    note_text = None if args.note is None else args.note.strip()
+    if note_text == "":
+        raise ChantierError("phase <cr> <phase> --note <text>", EXIT_USAGE)
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
         c = b.cr(args.cr)
         if c.status not in LIVE:
             raise ChantierError(
                 f"{c.id} is {c.status}: no Driver to record a step", EXIT_PRECONDITION
             )
-        leases.claim(b, c.id, args.lease, what=f"phase {c.id}", required=False)
-        keeps = args.phase in {"review", "gate", "release"}
-        b.touch(c, phase=args.phase, phase_at=now())
-        if keeps and detail:
-            c.phase_detail = detail
-        else:
-            c.unset("phase_detail")
-        b.log("phase", c.id, phase=args.phase, note=detail or None)
-        if args.phase != "release":  # the release Driver, which writes few notes, is measured
+        refuse_hold(c.id, f"phase {c.id}", args.lease, args.hold)
+        claimed = leases.claim(b, c.id, args.lease, what=f"phase {c.id}", required=False)
+        if note_text is not None:
+            _record_note(b, c, args.cr, note_text)
+        _record_phase(b, c, args.phase, detail)
+        hold_claimed(b, c.id, claimed, args.hold)
+        # the release Driver, which writes few notes, is measured at its phase too
+        if args.phase != "release" and note_text is None:
             return ["ok"]
         context = context_line(repo, b.record, c.agent)
     return ["ok", context]

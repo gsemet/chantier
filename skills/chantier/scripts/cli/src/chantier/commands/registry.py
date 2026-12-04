@@ -7,6 +7,8 @@ import importlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from chantier.core.phases import HOLD_DEFAULT, HOLD_MAX
+
 if TYPE_CHECKING:
     Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 else:
@@ -53,6 +55,19 @@ def add_lease(
             + " when the unit has a lease; a valid one renews it, a stale one exits 3 "
             "(`claim lost`)"
         ),
+    )
+
+
+def add_hold(s: argparse.ArgumentParser) -> None:
+    """`--hold [N]`: after the command's own claim, what `lease <unit> hold` does."""
+    s.add_argument(
+        "--hold",
+        type=int,
+        nargs="?",
+        const=HOLD_DEFAULT,
+        metavar="N",
+        help=f"then keep your lease live N minutes (1 to {HOLD_MAX}, {HOLD_DEFAULT} by default), "
+        "as `lease hold` does; needs --lease",
     )
 
 

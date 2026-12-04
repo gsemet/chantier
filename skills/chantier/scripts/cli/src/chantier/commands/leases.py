@@ -7,9 +7,11 @@ import argparse
 
 from chantier.commands.context_size import context_line
 from chantier.core import leases
-from chantier.core.batch import resolve_batch
-from chantier.core.errors import EXIT_USAGE, ChantierError
+from chantier.core.batch import Batch, resolve_batch
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
+from chantier.core.phases import HOLD_DEFAULT, HOLD_MAX
+from chantier.core.records import Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 
@@ -104,21 +106,48 @@ def _renew(repo: Repo, name: str, unit: str, number: int | None) -> list[str]:
         return lines
 
 
-def _hold(repo: Repo, name: str, unit: str, number: int | None, minutes: int | None) -> str:
-    """Keep the lease live for `minutes` (45 by default, 90 at most): the checks of a renewal,
-    then the expiry set ahead. Nothing runs, nothing is written but the record and its event."""
-    held = leases.HOLD_DEFAULT if minutes is None else minutes
-    if not 1 <= held <= leases.HOLD_MAX:
+def refuse_hold(unit: str, what: str, number: int | None, minutes: int | None) -> None:
+    """`--hold [N]` of a command, before anything is recorded: refused with no `--lease` (exit 2)
+    or with a number out of range (`lease hold`'s refusal). None: no `--hold`."""
+    if minutes is None:
+        return
+    if number is None:
         raise ChantierError(
-            f"lease {unit} hold --minutes is a whole number from 1 to {leases.HOLD_MAX}, "
+            f"{what} --hold needs --lease <n> (the number take printed); `lease {unit}` prints it",
+            EXIT_PRECONDITION,
+        )
+    _refuse_range(unit, minutes)
+
+
+def hold_claimed(b: Batch, unit: str, claimed: Lease | None, minutes: int | None) -> None:
+    """`--hold [N]` of a command, on the lease its session claimed: what `lease hold` does, with
+    its one `lease` event."""
+    if minutes is None:
+        return
+    if claimed is None:
+        raise ChantierError(f"{unit}: no lease to hold", EXIT_USAGE)
+    leases.hold(claimed, minutes)
+    b.log("lease", unit, lease=claimed.n, minutes=minutes)
+
+
+def _refuse_range(unit: str, held: int) -> None:
+    if not 1 <= held <= HOLD_MAX:
+        raise ChantierError(
+            f"lease {unit} hold --minutes is a whole number from 1 to {HOLD_MAX}, "
             f"not {held}; {USAGE}",
             EXIT_USAGE,
         )
+
+
+def _hold(repo: Repo, name: str, unit: str, number: int | None, minutes: int | None) -> str:
+    """Keep the lease live for `minutes` (45 by default, 90 at most): the checks of a renewal,
+    then the expiry set ahead. Nothing runs, nothing is written but the record and its event."""
+    held = HOLD_DEFAULT if minutes is None else minutes
+    _refuse_range(unit, held)
     with RenderedBatch(repo, name, actor="driver") as b:
         found = leases.lease_of(b.record, unit)
         if found is None:
             raise ChantierError(f"{unit}: no lease to hold", EXIT_USAGE)
-        leases.claim(b, unit, number, what=f"lease {unit} hold", required=True)
-        leases.hold(found, held)
-        b.log("lease", unit, lease=number, minutes=held)
+        claimed = leases.claim(b, unit, number, what=f"lease {unit} hold", required=True)
+        hold_claimed(b, unit, claimed, held)
         return leases.line(repo, unit, found)

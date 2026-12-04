@@ -16,7 +16,7 @@ from chantier.core.errors import EXIT_PRECONDITION
 from chantier.driver_prompt import BACKTICKED, driver_table
 from chantier.roles_data import load_roles
 
-COMMAND_ARGUMENTS = {"<command>", "<role>", "<cr>", "<crs>", "<name>", "<rule>"}
+COMMAND_ARGUMENTS = {"<command>", "<role>", "<cr>", "<crs>", "<name>", "<rule>", "<n>"}
 
 
 @pytest.mark.parametrize("host", ["claude", "copilot"])

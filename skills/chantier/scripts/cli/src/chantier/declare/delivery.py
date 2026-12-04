@@ -10,6 +10,7 @@ from chantier.commands.registry import (
     LEASE_ALSO,
     Subparsers,
     add_command,
+    add_hold,
     add_lease,
 )
 
@@ -39,6 +40,7 @@ def register(sub: Subparsers) -> None:
     )
     s.add_argument("cr")
     s.add_argument("pr", help="the PR link")
+    add_hold(s)
     s.add_argument(
         "--conflict",
         action="store_true",

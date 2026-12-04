@@ -86,9 +86,10 @@ def stack_block(
         number=n,
         lease=(
             f"lease: stack {n} (pass --lease {n} on stack <crs>, --out-of-draft, "
-            f"--draft, forge-stack create|rebuild|unstack and push <cr> --unit stack; renew at "
-            f"each wake: lease stack renew --lease {n}; before a long gate and at each wake "
-            f"while it runs or waits: lease stack hold --lease {n} --minutes 90)"
+            f"--draft, forge-stack create|rebuild|unstack and push <cr> --unit stack, each "
+            f"renews it; at a wake that runs none: lease stack renew --lease {n}; before a long "
+            f"gate and at each wake while it runs or waits: lease stack hold --lease {n} "
+            f"--minutes 90)"
         ),
     )
     return block, [head, *rows]

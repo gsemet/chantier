@@ -25,17 +25,17 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # The guard of CR-577 (help-cut-Q5, Q8): each topic's printed size in bytes (`help <topic> --host
 # claude`, LF), at most this figure; a topic that grows changes its figure in the same PR.
 _FIGURES = """
-session-shell=2919 worker-shell=1933 verifier-scratch=2786 verifier-description=1583
+session-shell=2942 worker-shell=1933 verifier-scratch=2786 verifier-description=1583
 verifier-delta-matrix=1623 verifier-before-after=1287 inspector-audit=990
 spec-writer-extras=1314 lease=3052 refused-push=3283 refused-push-answer=1241 restart=1319
 steering-messages=1537 trouble-worker=2504 trouble-remote=1752 trouble-gate=1634
-trouble-git=1045 ci=4951 ci-no-check=1190 ci-beside-gate=2228 conflicts=4927
+trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=4927
 conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=1786 pr-extras=1723 pr-images=2028 retake=7075
-retake-stack=1927 retake-notes=2697 cr-workers=3242 cr-rounds=2734 cr-review-step=960
-cr-ship=3329 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
+retake-stack=1927 retake-notes=2697 cr-workers=3252 cr-rounds=2734 cr-review-step=997
+cr-ship=3388 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
-release-end=1150 qa-results=1060 cr-prompt=1512 stack-record=1456 stack-gate=1477 merge=1668
+release-end=1150 qa-results=1060 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
 take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
 local-gate=1415 orders=1368 drop=1235 cleanup=1531 chain=2821 escalation=1272 lost-driver=7259
 lost-restart=1750 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462

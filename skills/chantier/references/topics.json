@@ -15,7 +15,7 @@
         "foreman",
         "griller"
       ],
-      "trigger": "a wait or a background task; a file write; a text for the forge; a step that is the user's",
+      "trigger": "chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's",
       "review_by": "0.16.0"
     },
     "worker-shell": {

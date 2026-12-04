@@ -14,4 +14,4 @@ Your review: <what it checks>
 
 - No `writes:` line: it writes nothing.
 - Record its `APPROVE` at once: `r<n> <review step> approved at <head>`. Its `FIX-REQUIRED` is a round (`help cr-rounds`).
-- `phase <cr> review <the review step's name>` before it.
+- `phase <cr> review <review step> --hold --lease <n>` before it, `--note` the last `APPROVE`.

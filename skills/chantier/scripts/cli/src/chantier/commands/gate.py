@@ -14,6 +14,7 @@ from typing import Any
 from chantier import procs
 from chantier.commands.carry import base_keys, head_base
 from chantier.commands.crs import batch_cr, cr_worktree, dirty_files, short_head, work
+from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.gate_lock import LongGateLock
 from chantier.commands.gate_run import run_write, stop_asked, stop_gate
 from chantier.core import leases
@@ -288,6 +289,15 @@ def _commands(args: argparse.Namespace, names: list[str], found: LongGate) -> li
     return [found.commands[n] for n in names]
 
 
+def _record_step(repo: Repo, batch: str, cr: str, number: int | None, names: list[str]) -> None:
+    """The CR's phase `gate <names>`, when the caller's lease is the CR's own."""
+    if number is None:
+        return
+    with RenderedBatch(repo, batch, actor="driver") as b:
+        claimed = leases.claim(b, cr, number, what=f"gate {cr}", required=False)
+        record_own_phase(b, cr, claimed, "gate", " ".join(names))
+
+
 def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     """The long gate: the command the project's rules name, run in the CR's worktree, as many at
     once as `chantier.yaml` allows (the others wait), logged in the work folder, recorded with its
@@ -320,6 +330,7 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     on = base_keys(head_base(repo, data, c, wt, start))  # read once, at the gate's start
     g = _Gate(repo, args.cr, batch, wt, log, f"{stamped}-{os.getpid()}", start, on, names)
     g.note(f"gate {c.id} branch {c.branch} head {start}\n")  # before any waiting note
+    _record_step(repo, batch, c.id, args.lease, names)  # no refusal is left: it starts or queues
     with LongGateLock(repo, args.cr, log, found.parallel) as lock:
         lock.slot.stop.unlink(missing_ok=True)  # a stale ask is not this gate's
         run_write(lock.slot, g.record(command=""))
