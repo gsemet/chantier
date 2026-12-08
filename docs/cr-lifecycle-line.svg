@@ -56,7 +56,8 @@
   <text x="751.5" y="156" font-size="17" font-weight="700" fill="#0f172a" text-anchor="middle">Verifier</text>
   <text x="751.5" y="180" font-size="13.5" fill="#475569" text-anchor="middle">✅ Verifier</text>
   <text x="751.5" y="200" font-size="13.5" fill="#475569" text-anchor="middle">at the</text>
-  <text x="751.5" y="220" font-size="13.5" fill="#475569" text-anchor="middle">pushed head</text>
+  <text x="751.5" y="220" font-size="13.5" fill="#475569" text-anchor="middle">pushed</text>
+  <text x="751.5" y="238" font-size="13.5" fill="#475569" text-anchor="middle">head</text>
   <line x1="791.6" y1="199.0" x2="801.6" y2="199.0" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
   <rect x="803.6" y="124" width="92.2" height="150" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
   <text x="849.7" y="156" font-size="17" font-weight="700" fill="#14532d" text-anchor="middle">🟢 Ready</text>

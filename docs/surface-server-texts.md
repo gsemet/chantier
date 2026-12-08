@@ -140,7 +140,8 @@ fetched and pushed
 ```
 
 ```md
-fetch · push
+fetch
+push
 ```
 
 ## The planning folder (bottom)

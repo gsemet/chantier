@@ -70,15 +70,15 @@
   <text x="36" y="1041.5" font-size="14" font-weight="700" fill="#0f172a">Forge and registry</text>
   <text x="36" y="1058.5" font-size="14" fill="#475569">(tag, release, package</text>
   <text x="36" y="1075.5" font-size="14" fill="#475569">registry, pages)</text>
-  <line x1="330" y1="205" x2="330" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="480" y1="205" x2="480" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="630" y1="205" x2="630" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M330,205 V726 M330,779 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M480,205 V246 M480,265 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M630,205 V608 M630,645 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
   <line x1="780" y1="205" x2="780" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="930" y1="205" x2="930" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="1080" y1="205" x2="1080" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="1230" y1="205" x2="1230" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="1380" y1="205" x2="1380" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
-  <line x1="1530" y1="205" x2="1530" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M930,205 V826 M930,846 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M1080,205 V227 M1080,247 V826 M1080,846 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M1230,205 V227 M1230,265 V826 M1230,846 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M1380,205 V287 M1380,325 V876 M1380,896 V924 M1380,944 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M1530,205 V227 M1530,247 V317 M1530,337 V977 M1530,997 V1100" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
   <line x1="1680" y1="205" x2="1680" y2="1100" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 5"/>
   <path d="M222,205 l10,14 l-10,14 l10,14 l-10,14 l10,14 l-10,14" fill="none" stroke="#94a3b8" stroke-width="0"/>
   <path d="M270,190 l8,-9 l8,18 l8,-18 l8,18 l8,-9" fill="none" stroke="#64748b" stroke-width="2"/>
