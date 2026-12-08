@@ -10,16 +10,35 @@ permissions:
 
 jobs:
   check:
-    name: just check (${{ matrix.os }})
+    # The label keeps the system's name: a job's system is read from it.
+    name: just check (${{ matrix.label }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS and Windows run `just check` in two shards: lint and the release notes in the
+        # first, half of the tests in each.
         include:
-          # macOS on Intel: the arm64 pool can run out of runners. The name stays: main requires it.
+          - os: ubuntu-latest
+            label: ubuntu-latest
+            runner: ubuntu-latest
+          # macOS on Intel: the arm64 pool can run out of runners.
           - os: macos-latest
+            label: macos-latest, 1/2
             runner: macos-15-intel
-    runs-on: ${{ matrix.runner || matrix.os }}
+            shard: 1
+          - os: macos-latest
+            label: macos-latest, 2/2
+            runner: macos-15-intel
+            shard: 2
+          - os: windows-latest
+            label: windows-latest, 1/2
+            runner: windows-latest
+            shard: 1
+          - os: windows-latest
+            label: windows-latest, 2/2
+            runner: windows-latest
+            shard: 2
+    runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
@@ -29,11 +48,16 @@ jobs:
         run: |
           git config --global user.name "chantier CI"
           git config --global user.email "ci@example.com"
-      # A download that times out (seen: a mypy wheel on macOS) is retried once; `just check` is not.
+      # A download that times out (seen: a mypy wheel on macOS) is retried once; the checks are not.
       - name: Fetch the check tools (retried once)
         shell: bash
         run: just tools || just tools
-      - run: just check
+      - if: ${{ !matrix.shard }}
+        run: just check
+      - if: matrix.shard == 1
+        run: just lint release-notes
+      - if: matrix.shard
+        run: just test --splits 2 --group ${{ matrix.shard }} --splitting-algorithm least_duration
 
   scenario:
     name: just scenario (ubuntu-latest)

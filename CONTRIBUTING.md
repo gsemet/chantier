@@ -367,7 +367,8 @@ visible in the PR's head, absent on main).
   agent file's model; a model GitHub no longer lists that an agent file names makes `just check`
   fail until the agent file changes.
 - `main` is protected: every change goes through a pull request, merged by rebase once CI
-  (`just check` on Linux, macOS and Windows, and `just scenario` and `just eval-dry-run` on Linux) is green.
+  (`just check` on Linux, macOS and Windows, the macOS and Windows checks each in two shards, and
+  `just scenario` and `just eval-dry-run` on Linux) is green.
 
 ## Code standards
 
