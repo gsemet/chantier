@@ -338,7 +338,9 @@ visible in the PR's head, absent on main).
   [Adding a case](scenario/README.md#adding-a-case) says. A change to the eval kit
   (`evals/kit/`) runs `just eval-dry-run`, as [Changing the kit](evals/README.md#changing-the-kit) says. So does a change under the CLI's
   `src/` (`skills/chantier/scripts/cli/src/`), before its first push; a cards-only change does not
-  owe it.
+  owe it. In a batch, the CR's Driver runs it before the first push, and CI runs it; the Coder, the
+  Inspector and the Verifier do not. On a CR that changes the kit or adds a case, the Coder and the
+  Verifier may run single cases (`evals/kit/dry_run.py --case <name>`).
 - A change that adds a CI job to `.github/workflows/`, or changes the steps of one, runs that
   job's steps once on the local machine before the push, in the workflow's order, with
   `UV_CACHE_DIR` set to a new empty folder (the same folder for every step of that run, outside
@@ -349,7 +351,9 @@ visible in the PR's head, absent on main).
     (`actions/checkout`, `astral-sh/setup-uv`, `extractions/setup-just`) and the steps that only
     set up the runner's machine are not repeated: above all the git identity step, whose
     `git config --global` must never touch the developer's own configuration.
-  - The output is the Verifier's evidence (`work/verifier/evidence/`), quoted in the PR body.
+  - The output is the Verifier's evidence (`work/verifier/evidence/`), quoted in the PR body. Not so
+    for the `eval-dry-run` job: the CR's Driver does its empty-cache run, before the push, and that
+    output is still kept and quoted in the PR body.
   - A change that touches no CI job's steps does not owe it: a cold run downloads everything again.
   - The cold cache is the only local proof. Other differences with the runner (its system, the
     tools installed there) are proved by CI alone; the specification names them.
