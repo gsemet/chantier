@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1310 962" width="1310" height="962" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How chantier works</title>
-  <desc>A CR is a change request: an idea, a bug, a feature, an intent. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates. An optional Griller, another session of yours, grills and specifies the backlog beside the Chief of Staff. On your word that a CR is grilled enough, its Spec-writer writes the Change Specification, in the background; on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff starts the batch in one of two modes. In Foreman mode, a nested session, one Foreman per batch, not recommended in a remote session, the conversation with the Chief of Staff stays fully dynamic and natural. In direct mode the Chief of Staff plays the Foreman's role in the same session: it works in a remote session, but it cannot grill while the batch runs, so use a Griller session. The steering session starts Drivers; the CR driver runs short workers: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger. The project harness, AGENTS.md and its encoded rules, always prevails and can define custom agents or skills. The chantier Python CLI frames them: the change-request lifecycle, the limits and the means to synchronise. It writes only in the planning folder (.agents/changes in the project, or an external planning surface), as JSON and Markdown; in a planning surface, the surface server (the board, the forge hub and the writer, drawn in surface-server.svg) commits and pushes it. Foreman mode runs in Claude Desktop or a Copilot SDK host; direct mode in any Claude Code entry point or a Copilot agent session.</desc>
+  <desc>A CR is a change request: an idea, a bug, a feature, an intent. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates. An optional Griller, another session of yours, grills and specifies the backlog beside the Chief of Staff. On your word that a CR is grilled enough, its Spec-writer writes the Change Specification, in the background; on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff starts the batch in one of two modes. In Foreman mode, a nested session, one Foreman per batch, not recommended in a remote session, the conversation with the Chief of Staff stays fully dynamic and natural; the Foreman runs the model configured for it, Sonnet 5.5 by default at effort medium (Copilot takes no effort). In direct mode the Chief of Staff plays the Foreman's role in the same session: it works in a remote session, but it cannot grill while the batch runs, so use a Griller session. The steering session starts Drivers; the CR driver runs short workers: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. At a batch's pause the steering session starts a read-only retro critic, which checks the retro's points and drops by default. When a stack is ready to merge, the Chief of Staff offers a demo and, on your yes, starts a demo explorer, which writes it. The project harness, AGENTS.md and its encoded rules, always prevails and can define custom agents or skills. The chantier Python CLI frames them: the change-request lifecycle, the limits and the means to synchronise. It writes only in the planning folder (.agents/changes in the project, or an external planning surface), as JSON and Markdown; in a planning surface, the surface server (the board, the forge hub and the writer, drawn in surface-server.svg) commits and pushes it. Foreman mode runs in Claude Desktop, a Copilot SDK host or T3 Code; direct mode in any Claude Code entry point, a Copilot agent session or a T3 Code thread.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -57,7 +57,7 @@
   <!-- Chief of Staff -->
   <rect x="270" y="132" width="440" height="96" rx="12" fill="#1e3a8a"/>
   <text x="490" y="165" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text>
-  <text x="490" y="188" font-size="14" fill="#bfdbfe" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">/chantier:chief-of-staff · direct</text>
+  <text x="490" y="188" font-size="14" fill="#bfdbfe" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">/chantier:chief-of-staff · foreman or direct</text>
   <text x="490" y="212" font-size="15.5" fill="#dbeafe" text-anchor="middle">your session · questions, prototypes, change requests</text>
 
   <!-- Griller: optional, another session of yours, linked to you -->
@@ -68,6 +68,18 @@
   <text x="241" y="275.5" font-size="12.5" font-weight="700" fill="#a16207" text-anchor="middle">optional</text>
   <g font-size="12" fill="#475569"><text x="94" y="298">another session of yours ·</text><text x="94" y="313">grills and specifies the backlog,</text><text x="94" y="328">beside the Chief of Staff</text></g>
   <text x="94" y="343" font-size="12" fill="#475569" font-family="ui-monospace, Menlo, monospace">/chantier:griller</text>
+
+  <!-- Demo explorer: the Chief of Staff's, on your yes -->
+  <path d="M690,228 V262 H718" stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <rect x="722" y="236" width="126" height="104" rx="9" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="730" y="256" font-size="13.5" font-weight="700" fill="#0f172a">🎬 Demo explorer</text>
+  <g font-size="12" fill="#475569"><text x="730" y="274">writes the demo of</text><text x="730" y="289">a stack ready to</text><text x="730" y="304">merge · started by</text><text x="730" y="319">the Chief of Staff,</text><text x="730" y="334">on your yes</text></g>
+
+  <!-- Retro critic: started by the steering session -->
+  <line x1="915" y1="360" x2="915" y2="344" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="854" y="236" width="122" height="104" rx="9" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="862" y="256" font-size="13.5" font-weight="700" fill="#0f172a">🔬 Retro critic</text>
+  <g font-size="12" fill="#475569"><text x="862" y="274">read-only · checks</text><text x="862" y="289">the retro's points,</text><text x="862" y="304">drops by default ·</text><text x="862" y="319">started by the</text><text x="862" y="334">steering session</text></g>
 
   <!-- Chief of Staff ⇄ Foreman half: orders and asks -->
   <line x1="310" y1="230" x2="310" y2="390" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow-orange)"/>
@@ -83,9 +95,11 @@
   <rect x="86" y="394" width="324" height="112" rx="12" fill="#ea580c"/>
   <text x="248" y="422" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">👷 Foreman mode</text>
   <g font-size="12.5" fill="#ffedd5" text-anchor="middle">
-    <text x="248" y="448">a nested session · one per batch</text>
-    <text x="248" y="468">fully dynamic, natural talk with the Chief of Staff</text>
-    <text x="248" y="488">not recommended in remote</text>
+    <text x="248" y="440">a nested session · one per batch</text>
+    <text x="248" y="455">fully dynamic, natural talk with the Chief of Staff</text>
+    <text x="248" y="470">not recommended in remote</text>
+    <text x="248" y="486" font-weight="700">its configured model: Sonnet 5.5 by default,</text>
+    <text x="248" y="501" font-weight="700">effort medium (Copilot: no effort)</text>
   </g>
   <rect x="418" y="394" width="292" height="112" rx="12" fill="#1e3a8a"/>
   <text x="564" y="422" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 direct mode</text>
@@ -144,25 +158,30 @@
   <!-- CR driver starts workers: one bus, a drop per worker -->
   <g stroke="#334155" stroke-width="1.5" fill="none">
     <line x1="175" y1="530" x2="175" y2="558"/>
-    <line x1="150" y1="558" x2="900" y2="558"/>
+    <line x1="140" y1="558" x2="788" y2="558"/>
   </g>
   <g stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
-    <line x1="150" y1="558" x2="150" y2="570"/>
-    <line x1="300" y1="558" x2="300" y2="570"/>
-    <line x1="450" y1="558" x2="450" y2="570"/>
-    <line x1="600" y1="558" x2="600" y2="570"/>
-    <line x1="750" y1="558" x2="750" y2="570"/>
-    <line x1="900" y1="558" x2="900" y2="570"/>
+    <line x1="140" y1="558" x2="140" y2="572"/>
+    <line x1="268" y1="558" x2="268" y2="572"/>
+    <line x1="396" y1="558" x2="396" y2="572"/>
+    <line x1="524" y1="558" x2="524" y2="572"/>
+    <line x1="652" y1="558" x2="652" y2="572"/>
+    <line x1="780" y1="558" x2="780" y2="572"/>
+    <line x1="888" y1="558" x2="888" y2="572"/>
+    <!-- The CR driver and the stack driver start the conflict resolver -->
+    <path d="M385,524 V540 H928 V572"/>
   </g>
+  <line x1="788" y1="558" x2="888" y2="558" stroke="#334155" stroke-width="1.5"/>
 
   <!-- Workers -->
   <g font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">
-    <rect x="80" y="574" width="140" height="74" rx="9" fill="#e0e7ff"/><text x="150" y="616">🔦 Investigator</text>
-    <rect x="230" y="574" width="140" height="74" rx="9" fill="#e0e7ff"/><text x="300" y="616">🔨 Coder</text>
-    <rect x="380" y="574" width="140" height="74" rx="9" fill="#e0e7ff"/><text x="450" y="600">📏 Inspector</text><g font-size="12" font-weight="500" fill="#475569"><text x="450" y="621">reads the diff,</text><text x="450" y="637">before the commit</text></g>
-    <rect x="530" y="574" width="140" height="74" rx="9" fill="#e0e7ff"/><text x="600" y="600">✅ Verifier</text><g font-size="12" font-weight="500" fill="#475569"><text x="600" y="621">runs it, at the</text><text x="600" y="637">pushed head</text></g>
-    <rect x="680" y="574" width="140" height="74" rx="9" fill="#e0e7ff"/><text x="750" y="616">🔧 Debugger</text>
-    <rect x="830" y="574" width="140" height="74" rx="9" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="5 3"/><text x="900" y="616">➕ your agents</text>
+    <rect x="80" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="140" y="616">🔦 Investigator</text>
+    <rect x="208" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="268" y="616">🔨 Coder</text>
+    <rect x="336" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="396" y="600">📏 Inspector</text><g font-size="12" font-weight="500" fill="#475569"><text x="396" y="621">reads the diff,</text><text x="396" y="637">before the commit</text></g>
+    <rect x="464" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="524" y="600">✅ Verifier</text><g font-size="12" font-weight="500" fill="#475569"><text x="524" y="621">runs it, at the</text><text x="524" y="637">pushed head</text></g>
+    <rect x="592" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="652" y="616">🔧 Debugger</text>
+    <rect x="720" y="574" width="120" height="74" rx="9" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="5 3"/><text x="780" y="616">➕ your agents</text>
+    <rect x="848" y="574" width="120" height="74" rx="9" fill="#e0e7ff"/><text x="908" y="607">⛓️ Conflict</text><text x="908" y="625">resolver</text>
   </g>
   <text x="80" y="682" font-size="15.5" fill="#475569"><tspan fill="#a16207" font-weight="700">Project harness</tspan> (AGENTS.md, encoded rules) always prevails and can define custom agents or skills.</text>
 
@@ -177,13 +196,14 @@
   </g>
 
   <!-- Coding agents -->
-  <rect x="1000" y="668" width="280" height="146" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
-  <text x="1020" y="698" font-size="17.5" font-weight="700" fill="#0f172a">Coding Agents</text>
-  <text x="1020" y="722" font-size="13" font-weight="700" fill="#c2410c">👷 Foreman mode</text>
-  <text x="1020" y="741" font-size="14.5" fill="#334155">Claude Desktop · Copilot SDK host</text>
-  <text x="1020" y="765" font-size="13" font-weight="700" fill="#1e3a8a">🤵 direct mode</text>
-  <text x="1020" y="784" font-size="14.5" fill="#334155">any Claude Code entry point ·</text>
-  <text x="1020" y="802" font-size="14.5" fill="#334155">Copilot agent session</text>
+  <rect x="1000" y="668" width="280" height="164" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="1020" y="696" font-size="17.5" font-weight="700" fill="#0f172a">Coding Agents</text>
+  <text x="1020" y="719" font-size="13" font-weight="700" fill="#c2410c">👷 Foreman mode</text>
+  <text x="1020" y="737" font-size="14.5" fill="#334155">Claude Desktop · T3 Code ·</text>
+  <text x="1020" y="755" font-size="14.5" fill="#334155">Copilot SDK host</text>
+  <text x="1020" y="780" font-size="13" font-weight="700" fill="#1e3a8a">🤵 direct mode</text>
+  <text x="1020" y="798" font-size="14.5" fill="#334155">any Claude Code entry point ·</text>
+  <text x="1020" y="816" font-size="14.5" fill="#334155">Copilot agent session · T3 Code</text>
   </g>
 
   <!-- chantier CLI -->

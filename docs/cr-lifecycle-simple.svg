@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 910" width="1040" height="910" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 986" width="1040" height="986" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Life of a change request, in short</title>
-  <desc>A change request (CR) is one folder in .agents/changes/ and usually becomes one pull or merge request (PR/MR). Agents do the work; you decide at four points: triage, spec, go and merge. Plan, with the Chief of Staff: a request from the intake (Jira, GitLab, GitHub, the chat or a finding) is filed in 1-inbox/; you triage it with the Chief of Staff (or a Griller, optional), who drops it or clarifies it; on your word the spec-writer, started by the Chief of Staff or a Griller, writes the spec, 03-change-spec.md; on an impactful CR a spec critic (🧐) then checks it before you approve it, its fixes going back to the spec-writer and its questions coming to you; it then waits in 2-backlog/ with a priority P1 to P4, or in 3-ready/ for the next batch, or, while a batch is open, joins the running batch, as you choose when it is grilled enough, until your go. Build, run by the Foreman, or by the Chief of Staff in direct mode, in 4-batch/: one CR driver per CR, in its own worktree and branch, runs rounds of a Coder and an Inspector, at most 3; it rebases, passes the gate and ships a PR; CI and the Verifier check the pushed head, and a red result starts a new round. Merge: you merge the PR and the CR moves to 3-done/, then to 5-archives/ at close, with its retro and final status. Optional: the stack driver orders, restacks and ships stacked PRs; on your request a QA driver uses the project's head as a user; the release driver runs your release procedure, with at most 3 fix CRs. Out-of-scope bugs, QA findings, the release retro and the retro of each pause (with your word) go back to the intake as findings. Each stage is a folder; the chantier CLI moves it. At any time, chantier order drop moves a CR to 6-trash/, 2-backlog/Pn/ or 3-ready/ (the next batch), with its work.</desc>
+  <desc>A change request (CR) is one folder in .agents/changes/ and usually becomes one pull or merge request (PR/MR). Agents do the work; you decide at four points: triage, spec, go and merge. Plan, with the Chief of Staff: a request from the intake (Jira, GitLab, GitHub, the chat or a finding) is filed in 1-inbox/; you triage it with the Chief of Staff (or a Griller, optional), who drops it or clarifies it; on your word the spec-writer, started by the Chief of Staff or a Griller, writes the spec, 03-change-spec.md; on an impactful CR a spec critic (🧐) then checks it before you approve it, its fixes going back to the spec-writer and its questions coming to you; it then waits in 2-backlog/ with a priority P1 to P4, or in 3-ready/ for the next batch, or, while a batch is open, joins the running batch, as you choose when it is grilled enough, until your go. Build, run by the Foreman, or by the Chief of Staff in direct mode, in 4-batch/: one CR driver per CR, in its own worktree and branch, runs rounds of a Coder and an Inspector, at most 3; it rebases, passes the gate and ships a PR; CI and the Verifier check the pushed head, and a red result starts a new round. Merge: you merge the PR and the CR moves to 3-done/, then to 5-archives/ at close, with its retro and final status. Optional: the stack driver orders, restacks and ships stacked PRs; on your request a QA driver uses the project's head as a user; the release driver runs your release procedure, with at most 3 fix CRs. Out-of-scope bugs and QA findings go back to the intake as findings. The retro points of each pause, the release's among them, take another way: a read-only retro critic (🔬) checks each one against its sources and keeps, merges or drops it, dropping by default, and only the kept points, on your word, go back to the intake (a point about chantier itself becomes a GitHub issue, posted on your yes). Each stage is a folder; the chantier CLI moves it. At any time, chantier order drop moves a CR to 6-trash/, 2-backlog/Pn/ or 3-ready/ (the next batch), with its work.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -12,10 +12,10 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
     </marker>
   </defs>
-  <rect width="1040" height="910" fill="#f8fafc"/>
+  <rect width="1040" height="986" fill="#f8fafc"/>
   <text x="24" y="52" font-size="30" font-weight="700" fill="#0f172a">🔄 Life of a change request, in short</text>
   <text x="24" y="84" font-size="16" fill="#475569">One CR, one folder, usually one PR/MR. Agents do the work; you decide at four points: triage, spec, go, merge.</text>
-  <text x="24" y="108" font-size="13.5" fill="#334155">👤 you · 🤵 Chief of Staff · ✍️ spec-writer · 🧐 spec critic · 🔥 Griller (optional) · 👷 Foreman · 🚜 driver · 🔨 worker</text>
+  <text x="24" y="108" font-size="13.5" fill="#334155">👤 you · 🤵 Chief of Staff · ✍️ spec-writer · 🧐 spec critic · 🔥 Griller (optional) · 👷 Foreman · 🚜 driver · 🔨 worker · 🔬 retro critic</text>
   <rect x="64" y="128" width="952" height="34" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
   <text x="540" y="151" font-size="14" font-weight="700" fill="#1e3a8a" text-anchor="middle" letter-spacing="0.5">PLAN · 🤵 Chief of Staff, or a 🔥 Griller (optional), with you</text>
   <rect x="64" y="182" width="208" height="130" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
@@ -96,10 +96,24 @@
   <text x="199" y="664" font-size="13" fill="#b91c1c">🐞 out-of-scope bug</text>
   <path d="M715,782 V828" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
   <text x="725" y="810" font-size="13" fill="#b91c1c">findings</text>
-  <path d="M926,782 V828 H20 V247 H62" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-red)"/>
-  <text x="936" y="810" font-size="13" fill="#b91c1c">retro</text>
+  <path d="M715,828 H20 V247 H62" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-red)"/>
+  <path d="M189,828 H715" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+  <!-- The retro points: the critic first, then your word, then the intake -->
+  <path d="M926,782 V880 H794" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-red)"/>
+  <path d="M530,880 H494" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-red)"/>
+  <path d="M300,880 H20 V828" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+  <text x="36" y="897" font-size="12.5" fill="#b91c1c">a chantier point: a GitHub issue,</text>
+  <text x="36" y="913" font-size="12.5" fill="#b91c1c">posted on your yes</text>
+  <rect x="530" y="860" width="260" height="56" rx="10" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="660" y="877" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">🔬 retro critic · read-only</text>
+  <text x="660" y="893" font-size="12" fill="#475569" text-anchor="middle">keep, merge or drop · drops by default</text>
+  <text x="660" y="909" font-size="12" fill="#475569" text-anchor="middle">checks each point against the sources</text>
+  <rect x="300" y="860" width="190" height="40" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="395" y="877" font-size="13.5" font-weight="700" fill="#14532d" text-anchor="middle">👤 your word</text>
+  <text x="395" y="893" font-size="12" fill="#166534" text-anchor="middle">on the kept points only</text>
+  <g font-size="12.5" fill="#b91c1c"><text x="936" y="810">retro</text><text x="936" y="828">points:</text><text x="936" y="846">release and</text><text x="936" y="862">each pause</text></g>
   <rect x="300" y="813" width="330" height="30" rx="15" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
   <text x="465" y="833" font-size="13.5" font-weight="600" fill="#b91c1c" text-anchor="middle">📝 findings go back to the intake</text>
-  <text x="24" y="874" font-size="13.5" fill="#475569">Each stage is a folder in the planning folder (<tspan font-family="ui-monospace, Menlo, monospace">.agents/changes/</tspan> or a surface); the chantier CLI moves it.</text>
-  <text x="24" y="894" font-size="13.5" fill="#475569">At any time: <tspan font-family="ui-monospace, Menlo, monospace">order drop</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">6-trash/</tspan>, <tspan font-family="ui-monospace, Menlo, monospace">2-backlog/Pn/</tspan> or <tspan font-family="ui-monospace, Menlo, monospace">3-ready/</tspan> (the next batch), with its work.</text>
+  <text x="24" y="950" font-size="13.5" fill="#475569">Each stage is a folder in the planning folder (<tspan font-family="ui-monospace, Menlo, monospace">.agents/changes/</tspan> or a surface); the chantier CLI moves it.</text>
+  <text x="24" y="970" font-size="13.5" fill="#475569">At any time: <tspan font-family="ui-monospace, Menlo, monospace">order drop</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">6-trash/</tspan>, <tspan font-family="ui-monospace, Menlo, monospace">2-backlog/Pn/</tspan> or <tspan font-family="ui-monospace, Menlo, monospace">3-ready/</tspan> (the next batch), with its work.</text>
 </svg>

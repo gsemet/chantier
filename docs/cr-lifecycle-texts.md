@@ -1,6 +1,6 @@
 # Life of a change request
 
-Every change request, from Jira, a GitLab or GitHub issue, the chat, a Markdown file or a finding, is filed by the chantier CLI and lands in one Markdown file, 01-intent.md, in 1-inbox. A CR is usually implemented in a pull or merge request (PR/MR). Some CRs do not translate to a PR. The Chief of Staff, or a Griller (optional, another session of yours), triages it with you: drop it to 6-trash, send it straight to the backlog when it is automatable with a short spec, start the spec-writer agent, which the Chief of Staff or a Griller starts, in the background, on your word that the CR is grilled enough, to write a Change Specification, which on an impactful CR a spec critic agent (🧐) checks first, the Chief of Staff or the Griller having the fixes that need no decision of yours applied through the spec-writer before you see it and asking you the critic's questions with the specification's own, and which you review until approved, or grill you (a Griller may too) and record your answers in 02-answers.md before triaging again. When the CR comes from a ticket, the Chief of Staff drafts a comment, a plan and a demo for its reporter, and posts them on your yes for that ticket; it proposes a one-line link when the PR opens, and the PR names the ticket in its Issues References. A prototype may feed your review: the destination, shown, such as a UI mockup or a vibe-coded app, often made by you, outside this cycle. In 2-backlog you set its priority, P1 to P4. When the CR is grilled enough, you choose where it goes: the next batch (3-ready, the default) or, while a batch is open, the running batch (4-batch/1-pending). The chantier triage command moves a CR to the backlog; chantier triage --ready moves it to 3-ready, where it waits for the next batch. On your go, the Chief of Staff opens a batch in 4-batch with chantier open, which queues the CRs in 1-pending; the steering session, the Foreman, or the Chief of Staff itself in direct mode (chantier open --direct), whose heartbeat loop runs chantier status --refresh, queues the CR and hands it with chantier take to a CR driver, runs it in its own worktree and branch: when the code is unfamiliar, an Investigator maps it before round 1; then rounds of Coder and Inspector until the driver approves the implementation, at most three rounds. Then a rebase, the gate and ship open the PR, so the gate passes on the final head; CI and a Verifier at the pushed head follow, and a red check or a failed verification is a new round. chantier take moves each CR to 2-actives. The driver hands back ready, you merge, and chantier order merged moves the CR to 3-done. With a stacked batch, a Stack driver orders, restacks and ships the PRs, runs the heavy CI once at the top and hands each CR back ready. On your request, at any time of the batch, the Foreman starts a QA driver that uses the head of the default branch as its user would, never an unmerged PR; its findings come back to the intake. The batch has three parts, all started by the Foreman: quality assurance, implementation and release. Once the CRs it waits for are handed back ready under it (series, stack) or have ended (parallel), the Foreman hands the release CR to a Release driver with chantier take; it runs your release procedure and its checks, and asks the Foreman before merging the release PR, which chantier release go allows on your approval or grant. A failed step writes fix-n.md, which becomes a fix CR on your go, unless your grant covers it; the fast track takes up to three fixes per release. A CR driver makes the targeted fix. A fix merges on its own only under your fix grant, an exceptional authorisation for this release's fixes, always bounded by a budget: the Foreman merges it within the granted budget; otherwise you merge it. Either way, the Release driver resumes to finish the release. Once released, the Release driver may monitor the deploys, on package registries, pages and the like, writes retro.md, whose recommendations come back to the intake as a process-improvement CR, and hands back ready; the release CR goes to 3-done. Once every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and branches and pauses the batch itself; the Foreman then writes the batch's retro in 4-batch/retro.md (each problem met with its long-term fix, one line each; a retro comes at each pause, not only at a release): the batch is paused, and its STATUS.md becomes the exit report, with the cost to date; the Foreman sends it as final to the Chief of Staff, who shows you the report and the cost. The batch stays paused and takes new CRs: new CRs join it, and the first take sets it running again, and it pauses again at the end. Only on your later word ("close the batch") and your yes does the Chief of Staff run chantier close, the check, then chantier close --yes, which moves each CR of 3-done to 5-archives and deletes the batch's own files. The batch itself, running, paused, closed, is drawn in batch-lifecycle.svg. A blocked driver hands back to the Foreman, which may raise the question to the Chief of Staff, who asks you and sends orders back. A CR that waits on something outside the batch is parked by the steering session (its slot is freed, it comes back on top once its wait is cleared), and order hold keeps a live CR out of the order without leaving the batch. A bug found outside the CR's scope goes to the Foreman too, which judges: the driver takes it into the CR, the Foreman raises it to the Chief of Staff, who presents it to you for a decision, or the Foreman files it as a finding in the intake. So each part ends with findings or recommendations back in the intake: often several findings from QA, bugs from implementation, a process-improvement CR from release; from there the loop starts again. At any time, chantier order drop moves a CR to 6-trash, 2-backlog/Pn or 3-ready (the next batch), with its work. The chantier CLI gives guidance and feedback to agents and writes a human-readable STATUS.md.
+Every change request, from Jira, a GitLab or GitHub issue, the chat, a Markdown file or a finding, is filed by the chantier CLI and lands in one Markdown file, 01-intent.md, in 1-inbox. A CR is usually implemented in a pull or merge request (PR/MR). Some CRs do not translate to a PR. The Chief of Staff, or a Griller (optional, another session of yours), triages it with you: drop it to 6-trash, send it straight to the backlog when it is automatable with a short spec, start the spec-writer agent, which the Chief of Staff or a Griller starts, in the background, on your word that the CR is grilled enough, to write a Change Specification, which on an impactful CR a spec critic agent (🧐) checks first, the Chief of Staff or the Griller having the fixes that need no decision of yours applied through the spec-writer before you see it and asking you the critic's questions with the specification's own, and which you review until approved, or grill you (a Griller may too) and record your answers in 02-answers.md before triaging again. When the CR comes from a ticket, the Chief of Staff drafts a comment, a plan and a demo for its reporter, and posts them on your yes for that ticket; it proposes a one-line link when the PR opens, and the PR names the ticket in its Issues References. A prototype may feed your review: the destination, shown, such as a UI mockup or a vibe-coded app, often made by you, outside this cycle. In 2-backlog you set its priority, P1 to P4. When the CR is grilled enough, you choose where it goes: the next batch (3-ready, the default) or, while a batch is open, the running batch (4-batch/1-pending). The chantier triage command moves a CR to the backlog; chantier triage --ready moves it to 3-ready, where it waits for the next batch. On your go, the Chief of Staff opens a batch in 4-batch with chantier open, which queues the CRs in 1-pending; the steering session, the Foreman, or the Chief of Staff itself in direct mode (chantier open --direct), whose heartbeat loop runs chantier status --refresh, queues the CR and hands it with chantier take to a CR driver, runs it in its own worktree and branch: when the code is unfamiliar, an Investigator maps it before round 1; then rounds of Coder and Inspector until the driver approves the implementation, at most three rounds. Then a rebase, the gate and ship open the PR, so the gate passes on the final head; CI and a Verifier at the pushed head follow, and a red check or a failed verification is a new round. A driver starts two more workers only when needed: a Debugger, when a red check's cause is not plain, which hands over a diagnosis, not a fix; and a Conflict resolver, when a rebase conflicts, which resolves it, never by a merge, keeping both sides' intent. chantier take moves each CR to 2-actives. The driver hands back ready, you merge, and chantier order merged moves the CR to 3-done. With a stacked batch, a Stack driver orders, restacks and ships the PRs, runs the heavy CI once at the top and hands each CR back ready. On your request, at any time of the batch, the Foreman starts a QA driver that uses the head of the default branch as its user would, never an unmerged PR; its findings come back to the intake. The batch has three parts, all started by the Foreman: quality assurance, implementation and release. Once the CRs it waits for are handed back ready under it (series, stack) or have ended (parallel), the Foreman hands the release CR to a Release driver with chantier take; it runs your release procedure and its checks, and asks the Foreman before merging the release PR, which chantier release go allows on your approval or grant. A failed step writes fix-n.md, which becomes a fix CR on your go, unless your grant covers it; the fast track takes up to three fixes per release. A CR driver makes the targeted fix. A fix merges on its own only under your fix grant, an exceptional authorisation for this release's fixes, always bounded by a budget: the Foreman merges it within the granted budget; otherwise you merge it. Either way, the Release driver resumes to finish the release. Once released, the Release driver may monitor the deploys, on package registries, pages and the like, writes work/retro.md, the release's long-term fixes, whose points join those of the batch's next pause, and hands back ready; the release CR goes to 3-done. Once every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and branches and pauses the batch itself; the Foreman then drafts the retro points (each problem met with its long-term fix, one line each; a retro comes at each pause, not only at a release), the release's points among them; a retro critic (🔬), read-only, which the steering session starts, checks each point against its sources and answers keep, merge or drop, dropping by default; the kept points are appended to 4-batch/retro.md and the dropped ones are listed apart: the batch is paused, and its STATUS.md becomes the exit report, with the cost to date; the Foreman sends it as final to the Chief of Staff, who shows you the report and the cost, and with them offers you the kept retro points only, the steering session adding no recommendation or ranking of its own, before any close, the dropped list being shown on request; only on your word is a project point filed in 1-inbox, and a chantier point posted as a GitHub issue on your yes (in chantier's own repository, an inbox item). The batch stays paused and takes new CRs: new CRs join it, and the first take sets it running again, and it pauses again at the end. Only on your later word ("close the batch") and your yes does the Chief of Staff run chantier close, the check, then chantier close --yes, which moves each CR of 3-done to 5-archives and deletes the batch's own files. The batch itself, running, paused, closed, is drawn in batch-lifecycle.svg. A blocked driver hands back to the Foreman, which may raise the question to the Chief of Staff, who asks you and sends orders back. A CR that waits on something outside the batch is parked by the steering session (its slot is freed, it comes back on top once its wait is cleared), and order hold keeps a live CR out of the order without leaving the batch. A bug found outside the CR's scope goes to the Foreman too, which judges: the driver takes it into the CR, the Foreman raises it to the Chief of Staff, who presents it to you for a decision, or the Foreman files it as a finding in the intake. So work comes back to the intake: often several findings from QA, bugs from implementation, and the retro points of the pause and the release, through the retro critic and your word; from there the loop starts again. At any time, chantier order drop moves a CR to 6-trash, 2-backlog/Pn or 3-ready (the next batch), with its work. The chantier CLI gives guidance and feedback to agents and writes a human-readable STATUS.md.
 
 ## Header
 
@@ -21,6 +21,7 @@ Some CRs do not translate to a PR.
 👷 Foreman (🤵 Chief of Staff in direct mode)
 🚜 driver
 🔨 worker · ✍️ spec-writer · 🧐 spec critic
+🔬 retro critic
 ⌨️ chantier CLI
 📄 file · 📁 folder
 📨 intake
@@ -34,6 +35,7 @@ QUALITY ASSURANCE
 IMPLEMENTATION
 RELEASE
 PAUSE
+RETRO LOOP
 ```
 
 ## Intake (red)
@@ -244,6 +246,26 @@ worktree · isolated branch
 ## 🔦 Investigator
 
 when the code is unfamiliar
+```
+
+## Workers started only when needed
+
+```md
+🚜 a driver starts these two only when needed:
+```
+
+```md
+## 🔧 Debugger
+
+a red check, cause not plain:
+a diagnosis, not a fix
+```
+
+```md
+## ⛓️ Conflict resolver
+
+a rebase conflicts: resolves it,
+keeps both sides' intent
 ```
 
 ## Rounds
@@ -465,14 +487,14 @@ within the granted budget
 ```
 
 ```md
-## 📝 retro.md
+## 📝 work/retro.md
 
-long-term fixes, each pause too
+the release's long-term fixes
 ```
 
 ```md
-📝 recommendations
-process improvement
+📝 its points join
+the pause's points
 ```
 
 ```md
@@ -533,6 +555,59 @@ the batch's own files are deleted
 
 ```md
 ⏸️ the batch is paused; new CRs join it, and the first take sets it running again
+```
+
+## Retro loop
+
+```md
+👷 Foreman drafts the points at each pause
+```
+
+```md
+## 📝 retro-points.md
+
+the pause's draft points,
+the release's among them
+```
+
+```md
+## 🔬 retro critic
+
+read-only · keep, merge or drop
+drops by default, checks sources
+started by the steering session
+```
+
+```md
+## 📝 4-batch/retro.md
+
+the kept points only
+dropped: retro-dropped.md
+```
+
+```md
+## 🤵 offers the kept points
+
+with the report, before any close;
+the steering session adds no
+recommendation or ranking;
+dropped list shown on request
+```
+
+```md
+## 👤 your word
+
+on each point
+```
+
+```md
+project point → 1-inbox/
+```
+
+```md
+🐙 chantier point: GitHub issue
+posted on your yes
+(chantier itself: an inbox item)
 ```
 
 ## Footer

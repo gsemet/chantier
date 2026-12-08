@@ -1,6 +1,6 @@
 # How chantier works (simple, Foreman mode)
 
-A CR is a change request: an idea, a bug, a feature, an intent. In Foreman mode a nested Foreman session steers each batch. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff starts one Foreman session per batch of changes; the Foreman starts Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. An optional Griller, another session of yours, grills and specifies the backlog beside the Chief of Staff.
+A CR is a change request: an idea, a bug, a feature, an intent. In Foreman mode a nested Foreman session steers each batch. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff starts one Foreman session per batch of changes; the Foreman starts Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. At a batch's pause the Foreman starts a read-only retro critic, which checks the retro's points and drops by default. The Foreman runs the model configured for it, Sonnet 5.5 by default at effort medium (Copilot takes no effort). An optional Griller, another session of yours, grills and specifies the backlog beside the Chief of Staff.
 
 ## Header
 
@@ -86,7 +86,19 @@ grills and specifies the backlog ·
 ## 👷 Foreman
 
 one session per batch of changes · orchestrates
+its configured model: Sonnet 5.5 by default,
+effort medium (Copilot: no effort)
 Foreman mode
+```
+
+## Retro critic
+
+```md
+🔬 Retro critic
+read-only: checks
+the retro's points,
+drops by default;
+the Foreman starts it
 ```
 
 ## Drivers

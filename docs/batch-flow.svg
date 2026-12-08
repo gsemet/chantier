@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 724" width="1240" height="724" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How Chantier works</title>
-  <desc>How Chantier works, from left to right. A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. On your go, orders go to Drivers across five branches: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver dispatch short-lived Workers in a CR worktree (Investigator, Coder, Inspector, Verifier, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver; Drivers wake steering when ready or stuck; Foreman reports to the Chief of Staff, who reports to you to merge the pull requests.</desc>
+  <desc>How Chantier works, from left to right. A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. On your go, orders go to Drivers across five branches: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver dispatch short-lived Workers in a CR worktree (Investigator, Coder, Inspector, Verifier, Debugger, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver; Drivers wake steering when ready or stuck; Foreman reports to the Chief of Staff, who reports to you to merge the pull requests. At the batch's pause the steering session starts a read-only retro critic, which checks the retro's points and drops by default.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="#334155"/>
@@ -42,6 +42,8 @@
 
     <line x1="392" y1="108" x2="420" y2="108" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="5 3.5"/>
     <text x="428" y="112.5">Report / wake</text>
+
+    <text x="536" y="112.5">🔬 Retro critic (read-only)</text>
   </g>
 
   <!-- Column 1: You -->
@@ -82,6 +84,12 @@
 
   <!-- Chief of Staff -> Spec-writer -->
   <path d="M372,338 C406,278 416,223 450,223" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Retro critic: read-only, started by the steering session at the pause -->
+  <rect x="456" y="266" width="176" height="52" rx="10" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.8"/>
+  <text x="544" y="288" font-size="14.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">🔬 Retro critic</text>
+  <text x="544" y="307" font-size="12" fill="#1e3a8a" text-anchor="middle">checks the retro, at the pause</text>
+  <line x1="548" y1="346" x2="548" y2="324" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
 
   <!-- 01: You -> Chief of Staff -->
   <line x1="92" y1="381" x2="192" y2="381" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
@@ -165,9 +173,10 @@
   </text>
   <g fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)">
     <path d="M916,184 C962,184 972,163 1014,163"/>
-    <path d="M916,196 C962,196 972,215 1014,215"/>
-    <path d="M916,300 C962,300 972,279 1014,279"/>
-    <path d="M916,312 C962,312 972,331 1014,331"/>
+    <path d="M916,196 C962,196 972,211 1014,211"/>
+    <path d="M916,294 C962,294 972,265 1014,265"/>
+    <path d="M916,306 C962,306 972,313 1014,313"/>
+    <path d="M916,318 C962,318 972,361 1014,361"/>
     <line x1="916" y1="422" x2="1014" y2="422"/>
   </g>
 
@@ -177,14 +186,17 @@
     <rect x="1020" y="142" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
     <text x="1114" y="168">🔦 Investigator</text>
 
-    <rect x="1020" y="194" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
-    <text x="1114" y="220">🔨 Coder</text>
+    <rect x="1020" y="190" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="216">🔨 Coder</text>
 
-    <rect x="1020" y="258" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
-    <text x="1114" y="284">📏 Inspector</text>
+    <rect x="1020" y="244" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="270">📏 Inspector</text>
 
-    <rect x="1020" y="310" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
-    <text x="1114" y="336">✅ Verifier</text>
+    <rect x="1020" y="292" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="318">✅ Verifier</text>
+
+    <rect x="1020" y="340" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="1114" y="366">🔧 Debugger</text>
 
     <rect x="1020" y="401" width="188" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
     <text x="1114" y="427">⛓️ Conflict resolver</text>

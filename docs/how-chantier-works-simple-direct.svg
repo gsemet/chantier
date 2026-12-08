@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 844" width="1000" height="844" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How chantier works (simple, direct mode)</title>
-  <desc>A CR is a change request: an idea, a bug, a feature, an intent. In direct mode there is no Foreman session. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff steers the batch itself and starts the Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. While a batch runs, the Chief of Staff's session holds no grill: an optional Griller, another session of yours, grills and specifies beside it.</desc>
+  <desc>A CR is a change request: an idea, a bug, a feature, an intent. In direct mode there is no Foreman session. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff steers the batch itself and starts the Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. At a batch's pause the Chief of Staff starts a read-only retro critic, which checks the retro's points and drops by default. While a batch runs, the Chief of Staff's session holds no grill: an optional Griller, another session of yours, grills and specifies beside it.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -66,6 +66,12 @@
   <text x="373" y="270.5" font-size="12.5" font-weight="700" fill="#a16207" text-anchor="middle">optional</text>
   <g font-size="13" fill="#475569"><text x="96" y="296">another session of yours ·</text><text x="96" y="313">grills and specifies while the batch runs ·</text></g>
   <text x="96" y="330" font-size="12.5" fill="#475569" font-family="ui-monospace, Menlo, monospace">/chantier:griller</text>
+
+  <!-- Retro critic: the Chief of Staff starts it -->
+  <path d="M780,230 V382" stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <rect x="690" y="386" width="180" height="90" rx="9" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="780" y="404" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🔬 Retro critic</text>
+  <g font-size="12" fill="#475569" text-anchor="middle"><text x="780" y="421">read-only: checks</text><text x="780" y="436">the retro's points,</text><text x="780" y="451">drops by default;</text><text x="780" y="468" font-weight="700">the Chief of Staff starts it</text></g>
 
   <!-- Direct mode: the Chief of Staff starts the Drivers itself -->
   <line x1="610" y1="230" x2="610" y2="504" stroke="#334155" stroke-width="1.8"/>
