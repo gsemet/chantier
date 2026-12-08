@@ -189,3 +189,17 @@ class ReadFirst(argparse.Action):
             f"argument {self.option_strings[0]}: runs `{self.const}`: spell it whole, with only "
             f"the options `{self.const}` takes"
         )
+
+
+def add_offered(parser: argparse.ArgumentParser) -> None:
+    """`--offered` and `--provider`: what a T3 Code session says it can start."""
+    parser.add_argument(
+        "--offered",
+        action="append",
+        metavar="PROVIDER/MODEL",
+        help="T3 Code only, repeatable: a model of an enabled provider of "
+        "orchestrator_capabilities",
+    )
+    parser.add_argument(
+        "--provider", help="T3 Code only: the starting thread's own provider instance"
+    )

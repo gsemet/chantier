@@ -14,12 +14,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from chantier import plugin_effort, plugin_files
+from chantier import plugin_files, plugin_lists
 from chantier.board import griller_files as files
 from chantier.board.projects import Project
 from chantier.core.errors import ChantierError
 from chantier.lifecycle.backlog import backlog_folder
-from chantier.playbook import config, edit
+from chantier.playbook import choice, config, edit
 
 ROLE = "board-griller"
 ERROR_MAX = 2000
@@ -121,8 +121,8 @@ def allow_list(run: Run) -> list[str]:
 def _claude(run: Run, exe: str) -> list[str]:
     flags = CLAUDE
     argv = [exe, *flags["print"], flags["agent"], run.agent, flags["model"], run.model]
-    found, _ = plugin_effort.read_effort(run.project.repo, run.host)
-    if value := found.get(ROLE, {}).get("value"):
+    starts, _ = plugin_lists.read_starts(run.project.repo, run.host)
+    if value := starts.effort.get(ROLE, {}).get("value"):
         argv += [flags["effort"], value]
     argv += [flags["new"] if run.first else flags["resume"], run.session]
     argv += [*flags["no-settings"], flags["plugin"], str(run.plugin_root), *flags["no-mcp"]]
@@ -193,9 +193,10 @@ def _role_refusal(host: str, row: dict[str, Any] | None) -> str | None:
 
 
 def availability(project: Project) -> dict[str, Any]:
-    """`available`, `reason` (one line, when not), `host`, `cli` and `model`: a host not told or
-    not proved, the role's start refused, an agent other than the plugin's or a model that does
-    not resolve refuse the action."""
+    """`available`, `reason` (one line, when not), `host`, `cli` and `model` (the first of the
+    role's list, read now: no list is walked here): a host not told or not proved, the role's start
+    refused, an agent other than the plugin's or a model that does not resolve refuse the
+    action."""
     out: dict[str, Any] = {
         "available": False,
         "reason": None,
@@ -216,7 +217,8 @@ def availability(project: Project) -> dict[str, Any]:
     row = next((r for r in rows if r["role"] == ROLE), None)
     out["reason"] = _role_refusal(host, row)
     if out["reason"] is None and row is not None:
-        out["available"], out["model"] = True, row["model"]["effective"]["id"]
+        first = choice.choose(row["model"]["list"]).chosen
+        out["available"], out["model"] = True, first["id"] if first else None
     return out
 
 

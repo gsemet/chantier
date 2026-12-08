@@ -28,8 +28,11 @@ TERRA = "gpt-6.1-terra"
 TOWARDS = "hosts:\n  copilot:\n    roles:\n      coder:\n        model: gpt-6.1-sol\n"
 MINE_FILE = "# mine\nboard:\n  port: 8123 # kept\n"
 BOTH = {"project": "board:\n  port: 1\n", "yml": "board:\n  port: 2\n"}
-FALLBACK_FILE = MINE_FILE + "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol] # mine too\n"
-FALLBACK_TWICE = "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol, gpt-6.1-sol]\n"
+FALLBACK_FILE = MINE_FILE + "hosts:\n  copilot:\n    fallback: [gpt-6.1-sol]\n"
+LIST_FILE = (
+    MINE_FILE + "hosts:\n  copilot:\n    roles:\n      inspector:\n"
+    "        model: [gpt-6.1-sol, gpt-6.1-terra] # mine too\n"
+)
 SHIPPED_MAXIMUM = 400000
 HAIKU = "claude-haiku-5-5"
 EFFORT_FILE = "hosts:\n  claude:\n    roles:\n      coder:\n        effort: low # kept\n"
@@ -71,16 +74,16 @@ def _put_file(folder: Path, text: str, name: str = "chantier.yaml") -> None:
 
 CASES = [
     ("write", {"project": MINE_FILE}, [("coder", "model", TERRA)], OK),
-    ("unknown model", {}, [("coder", "model", "gpt-nope")], CONFLICT),
+    ("malformed model", {}, [("coder", "model", "gpt nope")], CONFLICT),
     ("other key", {}, [("coder", "skills", "x")], BAD),
     ("no host", {}, [("coder", "model", TERRA, None)], BAD),
     ("default", {}, [("coder", "model", "default")], CONFLICT),
     ("both files", BOTH, [("coder", "model", TERRA)], CONFLICT),
     ("refused start", {}, [("coder", "agent", "mine"), ("coder", "model", TERRA)], OK),
     ("overridden", {"repo": TOWARDS}, [("coder", "model", TERRA)], OK),
-    ("keeps fallback", {"project": FALLBACK_FILE}, [("coder", "model", TERRA)], OK),
+    ("keeps a list", {"project": LIST_FILE}, [("coder", "model", TERRA)], OK),
     ("keeps effort", {"project": EFFORT_FILE}, [("coder", "model", HAIKU, "claude")], OK),
-    ("bad fallback", {"project": FALLBACK_TWICE}, [("coder", "model", TERRA)], CONFLICT),
+    ("fallback in file", {"project": FALLBACK_FILE}, [("coder", "model", TERRA)], CONFLICT),
 ]  # fmt: skip
 
 
@@ -105,12 +108,15 @@ def test_the_configuration_is_written_or_refused_through_the_cli(
         return
     assert written is not None
     assert answer["sha256"] == hashlib.sha256(written).hexdigest()
-    assert answer["lines"][-1] == "applies at the next batch" and len(answer["journal"]) == 1
+    applies = ["applies at the next start"]
+    if name == "refused start":  # an agent and a model: a line for each
+        applies = ["model: applies at the next start", "agent: applies at the next batch"]
+    assert answer["lines"][-len(applies) :] == applies and len(answer["journal"]) == 1
     row = _row(answer["view"], "copilot", "coder")
-    if name == "keeps fallback":  # the list, its comment and the other keys stay
+    if name == "keeps a list":  # the user's list, its comment and the other keys stay
         text = written.decode()
-        assert "fallback: [gpt-6.1-sol] # mine too" in text and "port: 8123 # kept" in text
-        assert f"model: {TERRA}" in text
+        assert "model: [gpt-6.1-sol, gpt-6.1-terra] # mine too" in text
+        assert "port: 8123 # kept" in text and f"model: {TERRA}\n" in text
     elif name == "keeps effort":  # the line stays, and the page shows no effort
         assert "        effort: low # kept\n" in written.decode()
         assert HAIKU in written.decode()
@@ -133,7 +139,6 @@ SAVES = [
     ("model", ROLE + "model", [TERRA, "gpt-6.1-sol"]),
     ("slots", "batch.slots", [7, 8]),
     ("parallel", "specifying.parallel", [3, 4]),
-    ("fallback", "hosts.copilot.fallback", [[TERRA], [TERRA, "gpt-6.1-sol"]]),
     ("autocompact", "context.autocompact", [250000, 260000]),
     ("maximum", "context.maximum", [500000, 600000]),
 ]  # fmt: skip
@@ -154,8 +159,6 @@ def test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none(
     def change(value: Any) -> dict[str, Any]:
         if "." in key and not key.startswith("hosts."):
             return {"key": key, "value": value}
-        if name == "fallback":
-            return {"host": "copilot", "key": "fallback", "value": value}
         return _change("coder", name, value)
 
     def save(value: Any, dry: bool = False) -> None:
@@ -174,7 +177,7 @@ def test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none(
         None,
     )
     assert one["new"] is not None and one["old"] != one["new"]
-    assert not isinstance(one["new"], list)  # a list is told as its ids joined by ", "
+    assert not isinstance(one["old"], list)  # the shipped list is told as its ids joined by ", "
     save(values[0])  # the effective value is where it was: no line
     assert len(lines()) == 1
     save(values[1])
@@ -224,7 +227,7 @@ def test_a_dry_run_and_a_stale_hash_write_nothing_and_the_view_shows_resets_and_
     code, answer = call("PUT", {**body, "base_sha256": "0" * 64, "dry_run": False})
     assert code == CONFLICT and "changed since" in answer["error"] and answer["stale"] is True
     assert path.read_bytes() == before
-    bad = {"changes": [_change("coder", "model", "no-such-model")], "base_sha256": view["sha256"]}
+    bad = {"changes": [_change("coder", "model", "no such model")], "base_sha256": view["sha256"]}
     code, answer = call("PUT", {**bad, "dry_run": True})
     assert code == CONFLICT and "stale" not in answer
 
@@ -282,3 +285,20 @@ def test_the_limits_hold_the_context_keys_and_a_save_says_when_they_apply_and_wa
     assert answer["lines"][-1] == warned
     told = config_text({"key": "context.maximum", "old": 400000, "new": 200000})
     assert told.endswith("; applies from each Driver's next take; tell the user, act on nothing")
+
+
+@pytest.mark.parametrize(
+    ("key", "end"),
+    [
+        ("hosts.claude.fallback", "from the next agent start"),  # a key of old journal lines
+        ("hosts.claude.roles.coder.model", "at the next start"),
+        ("hosts.claude.roles.coder.escalation", "at the next start"),
+        ("hosts.claude.roles.coder.agent", "at the next batch"),
+    ],
+)
+def test_a_config_line_says_when_a_roles_key_applies(key: str, end: str) -> None:
+    told = config_text({"type": "config@1", "key": key, "old": None, "new": "a, b"})
+    assert told == (
+        f"config changed on the board: {key} inherited -> a, b; applies {end}; "
+        "for the Chief of Staff: tell the user, act on nothing"
+    )

@@ -215,7 +215,7 @@ def test_the_board_and_config_lines_are_never_duplicates_and_status_holds_none(
     assert len(journal.append(found, [merge], "hub")) == 0  # the merge key is the merge's alone
     out = chantier("status")[1]
     assert not any(x.startswith(("board wrote", "config changed")) for x in out)
-    assert "applies at the next batch" in journal.event_text(role_line())
+    assert "applies at the next start" in journal.event_text(role_line())
     assert journal.event_text(role_line() | {"old": None}).startswith(
         "config changed on the board: hosts.claude-code.roles.coder.model inherited -> b; "
     )

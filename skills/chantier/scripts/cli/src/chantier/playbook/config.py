@@ -13,14 +13,13 @@ from chantier.playbook.board_check import board_key
 from chantier.playbook.ci_check import ci_key
 from chantier.playbook.effort import role_effort
 from chantier.playbook.events_check import events_key
-from chantier.playbook.fallback_check import check_fallback
 from chantier.playbook.limits_check import batch_key, context_key, specifying_key
 from chantier.playbook.models import (
     HOST_FILES,
     HOST_NAMES,
     NAMED_AGENT_MODEL_AT_START,
-    resolve,
 )
+from chantier.playbook.role_models import RESET_TEXT, quoted_default, role_models
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
 from chantier.skill_roles import sessions_of
@@ -141,24 +140,29 @@ def _hosts(node: Node, kline: int, roles_by_host: dict[str, list[str]], bad: Bad
         elif is_reset(hnode):
             continue
         elif hnode.kind != "map" or not hnode.value:
-            bad(hline, f'host "{host}" holds its keys: `roles:`, `timing:` and `fallback:`')
+            bad(hline, f'host "{host}" holds its keys: `roles:` and `timing:`')
         else:
             _host(host, hnode, roles_by_host.get(host, []), bad)
 
 
-HOST_KEYS = ("roles", "timing", "fallback")
+HOST_KEYS = ("roles", "timing")
+# The key the roles' lists replaced: refused in every layer, a reset included.
+FALLBACK_GONE = (
+    "hosts.{host}.fallback is gone: write each role's list instead, "
+    'hosts.{host}.roles.<role>.model: [<first>, <next>], and remove "fallback"'
+)
 
 
 def _host(host: str, node: Node, roles: list[str], bad: Bad) -> None:
     for key, (line, value) in node.value.items():
-        if key not in HOST_KEYS:
+        if key == "fallback":
+            bad(line, FALLBACK_GONE.format(host=host))
+        elif key not in HOST_KEYS:
             bad(line, f'host "{host}": unknown key "{key}": one of {", ".join(HOST_KEYS)}')
         elif is_reset(value):
             continue
         elif key == "roles":
             _roles(value, line, host, roles, bad)
-        elif key == "fallback":
-            check_fallback(host, value, line, bad)
         else:
             check_timing(host, value, line, bad)
 
@@ -323,17 +327,9 @@ _KEYED: dict[str, Callable[[Node, int, Bad], Any]] = {
     "events": events_key,
 }
 
-RESET_TEXT = (
-    '"default" resets the value: write it plain, default; no agent or model is named "default"'
-)
-
-
-def _quoted_default(value: Node) -> bool:
-    return value.kind == "scalar" and not value.plain and value.value == "default"
-
 
 def _role_agent(role: str, kline: int, value: Node, bad: Bad) -> str | None:
-    if _quoted_default(value):
+    if quoted_default(value):
         bad(kline, RESET_TEXT)
     elif value.kind != "scalar" or not value.value.strip():
         bad(kline, f'role "{role}": "agent" is one string')
@@ -341,25 +337,6 @@ def _role_agent(role: str, kline: int, value: Node, bad: Bad) -> str | None:
         bad(kline, f'role "{role}": agent "{value.value}" holds whitespace')
     else:
         return str(value.value)
-    return None
-
-
-def _role_model(
-    host: str, role: str, key: str, at: tuple[int, Node], bad: Bad
-) -> dict[str, Any] | None:
-    """A role's `model` or `escalation` (`at`: its line and node): one model of the host's table."""
-    kline, value = at
-    if _quoted_default(value):
-        bad(kline, RESET_TEXT)
-        return None
-    if value.kind != "scalar" or not value.value.strip():
-        bad(kline, f'role "{role}": "{key}" is one string')
-        return None
-    found, why = resolve(host, value.value)
-    if why:
-        bad(kline, f'role "{role}": {why}')
-    elif found is not None:
-        return {"id": found.id, "name": found.name, "start": found.start}
     return None
 
 
@@ -390,7 +367,7 @@ def _role(on: tuple[str, tuple[str, ...]], role: str, node: Node, bad: Bad) -> d
         if key == "agent":
             got = _role_agent(role, kline, value, bad)
         elif key in ("model", "escalation"):
-            got = _role_model(host, role, key, (kline, value), bad)
+            got = role_models(host, (role, key), (kline, value), bad)
         elif key == "effort":
             got = role_effort(role, kline, value, bad)
         else:

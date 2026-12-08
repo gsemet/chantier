@@ -9,7 +9,7 @@
       ],
       "means": [
         "`mcp__ccd_session__start_session` with `initiation: \"user_asked\"`, `title: \"<title>\"`, `context: \"fresh\"`, no `cwd`, no `preset`, `use_worktree: false`.",
-        "`model`, `effort`: the `foreman:` line's start value and effort; the user's permission mode; leave the session linked.",
+        "`model`, `effort`: the `model:` and `effort:` lines of `brief foreman`'s start block; the user's permission mode; leave the session linked.",
         "A stopped last Foreman on that model may be reused at epoch 1: first tell the user its old context has a cost, and recommend `/compact` (never `/clear`).",
         "Never tell the user that a message wakes a closed session."
       ],
@@ -123,7 +123,7 @@
       ],
       "means": [
         "`Agent` with `subagent_type: chantier:<role>`; `run_in_background: true` for a Driver.",
-        "The `model` parameter only when `$CHANTIER` printed a start value (an alias), as printed; `effort`: see `effort-at-start`."
+        "`model`: the first start value of the `model:` line of `brief`'s start block, none for `(its file's)`; `effort`: see `effort-at-start`."
       ],
       "mark": "proved"
     },
@@ -139,8 +139,8 @@
         "release-driver"
       ],
       "means": [
-        "A named agent starts with a model through the `model` parameter of `Agent`, set to an alias: `opus`, `sonnet` or `haiku`.",
-        "The CLI maps the identifier to the alias: `claude-opus-5-5` is `opus`, `claude-sonnet-5-5` is `sonnet`, `claude-haiku-5-5` is `haiku`.",
+        "A named agent starts with a model through the `model` parameter of `Agent`, set to an alias: `opus`, `sonnet`, `haiku` or `fable`.",
+        "The CLI maps the identifier: `claude-opus-5-5` is `opus`, `claude-sonnet-5-5` `sonnet`, `claude-haiku-5-5` `haiku`, `claude-fable-5-2` `fable`.",
         "The full identifier is not recorded as accepted; the agent's tools stay unchanged."
       ],
       "mark": "untested"
@@ -158,8 +158,8 @@
         "griller"
       ],
       "means": [
-        "`$CHANTIER` printed `effort=<value>`: pass it as the `effort` parameter of `Agent`; none printed: none, but a Driver's worker.",
-        "A Driver passes each worker an effort: the role's when printed, else `medium`, the host's default; a worker given none takes the Driver's."
+        "`brief`'s start block printed `effort: <value>`: pass it as the `effort` parameter of `Agent`; none printed: none.",
+        "A Driver passes each worker an effort: `brief` prints the role's, else `medium`, the host's default; one given none takes the Driver's."
       ],
       "mark": "untested"
     },
@@ -182,7 +182,7 @@
     },
     {
       "capability": "fallback-start",
-      "name": "Start the next model of the user's fallback list",
+      "name": "Start the next model of a role's list",
       "roles": [
         "foreman",
         "chief-of-staff",
@@ -193,8 +193,8 @@
       ],
       "means": [
         "A limit reads in the refusal or the host's error: a usage, weekly, session or rate limit; no wording of it was observed here.",
-        "Start the same role again with the `model` parameter of `Agent` set to the next alias of the `fallback:` line (see `model-at-start`).",
-        "The Foreman: `start_session` with the next model of the list as its `model` (see `start-foreman`)."
+        "Start the same role again with the `model` parameter of `Agent` set to the next alias of `next=` (see `model-at-start`).",
+        "The Foreman: `start_session` with the next model of `brief foreman`'s `next=` as its `model` (see `start-foreman`)."
       ],
       "mark": "untested"
     },
@@ -219,8 +219,8 @@
       ],
       "means": [
         "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-writer`; `effort`: see `effort-at-start`.",
-        "The prompt is the output of `$CHANTIER brief spec-writer`, unchanged.",
-        "The `model` parameter as in `start-driver`, only when `$CHANTIER playbook` printed one."
+        "The prompt is the output of `$CHANTIER brief spec-writer` above `=== start`, unchanged.",
+        "The `model` parameter as in `start-driver`, from the start block `brief` prints after the prompt."
       ],
       "mark": "untested"
     },
@@ -233,8 +233,8 @@
       ],
       "means": [
         "`Agent` with `run_in_background: true` and `subagent_type: chantier:spec-critic`; `effort`: see `effort-at-start`.",
-        "The prompt is the output of `$CHANTIER brief spec-critic`, unchanged.",
-        "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
+        "The prompt is the output of `$CHANTIER brief spec-critic` above `=== start`, unchanged.",
+        "The `model` parameter from `brief`'s start block: `fable`, then `opus`, with the shipped list."
       ],
       "mark": "untested"
     },
@@ -247,8 +247,8 @@
       ],
       "means": [
         "`Agent` with `subagent_type: chantier:retro-critic`; `effort`: see `effort-at-start`.",
-        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>`, unchanged.",
-        "The `model` parameter only when `$CHANTIER playbook` printed one or the user asked for Fable."
+        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>` above `=== start`, unchanged.",
+        "The `model` parameter from `brief`'s start block: `fable`, then `opus`, with the shipped list."
       ],
       "mark": "untested"
     },
@@ -411,10 +411,10 @@
         "foreman"
       ],
       "means": [
-        "The Spec-writer, the Spec critic and the Retro critic run Opus 5.5; the Foreman, every Driver and the workers run Sonnet 5.5.",
-        "Unless `hosts.<host>.roles` sets one (`foreman` too); the defaults are `config/chantier.defaults.yml`'s.",
-        "A task under escalation runs the role's `escalation` model, printed by `$CHANTIER playbook` (`coder`, `debugger`, `conflict-resolver`).",
-        "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5` (Claude Sonnet 5.5), `claude-haiku-5-5` (Claude Haiku 5.5); the name works too."
+        "The Spec-writer runs Opus 5.5, the two critics Fable 5.2 (then Opus 5.5); the Foreman, every Driver and the workers run Sonnet 5.5.",
+        "Each role has an ordered list, `hosts.<host>.roles.<role>.model` (`foreman` too), above `config/chantier.defaults.yml`'s; `brief` prints it.",
+        "A task under escalation runs the role's `escalation` model, printed in `brief`'s start block (`coder`, `debugger`, `conflict-resolver`).",
+        "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2` (Claude Fable 5.2); names work too."
       ],
       "mark": "untested"
     },
@@ -479,7 +479,7 @@
         "griller"
       ],
       "means": [
-        "The surface server starts `claude -p` with the JSON output, as the agent `chantier:board-griller` with `--model <effective model>`.",
+        "The surface server starts `claude -p` with the JSON output, as the agent `chantier:board-griller` with `--model <its list's first>`.",
         "The conversation is fixed by an id and resumed by it; the prompt goes on standard input; no user, project or local settings load; the plugin loads explicitly.",
         "The run works from an allow list alone (the Griller card's \"Started from the board\"); the exact flags are not recorded on this host."
       ],

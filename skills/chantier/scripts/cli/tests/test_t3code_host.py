@@ -13,6 +13,7 @@ import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import PLUGIN_ROOT, Chantier
 from t3_world import STEER, t3_world, write_store
+from test_driver_prompt import brief_path
 from test_playbook_timing import _timing
 
 from chantier.board import griller_host
@@ -113,8 +114,7 @@ def test_t3code_brief_host_and_help(
     monkeypatch.setenv("T3CODE_THREAD_ID", "thread-abc")
     code, out, err = chantier("brief", "chief-of-staff")
     assert code == 0, (out, err)
-    brief_path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
-    text = brief_path.read_text(encoding="utf-8")
+    text = brief_path(out).read_text(encoding="utf-8")
     assert "host: t3code" in text
     assert "=== host rows: t3code" in text
     assert "spec-writer prompt, first line:" in text
@@ -154,8 +154,7 @@ def test_t3code_open_take_and_driver_brief(
     code, out, err = chantier("brief", "cr-driver", "CR-101", "--lease", "1")
     assert code == 0, (out, err)
     assert any("chantier cr-driver for CR-101" in line for line in out)
-    brief_path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
-    assert "=== host rows: t3code" in brief_path.read_text(encoding="utf-8")
+    assert "=== host rows: t3code" in brief_path(out).read_text(encoding="utf-8")
     # pause and close work cleanly on t3code without a false $0.00: no T3 Code store here
     monkeypatch.setenv("CHANTIER_T3CODE_DATA", str(repo / "no-t3-store"))
     for step in (

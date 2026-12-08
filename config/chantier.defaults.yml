@@ -4,10 +4,15 @@
 # project's, or its planning surface's), where `default` takes a value back to this file's.
 # It changes only by a release, together with the agent files, which a test keeps equal to it.
 #
-# One model per plugin role on each host: the exact identifier the role's agent file declares.
+# `model` is a role's ordered list of models (one value is a list of one): a start takes the first
+# the host offers, and the next only when the host does not offer it or refuses it (concepts.md,
+# "Starting an agent"). A list in your chantier.yaml replaces the whole list below. On Claude Code
+# and Copilot the first one is the identifier the role's agent file declares. On T3 Code the lists
+# are bare identifiers: the Claude, then the Gemini, then the OpenAI one. The two critics list
+# Fable first, and fall back to Opus (on T3 Code and Copilot: Fable, Gemini, Astra, Opus, Sol).
 # `foreman` is a session's entry: no agent file declares it; the start of its session passes it.
 #
-# `escalation` is the model a role starts on when a CR escalates (concepts.md, "Escalation"). Only
+# `escalation` is the list a role starts from when a CR escalates (concepts.md, "Escalation"). Only
 # a role that carries one here may set it in a chantier.yaml. On a host that cannot start a named
 # agent with a model (Copilot), the escalated role starts as a generic agent with that model.
 #
@@ -61,9 +66,10 @@ hosts:
         effort: medium
         model: claude-sonnet-5-5
       retro-critic:
-        model: claude-opus-5-5
+        effort: medium
+        model: [claude-fable-5-2, claude-opus-5-5]
       spec-critic:
-        model: claude-opus-5-5
+        model: [claude-fable-5-2, claude-opus-5-5]
       spec-writer:
         model: claude-opus-5-5
       stack-driver:
@@ -103,9 +109,9 @@ hosts:
       release-driver:
         model: claude-opus-5.5
       retro-critic:
-        model: claude-opus-5.5
+        model: [claude-fable-5.2, gemini-4-neon, gpt-6.2-astra, claude-opus-5.5, gpt-6.1-sol]
       spec-critic:
-        model: claude-opus-5.5
+        model: [claude-fable-5.2, gemini-4-neon, gpt-6.2-astra, claude-opus-5.5, gpt-6.1-sol]
       spec-writer:
         model: claude-opus-5.5
       stack-driver:
@@ -119,45 +125,46 @@ hosts:
       ci_reruns: 1
     roles:
       board-griller:
-        model: inherit
+        model: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
       coder:
-        model: inherit
-        escalation: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-sol]
+        escalation: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
       conflict-resolver:
-        model: inherit
-        escalation: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
+        escalation: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
       cr-driver:
         effort: medium
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       debugger:
-        model: inherit
-        escalation: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
+        escalation: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
       demo-explorer:
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-hydrogen, gpt-5.6-luna]
       foreman:
         effort: medium
-        model: claude-sonnet-5-5
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       inspector:
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-sol]
       investigator:
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-hydrogen, gpt-5.6-luna]
       qa-driver:
         effort: medium
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       release-driver:
         effort: medium
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       retro-critic:
-        model: inherit
+        effort: medium
+        model: [claude-fable-5-2, gemini-4-neon, gpt-6.2-astra, claude-opus-5-5, gpt-6.1-sol]
       spec-critic:
-        model: inherit
+        model: [claude-fable-5-2, gemini-4-neon, gpt-6.2-astra, claude-opus-5-5, gpt-6.1-sol]
       spec-writer:
-        model: inherit
+        model: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
       stack-driver:
         effort: medium
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       verifier:
-        model: inherit
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
 
 # How many CRs are specified at once on the project, and how many slots a new batch gets.
 specifying:

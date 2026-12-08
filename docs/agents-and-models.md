@@ -1,6 +1,6 @@
 # Your own agents and models
 
-How to run your own agents in a role, which model each role runs, the fallback models you list for a limit, and the no-fallback rule.
+How to run your own agents in a role, which models each role runs, in what order, and the rule on any other model.
 
 ## Your own agents
 
@@ -16,7 +16,7 @@ hosts:
     roles:
       coder:
         agent: rust-coder
-        model: opus
+        model: [opus, sonnet]
         skills: [jira]
       cr-driver:
         agent: my-driver
@@ -42,14 +42,14 @@ The configuration is read in four layers, weakest to strongest, and merged node 
 
 Each file may be `chantier.yaml` or `chantier.yml`, never both in one place (refused, with both
 paths). A layer carries only what it changes: a mapping merges key by key with the layers below, a
-value (a scalar, or a list such as `skills`) replaces the weaker one whole, and a `prices` entry is
-replaced whole. For example, the surface root sets the Coder's `model: opus` for every project, and
+value (a scalar, or a list such as `skills` or a role's `model` list) replaces the weaker one whole,
+and a `prices` entry is replaced whole. For example, the surface root sets the Coder's `model: opus` for every project, and
 one project's code repository sets `model: sonnet`: that project runs Sonnet, the others Opus.
 
 A stronger layer takes a weaker value back by writing `default` (`~` and `null` read the same) as
 the value. The surface root names `agent: my-coder`, one project's `chantier.yaml` writes
 `agent: default`, and that project runs the plugin's Coder. `model: default` brings back the
-shipped model, and `prices: <id>: default`, `board: default`, `ci: default`, `long_gate: default`
+shipped list, and `prices: <id>: default`, `board: default`, `ci: default`, `long_gate: default`
 and `hosts: copilot: roles: coder: default` do the same for what they name; so does a timing
 setting's `default` (`hosts: claude: timing: session: cache_ttl: default`, or `timing: default`
 for the whole block), which brings back the shipped value. No model and no agent
@@ -58,20 +58,23 @@ after it) is not a reset: it is refused. `chantier playbook` prints each value w
 brackets, and `[reset in <layer>]` for a value taken back. A top-level `roles` key is refused in
 every layer: move it under `hosts.<host>.roles`.
 
-`escalation` names the model a new agent of that role starts on after a named trouble.
-Only `coder`, `debugger` and `conflict-resolver` carry one.
+`model` is one model or an ordered list of them, first choice first; `escalation` takes the same,
+and names the models a new agent of that role starts on after a named trouble. Only `coder`,
+`debugger` and `conflict-resolver` carry one. A list is not empty, names each model once, and on
+T3 Code holds `inherit` only alone. The former `hosts.<host>.fallback` key is refused, with the line
+that says what to write instead.
 `skills` and `tools` list what the role needs, which preflight checks; they restrict nothing.
 
 ### How a role starts
 
-A role starts one of four ways, from its `agent` and `model` (a model equal to the role's default
-counts as none):
+A role starts one of four ways, from its `agent` and the model chosen from its list (on Copilot, a
+model equal to the one the plugin agent's file names counts as none):
 
 | You set | Claude Code | Copilot |
 | --- | --- | --- |
 | nothing | the plugin's agent, its file's model | the same |
 | `agent` only | your agent, its file's model | the same |
-| `model` only | the plugin's agent, with that model, its own tools | a generic agent with the role's contract in its prompt and that model |
+| `model` only | the plugin's agent, with the chosen model, its own tools | a generic agent with the role's contract in its prompt and that model |
 | `agent` and `model` | your agent, with that model | refused, with the reason: name the model in your agent's own file |
 
 A generic agent has the caller's tools, not restricted (`chantier playbook` says so); a role's tools
@@ -81,14 +84,14 @@ generic, or as your own agent, is counted with the Chief of Staff's steering, no
 of `chantier cost` (`cost --explain` says so).
 
 On T3 Code a Driver starts through `delegate_task` with its `brief` prompt, with no agent file of
-the plugin, and its model is `inherit` (the thread's own) by default. A worker starts as the
-plugin's agent (`chantier:<role>`) through the native `Agent` tool: with `inherit` or no model it
-runs its agent file's model, not the parent's; a model you set under `hosts.t3code.roles` is passed
-as `Agent`'s `model` when the `Agent` tool's or the session's model list gives it an alias, else
-(another provider's model, or an id no listed alias names) the worker starts through
-`delegate_task` with that model. On a provider with no `chantier:<role>` type, a worker starts
-through that provider's own subagent tool with its brief's prompt unchanged, else through
-`delegate_task`; neither was tried ([supported hosts](hosts.md)).
+the plugin, on the model the start block prints. A worker starts as the plugin's agent
+(`chantier:<role>`) through the native `Agent` tool when the `Agent` tool's or the session's model
+list gives the printed model an alias, else (another provider's model, or an id no listed alias
+names) through `delegate_task` with that model. `model: inherit` runs the parent's model for every
+role, a worker too, which then starts through `delegate_task` with no model. A worker that runs your
+own agent with no model of yours runs your agent file's model. On a provider with no
+`chantier:<role>` type, a worker starts through that provider's own subagent tool with its brief's
+prompt unchanged, else through `delegate_task`; neither was tried ([supported hosts](hosts.md)).
 
 ### The file's keys
 
@@ -112,10 +115,12 @@ prints the result as `timing:` lines; a running batch keeps the timing it opened
 
 The file's other keys are `prices`, `board` (where [the web board](web-board.md) listens: `host`
 and `port`), `specifying` (`parallel`: the most CRs specified at once on the project, 4 by default), `batch` (`slots`: the slots `open` gives a batch when no `--slots` is given, 4 by default), `events` (`wake_every`: a session's watcher tells its events no sooner than this after its start or its last telling, 20 s by default), `ci` (`beside_gate: true`: a CR's CI runs while its local long gate runs; it spends CI
-minutes on every approved round, off by default) and `long_gate` (`parallel`: how many long gates may run at once; `commands`: the long gate's names and their commands, read only from the code repository's root `chantier.yaml`; [your gates](gates.md)). Only the `chantier` CLI reads these files: it refuses an unknown role, key or model, and an
-incomplete price entry, with the line, and turns a model name into an exact identifier
-(`chantier playbook` shows the result); the agents pass it as printed. On Copilot the names it
-knows are GitHub's own tables (`github/docs`, refreshed by `just copilot-models`): the identifier is
+minutes on every approved round, off by default) and `long_gate` (`parallel`: how many long gates may run at once; `commands`: the long gate's names and their commands, read only from the code repository's root `chantier.yaml`; [your gates](gates.md)). Only the `chantier` CLI reads these files: it refuses an unknown role or key, a model it cannot take on
+that host, and an incomplete price entry, with the line, and turns a model name into an exact
+identifier (`chantier playbook` shows the result); the agents pass it as printed. On Claude Code a
+model outside the names it knows is refused. On Copilot a well-formed identifier outside GitHub's
+tables is accepted as written, so a typo shows only at the start, and a short name that matches
+several models stays refused. The names it knows there are GitHub's own tables (`github/docs`, refreshed by `just copilot-models`): the identifier is
 the display name with each footnote marker (`[^...]`) and `(preview)` dropped, every other
 parenthetical kept, in lower case, each run of spaces made one `-`, dots kept, ends trimmed. An
 identifier the CLI reference does not list is derived by that rule, unproved until `listModels()`
@@ -133,33 +138,52 @@ role uses. Extra review steps stay in a `chantier` section of your `AGENTS.md`:
 ```
 
 A name that is not a built-in role becomes an extra review step: it runs after the Inspector
-approves and answers with the same verdict. A running batch keeps the team it started with.
+approves and answers with the same verdict. A running batch keeps the agents, skills and tools it
+started with; models and efforts are read again at each start
+([When a change applies](#when-a-change-applies)).
 
-## Fallbacks
+## The role's list
 
-When a limit of your account or plan (a usage, weekly, daily, session or rate limit, a quota)
-refuses a role's model, chantier can start the same role again on the next model of a list you
-wrote, one list per project and host, for every role:
+Each role has an ordered list of models per host. A start takes the first one the starting session
+can start; the ones after it are there when it cannot:
 
 ```yaml
 hosts:
-  claude:
-    fallback: [sonnet, haiku]
+  t3code:
+    roles:
+      coder:
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-sol]
+      retro-critic:
+        model: [claudeAgent/claude-fable-5-2, antigravity/gemini-4-neon]
 ```
 
-Each entry is a model of that host, as `model` takes it, listed once; `inherit` is refused on T3
-Code. A list in a stronger layer replaces a weaker layer's list whole, and `default` takes it back
-([The layers](#the-layers)). chantier ships no list: with none, a limit stops the agent and is
-reported, as before. The list is read live, never recorded in a batch: a change applies to the
-agents started afterwards. The agent's parent makes the switch, only on a refusal or a host
-failure whose exact text names a limit, on the first model not yet refused for that start, and
-writes a note; you are told afterwards, never asked first. An agent already running stays on its
-fallback until it ends; the next start takes the role's preferred model again. On Copilot a role
-that runs your own agent cannot fall back (your agent cannot start with a model), and
-`chantier playbook` says so on its `fallback:` line. Your own sessions (the Chief of Staff, a
-Griller) never switch: the Chief of Staff names the first model of the list for you to resume on.
+At each start the agent that starts another runs `chantier brief`, which prints the prompt and, below
+it, a `=== start` block: the agent, the chosen model, `next=` (the ones after it), `skipped=` (the
+ones the host does not offer), the escalation models and the effort. On T3 Code it passes what the
+host offers (`--offered <provider>/<model>`) and its own provider (`--provider`), which is kept when
+it offers the model; an entry written without a provider matches any, and a `.` and a `-` in a
+version are the same. With none of the list offered, the start stops and says which models it
+tried; `model: inherit` there runs the parent's model. On Claude Code and Copilot every entry counts
+as available, and a refused start moves along the list.
 
-To set the models and this list from the chat, with recommendations from what your host offers, run
+The agent's parent moves along the list only when the host does not offer the model, or when the
+exact text of a refusal or of the host failure says the model or its provider is unavailable, that
+the identifier is unknown or refused, or that a limit of your account or plan was reached. Any other
+refusal stops. It writes a note, and you are told afterwards, never asked first. An agent already
+running keeps its model until it ends; the next start takes the first model again. On Copilot a role
+that runs your own agent has no list of its own (your agent cannot start with a model). Your own
+sessions (the Chief of Staff, a Griller) never switch.
+
+An escalation walks its own list. When none of it can start, that unit stops: chantier says which
+models failed and asks you.
+
+### When a change applies
+
+The lists and the efforts are read from your files at each start, so a change applies at the next
+start, in a running batch too. A running agent keeps its model. Agents, skills, tools and timing stay
+those the batch opened with.
+
+To set the lists from the chat, with recommendations from what your host offers, run
 `/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.
 
 ## The Drivers' context limits
@@ -224,46 +248,58 @@ Known gaps:
 
 ## Models
 
-The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
-agent file's; the Foreman is a session, with no agent file to be equal to. On T3 Code every role's
-default is `inherit` (for a Driver, the model of the thread that starts it; for a worker, started as
-the plugin's agent, its agent file's model), except the Foreman's: `claude-sonnet-5-5`, effort
-`medium`. `chantier playbook` prints the Foreman's `foreman:` line, which its start takes;
-`hosts.<host>.roles.foreman` sets its `model` and `effort`, and no other key.
+The default lists are in the plugin's `config/chantier.defaults.yml`. On Claude Code and Copilot
+the first model of a role's list is the one its agent file names; the Foreman is a session, with no
+agent file. `chantier playbook` prints each role's line, the Foreman's as `foreman:`; the start
+itself takes `brief`'s start block. `hosts.<host>.roles.foreman` sets its `model` and `effort`, and no
+other key.
 
-| Role | Claude | Copilot |
-| --- | --- | --- |
-| Chief of Staff | your session (Opus 5.5 recommended) | your session |
-| Foreman | Sonnet 5.5, effort medium | Claude Sonnet 5.5 |
-| Stack and release drivers | Sonnet 5.5 | Claude Opus 5.5 |
-| CR driver | Sonnet 5.5 | Claude Sonnet 5.5 |
-| QA driver | Sonnet 5.5 | Claude Sonnet 5.5 |
-| Coder | Sonnet 5.5 | GPT-6.1 Sol |
-| Investigator, Demo explorer | Sonnet 5.5 | GPT-5.6 Luna |
-| Inspector | Sonnet 5.5 | GPT-6.1 Sol |
-| Verifier, Debugger, Conflict resolver | Sonnet 5.5 | GPT-6.1 Terra |
-| Spec-writer | Opus 5.5 | Claude Opus 5.5 |
-| Spec critic | Opus 5.5 (Fable on request) | Claude Opus 5.5 |
-| Retro critic | Opus 5.5 | Claude Opus 5.5 |
-| Board's Griller | Opus 5.5 | Claude Opus 5.5 |
+Claude Code ships the first column below, T3 Code the three columns in this order (identifiers with
+no provider name), Copilot its own column, a list of one. The two critics have longer lists, given
+under the table:
 
-The board's Griller runs only the plugin's own agent: its model is yours to set, its agent is not (see [the web board](web-board.md#the-boards-griller)).
+| Role | Claude Code and T3 Code, first | T3 Code, second | T3 Code, third | Copilot |
+| --- | --- | --- | --- | --- |
+| Chief of Staff | your session (Opus 5.5 recommended) | | | your session |
+| Foreman | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
+| Stack and release drivers | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.5 |
+| CR driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
+| QA driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
+| Coder | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
+| Investigator, Demo explorer | Sonnet 5.5 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
+| Inspector | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
+| Verifier, Debugger, Conflict resolver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | GPT-6.1 Terra |
+| Spec-writer | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
+| Spec critic | Fable 5.2 | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
+| Retro critic | Fable 5.2, effort medium | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
+| Board's Griller | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
+| Escalation (Coder, Debugger, Conflict resolver) | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
+
+The Spec critic and the Retro critic share one list, so that a critic still runs where the dearest
+models are not available (an organisation may disable them):
+
+- Claude Code: Fable 5.2, then Opus 5.5.
+- T3 Code and Copilot: Fable 5.2, Gemini 4 Neon, GPT-6.2 Astra, Opus 5.5, GPT-6.1 Sol. On Copilot
+  `gemini-4-neon` and `gpt-6.2-astra` are not in GitHub's tables (accepted as written), and every
+  entry after the first starts a generic agent.
+
+The board's Griller runs only the plugin's own agent: its models are yours to set, its agent is not (see [the web board](web-board.md#the-boards-griller)). It runs on Claude Code only, so its T3 Code list has no effect today.
 
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
-takes a layer's value back and passes none. The shipped defaults set `medium` for the Foreman and
-the four Drivers (CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its
-host's default.
-The Driver's `Team:` line prints each worker's effort, that default included, for the Driver to pass,
-so its own effort does not lower its workers. Claude Code and
-T3 Code apply it at the agent's start (`chantier host effort-at-start`), and the board's Griller
-run gets it too. Copilot refuses the key. A running batch keeps the efforts it opened with; the
-board's Configuration page neither shows nor changes them.
+takes a layer's value back and passes none. The shipped defaults set `medium` for the Foreman, the
+four Drivers (CR, stack, QA and release) and the Retro critic on Claude Code and T3 Code; every other
+role keeps its host's default. The effort applies to whichever model of the list runs. `brief`'s
+start block prints each worker's effort, that default included, for the Driver to pass, so its own
+effort does not lower its workers. Claude Code and T3 Code apply it at the agent's start
+(`chantier host effort-at-start`), and the board's Griller run gets it too. Copilot refuses the key.
+The board's Configuration page neither shows nor changes the efforts.
 
-By default every role but the Spec-writer, the Spec critic, the Retro critic and the board's Griller runs Sonnet 5.5 on Claude Code. The roles that judge
+By default the Spec-writer and the board's Griller run Opus 5.5 on Claude Code, the Spec critic and
+the Retro critic run Fable 5.2, and every other role Sonnet 5.5. The roles that judge
 keep cards with goals and boundaries, not procedures. On a named trouble a coding task goes to a new
-agent on the role's `escalation` model (Opus 5.5 by default, set per role in the configuration),
-once per CR and then the user, and the report says so. On Copilot the agent files' models run when no
+agent on the role's `escalation` list (first Opus 5.5 by default, set per role in the
+configuration), once per CR and then the user, and the report says so. On Copilot the agent files' models run when no
 model is passed; a model you set starts a generic agent until Copilot is proved to start a named
 agent with a model (the eval's probe). The agent files set `model-policy: required`, except the
 Coder's, which leaves it out for that probe: with the policy, the file's model wins over a model
@@ -272,12 +308,12 @@ passed at the start
 seen in the Copilot App in CR-296 (a Coder started with GPT-6.1 Sol ran on its file's GPT-5.6
 Luna).
 
-**No other model without your yes:** chantier's agents start the Foreman, an agent or a session on a
-model other than the configured one only after asking you directly, naming the role, the model and
-the effect on cost, and getting an explicit yes for that role and model. What you wrote in a
-`chantier.yaml`, the escalation model and your `fallback` list already count as that yes. It is a rule
-of the agents' cards: the CLI does not check the model a session runs on.
+**No model outside the list without your yes:** chantier's agents start the Foreman, an agent or a
+session on a model outside the role's list only after asking you directly, naming the role, the model
+and the effect on cost, and getting an explicit yes for that role and model. What you wrote in a
+`chantier.yaml` and the shipped lists already count as that yes. It is a rule of the agents' cards:
+the CLI does not check the model a session runs on.
 
-**No fallback but your own list:** if a host refuses a model, a tool or an agent, chantier stops
-and says so; it never picks a look-alike or a workaround. The one exception is a limit and your
-`fallback` list ([Fallbacks](#fallbacks)): the next model you listed starts, and nothing else.
+**No look-alike:** if a host refuses a tool or an agent, or a model for another reason than the ones
+above ([The role's list](#the-roles-list)), chantier stops and says so; it never picks a look-alike or
+a workaround.

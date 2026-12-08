@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
 
-from chantier.plugin_files import _agent_files, contract_lines, recorded_escalation, skill_dir
+from chantier.playbook.lists import Starts
+from chantier.plugin_files import _agent_files, contract_lines, skill_dir
 from chantier.skill_roles import first_line
 
 
@@ -32,12 +32,10 @@ def first_line_template(host: str, role: str) -> str | None:
     return found[1] if found else None
 
 
-def role_contract_lines(host: str, role: str, record: Any) -> list[str]:
-    """The contract lines of one role (`contract_lines`) for the batch `record`'s playbook and
-    escalation: its agent's body when the configuration starts it as a generic agent."""
+def role_contract_lines(host: str, role: str, starts: Starts) -> list[str]:
+    """The contract lines of one role (`contract_lines`): its agent's body when a model of its
+    lists starts it as a generic agent."""
     path = agent_file(host, role)
     if path is None:
         return []
-    return contract_lines(
-        role, path.read_text(encoding="utf-8"), record.playbook, recorded_escalation(record)
-    )
+    return contract_lines(role, path.read_text(encoding="utf-8"), starts)

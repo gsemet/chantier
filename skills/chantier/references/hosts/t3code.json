@@ -9,8 +9,8 @@
       ],
       "means": [
         "`t3_thread_launch` with `title: \"<title>\"`, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree) and `modelSelection`.",
-        "`modelSelection`: the `foreman:` line's model (`<provider>/<model>`, a bare id being Claude's), effort in `options`; `inherit`: no model.",
-        "A provider, model or effort option the host lacks: start nothing and report the exact text; never start without it or with another.",
+        "`modelSelection`: the `<provider>/<model>` of `brief foreman`'s start block, effort in `options` (`thought_level` counts); `inherit`: no model.",
+        "A provider or model the host lacks: take the next of `next=`. No effort option: start nothing and report the exact text.",
         "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
       ],
       "mark": "untested"
@@ -124,7 +124,7 @@
       ],
       "means": [
         "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
-        "`target: {providerInstanceId, model}` for a non-`inherit` model, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
+        "`target: {providerInstanceId, model}` for the printed pair, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
         "Driver's whole first call in chantier's repo: 62-69k tokens, host text 45-52k; no `delegate_task` setting lowers it: `docs/proofs/t3code.md#start-driver`.",
         "A worker (demo explorer too), brief unchanged: ways below; no `chantier:<role>` type: native subagent (never tried here), else `delegate_task`; note which."
       ],
@@ -134,7 +134,7 @@
           "means": [
             "Every worker but the next way's: `subagent_type: \"chantier:<role>\"`, also for a bare role name or no agent printed, `run_in_background: false`.",
             "An agent the user named is passed as printed; a printed model that `Agent`'s `model` offers goes there (see `model-at-start`).",
-            "No model printed, or `inherit`: no `model`, and the agent file's model runs, not the parent's.",
+            "No model printed (the user's agent): no `model`, its file's runs. `inherit`: `delegate_task` with no model, so the parent's model runs.",
             "Its `effort`: see `effort-at-start`."
           ],
           "mark": "proved"
@@ -142,7 +142,7 @@
         {
           "tool": "delegate_task",
           "means": [
-            "A worker only for another provider's model, an id that no listed `Agent` alias names, or a provider with no native subagent tool.",
+            "A worker only for another provider's model, an id no listed `Agent` alias names, `inherit`, or a provider with no native subagent tool.",
             "`target` with that exact model, `mode: \"wait\"` or `\"async\"`, `isolation: \"shared\"`; say why in the Driver's note."
           ],
           "mark": "untested"
@@ -162,10 +162,10 @@
         "release-driver"
       ],
       "means": [
-        "A worker's `Agent` `model`: an alias it lists; for an id, the alias only when `Agent`'s or the session's own model list names that id for it.",
-        "A worker with no model or `inherit`: no `model`, the agent file's model runs; an id no listed alias names goes by `delegate_task` (`start-driver`).",
-        "Before the first `delegate_task`, `orchestrator_capabilities` once; `inherit` omits `target` (but `effort-at-start`), `<provider>/<model>` sets both.",
-        "If the requested provider or model is disabled or absent, stop and report it with its exact text."
+        "A worker's `Agent` `model`: an alias it lists; for your own provider's model, only when `Agent` or your model list names that id for the alias.",
+        "The user's agent with no model: no `model`, its file's runs. `inherit`: by `delegate_task` with no `model`; so is an id no alias names.",
+        "Build `--offered <provider>/<model>` from `orchestrator_capabilities` (`models`); a printed `<provider>/<model>` sets both parts of `target`.",
+        "A provider or model disabled, absent or `model_unavailable`: take the next entry of `next=`, as `fallback-start` says."
       ],
       "mark": "untested"
     },
@@ -182,10 +182,10 @@
         "griller"
       ],
       "means": [
-        "A Driver (`delegate_task`), when printed: `target.options: {\"effort\": \"<value>\"}`; with model `inherit`, `target` holds provider and options alone.",
-        "No `effort` option for that provider in `orchestrator_capabilities`: start without it and say one line naming role, effort and provider.",
-        "A Driver passes each worker an effort: the role's when printed, else `high`, the host's default; one given none takes the Driver's.",
-        "A worker's goes as `Agent`'s `effort`; any `delegate_task` child, of any role, gets it as `target.options`."
+        "A printed effort goes in the provider's reasoning option of `orchestrator_capabilities`: `effort` (Claude), `thought_level` (Antigravity).",
+        "No such option or value: start without it and say one line naming role, effort and provider.",
+        "A Driver passes each worker an effort: `brief` prints the role's, else `high`, the host's default; one given none takes the Driver's.",
+        "A worker's goes as `Agent`'s `effort`; a `delegate_task` child gets it in `target.options` (with `inherit`, provider and options alone)."
       ],
       "mark": "untested"
     },
@@ -208,7 +208,7 @@
     },
     {
       "capability": "fallback-start",
-      "name": "Start the next model of the user's fallback list",
+      "name": "Start the next model of a role's list",
       "roles": [
         "foreman",
         "chief-of-staff",
@@ -219,8 +219,8 @@
       ],
       "means": [
         "A limit reads in the refusal or the provider's error: a usage, weekly or rate limit, a quota; no wording of it was observed here.",
-        "The next entry of the `fallback:` line: a worker's as `Agent`'s `model`; a Driver's or another provider's by `delegate_task` (see `model-at-start`).",
-        "The Foreman: `t3_thread_launch` with the next model of the list in `modelSelection` (see `start-foreman`)."
+        "The next entry of `next=` on the start block: run `brief` again with `--offered`, and start a new agent of the same role on it.",
+        "The Foreman: `t3_thread_launch` with the next model of `brief foreman`'s `next=` in `modelSelection` (see `start-foreman`)."
       ],
       "mark": "untested"
     },
@@ -241,11 +241,12 @@
       "capability": "start-spec-writer",
       "name": "Start the Spec-writer",
       "roles": [
-        "chief-of-staff"
+        "chief-of-staff",
+        "griller"
       ],
       "means": [
         "`delegate_task` with `role: \"design\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-writer`.",
-        "Pass `target` when `hosts.t3code.roles.spec-writer.model` is not `inherit`, or for an effort (`effort-at-start`)."
+        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
       ],
       "mark": "untested"
     },
@@ -258,7 +259,7 @@
       ],
       "means": [
         "`delegate_task` with `role: \"review\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-critic`.",
-        "Pass `target` when `hosts.t3code.roles.spec-critic.model` is not `inherit`, or for an effort (`effort-at-start`)."
+        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
       ],
       "mark": "untested"
     },
@@ -271,9 +272,9 @@
       ],
       "means": [
         "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt of `$CHANTIER brief retro-critic --points <file>`.",
-        "Pass `target` when `hosts.t3code.roles.retro-critic.model` is not `inherit`, or for an effort (`effort-at-start`)."
+        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
       ],
-      "mark": "proved"
+      "mark": "untested"
     },
     {
       "capability": "message-driver",
@@ -429,15 +430,20 @@
       "name": "Models",
       "roles": [
         "chief-of-staff",
-        "foreman"
+        "foreman",
+        "cr-driver",
+        "stack-driver",
+        "qa-driver",
+        "release-driver",
+        "griller"
       ],
       "means": [
         "`orchestrator_capabilities` lists enabled providers (`providerInstanceId`), their `models` and `options`, plus the inherited provider and model.",
-        "`config/chantier.defaults.yml`: `foreman` has a model of its own, other `t3code` roles `inherit` (a Driver: its starter's; a worker: its file's).",
-        "In `chantier.yaml`, `hosts.t3code.roles.<role>.model` and `escalation` accept `inherit`, `<model>` or `<provider>/<model>`.",
-        "A worker's `<provider>/<model>` on the parent's own provider: the `<model>` part as `Agent`'s `model`, by the alias rule of `model-at-start`."
+        "Each role has an ordered list, `hosts.t3code.roles.<role>.model` and `escalation`: `<model>`, `<provider>/<model>`, or `inherit` alone.",
+        "`brief` and `playbook` take `--offered <provider>/<model>`, once per model of an enabled provider, and `--provider`, your thread's own instance.",
+        "An entry printed `skipped=` may only be missing from the short list: look it up with `search`, and run the command again."
       ],
-      "mark": "proved"
+      "mark": "untested"
     },
     {
       "capability": "session-skills-tools",

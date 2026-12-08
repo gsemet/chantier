@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from batch_helpers import name_gate
 from conftest import SKILL, Chantier, sh
-from test_driver_prompt import brief_of
+from test_driver_prompt import brief_of, prompt_of
 
 from chantier.commands.allow_samples import RECOMMENDED_ALLOW, SAMPLES, filled_allow
 from chantier.commands.permissions import rule_matches
@@ -76,7 +76,7 @@ def _worker_briefs(chantier: Chantier, out: list[str], repo: Path) -> None:
         f'chantier verifier for CR-101 "Fix login" of batch {batch}, '
         f"in the project {repo.resolve().as_posix()}."
     )
-    assert short[-1].endswith("/CR-101-verifier.md whole, first.")
+    assert prompt_of(short)[-1].endswith("/CR-101-verifier.md whole, first.")
 
 
 @pytest.mark.parametrize("host", ["claude", "copilot"])

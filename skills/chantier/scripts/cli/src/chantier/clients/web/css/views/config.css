@@ -91,6 +91,11 @@
   font-size: var(--text-small);
 }
 
+.config .mlist {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
 .config select,
 .config input[type="text"] {
   padding: var(--space-off-5) var(--space-2);

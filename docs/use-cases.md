@@ -184,15 +184,14 @@ another round.
 > "Which agents and models?" · "Back to the default coder."
 
 The Chief of Staff writes the team in `chantier.yaml` (the review steps stay in the `chantier`
-section of `AGENTS.md`), so your colleagues get the same one. The next batch uses it; a running batch keeps the team it started with.
+section of `AGENTS.md`), so your colleagues get the same one. The next batch uses it; a running batch keeps the agents it started with, and reads the models again at each start.
 
 > "Set the models." (`/chantier:configure`)
 
-In any session, with or without a batch, it asks in the chat which model each role runs on this
-host and which fallback models take over when a limit refuses one, recommends from what the host
-offers, restates every change and writes the project's `chantier.yaml` only after your yes
-([fallbacks](agents-and-models.md#fallbacks)). A model change applies from the next batch; the
-fallback list applies to every agent started afterwards, even in a running batch.
+In any session, with or without a batch, it asks in the chat which models each role runs on this
+host, in what order, recommends from what the host offers, restates every change and writes the
+project's `chantier.yaml` only after your yes ([the role's list](agents-and-models.md#the-roles-list)).
+A change applies to every agent started afterwards, even in a running batch.
 
 ## Know what it costs
 

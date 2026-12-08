@@ -16,6 +16,7 @@ from pathlib import Path
 from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
+from chantier.commands.brief_start import own_contract, start_block
 from chantier.commands.crs import batch_cr
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
@@ -36,18 +37,17 @@ from chantier.driver_prompt import (
 )
 from chantier.host_rows import HostRow, load_rows, row_lines
 from chantier.lifecycle.stages import cr_directory
-from chantier.playbook.lines import team_lines, timing_lines, worker_effort
+from chantier.playbook.lines import team_lines, timing_lines
 from chantier.plugin_files import (
     chief_prompt_lines,
     cli_command,
     detect_host,
     project_instructions,
-    read_escalation,
-    read_playbook,
     recorded_timing,
     review_steps,
     skill_dir,
 )
+from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import first_line_template, role_contract_lines
 from chantier.roles_data import Role, load_roles
 from chantier.stack_shape import shape_line
@@ -151,13 +151,12 @@ def _cr_roles(
         facts = cr_facts(repo, batch, d, c)
         block = _cr_driver_block(repo, batch, c, facts)
         block.team, block.reviews = team_lines(d), review_steps(repo, host)
-        block.effort = worker_effort(d)
         block.lease, block.number = leases.driver_line(c.id, lease), lease.n
         block.note = _take_note(repo, batch, c.id, lease.n)
-        return _driver_facts(row, d, block, facts[0]), batch, host, d
+        return _driver_facts(repo, d, (row, block), facts[0]), batch, host, d
     head = unit_facts(repo, batch, d, c)
     writes = worker_writes(c, folder)
-    lines = [*head, *role_contract_lines(host, role.name, d), writes]
+    lines = [*head, *role_contract_lines(host, role.name, read_starts(repo, host, d)[0]), writes]
     title = shown_title(repo.store, c.title, folder)
     fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": repo.root.as_posix()}
     found = Facts(lines, fill, writes.removeprefix("writes: "), _worktree(head))
@@ -169,10 +168,12 @@ def _worktree(lines: list[str]) -> str | None:
 
 
 def _driver_facts(
-    row: DriverRow, d: BatchRecord, block: DriverBlock, head: str | None = None
+    repo: Repo, d: BatchRecord, given: tuple[DriverRow, DriverBlock], head: str | None = None
 ) -> Facts:
-    """A Driver's facts: `head`, when the unit has one, then its prompt's lines."""
-    lines = [*([head] if head else []), *driver_prompt_lines(row, d, block)]
+    """A Driver's facts (`given`: its row and block): `head`, if any, then its prompt's lines."""
+    row, block = given
+    starts = read_starts(repo, d.host, d)[0]
+    lines = [*([head] if head else []), *driver_prompt_lines(row, d, block, starts)]
     return Facts(lines, block.fill, block.writes if row.writes else None, _worktree(block.middle))
 
 
@@ -187,7 +188,7 @@ def _stack_driver(
     row = driver_row(d.host, "take stack")
     note = _take_note(repo, batch, None, args.lease)
     block, _ = stack_block(repo, batch, d, args.lease, note)
-    return _driver_facts(row, d, block), batch, d.host, d
+    return _driver_facts(repo, d, (row, block)), batch, d.host, d
 
 
 def _qa_driver(
@@ -202,7 +203,7 @@ def _qa_driver(
     row = driver_row(d.host, "order qa")
     branch = qa_default_branch(repo)
     block = qa_block(repo, batch, (order.id, order.cr), branch, args.lease, order.note)
-    return _driver_facts(row, d, block), batch, d.host, d
+    return _driver_facts(repo, d, (row, block)), batch, d.host, d
 
 
 def _folder(repo: Repo, unit: str) -> Path:
@@ -248,15 +249,13 @@ def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) ->
 
 
 def _chief_lines(repo: Repo, host: str) -> list[str]:
-    resolved, _ = read_playbook(repo, host)
-    escalated, _ = read_escalation(repo, host)
     found = project_instructions(repo)
     return [
         *_base(repo, None),
         f"planning folder: {repo.changes.as_posix()}",
         f"project instructions: {found.as_posix() if found else 'none'}",
         f"host: {host}",
-        *chief_prompt_lines(host, repo.root.as_posix(), None, resolved, escalated),
+        *chief_prompt_lines(host, repo.root.as_posix(), None, read_starts(repo, host)[0]),
     ]
 
 
@@ -362,10 +361,11 @@ def brief(args: argparse.Namespace) -> list[str]:
     card, floor = _card_files(role, args.cards)
     card_text, floor_text = _read_text(card), _read_text(floor)
     facts, batch, host, folder = _facts(repo, role, args)
+    start = start_block(repo, role.name, (host, batch), (args.offered, args.provider))
     parts = [
         card_text.rstrip("\n"),
         "=== floor\n" + floor_text.rstrip("\n"),
-        "=== facts\n" + "\n".join(facts.lines),
+        "=== facts\n" + "\n".join([*facts.lines, *own_contract(repo, role, host, batch)]),
         *([points_section(args.points, repo.changes)] if args.points is not None else []),
         f"=== host rows: {host}\n" + "\n".join(_rows(role, host)),
         closing(role.name),
@@ -380,7 +380,7 @@ def brief(args: argparse.Namespace) -> list[str]:
         / f"{name}-{role.name}.md"
     )
     write_file(path, "\n\n".join(parts) + "\n")
-    return _short_prompt(role, host, facts, path)
+    return [*_short_prompt(role, host, facts, path), *start]
 
 
 def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:

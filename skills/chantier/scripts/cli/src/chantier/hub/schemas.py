@@ -148,10 +148,11 @@ def config_text(e: dict[str, Any]) -> str:
     old = "inherited" if e.get("old") is None else e.get("old")
     new = "inherited" if e.get("new") is None else e.get("new")
     if key not in LIMITS:
-        fallback = str(key).startswith("hosts.") and str(key).endswith(".fallback")
-        when = "applies from the next agent start" if fallback else "applies at the next batch"
+        end = str(key).rpartition(".")[2]  # `fallback`: a key of old journal lines
+        when = "at the next start" if end in ("model", "escalation") else "at the next batch"
+        when = "from the next agent start" if end == "fallback" else when
         return (
-            f"config changed on the board: {key} {old} -> {new}; {when}; "
+            f"config changed on the board: {key} {old} -> {new}; applies {when}; "
             "for the Chief of Staff: tell the user, act on nothing"
         )
     head = f"config changed on the board: {key} {e.get('old')} -> {e.get('new')}"

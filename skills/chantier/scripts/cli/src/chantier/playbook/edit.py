@@ -1,10 +1,10 @@
 """The configuration as the board's Configuration page shows and edits it, role-free: `config_view`
 reads the layers (`layers.py`) and says, for each host and role, the value of `agent`, `model` and
-`escalation` in each layer, the one that applies, its layer, how the role starts and whether the
-repository's file overrides what the page writes, and each host's fallback list
-(`hosts.<host>.fallback`); `edit_surface_file` changes those keys in the surface's
-`projects/<name>/chantier.yaml`, keeping its other keys and comments. It also gives the Limits
-tab's limits and the context limits' warnings (`context_warnings`, never a refusal)."""
+`escalation` in each layer, the one that applies (a model or an escalation as its ordered list), its
+layer, how the role starts and whether the repository's file overrides what the page writes;
+`edit_surface_file` changes those keys (one value each) in the surface's
+`projects/<name>/chantier.yaml`, keeping the rest. It also gives the Limits tab's limits and the
+context limits' warnings (`context_warnings`, never a refusal)."""
 
 from __future__ import annotations
 
@@ -19,11 +19,11 @@ from chantier.core.repo import Repo
 from chantier.lifecycle.stages import changes_lock
 from chantier.playbook import (
     config,
-    edit_fallback,
     edit_text,
     edit_views,
     escalation,
     layers,
+    lists,
     models,
 )
 from chantier.playbook.limits_check import LIMIT_KEYS
@@ -81,9 +81,10 @@ def _read_bytes(path: Path) -> bytes | None:
 # --- reading ------------------------------------------------------------------------------------
 
 
-def _leaf(tree: Node | None, path: tuple[str, ...]) -> str | None:
-    """What a layer holds at a path: its text, `"reset"` for a plain `default`, `~` or `null` at
-    the leaf or above it, None when it holds nothing."""
+def _leaf(tree: Node | None, path: tuple[str, ...]) -> str | list[str] | None:
+    """What a layer holds at a path: its text, the texts of a list of several (a list of one is its
+    text), `"reset"` for a plain `default`, `~` or `null` at the leaf or above it, None when it
+    holds nothing."""
     node = tree
     for key in path:
         if node is None or node.kind != "map" or key not in node.value:
@@ -91,12 +92,15 @@ def _leaf(tree: Node | None, path: tuple[str, ...]) -> str | None:
         node = node.value[key][1]
         if is_reset(node):
             return "reset"
-    return str(node.value) if node is not None and node.kind == "scalar" else None
+    if node is None or node.kind == "map":
+        return None
+    texts = [str(item.value) for item in lists.items(node)]
+    return texts[0] if len(texts) == 1 else texts or None
 
 
 def _by_layer(
     defaults: Node | None, user: list[layers.Layer], path: tuple[str, ...]
-) -> dict[str, str | None]:
+) -> dict[str, str | list[str] | None]:
     held = {layer.label: layer.tree for layer in user}
     return {
         label: _leaf(defaults if label == "defaults" else held.get(label), path) for label in LABELS
@@ -110,12 +114,20 @@ def _model_entry(host: str, text: str) -> dict[str, str] | None:
 
 def _effective_model(
     host: str, role: str, node: Node | None, defaults: Node | None
-) -> tuple[dict[str, str] | None, str | None]:
+) -> dict[str, Any]:
+    """The list of models that applies to a role, its first entry (`effective`) and its layer."""
     if node is not None and "model" in node.value:
         held = node.value["model"][1]
-        return _model_entry(host, str(held.value)), held.layer
-    named = layers.default_model(defaults, host, role)
-    return (_model_entry(host, named) if named else None), ("defaults" if named else None)
+        found = [_model_entry(host, str(item.value)) for item in lists.items(held)]
+        entries, layer = [m for m in found if m], held.layer
+    else:
+        shipped = lists.default_list(defaults, host, role, "model")
+        entries, layer = [{"id": m.id, "name": m.name} for m in shipped], "defaults"
+    return {
+        "effective": entries[0] if entries else None,
+        "list": entries,
+        "layer": layer if entries else None,
+    }
 
 
 def _effective_agent(host: str, role: str, node: Node | None, start: str) -> tuple[str, str | None]:
@@ -151,7 +163,6 @@ def _row(
     session = role in judged.sessions  # no agent: neither its name nor its tools
     start = "refused" if refusal else str(rec.get("start", "session" if session else "plugin"))
     agent, agent_layer = (None, None) if session else _effective_agent(host, role, node, start)
-    model, model_layer = _effective_model(host, role, node, defaults)
     where, keys = _overridden(user, host, role)
     return {
         "role": role,
@@ -162,8 +173,7 @@ def _row(
         },
         "model": {
             "layers": _by_layer(defaults, user, ("hosts", host, "roles", role, "model")),
-            "effective": model,
-            "layer": model_layer,
+            **_effective_model(host, role, node, defaults),
         },
         "escalation": escalation.row(host, role, node, defaults, judged.refusals)
         | {"layers": _by_layer(defaults, user, ("hosts", host, "roles", role, "escalation"))},
@@ -205,21 +215,19 @@ def _host(
             {**_row(host, r, user, defaults, judged), "description": descriptions.get(r)}
             for r in roles_by_host[host]
         ],
-        "fallback": edit_fallback.view(host, user, defaults, LABELS),
+        "fallback": edit_views.no_fallback(LABELS),
     }, judged
 
 
 def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
     """The merged tree's leaves, each with its layer, but each role's `agent`, `model`,
-    `escalation` and `effort` (not shown) and each host's `fallback`."""
+    `escalation` and `effort` (not shown)."""
     if node.kind == "map":
         return [
             leaf for key, (_, child) in node.value.items() for leaf in _flat(child, (*path, key))
         ]
     if path[:1] == ("hosts",) and path[-1] in (*KEYS, "effort"):
         return []
-    if path[:1] == ("hosts",) and path[2:] == ("fallback",):
-        return []  # the Models tab shows it
     if path[:1] == ("hosts",) and path[2:3] == ("timing",):
         return []  # the Timing tab shows it
     if ".".join(path) in LIMIT_KEYS:
@@ -295,19 +303,14 @@ def _limit_one(one: dict[str, Any]) -> None:
 
 def _one(one: object) -> None:
     if not isinstance(one, dict):
-        raise ChantierError(
-            "each change is {host, role, key, value}, {host, key, value} for a fallback list "
-            "or {key, value} for a limit",
-            EXIT_USAGE,
-        )
+        raise ChantierError("each change is {host, role, key, value} or {key, value}", EXIT_USAGE)
     if "host" not in one and "role" not in one and one.get("key") in LIMIT_KEYS:
         _limit_one(one)
         return
     if one.get("host") not in HOSTS:
         raise ChantierError(f"'host' is one of {', '.join(HOSTS)}", EXIT_USAGE)
-    if edit_fallback.is_fallback(one):
-        edit_fallback.check(one)
-        return
+    if "role" not in one and one.get("key") == "fallback":
+        raise ChantierError(config.FALLBACK_GONE.format(host=one["host"]), EXIT_PRECONDITION)
     if one.get("key") not in KEYS:
         raise ChantierError(f"'key' is one of {', '.join(KEYS)}", EXIT_USAGE)
     if not isinstance(one.get("role"), str) or not one["role"]:
@@ -317,22 +320,17 @@ def _one(one: object) -> None:
         raise ChantierError("'value' is a text, or null to inherit", EXIT_USAGE)
 
 
-def _values(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else [value]
-
-
 def _shape(changes: object) -> list[dict[str, Any]]:
-    """The changes' shape: a list of `{host, role, key, value}`, `{host, key: "fallback", value}`
-    or, for a limit, `{key, value}` (a 400 otherwise); a value (or a list's entry) named `default`
-    is refused (409)."""
+    """The changes' shape: a list of `{host, role, key, value}` or, for a limit, `{key, value}` (a
+    400 otherwise); a value named `default`, or a change of a host's `fallback`, is refused
+    (409)."""
     if not isinstance(changes, list) or not changes:
         raise ChantierError(
             "'changes' is a list of {host, role, key, value} or {key, value}", EXIT_USAGE
         )
     for one in changes:
         _one(one)
-    values = [v for one in changes for v in _values(one.get("value"))]
-    if "default" in values:  # a model, or an entry of a fallback list
+    if "default" in [one.get("value") for one in changes]:
         raise ChantierError(DEFAULT_TEXT, EXIT_PRECONDITION)
     return changes
 
@@ -372,11 +370,11 @@ def _refuse_early(repo: Repo, target: Target | None) -> Target:
 def edit_surface_file(
     repo: Repo, changes: object, base_sha256: str | None, dry_run: bool
 ) -> dict[str, Any]:
-    """Set (a text) or remove (None) each role's `agent`, `model` or `escalation` for a host, a
-    host's fallback list (models), or a limit (`LIMIT_KEYS`: a whole number), in the surface's
-    project file, and return the view it then gives. Refuses, writing nothing, with a reason: no
-    surface, a file changed since read, both file names, a value the checks refuse (the problem
-    lines, the file, the new text's line numbers). With `dry_run` it writes nothing."""
+    """Set (a text) or remove (None) each role's `agent`, `model` or `escalation` for a host, or a
+    limit (`LIMIT_KEYS`: a whole number), in the surface's project file, and return the view it
+    then gives. Refuses, writing nothing, with a reason: no surface, a file changed since read,
+    both file names, a value the checks refuse (the problem lines, the file, the new text's line
+    numbers). With `dry_run` it writes nothing."""
     wanted = _shape(changes)
     target = _refuse_early(repo, _writable(repo))
     if not dry_run:

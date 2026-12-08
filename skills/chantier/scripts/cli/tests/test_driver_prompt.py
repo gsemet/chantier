@@ -11,6 +11,7 @@ from batch_helpers import changes, open_batch, record, write_record
 from conftest import PLUGIN_ROOT, SKILL, Chantier
 from test_plugin_files import DRIVERS, _front, agent_file
 
+from chantier.commands.brief_start import MARK
 from chantier.core import files
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.driver_prompt import BACKTICKED, driver_table
@@ -76,9 +77,18 @@ def _worker_writes_line_and_scratch(chantier: Chantier, batch: str) -> None:
     assert facts[facts.index(f"folder: {folder} (work/, evidence/)") + 1] == f"work: {folder}/work"
 
 
+def prompt_of(out: list[str]) -> list[str]:
+    """`brief`'s short prompt: what stands above its `=== start` block."""
+    return out[: out.index(MARK)] if MARK in out else out
+
+
+def brief_path(out: list[str]) -> Path:
+    """The brief file the short prompt's last line names."""
+    return Path(prompt_of(out)[-1].removeprefix("Read ").removesuffix(" whole, first."))
+
+
 def brief_facts(short: list[str]) -> list[str]:
-    path = Path(short[-1].removeprefix("Read ").removesuffix(" whole, first."))
-    text = path.read_text(encoding="utf-8")
+    text = brief_path(short).read_text(encoding="utf-8")
     return text.split("\n\n=== facts\n", 1)[1].split("\n\n=== host rows: ", 1)[0].split("\n")
 
 
@@ -134,7 +144,8 @@ def test_the_commands_print_each_drivers_brief_line_and_its_brief_holds_the_prom
     assert f" brief {role} {unit} --lease 1 --batch {batch}" in out[at]
     assert out[at - 1].startswith("lease: ")
     assert out[at + 1] == (
-        "next: run it and pass its output, unchanged, as the Driver's whole prompt"
+        "next: run it; pass its output above `=== start`, unchanged, as the Driver's whole "
+        "prompt, and start it with the model and effort of the start block"
     )
     _check_prompt_and_facts(chantier, out, (which, repo, ids))
 
@@ -200,10 +211,6 @@ STEPS = (
 )
 
 
-# the effort of a worker with none of its own, per host: Copilot cannot apply one
-DEFAULT_EFFORT = {"claude": "medium", "t3code": "high", "copilot": None}
-
-
 @pytest.mark.parametrize(
     ("which", "team", "steps", "on"),
     [
@@ -245,22 +252,20 @@ def test_a_drivers_team_line_holds_the_configured_team_then_the_extra_review_ste
     assert len(found) == 1
     who = found[0].removesuffix(STEPS) if steps else found[0]
     assert found[0].endswith(STEPS) == steps and "review step" not in who
+    # a model and an effort are each start's, from `brief`: no team line carries one
+    assert not [w for w in ("model=", "escalation=", "effort=") if w in who]
     printed = [ln.removeprefix("team: ") for ln in facts if ln.startswith("team: ")]
-    effort = DEFAULT_EFFORT[on]
-    assert ("effort=" in who) == bool(effort)
     if not team:
-        assert who == "the plugin's agents" + (f", effort={effort}" if effort else "")
+        assert who == "the plugin's agents"
         assert not printed
     else:
         assert who.startswith("coder ") and "skills=jira [repository]" in who
-        others = [f"other workers effort={effort}"] if effort else []
-        assert which == "stack" or who == "; ".join([*printed, *others])
+        assert which == "stack" or who == "; ".join(printed)
     if which == "change":  # `handoff` prints the same `team:` lines as the brief
         code, shown, err = chantier("handoff", "CR-101")
         assert code == 0, err
         handed = [ln.removeprefix("team: ") for ln in shown if ln.startswith("team: ")]
         assert handed == printed and bool(printed) == team
-        assert all((f" effort={effort}" in ln) == bool(effort) for ln in handed)
 
 
 @pytest.mark.parametrize("missing", ["qa-driver", "cr-driver"])

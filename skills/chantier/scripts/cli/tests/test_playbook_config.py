@@ -11,6 +11,7 @@ from cost_world import CostWorld, build
 from test_driver_prompt import brief_facts
 
 from chantier.core.errors import EXIT_PRECONDITION
+from chantier.playbook.lists import Starts
 from chantier.plugin_files import contract_lines
 
 PROMPTERS = ("retro-critic", "spec-critic", "spec-writer")
@@ -22,7 +23,8 @@ OPUS_COPILOT = "claude-opus-5.5 (claude-opus-5.5, Claude Opus 5.5) (generic)"
 ESCALATE_COPILOT = "escalate: " + "; ".join(
     f"{role} {OPUS_COPILOT}" for role in ("coder", "conflict-resolver", "debugger")
 )
-CODER = "coder: agent=chantier:coder model=(its file's)"
+SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+CODER = f"coder: agent=chantier:coder model={SONNET}"
 PRICES = "prices:\n  mystery-model:\n"
 FOUR = "".join(f"    {k}: 1\n" for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read"))
 FIVE = FOUR + "    output: 1\n"
@@ -32,7 +34,7 @@ COPILOT_HEAD = HEAD.replace("claude", "copilot")
 A = "        "  # a role's key
 DRIVER = ROLES + "      cr-driver:\n" + A + "agent: my-driver\n"
 OPUS = "opus (claude-opus-5-5, Claude Opus 5.5)"
-TERRA = "gpt-6.1-terra (gpt-6.1-terra, GPT-6.1 Terra)"
+TERRA = "gpt-6.1-terra (gpt-6.1-terra, GPT-6.1 Terra) (generic)"
 NOT_RESTRICTED = "tools=(the caller's, not restricted)"
 REFUSAL = (
     'role "coder": Copilot cannot start a named agent with a model '
@@ -56,9 +58,9 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     host(monkeypatch)
     code, out, _ = chantier("playbook")
     assert code == 0 and out[0].startswith("playbook: no chantier.yaml") and has(out, CODER)
-    assert out[-2] == ESCALATE
-    assert "stack-driver: agent=chantier:stack-driver model=(its file's) effort=medium" in out
-    assert "release-driver: agent=chantier:release-driver model=(its file's) effort=medium" in out
+    assert out[-1] == ESCALATE
+    for role in ("stack-driver", "release-driver"):
+        assert f"{role}: agent=chantier:{role} model={SONNET} effort=medium" in out
     prompts = sorted(ln for ln in out if " prompt, first line: " in ln)
     assert len(prompts) == len(
         PROMPTERS
@@ -66,7 +68,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     for who, line in zip(PROMPTERS, prompts, strict=True):
         assert line.startswith(f"{who} prompt, first line: chantier {who} for the Chief of Staff, ")
         assert "in the project " in line and "proj" in line and line.endswith(".")
-    assert chantier("playbook", "--host", "copilot")[1][-2] == ESCALATE_COPILOT
+    assert chantier("playbook", "--host", "copilot")[1][-1] == ESCALATE_COPILOT
     for role in ("stack-driver", "release-driver"):
         agent = (PLUGIN_ROOT / "agents" / f"{role}.md").read_text(encoding="utf-8")
         assert "model: claude-sonnet-5-5" in agent
@@ -114,17 +116,21 @@ def test_a_valid_file_is_resolved_recorded_and_kept_by_the_running_batch(
     roles = record(repo)["playbook"]["roles"]
     assert roles["cr-driver"] == {"agent": "my-driver", "start": "named"}
     assert roles["coder"]["start"] == "named"
-    want = f"team: coder model={OPUS} [repository] effort=medium skills=jira [repository]"
-    assert team(took) == [want, "team: cr-driver agent=my-driver [repository] effort=medium"]
+    want = "team: coder skills=jira [repository]"
+    assert team(took) == [want, "team: cr-driver agent=my-driver [repository]"]
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
-    assert now[-2] == ESCALATE and out[-2] == ESCALATE and "opened it" in out[0]
+    assert now[-1] == ESCALATE and out[-1] == ESCALATE and "opened it" in out[0]
     kept = [ln for ln in now[1:] if " prompt, first line: " not in ln]
     assert [ln for ln in out[1:] if " prompt, first line: " not in ln] == kept
     yaml.write_text(HEAD + A + "agent: other-coder\n", encoding="utf-8")
     _, took, _ = chantier("take", ids[1], "--epoch", 1)  # S3: the batch keeps its opening's
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
     assert "other-coder" not in "".join(took + out) and "agent=my-driver" in "".join(team(took))
-    assert [ln for ln in out[1:] if " prompt, first line: " not in ln] == kept
+    shown = [ln for ln in out[1:] if " prompt, first line: " not in ln]
+    assert has(shown, f"{CODER} skills=jira [repository]")  # S4: the models are read now
+    assert [ln for ln in shown if not ln.startswith("coder:")] == [
+        ln for ln in kept if not ln.startswith("coder:")
+    ]
 
 
 def test_ci_beside_the_gate_is_printed_recorded_and_kept_after_the_key_is_dropped(
@@ -168,8 +174,6 @@ def test_ci_is_off_by_default_and_prints_nothing(
 
 
 ROLES_MOVED = '"roles" goes under a host'
-FALLBACK = "hosts:\n  claude:\n    fallback: "
-T3_FALLBACK = FALLBACK.replace("claude", "t3code")
 LONG = "".join(
     f"      {k}: 1\n" for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 )
@@ -200,12 +204,7 @@ REFUSALS = [
     ("a top-level roles", "roles:\n  coder:\n    agent: x\n", 1, ROLES_MOVED),
     ("roles: default", "roles: default\n", 1, ROLES_MOVED),
     ("an unknown host", "hosts:\n  gemini:\n    roles:\n", 2, 'unknown host "gemini"'),
-    ("a host key", "hosts:\n  claude:\n    colour: red\n", 3, "one of roles, timing, fallback"),
-    ("an empty fallback", FALLBACK + "[]\n", 3, "fallback: is a list of one or more"),
-    ("a fallback scalar", FALLBACK + "sonnet\n", 3, "fallback: is a list of one or more"),
-    ("a fallback twice", FALLBACK + "[sonnet, claude-sonnet-5-5]\n", 3, "is listed twice"),
-    ("an unknown fallback", FALLBACK + "\n      - sonnet\n      - gpt-4\n", 5, '"gpt-4" is unkn'),
-    ("inherit as a fallback", T3_FALLBACK + "[openai/gpt-5, inherit]\n", 3, "parent's own model"),
+    ("a host key", "hosts:\n  claude:\n    colour: red\n", 3, "one of roles, timing"),
     ("a quoted default model", HEAD + A + 'model: "default"\n', 5, '"default" resets the value'),
     ("a quoted default agent", HEAD + A + 'agent: "default"\n', 5, '"default" resets the value'),
     ("an empty agent", HEAD + A + "agent:\n", 5, '"agent" is one string'),
@@ -350,9 +349,7 @@ def test_a_copilot_batch_records_a_generic_start_whose_brief_holds_the_contract(
     assert chantier("foreman", "set", "local_foreman_t", "--epoch", 1)[0] == 0
     _, took, _ = chantier("take", record(repo)["crs"][0]["id"], "--epoch", 1)
     assert record(repo)["playbook"]["roles"]["coder"]["start"] == "generic"
-    assert team(took) == [
-        f"team: coder agent=(generic) model={TERRA} [repository] {NOT_RESTRICTED}"
-    ]
+    assert not team(took)  # a model is no part of a team line: each start reads it with `brief`
     heading = (
         "coder contract (a generic agent: copy it unchanged, without the two leading spaces, "
         "after the opening lines):"
@@ -360,14 +357,17 @@ def test_a_copilot_batch_records_a_generic_start_whose_brief_holds_the_contract(
     agent = PLUGIN_ROOT / "com.github.copilot" / "agents" / "chantier-coder.agent.md"
     body = agent.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip("\n").splitlines()
     assert not [ln for ln in took if "coder contract (a generic" in ln]
-    facts = brief_facts(chantier("brief", "coder", record(repo)["crs"][0]["id"])[1])
+    printed = chantier("brief", "coder", record(repo)["crs"][0]["id"])[1]
+    assert "agent: (generic)" in printed and f"model: {TERRA}" in printed
+    facts = brief_facts(printed)
     at = facts.index(heading)
     assert facts[at + 1 : at + 1 + len(body)] == [f"  {ln}" for ln in body]
     _, out, _ = chantier("playbook", "--batch", record(repo)["id"])
     assert has(out, f"coder: agent=(generic) model={TERRA} [repository] {NOT_RESTRICTED}")
     for mode, want in (("generic", [heading, "  b"]), ("named", [])):  # a named start escalating
-        rec = {"start": "named", "escalation": {"mode": mode}}
-        assert contract_lines("coder", "---\nx: 1\n---\nb", {"roles": {"coder": rec}}) == want
+        held = {"list": [{"mode": mode}]}
+        starts = Starts(escalation={"coder": held})
+        assert contract_lines("coder", "---\nx: 1\n---\nb", starts) == want
 
 
 @pytest.fixture

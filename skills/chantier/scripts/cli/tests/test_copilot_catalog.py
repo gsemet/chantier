@@ -55,7 +55,7 @@ def test_the_committed_catalog_is_what_the_committed_tables_build() -> None:
     assert cc.CATALOG_FILE.read_bytes().decode("utf-8") == built
     assert len(source["commit"]) == SHA_LENGTH and "\r" not in built
     assert all(m.start == m.id for m in MODELS["copilot"])  # a generic start takes the identifier
-    assert [m.start for m in MODELS["claude"]] == ["opus", "sonnet", "haiku"]
+    assert [m.start for m in MODELS["claude"]] == ["opus", "sonnet", "haiku", "fable"]
 
 
 def test_the_admission_rules_and_their_difference_lines(tmp_path: Path) -> None:

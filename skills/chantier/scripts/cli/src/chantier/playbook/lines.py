@@ -2,30 +2,28 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
+from chantier.playbook import choice
 from chantier.playbook.config import FILE, default_agent
-from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, WORKER_EFFORT
-from chantier.roles_data import load_roles
+from chantier.playbook.lists import Starts
+from chantier.playbook.models import HOST_NAMES, OPEN_MODEL_HOSTS
 
+# a role's layer labels, then the layers that took a key back
+Labels = tuple[dict[str, str], dict[str, str]]
 GENERIC_AGENT = "(generic)"
 GENERIC_TOOLS = "(the caller's, not restricted)"
 
 
-def _model_text(model: dict[str, Any]) -> str:
-    return f"{model['start']} ({model['id']}, {model['name']})"
+@dataclass(frozen=True)
+class View:
+    """What `playbook` shows of a start: what a start reads now, what the session says is offered,
+    and, when the configuration cannot be read in a batch, the first problem."""
 
-
-def _escalation_text(entry: dict[str, Any]) -> str:
-    """An escalation as printed: the model as `_model_text` gives it, and `(generic)` when the
-    escalated role starts as a generic agent."""
-    text = _model_text(entry)
-    return f"{text} (generic)" if entry.get("mode") == "generic" else text
-
-
-def _agent(rec: dict[str, Any]) -> str | None:
-    """The agent a role's record names: the generic agent when the role starts generic."""
-    return GENERIC_AGENT if rec.get("start") == "generic" else rec.get("agent")
+    starts: Starts
+    offered: choice.Offered | None = None
+    unread: str | None = None
 
 
 def _labelled(text: str, labels: dict[str, str], key: str) -> str:
@@ -40,70 +38,82 @@ def _effort_text(effort: dict[str, str]) -> str:
     return _labelled(f"effort={effort['value']}", effort, "layer")
 
 
-def _fields(
-    rec: dict[str, Any],
-    agent: str | None,
-    unset_model: bool,
-    labels: dict[str, str] | None = None,
-    resets: dict[str, str] | None = None,
-) -> str:
-    """A role's keys, each followed by the layer that set it, or `reset in <layer>` when a layer
-    took the value back. A value no user layer set has no label. A role started generic prints
-    `agent=(generic)` and, after its model, that its tools are the caller's. `rec["effort"]` is
-    the role's entry of the effort map (or None), printed after the model."""
-    labels, resets = labels or {}, resets or {}
+def _list_text(role: str, key: str, held: dict[str, Any], view: View) -> tuple[str, str | None]:
+    """A role's `model=` or `escalation=` part, with the layer of a user list or the layer that
+    took one back, and the line that says none of the list is available."""
+    found = choice.choose(held["list"], view.offered)
+    text = f"{key}={choice.choice_text(found)}"
+    reset = view.starts.resets.get(role, {}).get(key)
+    if held.get("layer"):
+        text = f"{text} [{held['layer']}]"
+    elif reset:
+        text = f"{text} [reset in {reset}]"
+    if found.chosen:
+        return text, None
+    if key == "model":
+        return text, choice.none_model(role, found)
+    return text, choice.none_escalation(found)
 
-    def one(key: str, text: str) -> str:
-        if key in resets and key not in rec:
-            return f"{text} [reset in {resets[key]}]"
-        return _labelled(text, labels, key)
 
-    parts = [one("agent", f"agent={agent}")] if agent else []
-    if rec.get("model"):
-        parts.append(one("model", f"model={_model_text(rec['model'])}"))
-    elif unset_model:
-        parts.append(one("model", "model=(its file's)"))
-    if rec.get("effort"):
-        parts.append(_effort_text(rec["effort"]))
-    if rec.get("start") == "generic":
-        parts.append(f"tools={GENERIC_TOOLS}")
+def _agent_parts(
+    role: str, rec: dict[str, Any], agent: str, view: View, labels: Labels
+) -> list[str]:
+    """`agent=`, with the layer that set it or took it back; `(generic)` when the model chosen
+    starts a generic agent."""
+    named, resets = labels
+    held = view.starts.models.get(role)
+    first = choice.choose(held["list"], view.offered).chosen if held else None
+    if first and first.get("mode") == "generic":
+        return [f"agent={GENERIC_AGENT}"]
+    if rec.get("agent"):
+        return [_labelled(f"agent={rec['agent']}", named, "agent")]
+    if "agent" in resets:
+        return [f"agent={agent} [reset in {resets['agent']}]"]
+    return [f"agent={agent}"]
+
+
+def _needs_parts(rec: dict[str, Any], labels: Labels) -> list[str]:
+    named, resets = labels
+    parts = []
     for key in ("skills", "tools"):
         if rec.get(key):
-            parts.append(one(key, f"{key}={','.join(rec[key])}"))
+            parts.append(_labelled(f"{key}={','.join(rec[key])}", named, key))
         elif key in resets:
             parts.append(f"{key}=(none) [reset in {resets[key]}]")
-    return " ".join(parts)
+    return parts
 
 
-def session_line(
-    role: str,
-    resolved: dict[str, Any] | None,
-    shipped: dict[str, Any] | None,
-    effort: dict[str, Any] | None,
-) -> str | None:
-    """A session role's line: the model in effect, always named (the user's, else the `shipped`
-    one), then its effort, each with the layer that set it or took it back; no agent. None with
-    nothing to name."""
-    rec = (resolved or {}).get("roles", {}).get(role, {})
-    layers = (resolved or {}).get("layers", {})
-    labels = rec_labels(layers, role)
-    reset = layers.get("resets", {}).get(role, {}).get("model")
-    if "model" not in rec and reset:
-        labels = {"model": f"reset in {reset}"}
-    held = {"model": rec.get("model") or shipped, "effort": (effort or {}).get(role)}
-    fields = _fields(held, None, False, labels)
-    return f"{role}: {fields}" if fields else None
-
-
-def _escalated(fields: str, escalation: dict[str, Any] | None) -> str:
-    """A role's fields followed by its `escalation` (an entry of the map, with its layer when a
-    user layer set it)."""
-    if not escalation:
-        return fields
-    text = f"escalation={_escalation_text(escalation)}"
-    if escalation.get("layer"):
-        text = f"{text} [{escalation['layer']}]"
-    return f"{fields} {text}".strip()
+def role_lines(
+    role: str, rec: dict[str, Any], agent: str | None, view: View, layers: dict[str, Any]
+) -> list[str]:
+    """A role's line, then the lines that say a list of it has no available model. `rec` is the
+    role as configured (a batch's, as it opened), `agent` the plugin's agent (None for a session,
+    which is no agent). The models and the effort are those of `view`, read now. A role started
+    generic prints that its tools are the caller's."""
+    named = rec_labels(layers, role)
+    labels = ({k: v for k, v in named.items() if k in rec}, layers.get("resets", {}).get(role, {}))
+    parts = _agent_parts(role, rec, agent, view, labels) if agent else []
+    generic = f"agent={GENERIC_AGENT}" in parts
+    none: list[str] = []
+    models = view.starts.models.get(role)
+    escalation = view.starts.escalation.get(role)
+    if view.unread is None:
+        if models:
+            text, line = _list_text(role, "model", models, view)
+            parts.append(text)
+            none += [line] if line else []
+        elif agent and role in view.starts.agents:
+            parts.append("model=(its file's)")
+        if role in view.starts.effort:
+            parts.append(_effort_text(view.starts.effort[role]))
+    if generic:
+        parts.append(f"tools={GENERIC_TOOLS}")
+    parts += _needs_parts(rec, labels)
+    if view.unread is None and escalation:
+        text, line = _list_text(role, "escalation", escalation, view)
+        parts.append(text)
+        none += [line] if line else []
+    return [f"{role}: {' '.join(parts)}", *none] if parts else []
 
 
 def _files(resolved: dict[str, Any]) -> str:
@@ -128,13 +138,14 @@ _PRICE_NOTES = {
 def playbook_lines(
     resolved: dict[str, Any] | None,
     host: str,
-    roles: list[str],
-    recorded: str | None = None,
-    maps: tuple[dict[str, Any] | None, dict[str, Any] | None] = (None, None),
+    roles: tuple[list[str], list[str]],
+    recorded: str | None,
+    view: View,
 ) -> list[str]:
-    """The playbook, one line per role of the plugin, then one per need. `maps` are the effective
-    escalation and effort maps: a role with one prints it after its model, the effort first."""
-    escalation, effort = (one or {} for one in maps)
+    """The playbook: one line per role of the plugin, then one per session role (`roles`: both),
+    then one per need. `resolved` is the configuration (a batch's, as it opened), `view` what a
+    start reads now."""
+    agents, sessions = roles
     if resolved is None:
         head = "playbook: no chantier.yaml, the plugin's agents and models"
     elif recorded:
@@ -142,18 +153,17 @@ def playbook_lines(
     else:
         head = f"playbook: {_files(resolved)}, valid, host {host}"
     lines = [head]
+    if view.unread is not None:
+        lines.append(f"models: not readable: {view.unread}")
+    elif host in OPEN_MODEL_HOSTS and view.offered is None:
+        lines.append(choice.NOT_TOLD)
     configured = (resolved or {}).get("roles", {})
     layers = (resolved or {}).get("layers", {})
-    for role in roles:
+    for role in agents:
         rec = configured.get(role, {})
-        fields = _fields(
-            {**rec, "effort": effort.get(role)},
-            _agent(rec) or default_agent(host, role),
-            True,
-            {k: v for k, v in rec_labels(layers, role).items() if k in rec},
-            layers.get("resets", {}).get(role),
-        )
-        lines.append(f"{role}: " + _escalated(fields, escalation.get(role)))
+        lines += role_lines(role, rec, default_agent(host, role), view, layers)
+    for role in sessions:
+        lines += role_lines(role, {}, None, view, layers)
     if resolved and resolved.get("prices"):
         names = _layer_names(resolved, "prices")
         lines.append(f"prices: {', '.join(resolved['prices'])} ({names}, above the built-in table)")
@@ -179,35 +189,18 @@ def rec_labels(layers: dict[str, Any], role: str) -> dict[str, str]:
     return found
 
 
-def escalate_line(escalation: dict[str, Any] | None) -> str:
-    """The escalation of each role that has one on the host, or that there is none."""
-    if not escalation:
+def escalate_line(view: View) -> str:
+    """The escalation chosen for each role that has one on the host, or that there is none."""
+    if view.unread is not None:
+        return f"escalate: not readable: {view.unread}"
+    if not view.starts.escalation:
         return "escalate: (none on this host)"
-    return "escalate: " + "; ".join(f"{r} {_escalation_text(e)}" for r, e in escalation.items())
-
-
-def fallback_line(
-    found: dict[str, Any] | None,
-    problems: list[str],
-    host: str,
-    resolved: dict[str, Any] | None = None,
-) -> str:
-    """The `fallback:` line: the user's ordered list of the host, each model by its start value
-    and its name, then the layer that set it (none for a shipped list); `(none)` with no list;
-    `not readable: <first problem>` when the configuration does not check. On a host that cannot
-    start a named agent with a model, each role the playbook `resolved` starts as the user's own
-    agent is named: it has no fallback."""
-    if problems:
-        return f"fallback: not readable: {problems[0]}"
-    if not found or not found.get("models"):
-        return "fallback: (none)"
-    text = "fallback: " + ", ".join(_model_text(m) for m in found["models"])
-    if found.get("layer") and found["layer"] != "defaults":
-        text = f"{text} [{found['layer']}]"
-    if not NAMED_AGENT_MODEL_AT_START[host]:
-        own = [r for r, rec in (resolved or {}).get("roles", {}).items() if rec.get("agent")]
-        text += "".join(f"; no fallback for {r}: its own agent" for r in own)
-    return text
+    chosen = []
+    for role, held in view.starts.escalation.items():
+        found = choice.choose(held["list"], view.offered)
+        text = choice.entry_text(found.chosen) if found.chosen else choice.NONE_WORD
+        chosen.append(f"{role} {text}")
+    return "escalate: " + "; ".join(chosen)
 
 
 def ci_lines(resolved: dict[str, Any] | None) -> list[str]:
@@ -243,53 +236,24 @@ def ci_source(resolved: dict[str, Any] | None) -> str:
     return _layer_names(resolved or {}, "ci")
 
 
-def worker_effort(record: Any) -> str | None:
-    """The effort of a worker with none of its own, on the batch's host: none on a host that
-    cannot apply one, and none in a batch opened before the key."""
-    return None if record.effort is None else WORKER_EFFORT.get(record.host)
-
-
-def _team_effort(record: Any) -> dict[str, Any]:
-    """The record's effort map, where every role a Driver starts has a value: its own, else the
-    host's default (a reset worker included)."""
-    effort = dict(record.effort or {})
-    if default := worker_effort(record):
-        for role in load_roles():
-            if "driver" in role.started_by and "value" not in effort.get(role.name, {}):
-                effort[role.name] = {"value": default}
-    return effort
-
-
 def team_lines(record: Any) -> list[str]:
-    """One `team:` line per role the batch's record configures, with the keys set and its effort,
-    each with its layer; none for a session role, which no Driver starts."""
+    """One `team:` line per role the batch's record configures with an agent, skills or tools,
+    each with its layer; none for a session role, which no Driver starts. A model and an effort
+    are not here: each start reads them with `brief`."""
     resolved = record.playbook
     if not resolved:
         return []
     layers = resolved.get("layers", {})
-    effort = _team_effort(record)
-    return [
-        f"team: {role} "
-        + _escalated(
-            _fields(
-                {**rec, "effort": effort.get(role)},
-                _agent(rec),
-                False,
-                rec_labels(layers, role),
-            ),
-            _team_escalation(rec, layers, role),
-        )
-        for role, rec in resolved.get("roles", {}).items()
-        if rec.get("start") != "session"
-    ]
-
-
-def _team_escalation(
-    rec: dict[str, Any], layers: dict[str, Any], role: str
-) -> dict[str, Any] | None:
-    """The escalation a user layer set on a configured role, with that layer's label."""
-    held = rec.get("escalation")
-    return {**held, "layer": rec_labels(layers, role).get("escalation")} if held else None
+    out = []
+    for role, rec in resolved.get("roles", {}).items():
+        if rec.get("start") == "session":
+            continue
+        named = rec_labels(layers, role)
+        parts = [_labelled(f"agent={rec['agent']}", named, "agent")] if rec.get("agent") else []
+        parts += _needs_parts(rec, (named, {}))
+        if parts:
+            out.append(f"team: {role} {' '.join(parts)}")
+    return out
 
 
 SECONDS_PER_MINUTE = 60

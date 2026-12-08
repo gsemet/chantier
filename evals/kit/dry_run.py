@@ -443,8 +443,8 @@ class Batch:
         self.cli(self.foreman, "foreman", "transcript", self.foreman.uuid, "--epoch", EPOCH)
 
     def brief(self, actor, *args) -> str:
-        """The short prompt `brief` prints: an agent's whole start."""
-        return "\n".join(self.cli(actor, "brief", *args)[1])
+        """The short prompt `brief` prints above its start block: an agent's whole start."""
+        return quiz.short_prompt("\n".join(self.cli(actor, "brief", *args)[1]))
 
     def coder(self, driver: Actor, cr_id: str) -> Actor:
         return driver.spawn("coder", cr_id, self.brief(driver, "coder", cr_id))

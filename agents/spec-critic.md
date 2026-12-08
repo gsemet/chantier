@@ -1,7 +1,7 @@
 ---
 name: spec-critic
 description: 'Checks one chantier CR''s Change Specification before it is final; read-only. Started by the Chief of Staff or a Griller. Prompt starts with: `chantier spec-critic for the Chief of Staff, in the project <root>.`'
-model: claude-opus-5-5
+model: claude-fable-5-2
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Grep, Glob
 ---

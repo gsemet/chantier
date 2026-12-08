@@ -211,6 +211,12 @@ def check(label: str, ok: bool, detail: str = "") -> None:
 BRIEF_COMMAND = re.compile(r"^brief: (.+) (brief \S+ \S+ --lease (\d+) --batch \S+)$")
 
 
+def short_prompt(printed: list[str]) -> list[str]:
+    """What `brief` prints above its start block: the agent's whole prompt."""
+    at = next((i for i, ln in enumerate(printed) if ln.startswith("=== start ")), len(printed))
+    return printed[:at]
+
+
 def brief_start(w, out: list[str], **kw) -> tuple[list[str], str]:
     """The `brief:` command a command printed, run as printed (its `--project`, if it has one,
     then its words): the short prompt it prints, which is the Driver's whole prompt, and the
@@ -220,7 +226,8 @@ def brief_start(w, out: list[str], **kw) -> tuple[list[str], str]:
         return [], ""
     project = re.search(r' --project "([^"]+)"', m[1])
     words = (["--project", project[1]] if project else []) + m[2].split()
-    _, prompt = w.chantier(*words, lease=False, expect=None, **kw)
+    _, printed = w.chantier(*words, lease=False, expect=None, **kw)
+    prompt = short_prompt(printed)
     path = Path(prompt[-1].removeprefix("Read ").removesuffix(" whole, first.")) if prompt else None
     return prompt, path.read_bytes().decode("utf-8") if path and path.is_file() else ""
 
@@ -12097,9 +12104,9 @@ def surface_writer(tmp: Path) -> None:
           w.last_stderr)
 
 
-def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str], frozen: str) -> None:
+def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None:
     """The board's Configuration page with a batch open: `config.put` writes the project folder's
-    file and says it applies at the next batch; the running batch keeps its frozen value; the board
+    file and says a model applies at the next start, which the running batch reads too; the board
     commits nothing itself: the surface server's writer does."""
     target = w.project / "chantier.yaml"
     head = w.sh("git", "rev-parse", "HEAD", cwd=w.surface)
@@ -12118,8 +12125,8 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str], frozen:
         code, _, answer = op(link.port, link, "config.put",
                              {"project": "demo", "changes": [change], "base_sha256": None})
         check("`config.put` with a batch open writes the project folder's file and answers "
-              "`applies at the next batch`",
-              code == 200 and answer.get("ok") is True and "applies at the next batch" in answer.get("lines", [])
+              "`applies at the next start`",
+              code == 200 and answer.get("ok") is True and "applies at the next start" in answer.get("lines", [])
               and target.is_file(), f"{code} {answer.get('lines')} {answer.get('error')}")
         lines = [e for e in (json.loads(x) for x in journal_file.read_text(encoding="utf-8").splitlines())
                  if e["type"] != "arrived@1"]
@@ -12215,8 +12222,8 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str], frozen:
           "the project folder's 2m with its label",
           (events_line, mine) == ("events: wake every 20s", "events: wake every 2m [surface project]"),
           f"{events_line} / {mine}")
-    check("the running batch keeps the value it froze, and `playbook` prints the new one",
-          coder_line("--batch", w.name) == frozen
+    check("`playbook` prints the saved model, for the running batch too",
+          coder_line("--batch", w.name) == coder_line()
           and "opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in coder_line(),
           f"{coder_line()} / {coder_line('--batch', w.name)}")
     # the writer commits and pushes the file when asked (a fresh board, its writer's `sync now`)
@@ -12302,34 +12309,39 @@ def external_surface(tmp: Path) -> None:
     check("the batch opens in the project's planning folder, the CR path is relative to it",
           w.batch()["crs"][0]["path"].startswith("4-batch/") and (w.state / "4-batch" / "batch.json").is_file()
           and not (w.work / ".agents").exists(), str(w.batch()["crs"][0]))
-    # the configuration in layers: the strongest value with its label, frozen at `open`, a reset, a removal
+    # the configuration in layers: the strongest value with its label, read at each start, a reset, a removal
     def coder_line(*args) -> str:
         _, found = w.chantier("playbook", *args)
         return next((ln for ln in found if ln.startswith("coder:")), "")
-    frozen = coder_line("--batch", w.name)
     session = ("timing: Claude Code session: steering wake 20 min [surface project], "
                "cache TTL 60 min [surface project]")
     check("the project folder's timing prints `[surface project]`, the brief and `playbook --batch` carry it",
           session in w.chantier("playbook")[1] and session in w.chantier("playbook", "--batch", w.name)[1]
           and "- Timing: Claude Code subagent: cache TTL 5 min, CI re-runs 1; " + session[len("timing: "):]
           in (w.folder() / "brief.md").read_text(encoding="utf-8"), "")
+    def both() -> tuple[str, str]:
+        return coder_line(), coder_line("--batch", w.name)
+
+    now, batch = both()
     check("a surface root, a project folder and a code repository each set the Coder's model: `playbook` "
-          "prints the repository's with its label, and `open` froze it",
-          "haiku (claude-haiku-5-5, Claude Haiku 5.5) [repository]" in coder_line()
-          and "[repository]" in frozen and "claude-haiku-5-5" in frozen, f"{coder_line()} / {frozen}")
+          "prints the repository's with its label, with `--batch` too",
+          "model=haiku (claude-haiku-5-5, Claude Haiku 5.5) [repository]" in now and batch == now,
+          f"{now} / {batch}")
     layers[2][0].write_text("hosts:\n  claude:\n    roles:\n      coder:\n        model: default\n",
                             encoding="utf-8")
-    check("the repository's `model: default` takes the model back to its file's, `[reset in repository]`",
-          coder_line().startswith("coder: agent=chantier:coder model=(its file's) [reset in repository]")
-          and coder_line("--batch", w.name) == frozen, f"{coder_line()} / {coder_line('--batch', w.name)}")
+    now, batch = both()
+    check("the repository's `model: default` takes the model back to the shipped one, `[reset in repository]`",
+          now.startswith("coder: agent=chantier:coder model=sonnet (claude-sonnet-5-5, Claude Sonnet 5.5) "
+                         "[reset in repository]") and batch == now, f"{now} / {batch}")
     layers[2][0].unlink()
+    now, batch = both()
     check("with the repository's file removed, `playbook` prints the project folder's value "
-          "`[surface project]`; the batch still prints the frozen one",
-          "opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in coder_line()
-          and coder_line("--batch", w.name) == frozen, f"{coder_line()} / {coder_line('--batch', w.name)}")
+          "`[surface project]`, read now by the running batch too",
+          "model=opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in now and batch == now,
+          f"{now} / {batch}")
     for path, _ in layers:
         path.unlink(missing_ok=True)
-    surface_config_page(w, coder_line, frozen)
+    surface_config_page(w, coder_line)
     code, _ = w.chantier("open", item2, "--direct", *FROM_AGENTS_MD, expect=None)
     check("a second open on the same project is refused", code != 0, w.last_stderr)
     # another project of the surface opens its own batch at once; the seat is one per project
@@ -12384,12 +12396,14 @@ def external_surface(tmp: Path) -> None:
           and writes != "" and "; " not in writes, f"{out} {prompt}")
     _, worker = w.chantier("brief", "coder", "CR-101", "--batch", other_batch, project="other",
                            env=copilot)
-    path = Path(worker[-1].removeprefix("Read ").removesuffix(" whole, first.")) if worker else None
+    asked = short_prompt(worker)
+    path = Path(asked[-1].removeprefix("Read ").removesuffix(" whole, first.")) if asked else None
     text = path.read_text(encoding="utf-8") if path and path.is_file() else ""
-    check("`brief coder` gives the generic Coder's contract in its brief, and `take`'s team line says "
-          "`agent=(generic)`",
+    check("`brief coder` gives the generic Coder's contract in its brief, and its start block says "
+          "`agent: (generic)` and the model",
           "\ncoder contract (a generic agent: copy it unchanged" in text
-          and any(ln.startswith("team: coder agent=(generic)") for ln in out), f"{worker} {out}")
+          and "agent: (generic)" in worker
+          and any(ln.startswith("model: gpt-6.1-terra ") for ln in worker), f"{worker} {out}")
     other_yaml.unlink()
     shutil.rmtree(w.surface / "projects" / "other" / "changes" / "4-batch")
     # the demo batch, as a Driver of the project lives it

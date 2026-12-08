@@ -95,7 +95,7 @@
   and the web client's files (another folder's with
   `--ui <folder>`, none with `--ui none`), one client among others, and it
   edits the backlog (the inbox, `2-backlog/P1`...`P4`, `3-ready`: files and folder moves) and
-  each role's agent, model and escalation, per host, and each host's fallback list, and the limits (`specifying.parallel`,
+  each role's agent, model and escalation, per host, and the limits (`specifying.parallel`,
   `batch.slots`, `context.autocompact`, `context.maximum`), in the project's configuration file in the planning
   surface (`projects/<name>/chantier.yaml`), only through the CLI's role-free commands and its
   own reading, checking and writing of that file, and the board's Griller's
@@ -113,7 +113,7 @@
   fourth exception, which passes the words a holder of the private key typed to a run the server started for
   the key's holder, and is not a message of the board to an agent); a third, from a configuration save (the web client's Configuration page, or any client's `config.put`): a save
   appends one `config@1` line to the same journal (`source: board`) for each key whose effective value it
-  changes (the limits, and each role's agent, model and escalation, and each host's fallback list), which `status` and the
+  changes (the limits, and each role's agent, model and escalation), which `status` and the
   watcher carry to the Chief of Staff; and each write it makes to the backlog also appends one
   `board@1` line to that project's `forge-journal.jsonl`, which the Chief of Staff's watcher reads;
   a drop of a `3-ready` CR on the running batch writes no file in the CR's folder and appends
@@ -125,7 +125,7 @@
   server starts the headless CLI of the host it runs under (`claude -p`; `copilot -p` only once a
   trial has proved the same limits; on a host not proved or not told, the Grill action refuses with
   one line), as the plugin's own `board-griller` agent only (any other agent set for that role
-  refuses the Grill action with one line naming the setting) with the project's model (and its effort, when one is set) for that role
+  refuses the Grill action with one line naming the setting) with the first model of the project's list (and its effort, when one is set) for that role
   on that host, one run per message typed in the board, each run resuming the conversation of the run
   before, one shared conversation per CR that every holder of the private key reads and any holder may stop
   or end, at most one run per planning surface (per project's planning folder in-project) at a time
@@ -290,8 +290,11 @@
   simplify-cards-Q11 and on study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its
   weighted tokens), its measured cost.
   `brief`: writes one role's start brief (its card, the floor, its unit's facts, its host rows: a worker's whole, the other roles' by name) in
-  the git folder and prints the short prompt that points at it; it reads the record, the planning
-  folder and, for the Retro critic, the points file `--points` names (in the planning folder or the
+  the git folder and prints the short prompt that points at it, then the `=== start` block (the
+  agent, models, escalation models and effort of this start, read from the configuration now; never
+  part of the prompt), choosing from each list what `--offered <provider>/<model>` and
+  `--provider` say the host offers (T3 Code only; the CLI queries no host); it reads the record,
+  the configuration, the planning folder and, for the Retro critic, the points file `--points` names (in the planning folder or the
   working folder, or at its absolute path), and records nothing; built on the user's answer simplify-cards-Q22 (F1,
   F10, F19) and the measured start readings (a Driver 44 KB, the Foreman 144 KB).
   `host`: read-only, it prints how the host does a capability: the row of the plugin's
@@ -416,10 +419,11 @@
   (seven characters). Until it is there, the PR's Known gaps names it ("no screenshot of the pane
   from a real session"), so the ready line quotes it; the Chief of Staff then asks the user for
   one. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- No fallback but the user's own `fallback` list: when a limit refuses a model, the next model of
-  the list the user wrote in the project's `chantier.yaml` and nothing else; no look-alike model,
-  tool or agent chosen by chantier and no workaround in the skill or the CLI; an agent judges
-  freely within what it has.
+- No model outside the role's list without the user's yes to that model; no look-alike tool or
+  agent. A role's `model` and `escalation` are ordered lists, shipped or written by the user in a
+  `chantier.yaml`; the next entry is taken only when the host does not offer the model before, or
+  refuses it as unavailable or unknown, or for a limit. No look-alike model, tool or agent chosen
+  by chantier and no workaround in the skill or the CLI; an agent judges freely within what it has.
 - Repository text in English. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## chantier

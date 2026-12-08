@@ -18,7 +18,8 @@ from chantier.launch import (
     sync_check_line,
     sync_line,
 )
-from chantier.playbook import escalation, events, fallback, layers, limits, timing
+from chantier.playbook import events, layers, limits, timing
+from chantier.playbook.lists import Starts
 from chantier.skill_roles import chief_lines, role_descriptions, role_names, with_sessions
 
 if TYPE_CHECKING:
@@ -243,26 +244,24 @@ CHIEF_SUBAGENT_LINE = re.compile(
 FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
 
-def _generic(entry: Any) -> bool:
-    return isinstance(entry, dict) and entry.get("mode") == "generic"
+def _generic(starts: Starts | None, role: str) -> bool:
+    """Whether a start of `role` on one of the entries of its lists is a generic agent."""
+    if starts is None:
+        return False
+    return any(
+        entry.get("mode") == "generic"
+        for held in (starts.models, starts.escalation)
+        for entry in held.get(role, {}).get("list", [])
+    )
 
 
-def contract_lines(
-    role: str,
-    text: str,
-    resolved: dict[str, Any] | None,
-    escalated: dict[str, Any] | None = None,
-) -> list[str]:
-    """For a role the configuration starts as a generic agent (its model changed on a host that
-    cannot start a named agent with one), or whose escalation model is applied as a generic agent
-    (its escalation `mode` is `generic`, in the playbook `resolved` or in the escalation map
-    `escalated`, which holds the shipped defaults' entries too), the plugin agent's file body, so
-    the generic agent gets the whole contract in its prompt, rebuilt here and written nowhere: a
-    heading, then the body after the frontmatter, each line indented by two spaces; printed once
-    per role."""
-    rec = (resolved or {}).get("roles", {}).get(role) or {}
-    generic_escalation = _generic(rec.get("escalation")) or _generic((escalated or {}).get(role))
-    if rec.get("start") != "generic" and not generic_escalation:
+def contract_lines(role: str, text: str, starts: Starts | None) -> list[str]:
+    """For a role that any model of its lists (`starts`: its models or its escalation) starts as a
+    generic agent, on a host that cannot start a named agent with a model: the plugin agent's file
+    body, so the generic agent gets the whole contract in its prompt, rebuilt here and written
+    nowhere: a heading, then the body after the frontmatter, each line indented by two spaces;
+    printed once per role."""
+    if not _generic(starts, role):
         return []
     body = FRONTMATTER.sub("", text, count=1).strip("\n")
     return [
@@ -273,17 +272,12 @@ def contract_lines(
 
 
 def chief_prompt_lines(
-    host: str,
-    root: str,
-    started_by: str | None = None,
-    resolved: dict[str, Any] | None = None,
-    escalated: dict[str, Any] | None = None,
+    host: str, root: str, started_by: str | None = None, starts: Starts | None = None
 ) -> list[str]:
     """The first line of each agent the Chief of Staff starts with a `<root>` and no batch, read
     from the agent files' descriptions (`<role> prompt, first line: …`), `<root>` filled in;
-    with `started_by`, only the agents whose description says that parent starts them. A role the
-    playbook `resolved` starts generic, or that escalates as a generic agent (`resolved` or the
-    escalation map `escalated`), gets its contract lines after its first line."""
+    with `started_by`, only the agents whose description says that parent starts them. A role
+    that `starts` can start generic gets its contract lines after its first line."""
     if host == "t3code":
         return chief_lines(skill_dir(), root, started_by)
     lines = []
@@ -292,7 +286,7 @@ def chief_prompt_lines(
         m = CHIEF_SUBAGENT_LINE.search(text)
         if m and (started_by is None or f"Started by the {started_by}" in text):
             lines.append(f"{m[2]} prompt, first line: {m[1].replace('<root>', root)}")
-            lines += contract_lines(m[2], text, resolved, escalated)
+            lines += contract_lines(m[2], text, starts)
     return lines
 
 
@@ -329,12 +323,6 @@ def read_limits(repo: Repo) -> tuple[dict[str, dict[str, Any]], list[str]]:
     return found or {}, problems
 
 
-def read_fallback(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:
-    """The user's own fallback list of this host, `{models, layer, src}`, read live, or the
-    problems found."""
-    return fallback.load_fallback(repo, host, _by_host(), defaults_file())
-
-
 def read_wake_rules(repo: Repo) -> dict[str, Any]:
     """The watcher's wake rules (`events.wake_every`), from the user's files and the shipped
     defaults: `{text, seconds, layer, src, events_problems, other}` (see
@@ -349,30 +337,6 @@ def recorded_timing(record: Any) -> dict[str, Any] | None:
         return held
     tree, _ = layers.read_defaults(defaults_file(), _by_host())
     return timing.timing_from([], tree).get(record.host) if tree else None
-
-
-def read_escalation(repo: Repo, host: str) -> tuple[dict[str, Any], list[str]]:
-    """The escalation of each role on this host, from the shipped defaults and the user's files
-    (the defaults alone with no user file), or the problems found."""
-    roles_by_host = _by_host()
-    defaults_tree, problems = layers.read_defaults(defaults_file(), roles_by_host)
-    found, more = layers.read_user(repo, roles_by_host)
-    problems += more
-    if problems:
-        return {}, problems
-    judged = layers.judge(found, host, roles_by_host, defaults_tree) if found else None
-    if judged and judged.problems:
-        return {}, judged.problems
-    return escalation.escalation_map(defaults_tree, judged, host), []
-
-
-def recorded_escalation(record: Any) -> dict[str, Any]:
-    """The escalation a batch opened with; a record with none runs the shipped defaults'."""
-    if record.escalation is not None:
-        held: dict[str, Any] = record.escalation
-        return held
-    tree, _ = layers.read_defaults(defaults_file(), _by_host())
-    return escalation.escalation_map(tree, None, record.host)
 
 
 user_files = layers.user_files

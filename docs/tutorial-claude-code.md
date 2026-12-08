@@ -73,7 +73,7 @@ follows where you are (Foreman at the desktop, direct under Remote Control, in a
 Code); `foreman` or `direct` after it forces one. `/chantier:griller` is a session that refines the inbox and the backlog
 while the Chief of Staff runs batches. One Chief of Staff holds the seat per repository; a
 second session that asks for it becomes a Griller and offers "become chief of staff", which you
-say to take over. `/chantier:status` shows the progress report of the running batch at once, from any session, and changes nothing. `/chantier:configure` asks you in the chat which model each role runs and which fallback models take over when a limit refuses one, then writes the project's `chantier.yaml` after your yes.
+say to take over. `/chantier:status` shows the progress report of the running batch at once, from any session, and changes nothing. `/chantier:configure` asks you in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes.
 
 The Chief of Staff introduces chantier in a few lines, reads your `AGENTS.md`, and tells you
 what it learned: how you check, ship and merge, and the default branch. It asks about anything your instructions do
@@ -215,7 +215,7 @@ hosts:
     roles:
       coder:
         agent: rust-coder
-        model: opus      # the CLI resolves it to the exact model, or refuses the name
+        model: [opus, sonnet]  # first choice first; the CLI resolves the names, or refuses one
         skills: [jira]   # the Chief of Staff warns you if its session lacks it
 ```
 
@@ -227,15 +227,15 @@ hosts:
 
 "Which agents and models?" runs `chantier playbook`, which prints what each role runs. A built-in role keeps its contract (its card in the skill, named in the prompt the Driver
 writes), so your agent only brings its model, tools and know-how. A new role runs after the Inspector approves each round and answers with
-the same verdict. The next batch uses the new team; a running batch keeps its own. To choose
-the models, and the fallback models that take over when a limit refuses one, by questions in the
-chat instead of editing the file, type `/chantier:configure` ([fallbacks](agents-and-models.md#fallbacks)).
+the same verdict. The next batch uses the new team; a running batch keeps its agents, and reads the
+models again at each start. To choose the models and their order by questions in the chat instead of
+editing the file, type `/chantier:configure` ([the role's list](agents-and-models.md#the-roles-list)).
 
-By default the spec-writer and the spec critic run on Opus 5.5 (what a specification must say; Fable on request for the critic), and the Foreman, every
+By default the spec-writer runs on Opus 5.5 (what a specification must say), the spec critic and the retro critic on Fable 5.2 (Opus 5.5 where Fable is not available), and the Foreman, every
 driver and the workers on Sonnet 5.5; run your own session (the Chief of Staff) on Opus 5.5. On a
 named trouble (a CR blocked twice, the rounds used up with the Inspector still asking for fixes, a
 red check nobody could explain, a conflict nobody could settle, a restack that failed) the task goes
-to a new agent on the role's escalation model (Opus 5.5 by default), once per CR and then the user,
+to a new agent on the role's escalation models (Opus 5.5 first by default), once per CR and then the user,
 and the report says so.
 
 None of them needs a 1M-token context. The plugin's Drivers compact at the shipped
