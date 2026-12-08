@@ -3,11 +3,15 @@
 - Run `just check` before you hand back; it must pass on Linux, macOS and Windows. A chantier
   worker (a subagent a Driver starts: Coder, Inspector, Verifier, Conflict resolver, Debugger)
   runs `just check-changed <base>` as its fast gate instead, `<base>` being the one on its brief's
-  `worktree:` line (in a stack, the branch below), and does not run the whole suite. Everyone
-  else, the CR's Driver and a session outside a batch included, runs `just check`.
-- Before a CR's first push, its Driver runs `just check` in the worktree, at the rebased head it
-  pushes; for a change under the CLI's `src/` (`skills/chantier/scripts/cli/src/`) or the eval kit
-  (`evals/kit/`) it also runs `just eval-dry-run` there. A cards-only change does not owe it.
+  `worktree:` line (in a stack, the branch below), and does not run the whole suite. The CR's
+  Driver does not run it for a CR with a PR: the `check` jobs at the PR's head are its check.
+  Work handed back with no PR is still checked by a local `just check`. Everyone else, a session
+  outside a batch included, runs `just check`.
+- The PR's CI is this project's pre-push gate: a CR's Driver still rebases first, but runs neither
+  `just check` nor `just eval-dry-run` before the first push. The jobs that stand in are every
+  `just check` job of the three systems, shards included, and `just eval-dry-run` on ubuntu and on
+  Windows, read from the forge's check list at the PR's pushed head and judged as today (macOS
+  still never fails the run). A red one that is the CR's is a round.
 - The long gate is the pipeline's `just scenario (ubuntu-latest)` job, green at the PR's head: a
   change to the CLI, the cards or the scenario passes it before its PR; a change to the docs or the
   eval kit alone needs none. Windows coverage: before a PR is called ready to merge, it also

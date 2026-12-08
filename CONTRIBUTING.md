@@ -287,8 +287,8 @@ when the board runs another build than its checkout's (`server.json` records eac
 
 ```bash
 just                # list the recipes
-just check          # lint (ruff, mypy, the lock) and structure tests: run before any PR
-just check-changed  # the lint and the tests the change selects, a worker's gate; `just check` stays the run before any PR
+just check          # lint (ruff, mypy, the lock) and structure tests: CI runs it on a batch's PR; run it for work with no PR, or outside a batch
+just check-changed  # the lint and the tests the change selects, a worker's gate; not the whole `just check`
 just test -k agent  # structure tests, with pytest arguments
 just scenario       # one whole batch, end to end, through the real CLI and a fake gh, then glab
 just eval-dry-run   # the eval kit, end to end on a local sandbox: reset, setup, a staged run, audit, judge
@@ -337,10 +337,10 @@ visible in the PR's head, absent on main).
   change it; CI runs it too, on Linux. A new check goes to a unit or to pytest, as
   [Adding a case](scenario/README.md#adding-a-case) says. A change to the eval kit
   (`evals/kit/`) runs `just eval-dry-run`, as [Changing the kit](evals/README.md#changing-the-kit) says. So does a change under the CLI's
-  `src/` (`skills/chantier/scripts/cli/src/`), before its first push; a cards-only change does not
-  owe it. In a batch, the CR's Driver runs it before the first push, and CI runs it; the Coder, the
-  Inspector and the Verifier do not. On a CR that changes the kit or adds a case, the Coder and the
-  Verifier may run single cases (`evals/kit/dry_run.py --case <name>`).
+  `src/` (`skills/chantier/scripts/cli/src/`); a cards-only change does not owe it. Outside a
+  batch, that run is local, before the first push. In a batch, CI alone runs it, on ubuntu and
+  Windows: not the Driver, the Coder, the Inspector or the Verifier. On a CR that changes the kit or
+  adds a case, the Coder and the Verifier may run single cases (`evals/kit/dry_run.py --case <name>`).
 - A change that adds a CI job to `.github/workflows/`, or changes the steps of one, runs that
   job's steps once on the local machine before the push, in the workflow's order, with
   `UV_CACHE_DIR` set to a new empty folder (the same folder for every step of that run, outside
@@ -371,8 +371,8 @@ visible in the PR's head, absent on main).
   agent file's model; a model GitHub no longer lists that an agent file names makes `just check`
   fail until the agent file changes.
 - `main` is protected: every change goes through a pull request, merged by rebase once CI
-  (`just check` on Linux, macOS and Windows, the macOS and Windows checks each in two shards, and
-  `just scenario` and `just eval-dry-run` on Linux) is green.
+  (`just check` on Linux, macOS and Windows, the macOS and Windows checks each in two shards,
+  `just scenario` on Linux, and `just eval-dry-run` on Linux and Windows) is green.
 
 ## Code standards
 
