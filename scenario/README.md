@@ -481,7 +481,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
     test_watch_events.py::test_watch_refusals_and_the_pull_path,
     test_watch_events.py::test_the_pull_path_prints_the_lines_past_the_cursor_and_takes_no_lock,
     test_watch_events.py::test_the_seat_of_another_session_ends_the_watcher_with_its_line,
-    test_watch_events.py::test_the_board_and_config_lines_are_never_duplicates_and_status_holds_none);
+    test_watch_events.py::test_the_board_and_config_lines_are_never_duplicates_and_status_holds_none,
+    test_watch_stream.py::test_a_net_ask_that_fails_once_the_seat_moved_holds_no_line);
   - a watcher of a project with no seat and no board ends with `watch: no seat for <project>, so no
     board started; ended: ...`, exit 1, and starts no board (unit: surface-board) (test:
     test_watch_board.py::test_the_seat_rule_with_and_without_a_running_board);

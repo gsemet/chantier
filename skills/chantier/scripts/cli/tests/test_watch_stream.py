@@ -14,11 +14,13 @@ from watch_fakes import served
 
 from chantier import __version__
 from chantier.board.seats import SEAT_CHECK_S
+from chantier.clients.tui.link import Linked
 from chantier.core.repo import Repo
 from chantier.hub import autostart, batch_prs, journal, watch_lines
 from chantier.hub import times as hub_times
 from chantier.hub.autostart import watch_command
-from chantier.hub.watch import EVENTS, IDLE, SEAT, Watch
+from chantier.hub.lines import STALE_CYCLES
+from chantier.hub.watch import END, EVENTS, IDLE, RETRY_S, SEAT, Watch
 from chantier.hub.watch_reads import Rules
 from chantier.plugin_files import cli_command
 
@@ -81,6 +83,55 @@ def test_a_streaming_watcher_tells_each_block_and_runs_on_until_the_seat_moves(
     assert w.lines(SEAT) == [
         f"watch: the seat of {found.root.name} is another session's now; ended"
     ]
+
+
+# (`--stream`, an ask also failed while the seat was still its own, it ends by its lost link)
+REFUSALS = [
+    (False, False, False),
+    (True, False, False),
+    (False, True, False),
+    (True, True, False),
+    (False, False, True),
+]
+
+
+@pytest.mark.parametrize(("stream", "earlier", "lost"), REFUSALS)
+def test_a_net_ask_that_fails_once_the_seat_moved_holds_no_line(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, stream: bool, earlier: bool, lost: bool
+) -> None:
+    monkeypatch.setattr(autostart, "session_key", lambda: "abc-1")
+    found = Repo.find()
+    board = served(found)  # no hub entry: its read is stale, so a wake's net asks
+    w = Watch(found, 0, __version__, Rules(stream=stream), board)
+    spacing = STALE_CYCLES * CYCLE  # from the start to the first ask, then between two asks
+    asks = [spacing, 2 * spacing] if earlier else [spacing]
+    refused = "watch: forge check not made: the server at 127.0.0.1:1 did not answer: "
+    assert w.poll(0.0) is None
+    told: list[str] = []
+    for n, at in enumerate(asks, start=1):
+        assert w.poll(at - SEAT_CHECK_S / 2) is None  # a look at the seat
+        if n == len(asks):
+            seat_of_another(repo)  # the board stops for it, before the watcher's next look
+        board.now, board.answer_prs = at, ConnectionRefusedError(f"refused {n}")
+        if w.poll(at) == EVENTS:
+            told += w.tell(at)
+    assert board.asked == asks
+    # only the line of an ask made while the seat was its own is told: in a block, else at the end
+    kept = [f"{refused}refused 1"] if earlier else []
+    assert [x for x in told if x.startswith(refused)] == (kept if stream else [])
+    assert bool(told) == (stream and earlier)  # no block for the ask that failed after the move
+    if lost:  # the stopped board's link ends before the next look: `seat_rule` ends it
+        board.running = None
+        board.feeds[-1][1].extra.append(Linked(None))
+        assert w.poll(asks[-1] + 1) is None
+        reason = w.poll(asks[-1] + 1 + RETRY_S)
+    else:
+        reason = w.poll(asks[-1] + SEAT_CHECK_S / 2)
+    assert reason == (END if lost else SEAT) and w.code(reason) == 0
+    seat = f"watch: the seat of {found.root.name} is another session's now; ended"
+    assert w.lines(reason) == [*([] if stream else kept), seat]
+    assert not any(x.startswith(refused) for x in w.lines(IDLE))  # nor the idle end's ask
+    w.close()
 
 
 @pytest.mark.parametrize(("name", "flag"), [("t3code", ""), ("claude", " --stream")])

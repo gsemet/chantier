@@ -2509,9 +2509,11 @@ def board_prs(w: World, port: int, link: Link, project: str, ids: tuple[str, str
 
 
 def surface_entry(sw: World) -> dict:
-    """The surface's `server.json`, {} when it cannot be read."""
+    """The surface's `server.json`, {} when it cannot be read. Read as chantier reads it: on
+    Windows, a read during a rewrite of the file is tried again."""
+    from chantier.core.files import read_text
     try:
-        return json.loads((sw.surface / ".git" / "chantier" / "server.json").read_text(encoding="utf-8"))
+        return json.loads(read_text(sw.surface / ".git" / "chantier" / "server.json"))
     except (OSError, ValueError):
         return {}
 
@@ -2556,6 +2558,7 @@ def forge_hub(w: World) -> None:
     """CR-358 and CR-429: the surface server is the one forge hub of a surface and machine; each
     session's watcher subscribes to its `events` topic, and starts it when none runs."""
     from chantier.board.command import WATCHES
+    from chantier.core.files import read_text
     from chantier.hub.watch_lines import FOREMAN_OTHER, NO_SEAT
     note("\n## 16d. The forge hub: the surface server reads the forge, `chantier watch` subscribes")
     sw = SurfaceWorld(w.root / "hub")
@@ -2592,7 +2595,7 @@ def forge_hub(w: World) -> None:
     def record() -> dict:
         """The `hub` entry of `server.json`."""
         try:
-            return json.loads(server_json.read_text(encoding="utf-8")).get("hub", {})
+            return json.loads(read_text(server_json)).get("hub", {})
         except (OSError, ValueError):
             return {}
 
@@ -4211,6 +4214,7 @@ def remote_board(w: World) -> None:
     try:
         # 1. the start lines: a free port, the key in the link, nothing else on a loopback address
         from chantier.board.command import CHECKS, WATCHES
+        from chantier.core.files import read_text
 
         first = board("serve", "--host", "127.0.0.1", "--port", 0, "--seat", "s-1")
         line = first.line()
@@ -4231,7 +4235,7 @@ def remote_board(w: World) -> None:
         key_file = Path(w.sh("git", "rev-parse", "--path-format=absolute", "--git-common-dir")) \
             / "chantier" / "server.json"
         check("the key is kept in the git folder's `chantier/server.json`",
-              key_file.is_file() and json.loads(key_file.read_text(encoding="utf-8"))["key"] == link.key,
+              key_file.is_file() and json.loads(read_text(key_file))["key"] == link.key,
               str(key_file))
         refused = [fetch(port, p)[0] for p in ("/", "/api/board", "/js/main.js",
                                                "/api/v1/projects/x/file?path=a.md")]
@@ -4459,16 +4463,16 @@ def remote_board(w: World) -> None:
               and fetch(port, "/js/main.js", headers=link.cookie)[0] == 200, p.stdout + p.stderr)
         check("the live board's `server` entry in `server.json` names its PID, port and version, "
               "and `/api/board` answers the same PID",
-              json.loads(key_file.read_text(encoding="utf-8")).get("server", {}).get("port") == port
-              and json.loads(key_file.read_text(encoding="utf-8"))["server"]["pid"]
-              == jget(port, link, "/api/board")[2].get("pid"), key_file.read_text(encoding="utf-8"))
+              json.loads(read_text(key_file)).get("server", {}).get("port") == port
+              and json.loads(read_text(key_file))["server"]["pid"]
+              == jget(port, link, "/api/board")[2].get("pid"), read_text(key_file))
         w.chantier("seat", "take", "s-4", "--over", "s-3")
         check("the board whose seats are gone stops by itself, with no request of ours",
               exits(second) == 0)
         check("a board that stops removes its `server` and `hub` entries from `server.json`, the "
               "key stays",
-              not {"server", "hub"} & set(json.loads(key_file.read_text(encoding="utf-8")))
-              and json.loads(key_file.read_text(encoding="utf-8"))["key"] == link.key)
+              not {"server", "hub"} & set(json.loads(read_text(key_file)))
+              and json.loads(read_text(key_file))["key"] == link.key)
         # `--ui`: another folder, none, a folder with no page
         ui_dir = w.root / "own-ui"
         ui_dir.mkdir(exist_ok=True)
@@ -4499,7 +4503,7 @@ def remote_board(w: World) -> None:
         no_ui.stop()
         empty = w.root / "empty-ui"
         empty.mkdir(exist_ok=True)
-        recorded_before = key_file.read_text(encoding="utf-8")
+        recorded_before = read_text(key_file)
         p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port",
                             "0", "--ui", str(empty)], cwd=w.work, env=w.env, capture_output=True,
                            text=True, encoding="utf-8", timeout=30)
@@ -4508,7 +4512,7 @@ def remote_board(w: World) -> None:
               p.returncode == 1 and not p.stdout.strip()
               and p.stderr.strip() == f"error: --ui {empty}: not a folder with an index.html: give a "
               "folder of static files, or none"
-              and key_file.read_text(encoding="utf-8") == recorded_before, p.stdout + p.stderr)
+              and read_text(key_file) == recorded_before, p.stdout + p.stderr)
         # a board started by hand (no `--seat`) records a session's seat and follows none
         late = board("serve", "--host", "127.0.0.1", "--port", 0)
         late_link = Link(late.line())
@@ -4561,7 +4565,7 @@ def remote_board(w: World) -> None:
               "the file-watch line follows",
               mine_link.ok and (mine_head or "").startswith("board on http://127.0.0.1:")
               and fetch(mine_link.port, f"/?k={mine_link.key}")[0] == 303
-              and json.loads(key_file.read_text(encoding="utf-8"))["server"]["host"] == "127.0.0.1"
+              and json.loads(read_text(key_file))["server"]["host"] == "127.0.0.1"
               and (mine.line() or "").startswith("board: ") and mine.line(0.5) is None, str(mine_head))
         p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--new-key"], cwd=w.work,
                            env=w.env, capture_output=True, text=True, encoding="utf-8", timeout=30)
@@ -4582,7 +4586,7 @@ def remote_board(w: World) -> None:
         net = board("serve", "--port", 0)
         net_head, net_next = net.line(), net.line()
         net_link = Link(net_head)
-        recorded_host = json.loads(key_file.read_text(encoding="utf-8")).get("server", {}).get("host")
+        recorded_host = json.loads(read_text(key_file)).get("server", {}).get("host")
         if net_link.ok and net_link.host != "127.0.0.1":  # (a) the runner has a network address
             local = re.match(r"^on this machine: http://127\.0\.0\.1:(\d+)/\?k=(\S+)$", net_next or "")
             third = net.line()
@@ -11885,9 +11889,10 @@ class SurfaceWorld(World):
         """Stand for the surface's writer where no board runs: a `writer` entry of `server.json`
         for this process, which is alive. A real board's writer, a live `server` entry (a board of
         another version, a board starting) and a unit that tests the refusal leave it alone."""
+        from chantier.core.files import read_text
         file = self.surface / ".git" / "chantier" / "server.json"
         try:
-            data = json.loads(file.read_text(encoding="utf-8"))
+            data = json.loads(read_text(file))
         except (OSError, ValueError):
             data = {}
         if self.writerless or not isinstance(data, dict):
