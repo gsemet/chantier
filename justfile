@@ -28,6 +28,10 @@ bump-version part="patch":
 test *args:
     uv run --locked --group dev pytest -q -n auto --dist worksteal {{args}}
 
+# The tests the change selects since its merge base with a base (origin/main); --list prints them
+test-changed *args:
+    uv run --locked --group dev python scripts/changed_tests.py {{args}}
+
 # The scripted scenario, no model: independent units in parallel (4 at a time), GitHub and the GitLab unit
 scenario *args:
     {{run-cli}} scenario/run_scenario.py {{args}}
@@ -97,6 +101,9 @@ install-t3code-skills *args:
 
 # Everything a change must pass
 check: lint test release-notes
+
+# `check` with only the tests the change selects since [base] (origin/main): a worker's gate
+check-changed base="": lint (test-changed base) release-notes
 
 # Refuse a release whose claims table (evals/results/claims-v<new version>.md) is not in this tree
 claims-file part="patch":
