@@ -619,6 +619,10 @@ A discussion with a Griller, in the file panel, for an item of the inbox, the ba
 
 ## The Configuration page, Models tab
 
+A row the view marks `session` (a session with a configurable model, no agent) keeps the table's
+columns: its agent and escalation cells are empty, its model is edited like any other, and "Starts
+as" says it is a session.
+
 Each host's section holds its role table, then the fallback block (`js/views/config-fallback.js`,
 laid out by `css/views/config-fallback.css`): a column of rows, one per model of the project's own
 list (its position, the model, then move up, move down and remove as plain `btn` controls), the add

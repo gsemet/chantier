@@ -8,7 +8,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`create_session` with `model: \"claude-opus-5.5\"`, `workspace` = the repository, `worktree: false`, `title: \"<title>\"`.",
+        "`create_session` with `model` = the `foreman:` line's start value, `workspace` = the repository, `worktree: false`, `title: \"<title>\"`.",
         "A refused start is reported with its exact text."
       ],
       "mark": "untested"
@@ -408,7 +408,7 @@
       ],
       "means": [
         "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.5 or Opus 5.5); it runs when no model is passed.",
-        "Defaults are `config/chantier.defaults.yml`'s unless `hosts.<host>.roles` sets one; each file sets `model-policy: required` but `chantier-coder`'s.",
+        "Defaults: `config/chantier.defaults.yml`'s unless `hosts.<host>.roles` sets one (`foreman` too, which has no file); `model-policy: required` but coder's.",
         "An escalated role (`coder`, `debugger`, `conflict-resolver`) starts as a generic agent on its model, printed `(generic)`.",
         "Offered models: `skills/chantier/scripts/cli/src/chantier/playbook/copilot-models.json` (plugin root): each `id` (name in lower case), `name`, status, plans."
       ],

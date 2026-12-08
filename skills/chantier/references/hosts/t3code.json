@@ -8,10 +8,12 @@
         "chief-of-staff"
       ],
       "means": [
-        "`t3_thread_launch` with `title: \"<title>\"`, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree), and optional `modelSelection`.",
+        "`t3_thread_launch` with `title: \"<title>\"`, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree) and `modelSelection`.",
+        "`modelSelection`: the `foreman:` line's model (`<provider>/<model>`, a bare id being Claude's), effort in `options`; `inherit`: no model.",
+        "A provider, model or effort option the host lacks: start nothing and report the exact text; never start without it or with another.",
         "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
       ],
-      "mark": "proved"
+      "mark": "untested"
     },
     {
       "capability": "own-session-id",
@@ -431,7 +433,7 @@
       ],
       "means": [
         "`orchestrator_capabilities` lists enabled providers (`providerInstanceId`), their `models` and `options`, plus the inherited provider and model.",
-        "`config/chantier.defaults.yml` sets `model: inherit` for all `t3code` roles: a Driver runs its starting thread's model, a worker its agent file's.",
+        "`config/chantier.defaults.yml`: `foreman` has a model of its own, other `t3code` roles `inherit` (a Driver: its starter's; a worker: its file's).",
         "In `chantier.yaml`, `hosts.t3code.roles.<role>.model` and `escalation` accept `inherit`, `<model>` or `<provider>/<model>`.",
         "A worker's `<provider>/<model>` on the parent's own provider: the `<model>` part as `Agent`'s `model`, by the alias rule of `model-at-start`."
       ],

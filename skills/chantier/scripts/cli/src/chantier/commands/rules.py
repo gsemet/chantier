@@ -42,6 +42,7 @@ from chantier.plugin_files import (
     surface_instructions,
     user_files,
 )
+from chantier.plugin_sessions import session_lines
 
 MD_LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)]*)?\)|^\[[^\]]+\]:\s*(\S+\.md)\s*$", re.M)
 
@@ -107,7 +108,8 @@ def _live_lines(
 
 
 def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
-    """The project's playbook: which agent and model each role of the plugin runs. Without
+    """The project's playbook: which agent and model each role of the plugin runs, and the model
+    and effort of each session role. Without
     `--batch` it reads `chantier.yaml` now, for the host; with it, the playbook the batch opened
     with (a batch with none recorded runs the plugin's agents and models). The long gate, the
     limits, the events and the fallback list are read live in both. With `--context`, the Drivers'
@@ -137,7 +139,10 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
             ], EXIT_PRECONDITION
     if getattr(args, "context", False):
         return _context_list(repo, host, made)
-    lines = playbook_lines(made, host, plugin_roles(host), label, maps)
+    roles = plugin_roles(host)
+    lines = playbook_lines(made, host, roles, label, maps)
+    after = 1 + len(roles)  # with the roles: after the head and their lines
+    lines[after:after] = session_lines(host, made, maps[1])
     escalation = maps[0]
     lines += _live_lines(repo, host, timing, made, bool(args.batch))
     # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only

@@ -23,6 +23,7 @@ from chantier.core.repo import Repo
 from chantier.playbook import config, effort, escalation, events_check, limits_check
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
+from chantier.skill_roles import sessions_of
 
 DEFAULTS_DISPLAY = "config/chantier.defaults.yml"
 Path_ = tuple[str, ...]
@@ -276,7 +277,7 @@ def load(
 class Judged:
     """The layers merged and judged for one host: the merged tree, the roles resolved (each with
     its `start`), the role nodes, the other keys typed, the problems and, with `tolerate`, the
-    refused starts apart (role -> the line), which are then no problem."""
+    refused starts apart (role -> the line), which are then no problem; and the session roles."""
 
     merged: Merged
     roles: dict[str, dict[str, Any]]
@@ -284,6 +285,7 @@ class Judged:
     rest: dict[str, Any]
     problems: list[str]
     refusals: dict[str, str]
+    sessions: frozenset[str] = frozenset()
 
 
 def judge(
@@ -301,15 +303,17 @@ def judge(
     roles: dict[str, dict[str, Any]] = rest.get("roles", {})
     nodes = escalation.role_nodes(merged.tree, host)
     refusals: dict[str, str] = {}
+    sessions = sessions_of(roles_by_host.get(host))
     problems += escalation.carry_problems(merged.tree, defaults)
-    problems += _model_problems(roles, nodes, host, defaults, refusals if tolerate else None)
-    return Judged(merged, roles, nodes, rest, problems, refusals)
+    kept = refusals if tolerate else None
+    problems += _model_problems(roles, nodes, (host, sessions), defaults, kept)
+    return Judged(merged, roles, nodes, rest, problems, refusals, sessions)
 
 
 def _model_problems(
     roles: dict[str, dict[str, Any]],
     nodes: dict[str, Node],
-    host: str,
+    on: tuple[str, frozenset[str]],
     defaults: Node | None,
     refusals: dict[str, str] | None = None,
 ) -> list[str]:
@@ -318,17 +322,20 @@ def _model_problems(
     `plugin` (the plugin's agent, no model passed), `named` (the user's agent, or the plugin's with
     a model, on a host that starts a named agent with a model) or `generic` (a model, no agent, on
     a host that cannot). The user's agent with a model on a host that cannot is refused, at the
-    line of the layer that wrote the model."""
+    line of the layer that wrote the model. A session role (`on`: the host and its session roles)
+    keeps its model, the default too, which its start passes: `start` is `session`."""
+    host, sessions = on
     problems: list[str] = []
     for role, rec in list(roles.items()):
         problems += escalation.escalation_problems(role, rec, nodes, host, refusals)
         problems += effort.effort_problems(role, rec, nodes, host, refusals)
-        if "agent" not in rec and rec.get("model", {}).get("id") == default_model(
-            defaults, host, role
-        ):
+        same = rec.get("model", {}).get("id") == default_model(defaults, host, role)
+        if same and "agent" not in rec and role not in sessions:
             del rec["model"]
         if not rec:
             del roles[role]
+        elif role in sessions:
+            rec["start"] = "session"
         elif "model" not in rec:
             rec["start"] = "named" if "agent" in rec else "plugin"
         elif NAMED_AGENT_MODEL_AT_START[host]:

@@ -14,7 +14,7 @@ from chantier.board.state import steering_wake_min
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.playbook import edit, layers, timing
-from chantier.plugin_files import HOSTS, plugin_roles
+from chantier.plugin_files import _by_host
 
 DEFAULTS = PLUGIN_ROOT / "config" / "chantier.defaults.yml"
 WAKE, SHIPPED_WAKE = 12, 55  # minutes
@@ -64,7 +64,7 @@ RESOLUTION = [
 
 
 def _timing(user: list[tuple[str, str]]) -> dict[str, Any]:
-    roles = {h: plugin_roles(h) for h in HOSTS}
+    roles = _by_host()
     defaults, problems = layers.read_defaults(DEFAULTS, roles)
     assert defaults is not None and not problems
     held = []
@@ -168,6 +168,5 @@ REFUSALS = [
 
 @pytest.mark.parametrize("text,fragment", REFUSALS, ids=[r[1] for r in REFUSALS])
 def test_a_wrong_timing_setting_is_refused_with_its_line(text: str, fragment: str) -> None:
-    roles = {h: plugin_roles(h) for h in HOSTS}
-    tree, problems = layers.read_text(text, "chantier.yaml", "repository", roles)
+    tree, problems = layers.read_text(text, "chantier.yaml", "repository", _by_host())
     assert tree is None and any(fragment in p for p in problems), problems

@@ -19,7 +19,8 @@ chantier's own main checkout and who is told (CR-569), on a card that also asks 
 `close --unpriced`. CR-577 grew no brief and set each figure to its new measure, rounded up.
 CR-576 raised the stack driver's and the Chief
 of Staff's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
-name.
+name. CR-581 raised the Chief of Staff's by the rule that no start takes another model than the
+configured one without the user's yes, and the Foreman's by its pointer to that yes.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -48,9 +49,9 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 2_900,
-    "chief-of-staff": 9_600,
+    "chief-of-staff": 10_100,
     "griller": 5_700,
-    "foreman": 7_000,
+    "foreman": 7_100,
 }
 
 

@@ -5,6 +5,7 @@
 # It changes only by a release, together with the agent files, which a test keeps equal to it.
 #
 # One model per plugin role on each host: the exact identifier the role's agent file declares.
+# `foreman` is a session's entry: no agent file declares it; the start of its session passes it.
 #
 # `escalation` is the model a role starts on when a CR escalates (concepts.md, "Escalation"). Only
 # a role that carries one here may set it in a chantier.yaml. On a host that cannot start a named
@@ -45,6 +46,9 @@ hosts:
         model: claude-sonnet-5-5
         escalation: claude-opus-5-5
       demo-explorer:
+        model: claude-sonnet-5-5
+      foreman:
+        effort: medium
         model: claude-sonnet-5-5
       inspector:
         model: claude-sonnet-5-5
@@ -88,6 +92,8 @@ hosts:
         escalation: claude-opus-5.5
       demo-explorer:
         model: gpt-5.6-luna
+      foreman:
+        model: claude-sonnet-5.5
       inspector:
         model: gpt-6.1-sol
       investigator:
@@ -128,6 +134,9 @@ hosts:
         escalation: inherit
       demo-explorer:
         model: inherit
+      foreman:
+        effort: medium
+        model: claude-sonnet-5-5
       inspector:
         model: inherit
       investigator:

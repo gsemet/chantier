@@ -7,8 +7,11 @@ real trial covers it.
 
 ## start-foreman
 
-Proved (2026-12-02, Windows, T3 Code on the Claude provider, `claude-sonnet-5-5`; eval real-foreman
-run 6):
+Untested: no start was seen to take a `modelSelection` (the model and effort of `playbook`'s
+`foreman:` line), which the row now asks for.
+
+Seen without one (2026-12-02, Windows, T3 Code on the Claude provider, `claude-sonnet-5-5`; eval
+real-foreman run 6):
 
 - The operator's thread called `t3_thread_launch` with `title`, `message` and
   `workspaceStrategy: {"type": "root"}` (no `projectId`: the project of the calling thread was

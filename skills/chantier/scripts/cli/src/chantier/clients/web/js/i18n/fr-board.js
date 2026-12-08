@@ -37,6 +37,7 @@ export default {
   'config.start_plugin': 'agent nommé',
   'config.start_named': 'agent nommé, modèle donné au démarrage',
   'config.start_generic': "agent générique : les outils de l'appelant, non restreints",
+  'config.start_session': 'session, pas un agent : le modèle est donné à son démarrage',
   'config.cap': 'démarre un agent nommé avec un modèle : {answer}',
   'config.yes': 'oui',
   'config.not_yet': 'pas encore',

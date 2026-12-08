@@ -124,8 +124,8 @@ function escalationCell(host, row, writable) {
 }
 
 function agentCell(row, writable) {
-  const value = mine(row, 'agent') ?? '';
-  return html`<input type="text" data-field data-key="agent" value="${value}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />`;
+  if (row.session) return html`<td></td>`; // a session runs no agent (the page names no role)
+  return html`<td><input type="text" data-field data-key="agent" value="${mine(row, 'agent') ?? ''}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div></td>`;
 }
 
 const startWord = (row) => (row.refusal ? row.refusal : t(`config.start_${row.start}`));
@@ -134,7 +134,7 @@ function roleRow(hostId, host, row, writable) {
   const over = row.overridden_by
     ? html`<div class="over">${t('config.overridden', { path: row.overridden_by })}</div>`
     : '';
-  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td><td>${agentCell(row, writable)}${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div></td><td>${modelCell(host, row, writable)}${inherited(row, 'model')}<div class="eff">${t('config.effective')} ${effective(row, 'model')}</div>${over}</td>${escalationCell(host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
+  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${modelCell(host, row, writable)}${inherited(row, 'model')}<div class="eff">${t('config.effective')} ${effective(row, 'model')}</div>${over}</td>${escalationCell(host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
 }
 
 function hostBlock(hostId, host, writable) {

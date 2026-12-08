@@ -20,7 +20,7 @@ from chantier.playbook import config, layers, limits
 from chantier.playbook.context import DRIVER_ROLES, agent_window
 from chantier.playbook.long_gate import load_long_gate
 from chantier.playbook.yaml_subset import is_reset
-from chantier.plugin_files import HOSTS, plugin_roles, read_playbook
+from chantier.plugin_files import HOSTS, _by_host, plugin_roles, read_playbook
 
 COPILOT_CODER = "hosts:\n  copilot:\n    roles:\n      coder:\n"
 RESET_LINE = (
@@ -28,6 +28,7 @@ RESET_LINE = (
     "model=(its file's) [reset in repository]"
 )
 PORT = 8123
+SESSION = "foreman"  # a session with a configured model
 
 
 def plain(result: tuple[int, list[str], str]) -> tuple[int, list[str], str]:
@@ -52,8 +53,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     found: list[tuple[int, str]] = []
-    roles_by_host = {h: plugin_roles(h) for h in HOSTS}
-    config.check(tree, roles_by_host, lambda n, m: found.append((n, m)))
+    config.check(tree, _by_host(), lambda n, m: found.append((n, m)))
     assert not found and set(tree.value) == {
         "hosts",
         "specifying",
@@ -65,16 +65,19 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
     held = tree.value["hosts"][1].value[host_name][1].value
     assert set(held) == {"roles", "timing"}
     roles = held["roles"][1].value
-    # one per agent file
-    assert sorted(roles) == sorted(ALL_ROLES) == sorted(plugin_roles(host_name))
+    # one per agent file, plus the session's, which no agent file declares
+    assert sorted(ALL_ROLES) == sorted(plugin_roles(host_name))
+    assert sorted(roles) == sorted([*ALL_ROLES, SESSION])
     for role, (_, node) in roles.items():
         assert set(node.value) - {"escalation", "effort"} == {"model"}
         assert not any(is_reset(n) for _, n in node.value.values())  # no reset
-        declared = _front(agent_file(role, host_name))[0]["model"].strip("[]").split(", ")[-1]
-        assert node.value["model"][1].value == declared, role
+        if role != SESSION:
+            front = _front(agent_file(role, host_name))[0]
+            declared = front["model"].strip("[]").split(", ")[-1]
+            assert node.value["model"][1].value == declared, role
 
 
-def test_the_shipped_effort_is_medium_for_the_four_drivers_and_in_no_agent_file() -> None:
+def test_the_shipped_effort_is_medium_for_the_foreman_and_drivers_in_no_agent_file() -> None:
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     held = {
@@ -85,8 +88,8 @@ def test_the_shipped_effort_is_medium_for_the_four_drivers_and_in_no_agent_file(
         }
         for host_name, (_, block) in tree.value["hosts"][1].value.items()
     }
-    drivers = dict.fromkeys(DRIVER_ROLES, "medium")
-    assert held == {"claude": drivers, "copilot": {}, "t3code": drivers}
+    medium = dict.fromkeys([*DRIVER_ROLES, SESSION], "medium")
+    assert held == {"claude": medium, "copilot": {}, "t3code": medium}
     for host_name in ("claude", "copilot"):
         assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
 
@@ -134,7 +137,7 @@ def test_playbook_prints_each_effort_and_a_batch_keeps_the_one_it_opened_with(
     surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch)
-    shipped = dict.fromkeys(DRIVER_ROLES, "medium")
+    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION], "medium")
     assert _efforts(plain(chantier("playbook"))[1]) == shipped
     own = surface.project / "chantier.yaml"
     put(own, "effort: low")

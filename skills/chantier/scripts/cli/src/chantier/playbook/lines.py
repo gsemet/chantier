@@ -75,6 +75,26 @@ def _fields(
     return " ".join(parts)
 
 
+def session_line(
+    role: str,
+    resolved: dict[str, Any] | None,
+    shipped: dict[str, Any] | None,
+    effort: dict[str, Any] | None,
+) -> str | None:
+    """A session role's line: the model in effect, always named (the user's, else the `shipped`
+    one), then its effort, each with the layer that set it or took it back; no agent. None with
+    nothing to name."""
+    rec = (resolved or {}).get("roles", {}).get(role, {})
+    layers = (resolved or {}).get("layers", {})
+    labels = rec_labels(layers, role)
+    reset = layers.get("resets", {}).get(role, {}).get("model")
+    if "model" not in rec and reset:
+        labels = {"model": f"reset in {reset}"}
+    held = {"model": rec.get("model") or shipped, "effort": (effort or {}).get(role)}
+    fields = _fields(held, None, False, labels)
+    return f"{role}: {fields}" if fields else None
+
+
 def _escalated(fields: str, escalation: dict[str, Any] | None) -> str:
     """A role's fields followed by its `escalation` (an entry of the map, with its layer when a
     user layer set it)."""
@@ -242,7 +262,7 @@ def _team_effort(record: Any) -> dict[str, Any]:
 
 def team_lines(record: Any) -> list[str]:
     """One `team:` line per role the batch's record configures, with the keys set and its effort,
-    each with its layer."""
+    each with its layer; none for a session role, which no Driver starts."""
     resolved = record.playbook
     if not resolved:
         return []
@@ -260,6 +280,7 @@ def team_lines(record: Any) -> list[str]:
             _team_escalation(rec, layers, role),
         )
         for role, rec in resolved.get("roles", {}).items()
+        if rec.get("start") != "session"
     ]
 
 

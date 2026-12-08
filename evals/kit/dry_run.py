@@ -1753,7 +1753,7 @@ def quiz_case_file(folder: Path, role: str, name: str, **over) -> Path:
     return path
 
 
-def quiz_cases_folder(tmp: Path, roles=("cr-driver", "foreman")) -> Path:
+def quiz_cases_folder(tmp: Path, roles=("cr-driver", "chief-of-staff")) -> Path:
     folder = tmp / "quiz-cases"
     for role in roles:
         quiz_case_file(folder, role, "pass-case")
@@ -1943,14 +1943,14 @@ def case_quiz_staged(run: Run) -> str:
             else:
                 need(code == 0 and "F4: holds" in out and "F4 FAIL" not in out,
                      "against a baseline where it had 0/3: exit 0, F4 holds", f"exit {code}: {out}")
-        # a session role runs on the model it is given
+        # a session role with no shipped model runs on the model it is given
         before = len(staged.roles)
-        code, out, err = quiz_main("foreman", "--model", "claude-opus-5-5", "--cases-dir", cases,
-                                   "--save", "staged-foreman", "--results-dir", results)
-        need(code == 0 and "role foreman (claude-opus-5-5): 2 cases: 0 at 3/3, 1 at 2/3, 0 at 1/3, 1 at 0/3" in out
-             and saved_json(results, "staged-foreman")["roles"]["foreman"]["model_source"] == "given"
+        code, out, err = quiz_main("chief-of-staff", "--model", "claude-opus-5-5", "--cases-dir", cases,
+                                   "--save", "staged-session", "--results-dir", results)
+        need(code == 0 and "role chief-of-staff (claude-opus-5-5): 2 cases: 0 at 3/3, 1 at 2/3, 0 at 1/3, 1 at 0/3" in out
+             and saved_json(results, "staged-session")["roles"]["chief-of-staff"]["model_source"] == "given"
              and len(staged.roles) == before + 6,
-             "foreman with --model runs on it, recorded `given`", f"exit {code}: {out} {err}")
+             "chief-of-staff with --model runs on it, recorded `given`", f"exit {code}: {out} {err}")
     # a run that errors: recorded `error`, not judged, exit 4
     with quiz_environment(**fixture), Staged(fail_first=True) as staged:
         code, out, err = quiz_main("cr-driver", "--cases-dir", cases, "--case", "pass-case")
@@ -1980,9 +1980,9 @@ def case_quiz_cap(run: Run) -> str:
              and plan[1].endswith("(cap $0.01)") and "exceeds the cap $0.01" in err,
              "`--max-usd 0.01` prints the plan lines, then refuses (exit 2)", f"exit {code}: {out} {err}")
         refused = {
-            "a model with no price": (("foreman", "--model", "no-such-model"), "no price for no-such-model"),
-            "a session role with no --model": (("foreman",), "--model"),
-            "the judge's own model": (("foreman", "--model", quiz_judge.JUDGE_MODEL), "judge"),
+            "a model with no price": (("chief-of-staff", "--model", "no-such-model"), "no price for no-such-model"),
+            "a session role with no --model": (("chief-of-staff",), "--model"),
+            "the judge's own model": (("chief-of-staff", "--model", quiz_judge.JUDGE_MODEL), "judge"),
             "--model on a role that has one": (("cr-driver", "--model", "claude-opus-5-5"), "--model is refused"),
             "an unknown role": (("no-such-role",), "unknown role"),
             "a case of no role named": (("cr-driver", "--case", "no-such-case"), "no case no-such-case"),
