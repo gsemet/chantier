@@ -8,7 +8,8 @@ trial recorded here.
 
 Mark: untested (card: the start: proved, every batch started from Claude Desktop (v0.3 on); from Remote Control: proved 2026-11-20 (the Studio's batch-07 Foreman); with this model: **unproved** until seen. Trial: batch-11, where the Foreman was switched to Sonnet 5.5 after its `ready` (CR-174), then the first batch started with this row: the transcript shows `claude-sonnet-5-5`, and `effort: "medium"` is accepted with it. Record the date once seen)
 
-Card row: Start the Foreman's session.
+Card row: Start the Foreman's session. The model and effort are those of `playbook`'s `foreman:`
+line; a start given its start value (the alias `sonnet`) is not seen yet.
 
 ## own-session-id
 

@@ -19,7 +19,7 @@ from chantier.launch import (
     sync_line,
 )
 from chantier.playbook import escalation, events, fallback, layers, limits, timing
-from chantier.skill_roles import chief_lines, role_descriptions, role_names
+from chantier.skill_roles import chief_lines, role_descriptions, role_names, with_sessions
 
 if TYPE_CHECKING:
     from chantier.core.records import CrEntry
@@ -303,7 +303,7 @@ def defaults_file() -> Path | None:
 
 
 def _by_host() -> dict[str, list[str]]:
-    return {h: plugin_roles(h) for h in HOSTS}
+    return {h: with_sessions(plugin_roles(h), skill_dir(), plugin_root()) for h in HOSTS}
 
 
 def read_playbook(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:

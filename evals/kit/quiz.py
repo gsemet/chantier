@@ -8,8 +8,8 @@ A cheap check beside the real-run campaign. For each case of `evals/quiz/<role>/
 the role the text it boots on (its start reading, built from the cards; section "Boot text" of
 CR-492), adds the case's situation, asks what it does next, and runs that three times on the role's
 own model (the shipped defaults' `hosts.claude.roles.<role>.model`, never the project's
-`chantier.yaml`; `--model` is needed for the three session roles, `chief-of-staff`, `foreman` and
-`griller`, which have none). A separate judge model (`quiz_judge.JUDGE_MODEL`) then reads each reply
+`chantier.yaml`; `--model` is needed for the two session roles with none, `chief-of-staff` and
+`griller`). A separate judge model (`quiz_judge.JUDGE_MODEL`) then reads each reply
 against the behaviour the case expects. Nothing is written in the repository without `--save`
 (`evals/results/quiz-<date>-<label>.json` and `.md`: counts, verdicts and short reasons; no reply,
 no prompt, no username, no home path). The replies stay in a temporary folder whose path is printed.
@@ -140,7 +140,7 @@ def known_roles() -> list[str]:
 
 def shipped_models() -> dict[str, str | None]:
     """The shipped defaults' model of each role on Claude (None for a role that has none)."""
-    from chantier.skill_roles import role_names
+    from chantier.skill_roles import role_names, with_sessions
 
     folders = {"claude": ROOT / "agents", "copilot": ROOT / "com.github.copilot" / "agents"}
     roles_by_host = {
@@ -150,8 +150,11 @@ def shipped_models() -> dict[str, str | None]:
         ]
         for host, folder in folders.items()
     }
-    roles_by_host["t3code"] = role_names(ROOT / "skills" / "chantier", ROOT)
-    tree, problems = layers.read_defaults(DEFAULTS, roles_by_host)
+    skill = ROOT / "skills" / "chantier"
+    roles_by_host["t3code"] = role_names(skill, ROOT)
+    # the defaults also hold the sessions' entries, which no agent folder lists
+    configured = {host: with_sessions(agents, skill, ROOT) for host, agents in roles_by_host.items()}
+    tree, problems = layers.read_defaults(DEFAULTS, configured)
     if tree is None or problems:
         raise Stop(f"the shipped defaults do not read: {'; '.join(problems) or 'none'}", EXTERNAL)
     return {role: layers.default_model(tree, "claude", role) for role in known_roles()}

@@ -225,13 +225,16 @@ Known gaps:
 ## Models
 
 The default model of each role is in the plugin's `config/chantier.defaults.yml`, equal to its
-agent file's. On T3 Code every role's default is `inherit`: for a Driver, the model of the thread
-that starts it; for a worker, started as the plugin's agent, its agent file's model.
+agent file's; the Foreman is a session, with no agent file to be equal to. On T3 Code every role's
+default is `inherit` (for a Driver, the model of the thread that starts it; for a worker, started as
+the plugin's agent, its agent file's model), except the Foreman's: `claude-sonnet-5-5`, effort
+`medium`. `chantier playbook` prints the Foreman's `foreman:` line, which its start takes;
+`hosts.<host>.roles.foreman` sets its `model` and `effort`, and no other key.
 
 | Role | Claude | Copilot |
 | --- | --- | --- |
 | Chief of Staff | your session (Opus 5.5 recommended) | your session |
-| Foreman | Sonnet 5.5, effort medium | Claude Opus 5.5 |
+| Foreman | Sonnet 5.5, effort medium | Claude Sonnet 5.5 |
 | Stack and release drivers | Sonnet 5.5 | Claude Opus 5.5 |
 | CR driver | Sonnet 5.5 | Claude Sonnet 5.5 |
 | QA driver | Sonnet 5.5 | Claude Sonnet 5.5 |
@@ -248,8 +251,9 @@ The board's Griller runs only the plugin's own agent: its model is yours to set,
 
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
-takes a layer's value back and passes none. The shipped defaults set `medium` for the four Drivers
-(CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its host's default.
+takes a layer's value back and passes none. The shipped defaults set `medium` for the Foreman and
+the four Drivers (CR, stack, QA and release) on Claude Code and T3 Code; every other role keeps its
+host's default.
 The Driver's `Team:` line prints each worker's effort, that default included, for the Driver to pass,
 so its own effort does not lower its workers. Claude Code and
 T3 Code apply it at the agent's start (`chantier host effort-at-start`), and the board's Griller
@@ -267,6 +271,12 @@ passed at the start
 ([CLI command reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#command-line-options));
 seen in the Copilot App in CR-296 (a Coder started with GPT-6.1 Sol ran on its file's GPT-5.6
 Luna).
+
+**No other model without your yes:** chantier's agents start the Foreman, an agent or a session on a
+model other than the configured one only after asking you directly, naming the role, the model and
+the effect on cost, and getting an explicit yes for that role and model. What you wrote in a
+`chantier.yaml`, the escalation model and your `fallback` list already count as that yes. It is a rule
+of the agents' cards: the CLI does not check the model a session runs on.
 
 **No fallback but your own list:** if a host refuses a model, a tool or an agent, chantier stops
 and says so; it never picks a look-alike or a workaround. The one exception is a limit and your

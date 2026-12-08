@@ -31,6 +31,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
+OPTIONAL = ("session_model",)
 OUT_OF_STEP = "the plugin files are out of step"
 
 
@@ -48,7 +49,8 @@ class Role:
     """One role of `roles.yaml`. `first` is the wrapper's first-line template (`None` without a
     wrapper); `rows` the capability ids of the host rows `brief` prints whole for a worker and
     names for the other roles (`None`: every row); `commands` the chantier commands the role
-    runs, spelled as `chantier --help` prints them, which `help --for` lists."""
+    runs, spelled as `chantier --help` prints them, which `help --for` lists; `session_model` a
+    session, not an agent, whose model and effort a `chantier.yaml` sets."""
 
     name: str
     kind: str
@@ -62,6 +64,7 @@ class Role:
     rows: tuple[str, ...] | None
     commands: tuple[str, ...]
     hosts: dict[str, HostSpec]
+    session_model: bool = False
 
 
 def roles_file() -> Path:
@@ -110,7 +113,7 @@ def _role(index: int, raw: Any) -> Role:
     for field in FIELDS:
         if field not in raw:
             raise _bad(where, f"no field {field}")
-    extra = sorted(set(raw) - set(FIELDS))
+    extra = sorted(set(raw) - set(FIELDS) - set(OPTIONAL))
     if extra:
         raise _bad(where, f"unknown field {extra[0]}")
     hosts = raw["hosts"]
@@ -118,6 +121,9 @@ def _role(index: int, raw: Any) -> Role:
         raise _bad(where, f"hosts: exactly {', '.join(HOSTS)} expected")
     first = raw["first"]
     rows = raw["rows"]
+    session = raw.get("session_model", False)
+    if not isinstance(session, bool):
+        raise _bad(where, "session_model: true or false expected")
     return Role(
         name=_text(where, "name", raw["name"]),
         kind=_text(where, "kind", raw["kind"], KINDS),
@@ -131,6 +137,7 @@ def _role(index: int, raw: Any) -> Role:
         rows=None if rows is None else _strings(where, "rows", rows),
         commands=_commands(where, raw["commands"]),
         hosts={h: _host(where, h, hosts[h]) for h in HOSTS},
+        session_model=session,
     )
 
 

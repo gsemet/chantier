@@ -6,7 +6,35 @@ from pathlib import Path
 from typing import Any
 
 
-def _entries(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
+class HostRoles(list[str]):
+    """The roles a `chantier.yaml` may set on a host: its agents and, in `sessions`, the roles that
+    are sessions with a configurable model (`session_model` in roles.yaml)."""
+
+    sessions: frozenset[str] = frozenset()
+
+
+def sessions_of(roles: list[str] | None) -> frozenset[str]:
+    return roles.sessions if isinstance(roles, HostRoles) else frozenset()
+
+
+def with_sessions(agents: list[str], skill: Path, root: Path | None = None) -> HostRoles:
+    """A host's agents joined by the session roles; none for a host with no plugin agent."""
+    found = session_descriptions(skill, root) if agents else {}
+    out = HostRoles(sorted({*agents, *found}))
+    out.sessions = frozenset(found)
+    return out
+
+
+def session_descriptions(skill: Path, root: Path | None = None) -> dict[str, str]:
+    """Role name -> description of each session role with a configurable model."""
+    return {
+        str(r["name"]): str(r.get("description") or "").strip()
+        for r in _all(skill, root)
+        if r.get("session_model") is True
+    }
+
+
+def _all(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
     from ruamel.yaml import YAML
     from ruamel.yaml.error import YAMLError
 
@@ -22,9 +50,12 @@ def _entries(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
     raw = data.get("roles") if isinstance(data, dict) else None
     if not isinstance(raw, list):
         return []
-    return [
-        r for r in raw if isinstance(r, dict) and r.get("first") and isinstance(r.get("name"), str)
-    ]
+    return [r for r in raw if isinstance(r, dict) and isinstance(r.get("name"), str)]
+
+
+def _entries(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
+    """The roles that carry a first-line prompt template."""
+    return [r for r in _all(skill, root) if r.get("first")]
 
 
 def role_names(skill: Path, root: Path | None = None) -> list[str]:

@@ -8,7 +8,8 @@
 # "Prompt starts with:" text, null without a wrapper); unit (cr | order | stack | folder | none);
 # rows (the host rows brief prints, null: every row); commands (the chantier commands the role
 # runs, as `chantier --help` spells them, which `help --for` prints); hosts.<host>.wrapper and
-# .tools.
+# .tools. Optional: session_model (true: a session, not an agent, whose model and effort a
+# chantier.yaml sets and `playbook` prints).
 version: 1
 roles:
   - name: cr-driver
@@ -319,6 +320,7 @@ roles:
         tools: []
   - name: foreman
     kind: steering
+    session_model: true
     started_by: [chief-of-staff]
     writes: none
     reply: none

@@ -41,9 +41,9 @@ On T3 Code (`t3code`), chantier detects the host automatically from `T3CODE_THRE
 Claude and Copilot environment variables so threads running Claude or Copilot inside T3 Code use T3
 Code's MCP orchestration; `CHANTIER_HOST` overrides it). Drivers run through `delegate_task` with
 their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory, and their workers as
-native `Agent` subagents of the plugin's agent types (`chantier:<role>`); all roles default to
-`model: inherit` in `config/chantier.defaults.yml` (a Driver runs the model of the thread that
-starts it, a native worker its agent file's model, not the parent's) and accept `<model>` or `<provider>/<model>`
+native `Agent` subagents of the plugin's agent types (`chantier:<role>`); all roles but the
+Foreman (`claude-sonnet-5-5`, effort `medium`) default to `model: inherit` in
+`config/chantier.defaults.yml` (a Driver runs the model of the thread that starts it, a native worker its agent file's model, not the parent's) and accept `<model>` or `<provider>/<model>`
 under `hosts.t3code.roles` in `chantier.yaml`. Expose the five skills in `~/.agents/skills/` with
 `just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by
 leases (like Copilot); the cost of a batch is read for threads on the Claude provider; a thread of

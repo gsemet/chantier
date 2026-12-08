@@ -23,6 +23,7 @@ from chantier.playbook.models import (
 )
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
+from chantier.skill_roles import sessions_of
 from chantier.store import CONFIG_FILES
 
 FILES = CONFIG_FILES
@@ -31,6 +32,7 @@ Bad = Callable[[int, str], None]
 
 
 ROLE_KEYS = ("agent", "model", "effort", "escalation", "skills", "tools")
+SESSION_KEYS = ("model", "effort")  # a session role is no agent
 
 
 PRICE_NAMES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
@@ -172,15 +174,17 @@ def _roles(
         bad(kline, f"no plugin agent found for {HOST_NAMES[host]}: the roles cannot be checked")
         return None
     resolved: dict[str, dict[str, Any]] = {}
+    sessions = sessions_of(roles)
     for role, (rline, rnode) in node.value.items():
+        keys = SESSION_KEYS if role in sessions else ROLE_KEYS
         if role not in roles:
-            bad(rline, f'role "{role}" is not one of the plugin\'s agents: {", ".join(roles)}')
+            bad(rline, f'role "{role}" is not one of the plugin\'s roles: {", ".join(roles)}')
         elif is_reset(rnode):
             continue
         elif rnode.kind != "map" or not rnode.value:
-            bad(rline, f'role "{role}" is empty: set one of {", ".join(ROLE_KEYS)}')
+            bad(rline, f'role "{role}" is empty: set one of {", ".join(keys)}')
         else:
-            resolved[role] = _role(host, role, rnode, bad)
+            resolved[role] = _role((host, keys), role, rnode, bad)
     return resolved
 
 
@@ -369,12 +373,17 @@ def _role_list(role: str, key: str, kline: int, value: Node, bad: Bad) -> list[s
     return None
 
 
-def _role(host: str, role: str, node: Node, bad: Bad) -> dict[str, Any]:
+def _role(on: tuple[str, tuple[str, ...]], role: str, node: Node, bad: Bad) -> dict[str, Any]:
+    """One role's keys on a host (`on`: the host and the keys the role takes)."""
+    host, keys = on
     rec: dict[str, Any] = {}
     got: Any
     for key, (kline, value) in node.value.items():
-        if key not in ROLE_KEYS:
-            bad(kline, f'role "{role}": unknown key "{key}": one of {", ".join(ROLE_KEYS)}')
+        if key not in keys:
+            why = f'unknown key "{key}"'
+            if key in ROLE_KEYS:
+                why = f'"{key}" is not set on a session, which is not an agent'
+            bad(kline, f'role "{role}": {why}: one of {", ".join(keys)}')
             continue
         if is_reset(value):
             continue

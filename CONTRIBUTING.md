@@ -176,10 +176,9 @@ chantier is four things in one repository:
    [`com.github.copilot/agents/`](com.github.copilot/agents/) for Copilot (`chantier-<role>`, a
    prefix a project agent named after the role cannot shadow). An agent file holds only its
    host's frontmatter (model, tools) and a short body; both hosts' bodies are identical, which the
-   tests check. The Foreman is a session, not an agent: its model is in the host row
-   `start-foreman` of [`hosts/claude-code.json`](skills/chantier/references/hosts/claude-code.json)
-   and [`hosts/copilot.json`](skills/chantier/references/hosts/copilot.json), which
-   `chantier host start-foreman` prints where it is started.
+   tests check. The Foreman is a session, not an agent: its model is in
+   [`config/chantier.defaults.yml`](config/chantier.defaults.yml), read by `chantier playbook`,
+   whose `foreman:` line its start takes (the host row `start-foreman`).
 
 4. **A mod** ([`hooks/`](hooks/), Claude Code only): the CR board, a read-only pane over
    `.agents/changes/STATUS.json`. `hooks/hooks.json` names `register.tsx`, which

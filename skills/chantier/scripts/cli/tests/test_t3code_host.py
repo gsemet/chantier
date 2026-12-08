@@ -103,7 +103,7 @@ def test_t3code_open_models_and_playbook(
     assert any("coder" in line and "claudeAgent/claude-opus-5-5" in line for line in out)
     view = edit.config_view(Repo.find(repo))
     assert view["hosts"]["t3code"]["open_models"] is True
-    assert len(view["hosts"]["t3code"]["roles"]) == len(plugin_roles("t3code"))
+    assert len(view["hosts"]["t3code"]["roles"]) == len(plugin_roles("t3code")) + 1  # foreman
 
 
 def test_t3code_brief_host_and_help(

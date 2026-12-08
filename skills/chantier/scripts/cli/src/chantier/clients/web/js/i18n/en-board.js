@@ -38,6 +38,7 @@ export default {
   'config.start_plugin': 'named agent',
   'config.start_named': 'named agent, model given at the start',
   'config.start_generic': "generic agent: the caller's tools, not restricted",
+  'config.start_session': 'session, not an agent: the model is given at its start',
   'config.cap': 'starts a named agent with a model: {answer}',
   'config.yes': 'yes',
   'config.not_yet': 'not yet',

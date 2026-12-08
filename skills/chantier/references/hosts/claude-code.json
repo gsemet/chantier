@@ -9,8 +9,8 @@
       ],
       "means": [
         "`mcp__ccd_session__start_session` with `initiation: \"user_asked\"`, `title: \"<title>\"`, `context: \"fresh\"`, no `cwd`, no `preset`, `use_worktree: false`.",
-        "`model: \"claude-sonnet-5-5\"`, `effort: \"medium\"`, the user's permission mode; leave the session linked.",
-        "A stopped last Foreman may be reused at epoch 1: first tell the user its old context has a cost, and recommend `/compact` (never `/clear`).",
+        "`model`, `effort`: the `foreman:` line's start value and effort; the user's permission mode; leave the session linked.",
+        "A stopped last Foreman on that model may be reused at epoch 1: first tell the user its old context has a cost, and recommend `/compact` (never `/clear`).",
         "Never tell the user that a message wakes a closed session."
       ],
       "mark": "untested"
@@ -412,7 +412,7 @@
       ],
       "means": [
         "The Spec-writer, the Spec critic and the Retro critic run Opus 5.5; the Foreman, every Driver and the workers run Sonnet 5.5.",
-        "Unless the configuration (`hosts.<host>.roles`) sets one; the defaults are `config/chantier.defaults.yml`'s.",
+        "Unless `hosts.<host>.roles` sets one (`foreman` too); the defaults are `config/chantier.defaults.yml`'s.",
         "A task under escalation runs the role's `escalation` model, printed by `$CHANTIER playbook` (`coder`, `debugger`, `conflict-resolver`).",
         "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5` (Claude Sonnet 5.5), `claude-haiku-5-5` (Claude Haiku 5.5); the name works too."
       ],

@@ -29,7 +29,8 @@ from chantier.playbook import (
 from chantier.playbook.limits_check import LIMIT_KEYS
 from chantier.playbook.lines import GENERIC_AGENT
 from chantier.playbook.yaml_subset import Node, is_reset
-from chantier.plugin_files import HOSTS, plugin_role_descriptions, plugin_roles, plugin_root
+from chantier.plugin_files import HOSTS, _by_host, plugin_role_descriptions, plugin_root, skill_dir
+from chantier.skill_roles import session_descriptions
 from chantier.store import READ_ONLY
 
 KEYS = ("agent", "model", "escalation")
@@ -41,10 +42,6 @@ DEFAULT_TEXT = (
 )
 TOOLS_FILE = "the agent file's"
 TOOLS_CALLER = "the caller's, not restricted"
-
-
-def _roles_by_host() -> dict[str, list[str]]:
-    return {h: plugin_roles(h) for h in HOSTS}
 
 
 def _defaults_path() -> Path | None:
@@ -151,8 +148,9 @@ def _row(
     node = judged.nodes.get(role)
     refusal = judged.refusals.get(role)
     rec = judged.roles.get(role) or {}
-    start = "refused" if refusal else str(rec.get("start", "plugin"))
-    agent, agent_layer = _effective_agent(host, role, node, start)
+    session = role in judged.sessions  # no agent: neither its name nor its tools
+    start = "refused" if refusal else str(rec.get("start", "session" if session else "plugin"))
+    agent, agent_layer = (None, None) if session else _effective_agent(host, role, node, start)
     model, model_layer = _effective_model(host, role, node, defaults)
     where, keys = _overridden(user, host, role)
     return {
@@ -173,7 +171,8 @@ def _row(
         "overridden_keys": keys,
         "start": start,
         "refusal": refusal,
-        "tools": TOOLS_CALLER if start == "generic" else TOOLS_FILE,
+        "tools": None if session else TOOLS_CALLER if start == "generic" else TOOLS_FILE,
+        "session": session,
     }
 
 
@@ -195,7 +194,8 @@ def _host(
 ) -> tuple[dict[str, Any], layers.Judged]:
     judged = layers.judge(user, host, roles_by_host, defaults, tolerate=True)
     problems += [p for p in judged.problems if p not in problems]
-    descriptions = plugin_role_descriptions(host)
+    own = session_descriptions(skill_dir(), plugin_root())
+    descriptions = plugin_role_descriptions(host) | own
     return {
         "name": models.HOST_NAMES[host],
         "named_agent_model_at_start": models.NAMED_AGENT_MODEL_AT_START[host],
@@ -244,7 +244,7 @@ def _view(
     held: tuple[Target | None, bytes | None],
 ) -> dict[str, Any]:
     target, data = held  # the file the page writes (None with no surface) and its bytes
-    roles_by_host = _roles_by_host()
+    roles_by_host = _by_host()
     hosts: dict[str, Any] = {}
     last: layers.Judged | None = None
     for host in HOSTS:
@@ -274,7 +274,7 @@ def _writable(repo: Repo) -> Target | None:
 
 def config_view(repo: Repo) -> dict[str, Any]:
     """The Configuration page's data: see the module's text."""
-    roles_by_host = _roles_by_host()
+    roles_by_host = _by_host()
     defaults, problems = layers.read_defaults(_defaults_path(), roles_by_host)
     user, found = layers.read_user(repo, roles_by_host)
     target = _writable(repo)
@@ -381,7 +381,7 @@ def edit_surface_file(
     target = _refuse_early(repo, _writable(repo))
     if not dry_run:
         repo.check_publish([], config=True)
-    roles_by_host = _roles_by_host()
+    roles_by_host = _by_host()
     defaults, _ = layers.read_defaults(_defaults_path(), roles_by_host)
     with changes_lock(repo):
         old = _read_bytes(target.path)

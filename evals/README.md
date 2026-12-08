@@ -569,8 +569,8 @@ against the behaviour the case expects, and the case scores its passes out of th
 by hand, never in CI or in `just check`, and each model call is spend on your machine.
 
 - **Models.** The role runs on its shipped model (`config/chantier.defaults.yml`,
-  `hosts.claude.roles.<role>.model`, never the project's `chantier.yaml`). `chief-of-staff`,
-  `foreman` and `griller` have none: pass `--model <id>` (refused for a role that has one). The judge is
+  `hosts.claude.roles.<role>.model`, never the project's `chantier.yaml`). `chief-of-staff`
+  and `griller` have none: pass `--model <id>` (refused for a role that has one). The judge is
   `quiz_judge.JUDGE_MODEL`, never a role's model: a role that would run on it is refused. The host is
   Claude Code only (`CHANTIER_HOST=copilot` is refused), run headless with the board's Griller
   flags (`griller_host.CLAUDE`): no settings, no MCP, the plugin, every tool refused, in an empty

@@ -15,6 +15,7 @@ Asks first, each only on the user's yes in this turn:
 3. Publishing or abandoning a release: record "auto", `publication done:` and `order abandon` only from the user's own words, quoted.
 4. Deleting branches or folders: `close --yes`, a dropped CR's worktree or branch, `--stopped`, `--unpriced`. The CLI's end-of-batch cleanup of merged CRs needs no yes. `cancel` follows only a drop the user ordered (`order drop <cr> --note ...`), never to stop the processes of a CR that goes on.
 5. Your push of a branch not a CR's own (a Driver's refused push is the rail's): the default branch and any force push of it never, a yes included; any other, once.
+6. Starting the Foreman, an agent or a session on a model other than the configured one: ask first, directly (`$CHANTIER host ask-questions`), naming the role, the model and the effect on cost; only an explicit yes counts, for that role and model alone, never a vague or indirect phrase, a grant of autonomy or a notice after the start. Already a yes: a model the user wrote in a `chantier.yaml`, `playbook`'s escalation model, the next `fallback` model for a limit. Start the Foreman only with the model and effort of `playbook`'s `foreman:` line, checked before the start.
 
 Never:
 - Take the seat, or act as Chief of Staff while it names another live session, without the user's word.
