@@ -24,7 +24,9 @@ last line (`watch_reads.steering_state`).
 Its net (`watch_net.py`): at its `IDLE` end, and, while the hub is idle or its read of the project
 absent or stale, at a `--stream` telling or an `events.wake_every` wake, it asks the server for one
 `prs.get` read and prints a merge it shows that the record does not hold, or why it could not ask
-(a plain watcher holds them for its end). A record it cannot read keeps it up, as a batch would."""
+(a plain watcher holds them for its end). It drops that why line when, read just after the failed
+check, the seat is another session's (the board may have stopped for that move); the Foreman's
+watcher keeps it. A record it cannot read keeps it up, as a batch would."""
 
 from __future__ import annotations
 
@@ -335,8 +337,17 @@ class Watch:
         if self.look.idle(now, started, self.last_new, self.woke_at):
             return IDLE
         if self.net.due(self.board, self.repo, now, self.wake_every, started):  # a wake: the net
-            self.net.ask(self.board, self.repo, self.project, now)
+            self._ask(now)
         return EVENTS if self.stream and self.net.waiting() else None
+
+    def _ask(self, now: float) -> None:
+        """One check of the net. Its `not made` line is dropped when the seat, read after the
+        failure, is another session's: a board stops for a seat move only once `seat.json` has
+        changed. A line held from an earlier check stays."""
+        held = self.net.failed
+        self.net.ask(self.board, self.repo, self.project, now)
+        if self.net.failed and self.foreman is None and seat_moved(self.repo, self.session):
+            self.net.failed = held
 
     def _told(self) -> list[str]:
         out = [*(told(e) for e in self.events), *self.look.take()]
@@ -351,7 +362,7 @@ class Watch:
         """`--stream`: the block of events gathered and the `still watching` line; the block is
         emptied and the next comes no sooner than `events.wake_every` from now."""
         if self.net.due(self.board, self.repo, now, self.wake_every, self.started):
-            self.net.ask(self.board, self.repo, self.project, now)
+            self._ask(now)
         out = [*self._told(), *self.net.take(), *steering_state(self.repo, self.foreman)]
         out.append(STREAM_TOLD.format(name=self._name(), n=self.cursor, watch=self._command()))
         self.events, self.last_new, self.told_at = [], None, now
@@ -359,7 +370,7 @@ class Watch:
 
     def lines(self, reason: str) -> list[str]:
         if reason == IDLE:  # its last word: the net always asks
-            self.net.ask(self.board, self.repo, self.project, self.board.clock())
+            self._ask(self.board.clock())
         out = [*self._told(), *self.net.take()]
         if reason == END and self.end is not None:
             return [*out, self.end.line]
