@@ -56,8 +56,10 @@ jobs:
         run: just check
       - if: matrix.shard == 1
         run: just lint release-notes
+      # Contiguous halves of the collection order, so a file's tests run in the same shard, but for
+      # the file at the boundary: some tests check what the earlier tests of their file recorded.
       - if: matrix.shard
-        run: just test --splits 2 --group ${{ matrix.shard }} --splitting-algorithm least_duration
+        run: just test --splits 2 --group ${{ matrix.shard }} --splitting-algorithm duration_based_chunks
 
   scenario:
     name: just scenario (ubuntu-latest)
