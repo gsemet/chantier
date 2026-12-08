@@ -640,12 +640,14 @@ by hand, never in CI or in `just check`, and each model call is spend on your ma
 
 ### Changing the kit
 
-- A change to `evals/kit/` passes `just eval-dry-run` at its pushed head. Its output is the
-  Verifier's evidence (`work/verifier/evidence/`), quoted in the PR body.
+- A change to `evals/kit/` passes `just eval-dry-run` at its pushed head. The proof quoted in the
+  PR body is CI's `just eval-dry-run (ubuntu-latest)` job at that head.
 - A kit change that adds a CI job or changes the steps of one also runs that job's work steps once
   with `UV_CACHE_DIR` set to a new empty folder, before the push: its output is kept as the
-  Verifier's evidence and quoted in the PR body. [CONTRIBUTING.md](../CONTRIBUTING.md) ("Daily
-  work") has the full rule.
+  Verifier's evidence and quoted in the PR body. When the steps are those of the `eval-dry-run`
+  job, it is the CR's Driver that runs them with the empty cache before the push, and that output is
+  quoted in the PR body: a proof of its own, beside the CI job of the bullet above.
+  [CONTRIBUTING.md](../CONTRIBUTING.md) ("Daily work") has the full rule.
 - A new campaign behaviour, or a fault a run found, gets its case in the dry run in the same PR.
 - An eval-kit change gets an independent review of the whole campaign path (setup, a run, the
   audit, the judge) before its merge, by a reviewer that did not write it. The dry run does not
