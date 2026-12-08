@@ -1,5 +1,5 @@
 """The Foreman's configured model: the `foreman:` line of `playbook`, the keys a session refuses,
-the board's row and the cards' rule that no other model starts without the user's yes."""
+the board's row and the cards' rule that no model outside its list starts without a yes."""
 
 from __future__ import annotations
 
@@ -31,12 +31,8 @@ LINES = [
         "model: claude-sonnet-5-5",
         f"model=sonnet {SONNET} [repository] effort=medium",
     ),
-    (
-        "t3code",
-        "",
-        "model=claude-sonnet-5-5 (claude-sonnet-5-5, claude-sonnet-5-5) effort=medium",
-    ),
-    ("t3code", f"model: {OPUS}", f"model={OPUS} ({OPUS}, {OPUS}) [repository] effort=medium"),
+    ("t3code", "", "model=claude-sonnet-5-5 next=gemini-4-carbon, gpt-6.1-terra effort=medium"),
+    ("t3code", f"model: {OPUS}", f"model={OPUS} [repository] effort=medium"),
     (
         "t3code",
         "model: inherit",
@@ -76,12 +72,12 @@ def test_playbook_prints_the_foremans_line_with_no_agent(
 
 KEPT = [
     ("claude", "opus", "opus (claude-opus-5-5, Claude Opus 5.5)"),
-    ("t3code", OPUS, f"{OPUS} ({OPUS}, {OPUS})"),
+    ("t3code", OPUS, OPUS),
 ]
 
 
 @pytest.mark.parametrize("case", KEPT, ids=[c[0] for c in KEPT])
-def test_a_batch_keeps_its_foreman_and_no_driver_is_told_of_it(
+def test_a_batch_reads_its_foreman_now_and_no_driver_is_told_of_it(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[str, str, str]
 ) -> None:
     host_name, model, named = case
@@ -96,11 +92,13 @@ def test_a_batch_keeps_its_foreman_and_no_driver_is_told_of_it(
         assert code == 0, err
         told = [ln.split()[1] for ln in out if ln.startswith("team: ")]
         assert told == ["coder"], out
-    yaml.write_text(coder, encoding="utf-8")  # the file drops the Foreman, the batch does not
-    assert want not in chantier("playbook")[1]
-    code, out, err = chantier("playbook", "--batch", record(repo)["id"])
+    shown = ("playbook", "--batch", record(repo)["id"])
+    assert want in chantier(*shown)[1]
+    yaml.write_text(coder, encoding="utf-8")  # the file drops the Foreman: so does the batch
+    code, out, err = chantier(*shown)
     assert code == 0, err
-    assert [ln for ln in out if ln.startswith("foreman:")] == [want], out
+    (line,) = [ln for ln in out if ln.startswith("foreman:")]
+    assert line != want and "[repository]" not in line and line.endswith("effort=medium")
 
 
 REFUSED = [
@@ -155,12 +153,13 @@ def test_the_cards_hold_the_rule_and_no_start_foreman_row_names_a_model() -> Non
     chief = (cards / "chief-of-staff.md").read_text(encoding="utf-8")
     concepts = (cards / "concepts.md").read_text(encoding="utf-8")
     for text in (chief, concepts):
-        assert "other than the configured one" in text and "explicit yes" in text
+        assert "outside" in text and "list" in text and "explicit yes" in text
         assert "effect on cost" in text and "grant of autonomy" in text
-    assert "`foreman:` line" in chief
+    assert "a model outside its role's list" in chief and "`brief foreman`" in chief
+    assert "needs no question" in chief and "needs no question" in concepts
     ids = [m.id for known in MODELS.values() for m in known if m.id != "inherit"]  # not a model
     for host_name in HOSTS:
         (row,) = [r for r in load_rows(host_name) if r.capability == "start-foreman"]
         said = json.dumps(row.means)
-        assert "`foreman:` line" in said, host_name
+        assert "`brief foreman`" in said, host_name
         assert not [i for i in ids if i in said] and not re.search("opus|sonnet|haiku", said)

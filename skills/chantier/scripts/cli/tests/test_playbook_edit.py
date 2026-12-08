@@ -16,7 +16,10 @@ A = "        "  # a role's key
 
 COMMENTED = "# top\nboard:\n  port: 8123 # port\n"
 HELD = COPILOT_HEAD + A + "model: default\n" + A + "agent: mine # mine\n"
-FALLBACK = "# top\nhosts:\n  copilot:\n    fallback: [gpt-6.1-terra, gpt-6.1-sol] # mine\n"
+LIST = (
+    "# top\nhosts:\n  copilot:\n    roles:\n"
+    "      cr-driver:\n        model: [gpt-6.1-sol, mine-9] # mine\n"
+)
 
 
 @pytest.mark.parametrize(
@@ -25,10 +28,7 @@ FALLBACK = "# top\nhosts:\n  copilot:\n    fallback: [gpt-6.1-terra, gpt-6.1-sol
         (COMMENTED + COPILOT_HEAD + A + "model: gpt-6.1-terra\n", COMMENTED),  # the maps go
         (HELD, COPILOT_HEAD + A + "agent: mine # mine\n"),  # a held reset goes with the key
         (COPILOT_HEAD + A + "model: ~\n", ""),
-        (
-            FALLBACK + COPILOT_HEAD.split("\n", 2)[2] + A + "model: gpt-6.1-terra\n",
-            FALLBACK,
-        ),  # list kept
+        (LIST + "      coder:\n" + A + "model: gpt-6.1-terra\n", LIST),  # a list is kept
     ],
 )
 def test_the_surface_file_edit_keeps_comments_and_removes_what_it_empties(
@@ -85,15 +85,29 @@ def test_the_config_view_carries_the_escalation_of_a_role_that_has_one_and_write
         edit.edit_surface_file(repo, bad, view["sha256"], False)
 
 
-def test_a_save_judges_the_fallback_list_the_file_holds_and_writes_nothing_on_a_bad_one(
+def test_the_view_shows_a_list_in_order_and_a_save_judges_it_and_refuses_a_fallback(
     surface: Surface,
 ) -> None:
     path = surface.project / "chantier.yaml"
-    path.write_text("hosts:\n  claude:\n    fallback: [sonnet, sonnet]\n", "utf-8", newline="\n")
-    before = path.read_bytes()
+    head = "hosts:\n  claude:\n    roles:\n      inspector:\n        model: "
+    path.write_text(head + "[haiku, opus]\n", "utf-8", newline="\n")
     repo = Repo.find(project="demo", readonly=True)
     view = edit.config_view(repo)
+    host = view["hosts"]["claude"]
+    held = next(r for r in host["roles"] if r["role"] == "inspector")["model"]
+    ids = [m["id"] for m in held["list"]]
+    assert ids == ["claude-haiku-5-5", "claude-opus-5-5"]
+    assert held["effective"] == held["list"][0] and held["layer"] == "surface project"
+    assert held["layers"]["surface project"] == ["haiku", "opus"]
+    assert host["fallback"]["effective"] == [] and host["fallback"]["layer"] is None
+    gone = [{"host": "claude", "key": "fallback", "value": ["opus"]}]
+    with pytest.raises(ChantierError, match=r"^hosts\.claude\.fallback is gone: write each role"):
+        edit.edit_surface_file(repo, gone, view["sha256"], False)
+    path.write_text(head + "[sonnet, sonnet]\n", "utf-8", newline="\n")
+    before, view = path.read_bytes(), edit.config_view(repo)
     change = [{"host": "claude", "role": "coder", "key": "model", "value": "haiku"}]
-    with pytest.raises(ChantierError, match=r":3: hosts\.claude\.fallback: .* is listed twice"):
+    with pytest.raises(
+        ChantierError, match=r':5: role "inspector": "model" names the model .* twice'
+    ):
         edit.edit_surface_file(repo, change, view["sha256"], False)
     assert path.read_bytes() == before

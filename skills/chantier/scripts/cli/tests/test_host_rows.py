@@ -253,16 +253,16 @@ def test_the_batch_record_decides_the_host(
 def test_the_fallback_start_row_is_on_every_host_untested_and_says_so_through_host(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    """How a parent starts the next model of the user's `fallback` list (CR-538)."""
+    """How a parent starts the next model of a role's list."""
     host(monkeypatch, name)
     (row,) = [r for r in load_rows(name) if r.capability == "fallback-start"]
     model_at_start = next(r for r in load_rows(name) if r.capability == "model-at-start")
     assert row.mark == "untested" and row.roles == model_at_start.roles
-    assert any("`fallback:` line" in m for m in row.means)
+    assert any("`next=`" in m for m in row.means)
     assert any(m.startswith("The Foreman: ") for m in row.means)
     code, out, err = chantier("host", "fallback-start")
     assert code == 0, err
-    assert out[1] == "fallback-start: Start the next model of the user's fallback list (untested)"
+    assert out[1] == "fallback-start: Start the next model of a role's list (untested)"
     assert out[-1] == f"  {UNTESTED}"
 
 

@@ -13,10 +13,11 @@ from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import specifying_markers
 from chantier.playbook import context
+from chantier.playbook.choice import read_offered
 from chantier.playbook.lines import (
+    View,
     escalate_line,
     events_line,
-    fallback_line,
     limits_line,
     long_gate_lines,
     playbook_lines,
@@ -24,25 +25,22 @@ from chantier.playbook.lines import (
     timing_warnings,
 )
 from chantier.playbook.long_gate import load_long_gate
-from chantier.plugin_effort import read_effort
 from chantier.plugin_files import (
     INSTRUCTIONS,
     chief_prompt_lines,
     detect_host,
     plugin_roles,
     project_instructions,
-    read_escalation,
-    read_fallback,
     read_limits,
     read_playbook,
     read_timing,
     read_wake_rules,
-    recorded_escalation,
     recorded_timing,
     surface_instructions,
     user_files,
 )
-from chantier.plugin_sessions import session_lines
+from chantier.plugin_lists import read_starts
+from chantier.plugin_sessions import session_roles
 
 MD_LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)]*)?\)|^\[[^\]]+\]:\s*(\S+\.md)\s*$", re.M)
 
@@ -108,29 +106,27 @@ def _live_lines(
 
 
 def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
-    """The project's playbook: which agent and model each role of the plugin runs, and the model
-    and effort of each session role. Without
-    `--batch` it reads `chantier.yaml` now, for the host; with it, the playbook the batch opened
-    with (a batch with none recorded runs the plugin's agents and models). The long gate, the
-    limits, the events and the fallback list are read live in both. With `--context`, the Drivers'
-    context limits alone (`context.list_lines`)."""
+    """The project's playbook: which agent and models each role of the plugin runs, and the model
+    and effort of each session role. The models, the escalations and the effort are read from
+    `chantier.yaml` now, as a start reads them; with `--batch`, the agents, skills and tools are
+    those the batch opened with. The long gate, the limits and the events are read live in both.
+    With `--context`, the Drivers' context limits alone (`context.list_lines`)."""
     repo = Repo.find()
     if args.batch:
         d = read_batch(repo, resolve_batch(repo, args.batch))
         made, host, timing = d.playbook, d.host, recorded_timing(d)
-        maps = (recorded_escalation(d), d.effort)
         label = d.id or args.batch
-        fallen, lost = read_fallback(repo, host)  # live: never in the record
+        offered = read_offered(host, args.offered, args.provider)
+        starts, lost = read_starts(repo, host, d)
     else:
         host = detect_host(args.host)
+        offered = read_offered(host, args.offered, args.provider)
         made, problems = read_playbook(repo, host)
         timing, more = read_timing(repo, host)
-        escalation, extra = read_escalation(repo, host)
-        maps = (escalation, read_effort(repo, host)[0])  # its problems are the escalation's
+        starts, extra = read_starts(repo, host)
         _, last = read_limits(repo)
-        fallen, lost = read_fallback(repo, host)
-        problems += [p for p in dict.fromkeys([*more, *extra, *last, *lost]) if p not in problems]
-        label = None
+        problems += [p for p in dict.fromkeys([*more, *extra, *last]) if p not in problems]
+        label, lost = None, []
         if problems:
             return [
                 f"playbook: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
@@ -139,18 +135,14 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
             ], EXIT_PRECONDITION
     if getattr(args, "context", False):
         return _context_list(repo, host, made)
-    roles = plugin_roles(host)
-    lines = playbook_lines(made, host, roles, label, maps)
-    after = 1 + len(roles)  # with the roles: after the head and their lines
-    lines[after:after] = session_lines(host, made, maps[1])
-    escalation = maps[0]
+    view = View(starts, offered, lost[0] if lost else None)
+    lines = playbook_lines(made, host, (plugin_roles(host), session_roles(host)), label, view)
     lines += _live_lines(repo, host, timing, made, bool(args.batch))
     # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only
     # those of the agents whose description says the Foreman starts them
     started_by = "Foreman" if args.batch else None
-    lines += chief_prompt_lines(host, repo.root.as_posix(), started_by, made, escalation)
-    lines.append(escalate_line(escalation))
-    lines.append(fallback_line(fallen, lost, host, made))
+    lines += chief_prompt_lines(host, repo.root.as_posix(), started_by, starts)
+    lines.append(escalate_line(view))
     return lines, 0
 
 

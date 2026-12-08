@@ -234,7 +234,7 @@ def merge(layers: list[Layer]) -> Merged:
 
 
 def default_model(defaults: Node | None, host: str, role: str) -> str | None:
-    """The identifier the defaults layer gives a role on a host, resolved, or None."""
+    """The first identifier the defaults layer gives a role on a host, resolved, or None."""
     return escalation.default_key(defaults, host, role, "model")
 
 
@@ -310,6 +310,18 @@ def judge(
     return Judged(merged, roles, nodes, rest, problems, refusals, sessions)
 
 
+def _start_refused(host: str, role: str, node: Node, refusals: dict[str, str] | None) -> list[str]:
+    """The refusal of the user's agent with a model on a host that cannot start it so, at the line
+    that wrote the model: a problem, or, when `refusals` collects them, that role's refusal."""
+    if not (why := config.start_refusal(host, role)):
+        return []
+    line = f"{node.src}:{node.line}: {why}"
+    if refusals is None:
+        return [line]
+    refusals[role] = line
+    return []
+
+
 def _model_problems(
     roles: dict[str, dict[str, Any]],
     nodes: dict[str, Node],
@@ -317,38 +329,33 @@ def _model_problems(
     defaults: Node | None,
     refusals: dict[str, str] | None = None,
 ) -> list[str]:
-    """Judge each configured role once merged, for this host alone, and record its `start`: a
-    model equal to the plugin agent's own, with no agent set, is dropped (nothing to pass); then
-    `plugin` (the plugin's agent, no model passed), `named` (the user's agent, or the plugin's with
-    a model, on a host that starts a named agent with a model) or `generic` (a model, no agent, on
-    a host that cannot). The user's agent with a model on a host that cannot is refused, at the
-    line of the layer that wrote the model. A session role (`on`: the host and its session roles)
-    keeps its model, the default too, which its start passes: `start` is `session`."""
+    """Judge each configured role once merged, for this host alone, and record its `start`, from
+    the first model of its list: `plugin` (the plugin's agent, and no model of the user's or the
+    one its file names), `named` (the user's agent, or the plugin's with another model, on a host
+    that starts a named agent with a model) or `generic` (another model, no agent, on a host that
+    cannot). The user's agent with a model on a host that cannot is refused, at the line of the
+    layer that wrote the model. A session role (`on`: the host and its session roles) has `start`
+    `session`."""
     host, sessions = on
     problems: list[str] = []
     for role, rec in list(roles.items()):
         problems += escalation.escalation_problems(role, rec, nodes, host, refusals)
         problems += effort.effort_problems(role, rec, nodes, host, refusals)
-        same = rec.get("model", {}).get("id") == default_model(defaults, host, role)
-        if same and "agent" not in rec and role not in sessions:
-            del rec["model"]
+        models = rec.get("model")
         if not rec:
             del roles[role]
         elif role in sessions:
             rec["start"] = "session"
-        elif "model" not in rec:
+        elif not models:
             rec["start"] = "named" if "agent" in rec else "plugin"
-        elif NAMED_AGENT_MODEL_AT_START[host]:
+        elif "agent" in rec and NAMED_AGENT_MODEL_AT_START[host]:
             rec["start"] = "named"
-        elif "agent" not in rec:
-            rec["start"] = "generic"
-        elif why := config.start_refusal(host, role):
-            node = nodes[role].value["model"][1]
-            line = f"{node.src}:{node.line}: {why}"
-            if refusals is None:
-                problems.append(line)
-            else:
-                refusals[role] = line
+        elif "agent" in rec:
+            problems += _start_refused(host, role, nodes[role].value["model"][1], refusals)
+        elif models[0]["id"] == default_model(defaults, host, role):
+            rec["start"] = "plugin"
+        else:
+            rec["start"] = "named" if NAMED_AGENT_MODEL_AT_START[host] else "generic"
     return problems
 
 

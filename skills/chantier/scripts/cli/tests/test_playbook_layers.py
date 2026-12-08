@@ -18,14 +18,16 @@ from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
 from chantier.playbook import config, layers, limits
 from chantier.playbook.context import DRIVER_ROLES, agent_window
+from chantier.playbook.lists import items
 from chantier.playbook.long_gate import load_long_gate
 from chantier.playbook.yaml_subset import is_reset
 from chantier.plugin_files import HOSTS, _by_host, plugin_roles, read_playbook
 
 COPILOT_CODER = "hosts:\n  copilot:\n    roles:\n      coder:\n"
+SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+HAIKU = "haiku (claude-haiku-5-5, Claude Haiku 5.5)"
 RESET_LINE = (
-    "coder: agent=chantier:coder [reset in surface project] "
-    "model=(its file's) [reset in repository]"
+    f"coder: agent=chantier:coder [reset in surface project] model={SONNET} [reset in repository]"
 )
 PORT = 8123
 SESSION = "foreman"  # a session with a configured model
@@ -74,10 +76,10 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
         if role != SESSION:
             front = _front(agent_file(role, host_name))[0]
             declared = front["model"].strip("[]").split(", ")[-1]
-            assert node.value["model"][1].value == declared, role
+            assert items(node.value["model"][1])[0].value == declared, role
 
 
-def test_the_shipped_effort_is_medium_for_the_foreman_and_drivers_in_no_agent_file() -> None:
+def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_retro_critic() -> None:
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     held = {
@@ -88,7 +90,7 @@ def test_the_shipped_effort_is_medium_for_the_foreman_and_drivers_in_no_agent_fi
         }
         for host_name, (_, block) in tree.value["hosts"][1].value.items()
     }
-    medium = dict.fromkeys([*DRIVER_ROLES, SESSION], "medium")
+    medium = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic"], "medium")
     assert held == {"claude": medium, "copilot": {}, "t3code": medium}
     for host_name in ("claude", "copilot"):
         assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
@@ -133,34 +135,29 @@ def _efforts(out: list[str]) -> dict[str, str]:
     return {m[1]: m[2] for m in found if m}
 
 
-def test_playbook_prints_each_effort_and_a_batch_keeps_the_one_it_opened_with(
+def test_playbook_and_a_batch_read_each_effort_now_and_no_team_line_carries_it(
     surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch)
-    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION], "medium")
+    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic"], "medium")
     assert _efforts(plain(chantier("playbook"))[1]) == shipped
     own = surface.project / "chantier.yaml"
     put(own, "effort: low")
     low = shipped | {"coder": "low [surface project]"}
     assert _efforts(plain(chantier("playbook"))[1]) == low
-    item = prepared(surface.root, chantier, "Effort kept")
+    item = prepared(surface.root, chantier, "Effort read")
     code, _, err = chantier("open", str(item), *FROM_AGENTS_MD)
     assert code == 0, err
     path = next((surface.project / "changes").rglob("batch.json"))
     opened = json.loads(path.read_text("utf-8"))
+    assert "effort" not in opened and "escalation" not in opened
     batch, cr = opened["id"], opened["crs"][0]["id"]
     put(own, "effort: high")
-    assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == low
+    high = shipped | {"coder": "high [surface project]"}
+    assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == high
     code, out, err = chantier("handoff", cr)
     assert code == 0, err
-    team = [ln for ln in out if ln.startswith("team: ")]
-    assert team == ["team: coder effort=low [surface project]"], out
-    saved = json.loads(path.read_text("utf-8"))
-    del saved["effort"]  # a batch opened before the key
-    path.write_text(json.dumps(saved), encoding="utf-8")
-    assert _efforts(plain(chantier("playbook", "--batch", batch))[1]) == {}
-    out = chantier("handoff", cr)[1]
-    assert not [ln for ln in out if "effort=" in ln], out
+    assert not [ln for ln in out if "effort=" in ln or "model=" in ln], out
 
 
 def test_the_driver_agent_files_carry_the_shipped_autocompact_and_the_others_200000() -> None:
@@ -264,31 +261,26 @@ def test_a_yml_file_alone_is_read_and_a_problem_names_the_file_it_is_in(
     assert any(ln.startswith("P12 FAIL projects/demo/chantier.yaml:5: ") for ln in pre)
 
 
-def test_a_model_equal_to_its_agents_is_not_passed_unless_the_agent_is_set_too(
+def test_the_users_own_agent_with_a_model_is_refused_on_copilot_and_passed_on_claude(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch)
     yaml = repo / "chantier.yaml"
     yaml.write_text(COPILOT_CODER + A + "model: gpt-6.1-sol\n", encoding="utf-8")
-    code, out, err = plain(
-        chantier("playbook", "--host", "copilot")
-    )  # the file's own: accepted, silent
-    assert code == 0 and "coder: agent=chantier-coder model=(its file's)" in out, err
+    code, out, err = plain(chantier("playbook", "--host", "copilot"))
+    line = "coder: agent=chantier-coder model=gpt-6.1-sol (gpt-6.1-sol, GPT-6.1 Sol) [repository]"
+    assert code == 0 and line in out, err  # the file's own model: a named start
     yaml.write_text(
         COPILOT_CODER + A + "model: gpt-6.1-sol\n" + A + "agent: mine\n", encoding="utf-8"
     )
-    code, out, err = plain(
-        chantier("playbook", "--host", "copilot")
-    )  # with an agent: passed, refused
+    code, out, err = plain(chantier("playbook", "--host", "copilot"))
     assert code == EXIT_PRECONDITION
     assert "chantier.yaml:5:" in err + "".join(out)
     assert "cannot start a named agent with a model" in err + "".join(out)
     yaml.write_text(HEAD + A + "model: sonnet\n" + A + "agent: mine\n", encoding="utf-8")
     code, out, err = plain(chantier("playbook"))  # on Claude the model is passed beside the agent
-    model = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5) [repository]"
-    assert code == 0 and f"coder: agent=mine [repository] model={model}" in out, err
-    yaml.write_text(HEAD + A + "model: sonnet\n", encoding="utf-8")
-    assert "coder: agent=chantier:coder model=(its file's)" in plain(chantier("playbook"))[1]
+    assert code == 0, err
+    assert f"coder: agent=mine [repository] model={SONNET} [repository]" in out
 
 
 def test_a_batch_opened_in_a_surface_keeps_its_configuration_when_a_surface_file_changes(
@@ -312,40 +304,32 @@ def test_a_batch_opened_in_a_surface_keeps_its_configuration_when_a_surface_file
     assert "other-coder" not in "".join(out) and len(ci_line(out)) == 1
 
 
-SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
-HAIKU = "haiku (claude-haiku-5-5, Claude Haiku 5.5)"
-FALLBACKS = [
-    # (id, surface root's list, surface project's, code repository's) -> the `fallback:` line
-    ("one layer", "[sonnet, haiku]", None, None, f"fallback: {SONNET}, {HAIKU} [surface]"),
-    ("replaced whole", "[sonnet, haiku]", "[haiku]", None, f"fallback: {HAIKU} [surface project]"),
+LISTS = [
+    # (id, surface root, surface project, code repository) -> the coder's `model=`
+    ("one layer", "[sonnet, haiku]", None, None, f"{SONNET} next={HAIKU} [surface]"),
+    ("replaced whole", "[sonnet, haiku]", "[haiku]", None, f"{HAIKU} [surface project]"),
     ("the repository's wins", "[sonnet]", "[haiku]", "[opus, sonnet]",
-     f"fallback: {OPUS}, {SONNET} [repository]"),
-    ("default takes it back", "[sonnet]", "[haiku]", "default", "fallback: (none)"),
-    ("a reset of the host", "[sonnet]", None, "~", "fallback: (none)"),
-    ("set after a reset", "[sonnet]", "default", "[haiku]", f"fallback: {HAIKU} [repository]"),
+     f"{OPUS} next={SONNET} [repository]"),
+    ("default brings the shipped back", "[opus]", "[haiku]", "default",
+     f"{SONNET} [reset in repository]"),
+    ("set after a reset", "[sonnet]", "default", "[haiku]", f"{HAIKU} [repository]"),
 ]  # fmt: skip
 
 
-@pytest.mark.parametrize("case", FALLBACKS, ids=[c[0] for c in FALLBACKS])
-def test_a_stronger_layers_fallback_list_replaces_a_weaker_one_whole_and_default_takes_it_back(
+@pytest.mark.parametrize("case", LISTS, ids=[c[0] for c in LISTS])
+def test_a_stronger_layers_list_replaces_a_weaker_one_whole_and_default_takes_it_back(
     surface: Surface,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
     case: tuple[str, str | None, str | None, str | None, str],
 ) -> None:
-    _, root, project, clone, line = case
+    _, root, project, clone, want = case
     host(monkeypatch)
     for folder, held in ((surface.root, root), (surface.project, project), (surface.clone, clone)):
-        if held is not None:
-            text = (
-                f"hosts:\n  claude: {held}\n"
-                if held == "~"
-                else (f"hosts:\n  claude:\n    fallback: {held}\n")
-            )
-            (folder / "chantier.yaml").write_text(text, encoding="utf-8")
-    code, out, err = chantier("playbook")
+        put(folder / "chantier.yaml", None if held is None else f"model: {held}")
+    code, out, err = plain(chantier("playbook"))
     assert code == 0, err
-    assert out[-1] == line and out[-2].startswith("escalate: ")
+    assert f"coder: agent=chantier:coder model={want}" in out, out
 
 
 def test_the_light_readers_see_the_board_and_long_gate_keys_of_any_layer(
@@ -390,4 +374,5 @@ def test_a_prices_entry_is_replaced_whole_and_a_reset_model_is_accepted_on_copil
     (surface.project / "chantier.yaml").write_text(COPILOT_CODER + A + "model: default\n", "utf-8")
     code, out, err = plain(chantier("playbook", "--host", "copilot"))  # reset: no model, accepted
     assert code == 0, err
-    assert "coder: agent=chantier-coder model=(its file's) [reset in surface project]" in out
+    model = "gpt-6.1-sol (gpt-6.1-sol, GPT-6.1 Sol) [reset in surface project]"
+    assert f"coder: agent=chantier-coder model={model}" in out

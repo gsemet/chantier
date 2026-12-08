@@ -1,7 +1,6 @@
-// The Configuration view: the roles of each host with their agent, model and escalation, and each
-// host's fallback list (`config-fallback.js`), editable in the planning surface's project file,
-// and the rest of the configuration read-only. A change is judged
-// by a dry run first (the server's answer shows the refusals), then written by Save.
+// The Configuration view: the roles of each host with their agent, model and escalation, editable
+// in the planning surface's project file (a list of several models is shown, not edited), the rest
+// read-only. A change is judged by a dry run first (its refusals shown), then written by Save.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
 import { changeConfig, readConfig } from '../api/config.js';
@@ -10,7 +9,6 @@ import { paint } from '../core/paint.js';
 import { snapshot } from '../core/store.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
-import { clearFallback, fallbackAsked, fallbackBlock } from './config-fallback.js';
 import { limitChange, limitsTab, mineOf } from './config-limits.js';
 import { tabAddress, tabOf, tabs, timingTab } from './config-timing.js';
 
@@ -88,7 +86,10 @@ function inherited(row, key) {
   const layers = row[key].layers;
   const lines = [];
   const set = WEAKER.filter((l) => layers[l] && layers[l] !== 'reset').pop();
-  if (set) lines.push(t('config.inherited_from', { value: layers[set], layer: set }));
+  if (set) {
+    const value = [layers[set]].flat().join(', ');
+    lines.push(t('config.inherited_from', { value, layer: set }));
+  }
   for (const [layer, held] of Object.entries(layers))
     if (held === 'reset') lines.push(t('config.reset', { layer }));
   return lines.map((l) => html`<div class="inh">${l}</div>`);
@@ -109,9 +110,20 @@ function modelCell(host, row, writable, key = 'model') {
   return html`<select data-field data-key="${key}" ${writable ? '' : 'disabled'}>${items}</select>`;
 }
 
-// The escalation cell: only on a row whose shipped defaults carry one (the page names no role).
-// It starts generic where the host cannot start a named agent with a model, and on such a host a
-// role with the user's own agent does not escalate (a value written there is refused).
+// Several models, applying or in the project's file: shown in order, edited in `chantier.yaml`.
+const isList = (row, key) => (row[key].list?.length ?? 0) > 1 || Array.isArray(mine(row, key));
+
+function listValue(row, key) {
+  const items = row[key].list.map((m) => html`<li>${m.id}</li>`);
+  return html`<ol class="mlist">${items}</ol><div class="eff">${t('config.list_layer', { layer: row[key].layer })}</div>`;
+}
+
+function modelValue(host, row, writable, key) {
+  if (isList(row, key)) return listValue(row, key);
+  return html`${modelCell(host, row, writable, key)}${inherited(row, key)}<div class="eff">${t('config.effective')} ${effective(row, key)}</div>`;
+}
+
+// The escalation cell, only where the defaults carry one: generic on a host that cannot do better.
 function escalationCell(host, row, writable) {
   const esc = row.escalation;
   if (!esc.allowed) return html`<td class="esc"></td>`;
@@ -120,7 +132,7 @@ function escalationCell(host, row, writable) {
   if (!esc.applies) notes.push(t('config.esc_not_applied'));
   const lines = notes.map((n) => html`<div class="inh">${n}</div>`);
   const bad = esc.refusal ? html`<div class="note bad">${esc.refusal}</div>` : '';
-  return html`<td class="esc">${modelCell(host, row, writable, 'escalation')}${inherited(row, 'escalation')}<div class="eff">${t('config.effective')} ${effective(row, 'escalation')}</div>${lines}${bad}</td>`;
+  return html`<td class="esc">${modelValue(host, row, writable, 'escalation')}${lines}${bad}</td>`;
 }
 
 function agentCell(row, writable) {
@@ -134,7 +146,7 @@ function roleRow(hostId, host, row, writable) {
   const over = row.overridden_by
     ? html`<div class="over">${t('config.overridden', { path: row.overridden_by })}</div>`
     : '';
-  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${modelCell(host, row, writable)}${inherited(row, 'model')}<div class="eff">${t('config.effective')} ${effective(row, 'model')}</div>${over}</td>${escalationCell(host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
+  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${modelValue(host, row, writable, 'model')}${over}</td>${escalationCell(host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
 }
 
 function hostBlock(hostId, host, writable) {
@@ -146,7 +158,7 @@ function hostBlock(hostId, host, writable) {
     hostId === 'copilot'
       ? html`<details class="catalog"><summary>${t('config.copilot_models')}</summary><ul>${host.catalog.map((m) => html`<li>${modelLabel(m)}</li>`)}</ul></details>`
       : '';
-  return html`<section class="host"><h2>${host.name}</h2><div class="cap">${note}</div><div class="scroll"><table><thead><tr><th>${t('config.th_role')}</th><th>${t('config.th_agent')}</th><th>${t('config.th_model')}</th><th>${t('config.th_escalation')}</th><th>${t('config.th_start')}</th></tr></thead><tbody>${rows}</tbody></table></div>${fallbackBlock(hostId, host, writable)}${plans}</section>`;
+  return html`<section class="host"><h2>${host.name}</h2><div class="cap">${note}</div><div class="scroll"><table><thead><tr><th>${t('config.th_role')}</th><th>${t('config.th_agent')}</th><th>${t('config.th_model')}</th><th>${t('config.th_escalation')}</th><th>${t('config.th_start')}</th></tr></thead><tbody>${rows}</tbody></table></div>${plans}</section>`;
 }
 
 function others(view) {
@@ -217,7 +229,6 @@ const isStale = (res) => !res.ok && res.status === 409 && res.data?.stale === tr
 
 // After a refused edit the field shows the value the page still holds, not the refused one.
 function showKept(root, change) {
-  if (change.key === 'fallback' && !change.role) return clearFallback(root, change.host);
   if (!change.host) {
     const el = root.querySelector(`[data-limit="${change.key}"]`);
     const limit = local.view.limits?.[change.key];
@@ -255,12 +266,6 @@ function change(root, el) {
   });
 }
 
-// A control of a host's fallback block: the project's whole new list, judged like any change.
-function fallbackAct(root, el, act, text) {
-  const asked = fallbackAsked(local.view, el, act, text);
-  if (asked) judge(root, asked);
-}
-
 export function mount(root, state) {
   local.pending = [];
   local.lines = [];
@@ -276,11 +281,6 @@ export function mount(root, state) {
     delegate(root, 'click', '[data-inherit]', (_, el) =>
       judge(root, limitChange(el.dataset.inherit, '')),
     ),
-    delegate(root, 'change', '[data-fb-add]', (_, el) => fallbackAct(root, el, 'add', el.value)),
-    delegate(root, 'click', '[data-fb-act]', (_, el) => {
-      const text = el.parentElement.querySelector('[data-fb-text]')?.value;
-      fallbackAct(root, el, el.dataset.fbAct, text);
-    }),
     delegate(root, 'click', '[data-tab]', (_, el) => {
       local.tab = el.dataset.tab;
       history.replaceState(null, '', tabAddress(local.tab));

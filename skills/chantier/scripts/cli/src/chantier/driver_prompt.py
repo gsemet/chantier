@@ -8,10 +8,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.playbook.lists import Starts
 from chantier.plugin_files import (
     _agent_files,
     contract_lines,
-    recorded_escalation,
     skill_dir,
 )
 from chantier.roles_data import load_roles
@@ -52,7 +52,6 @@ class DriverBlock:
     writes: str | None = None
     team: list[str] = field(default_factory=list)
     reviews: list[str] = field(default_factory=list)  # `<name>: <what it checks>`, in order
-    effort: str | None = None  # of a worker no `team:` line names (`lines.worker_effort`)
     note: str = ""
     lease: str | None = None  # the `lease:` line, when the command started one
     number: int = 0  # the lease's number, set with `lease`
@@ -158,14 +157,9 @@ def _rewrites_line(row: DriverRow, block: DriverBlock) -> list[str]:
 
 
 def _team_line(block: DriverBlock) -> str:
-    """Who runs each worker: the `team:` lines, as printed, or the plugin's agents, with the
-    effort of the workers no line names, then each extra review step, in the order the Driver runs
-    them after the Inspector."""
-    team = [t.removeprefix("team: ") for t in block.team]
-    if not team:
-        team = ["the plugin's agents" + (f", effort={block.effort}" if block.effort else "")]
-    elif block.effort:
-        team.append(f"other workers effort={block.effort}")
+    """Who runs each worker: the `team:` lines, as printed, or the plugin's agents, then each
+    extra review step, in the order the Driver runs them after the Inspector."""
+    team = [t.removeprefix("team: ") for t in block.team] or ["the plugin's agents"]
     return "Team: " + "; ".join([*team, *(f"review step {r}" for r in block.reviews)])
 
 
@@ -182,23 +176,26 @@ def steering_who(d: BatchRecord) -> str:
 def start_lines(role: str, unit: str, lease: tuple[int, str], run: str, batch: str) -> list[str]:
     """What `take`, `take stack` and `order qa` print for a Driver's start: the `lease:` line of
     `lease`, its number and its line, then the `brief` command (`run`: how the CLI runs), whose
-    output is the Driver's whole prompt."""
+    output is the Driver's whole prompt above its `=== start` line, and its model and effort."""
     number, line = lease
     return [
         line,
         f"brief: {run} brief {role} {unit} --lease {number} --batch {batch}",
-        "next: run it and pass its output, unchanged, as the Driver's whole prompt",
+        "next: run it; pass its output above `=== start`, unchanged, as the Driver's whole "
+        "prompt, and start it with the model and effort of the start block",
     ]
 
 
-def driver_prompt_lines(row: DriverRow, d: BatchRecord, block: DriverBlock) -> list[str]:
+def driver_prompt_lines(
+    row: DriverRow, d: BatchRecord, block: DriverBlock, starts: Starts
+) -> list[str]:
     """A Driver's prompt after its card, which its brief holds: the rules line, the contract
     lines (a role the playbook starts generic), `CLI`, the command's lines, `writes:` and
     `Team:` only where the table gives them, `Rewrites:`, `Steering:`, `Needs:` and, when there
     is one, `Note:`. The CLI reads roles only as data: the table is read."""
     return [
         RULES_LINE,
-        *contract_lines(row.role, row.text, d.playbook, recorded_escalation(d)),
+        *contract_lines(row.role, row.text, starts),
         f"CLI ($CHANTIER): {block.cli}",
         *block.middle,
         *([block.lease] if block.lease else []),

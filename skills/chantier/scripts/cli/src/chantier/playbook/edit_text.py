@@ -1,5 +1,5 @@
-"""The text of the planning surface's project file, changed in place: a role's `agent` or `model`,
-a host's `fallback` list (a block sequence) or one of the limits (`specifying.parallel`,
+"""The text of the planning surface's project file, changed in place: a role's `agent`, `model` or
+`escalation`, or one of the limits (`specifying.parallel`,
 `batch.slots`, `context.autocompact`, `context.maximum`) set or removed, the comments and the other
 keys kept, the file's byte-order mark kept, the line endings LF. The checks and the write are
 `edit.py`'s."""
@@ -22,10 +22,7 @@ def _is_map(node: object) -> bool:
 
 def _path(change: dict[str, Any]) -> list[str]:
     """The keys from the root to the one a change sets: a role's `hosts.<host>.roles.<role>.<key>`,
-    a host's fallback list `hosts.<host>.fallback`, or a limit's dotted `key` (`batch.slots`,
-    `context.maximum`)."""
-    if "host" in change and "role" not in change:
-        return ["hosts", change["host"], change["key"]]
+    or a limit's dotted `key` (`batch.slots`, `context.maximum`)."""
     if "host" in change:
         return ["hosts", change["host"], "roles", change["role"], change["key"]]
     return str(change["key"]).split(".")
@@ -57,7 +54,7 @@ def _remove(data: Any, change: dict[str, Any]) -> None:
 
 
 def _set(data: Any, change: dict[str, Any]) -> None:
-    from ruamel.yaml.comments import CommentedMap, CommentedSeq
+    from ruamel.yaml.comments import CommentedMap
 
     names = _path(change)
     node = data
@@ -65,11 +62,7 @@ def _set(data: Any, change: dict[str, Any]) -> None:
         if not _is_map(node.get(key)):  # absent, or a reset the new value replaces
             node[key] = CommentedMap()
         node = node[key]
-    value = change["value"]
-    if isinstance(value, list):  # a fallback list replaces what the key held, whole, in block
-        value = CommentedSeq(value)
-        value.fa.set_block_style()
-    node[names[-1]] = value
+    node[names[-1]] = change["value"]  # one value: it replaces a list the key held, whole
 
 
 def _yaml() -> Any:

@@ -1,5 +1,5 @@
 """The board's Configuration routes: the view of the configuration and the change of a role's
-`agent`, `model` or `escalation`, of a host's fallback list, or of the limits, in the planning
+`agent`, `model` or `escalation`, or of the limits, in the planning
 surface's project file. The reading, the checks and the writing are the CLI's (`playbook/edit.py`);
 this module only routes to them and adds the journals' lines: the board's own, and, for each key
 whose effective value changed, one `config@1` line in the forge journal (a signal the watcher and
@@ -17,28 +17,29 @@ from chantier.core.files import rel_in
 from chantier.core.records import read_batch_json
 from chantier.core.repo import Repo
 from chantier.hub import journal as forge_journal
-from chantier.playbook import edit, edit_fallback
+from chantier.playbook import edit
 from chantier.playbook.limits_check import LIMIT_KEYS
 
-APPLIES = "applies at the next batch"
-FALLBACK_APPLIES = "fallback applies from the next agent start (a running agent keeps its model)"
+APPLIES = "applies at the next batch"  # an agent
+STARTS_APPLIES = "applies at the next start"  # a model or an escalation
 CONTEXT_APPLIES = "applies from each Driver's next take"
 
 
-def _ids(models: list[dict[str, Any]]) -> str | None:
-    """A fallback list as one text, its models' ids joined by ", " (None for no list)."""
-    return ", ".join(m["id"] for m in models) or None
+def _applies(changes: list[dict[str, Any]]) -> list[str]:
+    """When the roles' changes of a save apply; with both kinds, each line names its own."""
+    keys = {c["key"] for c in changes if "role" in c}
+    found = []
+    if keys - {"agent"}:
+        found.append(("model", STARTS_APPLIES))
+    if "agent" in keys:
+        found.append(("agent", APPLIES))
+    return [f"{kind}: {line}" for kind, line in found] if len(found) > 1 else [f[1] for f in found]
 
 
 def _word(change: dict[str, Any], view: dict[str, Any]) -> str:
     """One change as the journal says it: `coder.model = gpt-6.1-terra (copilot)`, and where the
     code repository's file overrides it, `, overridden by <path>`."""
     value = change["value"] if change["value"] is not None else "inherited"
-    if edit_fallback.is_fallback(change):
-        held = view["hosts"][change["host"]]["fallback"]
-        value = ", ".join(value) if isinstance(value, list) else value
-        overridden = f", overridden by {held['overridden_by']}" if held["overridden_by"] else ""
-        return f"fallback = {value} ({change['host']}){overridden}"
     if "host" not in change:
         held = view["limits"][change["key"]]
         overridden = f", overridden by {held['overridden_by']}" if held["overridden_by"] else ""
@@ -89,22 +90,22 @@ def _printable(value: Any) -> Any:
 
 def _held(view: dict[str, Any], change: dict[str, Any]) -> Any:
     """The effective value the view shows for a change's key (a role's `agent`, `model` or
-    `escalation`, or a limit), printable; None when nothing applies."""
+    `escalation`, or a limit), printable, a list of several joined by ", "; None when nothing
+    applies."""
     if "host" not in change:
         return view["limits"][change["key"]]["effective"]
-    if edit_fallback.is_fallback(change):
-        return _ids(view["hosts"][change["host"]]["fallback"]["effective"])
     row: dict[str, Any] = next(
         (r for r in view["hosts"][change["host"]]["roles"] if r["role"] == change["role"]), {}
     )
-    return _printable((row.get(change["key"]) or {}).get("effective"))
+    held = row.get(change["key"]) or {}
+    if len(held.get("list") or []) > 1:
+        return ", ".join(str(_printable(m)) for m in held["list"])
+    return _printable(held.get("effective"))
 
 
 def _dotted(change: dict[str, Any]) -> str:
     if "host" not in change:
         return str(change["key"])
-    if edit_fallback.is_fallback(change):
-        return f"hosts.{change['host']}.{change['key']}"
     return f"hosts.{change['host']}.roles.{change['role']}.{change['key']}"
 
 
@@ -159,13 +160,10 @@ def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
         forge_journal.append(repo, accepted, "board")
         if refused:
             body["error"] = forge_journal.skipped(refused)
-        roles = any("role" in c for c in data["changes"])
-        lists = any(edit_fallback.is_fallback(c) for c in data["changes"])
         body["lines"] = [
             f"wrote {view['file']}",
             *(_limit_line(k, o, n, batch) for k, o, n in moved if k in LIMIT_KEYS),
-            *([FALLBACK_APPLIES] if lists else []),
-            *([APPLIES] if roles else []),
+            *_applies(data["changes"]),
             *view["context_warnings"],
         ]
         body["journal"] = [journal.record(repo, "config", [], words)]

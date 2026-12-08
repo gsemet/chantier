@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from batch_helpers import changes, host
 from conftest import Chantier
+from test_driver_prompt import brief_path
 
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.host_rows import FILES
@@ -90,7 +91,7 @@ def test_the_retro_critics_brief_numbers_the_points_of_its_file_or_refuses(
     for given, numbered in (("4-batch/retro-points.md", NUMBERED), ("mine.md", "1. mine")):
         code, out, err = chantier("brief", "retro-critic", "--points", given)
         assert code == 0, err
-        path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+        path = brief_path(out)
         assert path.name == "none-retro-critic.md"
         text = path.read_bytes().decode("utf-8")
         assert f"\n\n=== points\n{numbered}\n\n=== host rows: {name}\n" in text

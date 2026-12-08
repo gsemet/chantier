@@ -52,18 +52,8 @@ export default {
   'config.read_only':
     "Edit `chantier.yaml` at the project's root by hand: the board writes only a planning surface's file",
   'config.next_batch':
-    'A batch is open ({batch}): a change of a model applies at the next batch; a change of a fallback list, from the next agent start.',
-  'config.fallback': 'Fallback models',
-  'config.fallback.text':
-    'when a limit refuses a model, an agent starts on the next one of this list; it applies to every role of the host',
-  'config.fallback.none': 'none: a refused limit stops the start, as before',
-  'config.fallback.add': 'add a model',
-  'config.fallback.add_text': 'model identifier',
-  'config.fallback.add_button': 'Add',
-  'config.fallback.up': 'Move up',
-  'config.fallback.down': 'Move down',
-  'config.fallback.remove': 'Remove',
-  'config.fallback.inherit': 'use the inherited value',
+    'A batch is open ({batch}): a change of a model or escalation applies at the next start; a change of an agent, at the next batch.',
+  'config.list_layer': 'in this order ({layer})',
   'config.save': 'Save',
   'config.cancel': 'Cancel',
   'config.unreadable': 'The configuration could not be read just now.',

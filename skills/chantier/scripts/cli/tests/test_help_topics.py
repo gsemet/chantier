@@ -28,41 +28,41 @@ _FIGURES = """
 session-shell=2942 worker-shell=1933 verifier-scratch=2786 verifier-description=1583
 verifier-delta-matrix=1623 verifier-before-after=1287 inspector-audit=990
 spec-writer-extras=1314 lease=3052 refused-push=3283 refused-push-answer=1241 restart=1319
-steering-messages=1537 trouble-worker=2504 trouble-remote=1752 trouble-gate=1634
+steering-messages=1537 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
 trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=4927
 conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=1786 pr-extras=1723 pr-images=2028 retake=7075
-retake-stack=1927 retake-notes=2697 cr-workers=3252 cr-rounds=2734 cr-review-step=997
-cr-ship=3565 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
+retake-stack=1927 retake-notes=2697 cr-workers=3347 cr-rounds=2734 cr-review-step=997
+cr-ship=3565 cr-handback=1891 stack-restack=3605 stack-make=3321 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
 release-end=1150 qa-results=1060 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
 take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
-local-gate=1415 orders=1368 drop=1235 cleanup=1531 chain=2821 escalation=1272 lost-driver=7259
-lost-restart=1750 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
-conflict-check=1619 release-take=1847 release-tag=2089 retro=4589 retro-critic=2603 wakes=3836
+local-gate=1415 orders=1368 drop=1235 cleanup=1531 chain=2821 escalation=1331 lost-driver=7283
+lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
+conflict-check=1619 release-take=1847 release-tag=2089 retro=4604 retro-critic=2618 wakes=3836
 handover=1111 writer-off=530 stack=2285 stack-grows=4030 stack-deliver=1128 stack-drop=2525
 stack-checks=1715 stack-merge=1636 refused-answer=1135 refused-rebase=2171
-refused-push-judgement=2410 refused-push-route=2561 stack-asks=1608 stack-ends=910
+refused-push-judgement=2410 refused-push-route=2561 stack-asks=1608 stack-ends=925
 wakes-forge=2205 refused-push-run=1310 refused-push-gate=1344 retro-critic-write=742
 stack-takes=1121 lost-silent=1241 stack-outside=1149 refused-rebase-run=994 release-stale=1132
 long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1376
-grill-backlog=2123 grill-restate=1310 grill-specify=1931 grill-critic=1546
-grill-critic-steps=1658 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
+grill-backlog=2123 grill-restate=1310 grill-specify=1953 grill-critic=1596
+grill-critic-steps=1691 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
 ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
 seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1561 griller-worktree=1350 board=1728
 board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
 watcher-pull=1014 remote-login=1158 allow-rules=1529 allow-rules-more=1965
-forge-permissions=2726 forge-permissions-say=974 config=3171 project-rules=2332
+forge-permissions=2726 forge-permissions-say=974 config=3296 project-rules=2332
 refusals-to-say=2446 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
-batch-plan-show=1942 batch-plan-mode=4110 batch-plan-cut=2358 foreman-start=3018
+batch-plan-show=2021 batch-plan-mode=4110 batch-plan-cut=2358 foreman-start=3145
 steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
 refused-rebase-chief=1403 ask-lines=1475 order-verbs=2625 order-drop=2257 chain-conflict=1292
 rounds-exception=1043 driver-question=1498 merge-words=2242 merge-gaps=2963 merge-recorded=1611
 merge-series-stack=2906 merge-stack-ready=3728 stack-changes-chief=2411 batch-pause=1545
-retro-route=2498 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
-recovery=1592 direct-mode=7421 direct-mode-switch=5805 direct-mode-epoch=1113
+retro-route=2517 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
+recovery=1592 direct-mode=7485 direct-mode-switch=5805 direct-mode-epoch=1113
 direct-mode-accept=2250 release-chief=4010 release-chief-approve=1823 release-chief-auto=2380
-release-chief-after=2392 seat-handover=1526 demo=1464 host-allow-broad=1534 host-allow-add=1511
+release-chief-after=2392 seat-handover=1526 demo=1493 host-allow-broad=1534 host-allow-add=1511
 host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619

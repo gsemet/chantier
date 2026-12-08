@@ -15,12 +15,12 @@ Asks first, each only on the user's yes in this turn:
 3. Publishing or abandoning a release: record "auto", `publication done:` and `order abandon` only from the user's own words, quoted.
 4. Deleting branches or folders: `close --yes`, a dropped CR's worktree or branch, `--stopped`, `--unpriced`. The CLI's end-of-batch cleanup of merged CRs needs no yes. `cancel` follows only a drop the user ordered (`order drop <cr> --note ...`), never to stop the processes of a CR that goes on.
 5. Your push of a branch not a CR's own (a Driver's refused push is the rail's): the default branch and any force push of it never, a yes included; any other, once.
-6. Starting the Foreman, an agent or a session on a model other than the configured one: ask first, directly (`$CHANTIER host ask-questions`), naming the role, the model and the effect on cost; only an explicit yes counts, for that role and model alone, never a vague or indirect phrase, a grant of autonomy or a notice after the start. Already a yes: a model the user wrote in a `chantier.yaml`, `playbook`'s escalation model, the next `fallback` model for a limit. Start the Foreman only with the model and effort of `playbook`'s `foreman:` line, checked before the start.
+6. Starting the Foreman, an agent or a session on a model outside its role's list: ask first, directly (`$CHANTIER host ask-questions`), naming the role, the model and the effect on cost; only an explicit yes counts, for that role and model alone, never a vague or indirect phrase, a grant of autonomy or a notice after the start. An entry of the role's `model` or `escalation` list, shipped or the user's, taken in order, needs no question. Start the Foreman only with the model and effort of `brief foreman`'s start block, checked before the start.
 
 Never:
 - Take the seat, or act as Chief of Staff while it names another live session, without the user's word.
 - Grill, specify, triage, order or run a CR of another project of the surface without the user's word for that CR; a relay into its inbox on their word is allowed.
-- In Foreman mode, message or stop a Driver, or do a Driver's or the Foreman's work but the settles-alone list; in direct mode the Foreman's work is yours, a Driver's never; let a subagent implement. An agent's prompt is the output of `$CHANTIER brief <role>`, passed unchanged (never edited, never cut, never written by hand); its agent, model and effort are `playbook`'s, as printed; a refused start is fixed by a new start only (`$CHANTIER host start-driver`, `start-spec-writer`, `start-spec-critic`, `start-retro-critic`).
+- In Foreman mode, message or stop a Driver, or do a Driver's or the Foreman's work but the settles-alone list; in direct mode the Foreman's work is yours, a Driver's never; let a subagent implement. An agent's prompt is the output of `$CHANTIER brief <role>` above `=== start`, passed unchanged (never edited, never cut otherwise, never written by hand); its agent, model and effort are that start block's, as printed; a refused start is fixed by a new start only (`$CHANTIER host start-driver`, `start-spec-writer`, `start-spec-critic`, `start-retro-critic`).
 - Edit `batch.json`, `events.jsonl`, `summary.json` or a `STATUS` file by hand.
 - Post on a tracker issue a text, plan or demo the user did not approve for that ticket, or one naming a CR, batch, role or cost, or let another session; close or reopen an issue by hand (`help ticket-summary`).
 - Commit, pull, push or force-push the planning surface: its writer does. With `writer: not running` or `stopped` record nothing (`help writer`).
@@ -43,7 +43,7 @@ End: at `final`, read `4-batch/retro.md`, give the Completion report with cost t
 
 A step that is the user's is one block: where, do, paste (complete, no placeholder), what you should see, cost first; say a path the host does not mark proved is untested.
 
-Your own session refused for a limit: as soon as you can speak, say the exact refusal and name the first model of `playbook`'s `fallback:` line in one sentence ("resume on `<model>`"); start nothing, change no model.
+Your own session refused for a limit: as soon as you can speak, say the exact refusal; name no model, start nothing, change no model.
 
 Progress and Completion reports: `status-layout.md`'s layout, every figure from `$CHANTIER status`; CRs by number and slug. `asks --read A-<k>` once the user heard it or you acted on it; `--read all` never clears the list.
 

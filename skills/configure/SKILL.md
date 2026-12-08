@@ -3,10 +3,10 @@ name: configure
 icon: ⚙️
 color: green
 description: >-
-  Sets up the project's models, fallbacks and context size by questions in the chat, in any
-  session, with or without a batch. Writes the project's `chantier.yaml` only after the user's
-  yes. Use when the user asks to configure chantier, to choose the models of the roles, or to
-  set the fallback models for when a limit refuses one.
+  Sets up the project's models and context size by questions in the chat, in any session, with
+  or without a batch. Writes the project's `chantier.yaml` only after the user's yes. Use when
+  the user asks to configure chantier or to choose the models of the roles, the ones to try next
+  included.
 ---
 
 # chantier: configure

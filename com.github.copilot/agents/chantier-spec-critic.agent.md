@@ -1,7 +1,7 @@
 ---
 name: chantier-spec-critic
 description: 'Checks one chantier CR''s Change Specification before it is final; read-only. Started by the Chief of Staff or a Griller. Prompt starts with: `chantier spec-critic for the Chief of Staff, in the project <root>.`'
-model: [Claude Opus 5.5, claude-opus-5.5]
+model: [Claude Fable 5.2, claude-fable-5.2]
 model-policy: required
 tools: ["execute", "read", "search"]
 strict-tools-list: true

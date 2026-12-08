@@ -237,7 +237,7 @@ def test_the_board_saves_a_limit_keeps_comments_journals_one_line_and_removes_it
     text = (surface.project / "chantier.yaml").read_text("utf-8")
     assert "# mine" in text and "# kept" in text and f"{sub}: {FOUND_MIN}" in text
     assert answer["lines"][1] == line and "applies at the next batch" not in answer["lines"]
-    assert config_api.FALLBACK_APPLIES not in answer["lines"]
+    assert config_api.STARTS_APPLIES not in answer["lines"]
     (event,) = _forge(surface)
     assert {k: event[k] for k in ("type", "key", "old", "new", "source", "batch")} == {
         "type": "config@1",
@@ -313,7 +313,7 @@ def test_a_put_of_both_limits_and_a_role_edit_writes_three_lines_and_status_foll
     assert answer["lines"][1:] == [
         f"slots {SLOTS} -> {FOUND_MIN}: batch-01 keeps {SLOTS} until an order slots",
         f"specifying {PARALLEL} -> 2: from the next start",
-        "applies at the next batch",
+        "applies at the next start",
     ]
     first = (
         f"config changed on the board: batch.slots {SLOTS} -> {FOUND_MIN}; "

@@ -4,6 +4,7 @@ host row keeps its home there. A key is the test file that first held the pins."
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from conftest import PLUGIN_ROOT, SKILL, load_script
@@ -19,7 +20,8 @@ REFS = SKILL / "references"
 FLOOR = {
     1: "Never merge without the user's word.",
     2: "Rebase only, with `--force-with-lease`, and only on the CR's own branch.",
-    3: "No fallback but the user's own list.",
+    3: "No model outside the role's list without the user's yes to that model; no look-alike "
+    "tool or agent.",
     4: "A CLI that cannot run is a stop.",
     5: "Never discard the worktree's work.",
     6: "An irreversible release action waits for the user.",
@@ -212,26 +214,30 @@ def test_the_floor_reads_word_for_word() -> None:
 
 
 ROOT = SKILL.parents[1]
-# file -> True when a bare "No fallback" (with no exception beside it) must still be there (CR-538)
-NO_FALLBACK = {
-    "AGENTS.md": False,
-    "CONTRIBUTING.md": False,
-    "docs/agents-and-models.md": False,
-    "docs/protective-rules.md": False,
-    "skills/chantier/references/review-step.md": True,
-    "docs/hosts.md": True,
-}
+RULE_PAGES = (
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "docs/agents-and-models.md",
+    "docs/protective-rules.md",
+)
+OTHER_PAGES = ("README.md", "docs/hosts.md", "docs/web-board.md", "docs/use-cases.md")
 
 
-@pytest.mark.parametrize(("name", "kept"), NO_FALLBACK.items(), ids=list(NO_FALLBACK))
-def test_no_fallback_states_the_users_list_where_the_exception_applies(
-    name: str, kept: bool
-) -> None:
-    text = " ".join((ROOT / name).read_text(encoding="utf-8").replace("*", "").split())
-    bare = [m for m in text.lower().split("no fallback")[1:] if not m.startswith(" but ")]
-    assert bool(bare) == kept, name
-    if not kept:
-        assert "fallback` list" in text or "own list" in text, name
+def _words(path: Path) -> str:
+    return " ".join(path.read_text(encoding="utf-8").replace("*", "").split())
+
+
+def test_the_rules_say_the_roles_list_and_no_page_or_card_keeps_a_fallback_list() -> None:
+    """A role's ordered list replaced the user's `fallback` list (CR-584)."""
+    for name in RULE_PAGES:
+        assert re.search(r"(?i)outside (the|its) (role's )?list", _words(ROOT / name)), name
+    pages = [ROOT / n for n in (*RULE_PAGES, *OTHER_PAGES)]
+    pages += [*(ROOT / "skills").glob("*/SKILL.md"), *REFS.rglob("*.md")]
+    old = r"(?i)fallback`? list|own `fallback`|no fallback but|`fallback:` line"
+    assert {p.name: re.findall(old, _words(p)) for p in pages if re.search(old, _words(p))} == {}
+    stop = "an escalation with no usable model"
+    assert stop in _words(REFS / "concepts.md").lower()
+    assert "escalation: no model can start:" in _words(REFS / "concepts.md")
 
 
 def test_every_skill_is_stamped_and_configure_carries_the_version() -> None:
@@ -251,14 +257,15 @@ CONFIGURE_WORDS = (
     "`$CHANTIER playbook`",
     "`$CHANTIER host models`",
     "`$CHANTIER host ask-questions`",
-    "`hosts.<host>.fallback`",
+    "its ordered list of models",
+    "`--offered`",
     "`hosts.<host>.roles.<role>.model`",
     "`default`",
     "`$CHANTIER access`",
     "One restatement of every change",
     "explicit yes",
-    "next batch",
-    "started from now on",
+    "applies at the next start",
+    "running agents keep their model",
 )
 
 

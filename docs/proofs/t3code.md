@@ -7,8 +7,8 @@ real trial covers it.
 
 ## start-foreman
 
-Untested: no start was seen to take a `modelSelection` (the model and effort of `playbook`'s
-`foreman:` line), which the row now asks for.
+Untested: no start was seen to take a `modelSelection` (the model and effort of
+`brief foreman`'s start block), which the row now asks for.
 
 Seen without one (2026-12-02, Windows, T3 Code on the Claude provider, `claude-sonnet-5-5`; eval
 real-foreman run 6):
@@ -205,11 +205,26 @@ when the `Agent` tool's or the session's model list names that id for it; that r
 tried. That `opus` ran as `claude-opus-5-5` rests on that one start's transcript (its replies all
 carry `claude-opus-5-5`), not on a read of the alias table.
 
+Model spellings (CR-584, 2026-12-08, T3 Code; three `delegate_task` trials by the Chief of Staff):
+
+- `claudeAgent` with `claude-sonnet-5.5` started and ran `claude-sonnet-5-5` (`executedModel`).
+- `antigravity` with `claude-sonnet-5.5` was refused with `model_unavailable`: "Model
+  claude-sonnet-5.5 is not advertised by provider antigravity. Advertised models: ...".
+- `claudeAgent` with `gpt-6.2-astra` was refused the same way, the advertised models named.
+
+So a provider cannot be relied on to take another spelling: chantier prints the spelling the host
+offers. Not tried: a Copilot or an OpenAI provider on T3 Code (none enabled there).
+
 ## effort-at-start
 
 Mark: untested (2026-12-04: a Driver that was a `delegate_task` child at `effort: medium` started a native worker with none, which ran at `medium`; no chantier batch has started an agent with a configured effort)
 
 Card row: Effort at an agent's start. Default: `high` for `claude-sonnet-5-5`, as `orchestrator_capabilities` lists it.
+
+`thought_level`, as `orchestrator_capabilities` listed it on the Antigravity provider (CR-584,
+2026-12-08): `gemini-4-neon` and `gemini-4-hydrogen` take `low`, `medium`, `high` and `xhigh`;
+`gemini-4-carbon` takes `low`, `medium` and `high`; all default to `high`. No start was read back to
+show which value applied.
 
 ## start-generic-agent
 
@@ -301,7 +316,9 @@ worker runs as the plugin's agent type `chantier:<role>`.
 
 ## models
 
-Proved (2026-11-29, macOS, T3 Code):
+Untested since CR-584 (2026-12-08): no start was made from an `--offered` list built from this read.
+
+The read itself was seen (2026-11-29, macOS, T3 Code):
 
 - `orchestrator_capabilities` returned `parentThreadId`, `inheritedProviderInstanceId`,
   `inheritedModel`, `runtimeMode`, `interactionMode`, all configured providers with enabled/disabled

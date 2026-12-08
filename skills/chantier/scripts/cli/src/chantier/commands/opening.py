@@ -36,15 +36,14 @@ from chantier.lifecycle.stages import (
 )
 from chantier.playbook.context import context_warnings
 from chantier.playbook.lines import ci_lines, ci_source, timing_text
-from chantier.plugin_effort import read_effort
 from chantier.plugin_files import (
     detect_host,
     own_transcript,
-    read_escalation,
     read_limits,
     read_playbook,
     read_timing,
 )
+from chantier.plugin_lists import read_starts
 from chantier.rails import alone, check_no_open_batch, is_release
 
 
@@ -208,18 +207,18 @@ def _short(p: Path | str) -> str:
     return str(p).replace("\\", "/").split("changes/")[-1]
 
 
-def _read_configuration(repo: Repo, host: str) -> tuple[Any, Any, Any, Any]:
-    """The playbook, the timing and the maps (escalation, effort) to freeze in the record, and
-    the limits; all the problems found, each once, stop the opening."""
+def _read_configuration(repo: Repo, host: str) -> tuple[Any, Any, Any]:
+    """The playbook and the timing to record, and the limits; all the problems found, each once,
+    stop the opening. The models, escalations and effort are checked here and not recorded: each
+    start reads them."""
     team, problems = read_playbook(repo, host)
     timing, more = read_timing(repo, host)
-    escalation, extra = read_escalation(repo, host)
-    effort, _ = read_effort(repo, host)  # its problems are the escalation's
+    _, extra = read_starts(repo, host)
     limits, last = read_limits(repo)
     more = [*more, *(p for p in [*extra, *last] if p not in problems and p not in more)]
     if problems or more:
         raise ChantierError("\n".join([*problems, *more]), EXIT_PRECONDITION)
-    return team, timing, (escalation, effort), limits
+    return team, timing, limits
 
 
 def _slots_from(args: argparse.Namespace, limits: dict[str, Any]) -> str:
@@ -266,18 +265,24 @@ def _direct_needs_a_chief(args: argparse.Namespace, chief: str | None) -> None:
         )
 
 
-def _freeze_rules(data: Any, team: Any, maps: Any, timing: Any) -> None:
-    """A running batch keeps the playbook, escalation, effort and timing it opened with."""
+READ_AT_EACH_START = ("model", "escalation", "effort")
+
+
+def _freeze_rules(data: Any, team: Any, timing: Any) -> None:
+    """A running batch keeps the agents, skills, tools and timing it opened with."""
     if team:  # the prices are read live at each pricing, not frozen with the roles
         data.playbook = {k: v for k, v in team.items() if k not in ("prices", "price_layers")}
-    data.escalation, data.effort = maps
+        data.playbook["roles"] = {
+            role: {k: v for k, v in rec.items() if k not in READ_AT_EACH_START}
+            for role, rec in team.get("roles", {}).items()
+        }
     data.timing = timing
 
 
 def open_batch(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
     host = detect_host()
-    team, timing, maps, limits = _read_configuration(repo, host)  # before any folder moves
+    team, timing, limits = _read_configuration(repo, host)  # before any folder moves
     where = _slots_from(args, limits)
     settings = open_settings(repo, args)
     repo.config.update(settings)
@@ -289,7 +294,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
     if len(set(selected)) != len(selected):
         raise ChantierError("the same CR was selected more than once", EXIT_USAGE)
     data = new_record(args, host, settings, chief)
-    _freeze_rules(data, team, maps, timing)
+    _freeze_rules(data, team, timing)
     with changes_lock(repo):
         check_no_open_batch(repo)
         with RenderedBatch(repo, None, actor="chief-of-staff", create=data) as b:

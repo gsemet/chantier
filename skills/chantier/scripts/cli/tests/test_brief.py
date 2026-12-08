@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from batch_helpers import changes, host, open_batch, points_for, prepared, record, write_record
 from conftest import PLUGIN_ROOT, SKILL, Chantier
-from test_driver_prompt import brief_of
+from test_driver_prompt import brief_of, brief_path, prompt_of
 from test_plugin_files import agent_file
 
 from chantier.commands.brief import DRIVERS, closing
@@ -204,13 +204,13 @@ def test_every_role_gets_a_stable_brief_in_the_git_folder_and_a_short_prompt(
     for role in wanted:
         unit, lease, took = taken[role]
         out = _run(chantier, role, unit, lease)
-        path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+        path = brief_path(out)
         text = _check_file(path, role, name, changes(repo), all_rows)
         raw = path.read_bytes()
         assert _run(chantier, role, unit, lease) == out and path.read_bytes() == raw
         assert _state(changes(repo)) == planning  # nothing written in the planning folder
         facts = _part(text, "=== facts", "=== host rows: ")
-        _check_prompt(out, role, facts, (name, root), took)
+        _check_prompt(prompt_of(out), role, facts, (name, root), took)
         if role in DRIVERS:
             _check_driver_facts(facts)
 
@@ -249,8 +249,9 @@ def test_a_role_with_no_unit_gets_a_role_only_brief(
     code, out, err = chantier("brief", role, *points_for(role))
     assert code == 0, err
     assert not any(ln.startswith(("writes:", "worktree:")) for ln in out)
-    assert out[-1].startswith("Read ") and out[-1].endswith("none-" + role + ".md whole, first.")
-    text = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_text("utf-8")
+    last = prompt_of(out)[-1]
+    assert last.startswith("Read ") and last.endswith("none-" + role + ".md whole, first.")
+    text = brief_path(out).read_text("utf-8")
     assert text.count("=== floor\n") == 1 and "Repository: " in text
 
 
@@ -274,7 +275,7 @@ def test_a_wrappers_refusal_paragraph_accepts_the_short_prompt_brief_prints(
         times = 2 if role in ASKS_A_PATH else 0
         suffixes = re.findall(r"`<unit>(-[a-z-]+\.md)`", refusal)
         assert len(suffixes) == times and refusal.count(f"`{role}.md`") == times
-        read = re.fullmatch(r"Read (.+) whole, first\.", out[-1])
+        read = re.fullmatch(r"Read (.+) whole, first\.", prompt_of(out)[-1])
         assert read is not None and all(Path(read[1]).name.endswith(s) for s in suffixes)
 
 
@@ -293,14 +294,14 @@ def test_a_grillers_brief_states_its_session_title_and_its_start_steps(
 ) -> None:
     host(monkeypatch, "claude")
     monkeypatch.setattr(socket, "gethostname", lambda: machine)
-    text = _norm(Path(_run(chantier, "griller", None, None)[-1][5:-14]))
+    text = _norm(brief_path(_run(chantier, "griller", None, None)))
     facts = _part(text, "=== facts", "=== host rows: ")
     assert f"session title: [{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · Griller" in facts
     card = text.split("\n\n=== floor\n", 1)[0]
     assert -1 < card.find("**Seat.**") < card.find("**Title.**") < card.find("**Subject.**")
     assert "Your seat and title: `help seat`, `help titles`" not in card
     assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", closing("griller")))
-    chief = _norm(Path(_run(chantier, "chief-of-staff", None, None)[-1][5:-14]))
+    chief = _norm(brief_path(_run(chantier, "chief-of-staff", None, None)))
     assert "session title:" not in chief
 
 
@@ -338,7 +339,7 @@ def test_cards_reads_the_card_and_the_floor_from_its_folder(
     shipped = {}
     for role in NAMES:
         _, out, _ = chantier("brief", role, *points_for(role))
-        path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+        path = brief_path(out)
         shipped[role] = path.read_bytes()
         _, out, _ = chantier("brief", role, "--cards", str(REFS), *points_for(role))
         assert path.read_bytes() == shipped[role]  # the same folder, the same bytes
@@ -346,7 +347,7 @@ def test_cards_reads_the_card_and_the_floor_from_its_folder(
         (tmp_path / name).write_text(f"mine {name}\r\n", encoding="utf-8", newline="")
     for role, card in (("coder", "coder.md"), ("chief-of-staff", "chief-of-staff.md")):
         _, out, _ = chantier("brief", role, "--cards", str(tmp_path))
-        text = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_text("utf-8")
+        text = brief_path(out).read_text("utf-8")
         assert text.startswith(f"mine {card}\n\n=== floor\nmine floor.md\n\n=== facts\n")
 
 
@@ -389,8 +390,7 @@ def test_host_prints_each_row_a_named_brief_lists(
     host(monkeypatch, name)
     listed: set[str] = set()
     for role in (n for n in NAMES if ROLES[n].kind in NAMED):
-        out = _run(chantier, role, None, None)
-        text = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_text("utf-8")
+        text = brief_path(_run(chantier, role, None, None)).read_text("utf-8")
         line = _part(text, "=== host rows: ", closing(role))[0]
         assert line.startswith(NAMES_LINE), (role, line)
         listed |= set(line.removeprefix(NAMES_LINE).split(", "))

@@ -623,11 +623,9 @@ A row the view marks `session` (a session with a configurable model, no agent) k
 columns: its agent and escalation cells are empty, its model is edited like any other, and "Starts
 as" says it is a session.
 
-Each host's section holds its role table, then the fallback block (`js/views/config-fallback.js`,
-laid out by `css/views/config-fallback.css`): a column of rows, one per model of the project's own
-list (its position, the model, then move up, move down and remove as plain `btn` controls), the add
-control (a select of the host's catalogue, or a text field and a button on an open-model host), the
-weaker layers' list greyed, the inherit control, and the value in effect in the page's `.eff`. It
-adds no component and no token; the sheet only places the existing classes. A new setting of the
-Models tab follows the same block: under the host's role table, its words through `t()`, its change
-sent through the view's `judge`.
+A model or an escalation of several entries (in the list that applies, or in the project's own
+file) shows as that list in its order (`.mlist`, a plain `ol`) with its layer in the page's `.eff`,
+and no control: the list is edited in `chantier.yaml`. A value of one entry keeps its select, or its
+text field on an open-model host, and shows a model the catalogue does not list as written. It adds
+no component and no token. A new setting of the Models tab goes under the host's role table, its
+words through `t()`, its change sent through the view's `judge`.

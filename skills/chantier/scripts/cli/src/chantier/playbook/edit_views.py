@@ -1,5 +1,5 @@
 """The Configuration page's Timing and Limits tabs as `edit.config_view` gives them, and the
-context limits' warnings the Limits tab shows."""
+context limits' warnings the Limits tab shows, and a host's empty `fallback` field."""
 
 from __future__ import annotations
 
@@ -83,3 +83,9 @@ def context_warnings(hosts: dict[str, Any], limits_view: dict[str, Any]) -> list
         for r in hosts.get("claude", {}).get("roles", [])
     }
     return context.context_warnings(values, "claude", {"roles": roles})
+
+
+def no_fallback(labels: tuple[str, ...]) -> dict[str, Any]:
+    """A host's `fallback` of the published API: the key is gone, the field stays, always empty
+    (`labels`: the layers' names)."""
+    return {"layers": dict.fromkeys(labels), "effective": [], "layer": None, "overridden_by": None}

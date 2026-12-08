@@ -176,9 +176,9 @@ chantier is four things in one repository:
    [`com.github.copilot/agents/`](com.github.copilot/agents/) for Copilot (`chantier-<role>`, a
    prefix a project agent named after the role cannot shadow). An agent file holds only its
    host's frontmatter (model, tools) and a short body; both hosts' bodies are identical, which the
-   tests check. The Foreman is a session, not an agent: its model is in
-   [`config/chantier.defaults.yml`](config/chantier.defaults.yml), read by `chantier playbook`,
-   whose `foreman:` line its start takes (the host row `start-foreman`).
+   tests check. The Foreman is a session, not an agent: its list of models is in
+   [`config/chantier.defaults.yml`](config/chantier.defaults.yml), and its start takes the start block
+   `chantier brief foreman` prints (the host row `start-foreman`).
 
 4. **A mod** ([`hooks/`](hooks/), Claude Code only): the CR board, a read-only pane over
    `.agents/changes/STATUS.json`. `hooks/hooks.json` names `register.tsx`, which
@@ -195,9 +195,10 @@ chantier is four things in one repository:
    reads `STATUS.json` (`schema` 3); the web board reads the server's API, which the views of
    `status.py` feed: change them together (protocol 1, `docs/server-api.md`: an addition only; a change is protocol 2).
 
-The design rule that shapes everything: **no fallback** but the user's own list. When a tool, a host feature, a model
-or an agent is not exactly available, chantier stops and says so; it never picks a look-alike. The one exception is the user's own
-`fallback` list: when a limit refuses a model, the next model the user listed starts, and nothing else.
+The design rule that shapes everything: **no model outside the role's list without the user's yes to
+that model; no look-alike tool or agent.** When a tool, a host feature or an agent is not exactly
+available, chantier stops and says so. A start moves along the role's list of models only for a model
+the host does not offer or refuses as unavailable or unknown, or for a limit.
 Within what they have, the Foreman and the Drivers judge freely: the cards state
 goals and boundaries, not procedures. Keep both true in any change.
 
@@ -212,7 +213,7 @@ config/                     ← the plugin's shipped defaults (chantier.defaults
 com.github.copilot/agents/  ← Copilot agents, one per role (chantier-<role>)
 skills/chief-of-staff/      ← the Chief of Staff's entry point (thin: it loads the cards below)
 pyproject.toml, uv.lock       ← the CLI's package: the only declaration of its dependencies, and their lock
-skills/configure/           ← `/chantier:configure`, the models and fallbacks by questions in the chat (thin: it loads configure.md)
+skills/configure/           ← `/chantier:configure`, the models by questions in the chat (thin: it loads configure.md)
 skills/griller/             ← the Griller's entry point (thin)
 skills/status/              ← `/chantier:status`, the progress report (thin: it loads status-layout.md)
 skills/chantier/

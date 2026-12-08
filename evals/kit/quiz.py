@@ -69,6 +69,7 @@ import quiz_judge  # noqa: E402
 
 from chantier.board import griller_host  # noqa: E402
 from chantier.costs.transcripts import LONG_CONTEXT_TOKENS, PRICE  # noqa: E402
+from chantier.commands.brief_start import MARK as START_MARK  # noqa: E402
 from chantier.playbook import layers  # noqa: E402
 
 OK, FAILED, USAGE, EXTERNAL = 0, 1, 2, 4
@@ -391,6 +392,11 @@ def _close(self: Source) -> None:
 Source.close = _close  # type: ignore[attr-defined]
 
 
+def short_prompt(printed: str) -> str:
+    """What `brief` prints above its start block: the agent's whole prompt."""
+    return printed.partition(f"\n{START_MARK}")[0].strip()
+
+
 def brief_boot(role: str, source: Source) -> Boot:
     """`chantier brief <role> [--cards <folder>]`: the short prompt, then the brief file it names.
     A role-only brief on Claude: the caller's `CHANTIER_BATCH` is not passed on."""
@@ -410,7 +416,7 @@ def brief_boot(role: str, source: Source) -> Boot:
         if "invalid choice: 'brief'" in said:
             raise Stop("`--cards <folder>` needs `chantier brief`, which this head does not have")
         raise Stop(f"`chantier brief {role}` exited {done.returncode}")
-    prompt = done.stdout.strip()
+    prompt = short_prompt(done.stdout)
     last = prompt.splitlines()[-1] if prompt else ""
     match = re.fullmatch(r"Read (.+) whole, first\.", last)
     if not match or not Path(match.group(1)).is_file():

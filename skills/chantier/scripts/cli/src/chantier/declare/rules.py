@@ -9,6 +9,7 @@ from chantier.commands.registry import (
     Subparsers,
     add_command,
     add_lease,
+    add_offered,
 )
 
 
@@ -28,9 +29,8 @@ def register(sub: Subparsers) -> None:
         sub,
         "playbook",
         "chantier.commands.rules:playbook",
-        "the agent and model each role runs, from chantier.yaml (or, with --batch, as the batch "
-        "opened); "
-        "exit 2 if the file is invalid",
+        "the agent and models each role runs, from chantier.yaml now (with --batch, the agents, "
+        "skills and tools as the batch opened); exit 2 if the file is invalid",
         BATCH,
     )
     s.add_argument(
@@ -38,6 +38,7 @@ def register(sub: Subparsers) -> None:
         choices=["claude", "copilot"],
         help="the host to resolve for (default: the detected host); ignored with --batch",
     )
+    add_offered(s)
     s.add_argument(
         "--context",
         action="store_true",

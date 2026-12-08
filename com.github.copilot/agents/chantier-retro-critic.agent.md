@@ -1,7 +1,7 @@
 ---
 name: chantier-retro-critic
 description: 'Judges the points of a list of changes chantier proposes on its own (a retro, a report''s suggestions), keep, merge or drop; read-only. Started by the Foreman or the Chief of Staff. Prompt starts with: `chantier retro-critic for the Chief of Staff, in the project <root>.`'
-model: [Claude Opus 5.5, claude-opus-5.5]
+model: [Claude Fable 5.2, claude-fable-5.2]
 model-policy: required
 tools: ["execute", "read", "search"]
 strict-tools-list: true

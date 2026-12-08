@@ -19,7 +19,7 @@ from chantier.playbook.copilot_catalog import normalise
 from chantier.playbook.models import MODELS, resolve
 from chantier.plugin_files import sync_check_command
 
-CLAUDE_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5"}
+CLAUDE_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"}
 
 
 DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver")
@@ -46,20 +46,15 @@ ROLES = DRIVERS + WORKERS + CHIEF_ROLES
 BOARD_ROLES = ("board-griller",)  # started by the surface server, headless; its own contract
 ALL_ROLES = ROLES + BOARD_ROLES
 
-CLAUDE_OPUS_ROLES = {
-    "spec-writer",
-    "spec-critic",
-    "retro-critic",
-}  # Sonnet by default; escalation starts Opus at need
+CRITICS = ("spec-critic", "retro-critic")  # Fable first, on both hosts
+CLAUDE_OPUS_ROLES = {"spec-writer"}  # Sonnet by default; escalation starts Opus at need
 
 
 COPILOT_OPUS_ROLES = {
     "stack-driver",
     "release-driver",
     "spec-writer",
-    "spec-critic",
-    "retro-critic",
-}  # Copilot is untouched
+}
 
 
 def agent_file(role: str, host: str) -> Path:
@@ -201,7 +196,9 @@ def test_each_host_gives_a_role_its_own_frontmatter(role: str) -> None:
         assert "Any later message gets the same answer." in body
     assert claude["model"] in CLAUDE_MODELS
     assert (claude["model"] == "claude-opus-5-5") == (role in CLAUDE_OPUS_ROLES)
+    assert (claude["model"] == "claude-fable-5-2") == (role in CRITICS)
     assert ("Opus" in copilot["model"]) == (role in COPILOT_OPUS_ROLES)
+    assert ("Fable" in copilot["model"]) == (role in CRITICS)
     # the Coder's file alone drops `model-policy: required`, for the eval's probe
     assert copilot.get("model-policy") == (None if role == "coder" else "required")
     assert copilot["user-invocable"] == "false"

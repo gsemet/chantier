@@ -33,7 +33,7 @@ To see all of it from outside, without asking an agent, open the board
   topics with the Chief of Staff naturally while the Foreman runs the batch.
 - **Respect the project's rules.** Your changes must be able to land without chantier: chantier is
   there to industrialise. Your `AGENTS.md`, and an optional `chantier.yaml` (the project's, and its planning surface's;
-  the agent and model of each role, the skills it needs, the fallback models for a limit), are the
+  the agent of each role and its list of models, the skills it needs), are the
   only configuration. Everything
   chantier writes is Markdown and JSON in the planning folder: `.agents/changes/` in your project,
   or the project's folder of an [external planning surface](docs/planning-modes.md) (and, from the
@@ -320,7 +320,7 @@ Then restart the session and type one of the entries (on Claude Code, `/chantier
 `/chantier` asks Chief of Staff or Griller, `/chief-of-staff` makes it the Chief of Staff, its
 mode following the surface (`/chief-of-staff foreman` or `/chief-of-staff direct` to force one),
 `/griller` makes it a Griller, a session that
-refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which model each role runs and which fallback models take over when a limit refuses one, then writes the project's `chantier.yaml` after your yes. Besides
+refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes. Besides
 the plugin, the only thing to install is [`uv`](https://docs.astral.sh/uv/); as a plugin the CLI runs from the plugin's own folder (`uvx --from`), so
 its first run only fetches the CLI's Python packages: it needs the network once, and uv's cache is
 enough after that; working on a
@@ -342,7 +342,7 @@ Talk to the Chief of Staff in plain language:
 | "become chief of staff" (`/chief-of-staff`) | this session takes the seat: the one session that opens and runs batches in the repository |
 | "you are a griller" (`/griller`) | this session refines the inbox and the backlog, never opens a batch; the Chief of Staff picks up what it files |
 | "status?" (`/chantier:status`) | the progress report: the table of CRs, their state, their PR and the cost; it changes nothing |
-| "configure", "set the models" (`/chantier:configure`) | questions in the chat about each role's model and the fallback models for a limit, with recommendations from what your host offers; it writes the project's `chantier.yaml` after your yes and shows the result |
+| "configure", "set the models" (`/chantier:configure`) | questions in the chat about each role's models and their order, with recommendations from what your host offers; it writes the project's `chantier.yaml` after your yes and shows the result |
 | "chantier reload" (`/chantier:chantier reload`, `/chantier:chief-of-staff reload`, `/chantier:griller reload`) | the session reads chantier's rules again, typically after a compaction; on Claude Code the plugin also tells the session, at every compaction, to call its role skill again with `reload` |
 | "file this idea" | a CR folder in the inbox; it can be refined at any stage |
 | "make it a P2" | it moves into the prioritized backlog |
@@ -357,7 +357,7 @@ Talk to the Chief of Staff in plain language:
 | "add a security review with `sec-reviewer`" | a new review step the Driver runs after the Inspector |
 | "our long gate is `npm test`" | the Chief of Staff proposes the `AGENTS.md` line and the root `chantier.yaml` entry (`long_gate.commands`) that makes the gate runnable, and writes both on your yes (see [Your gates](docs/gates.md)) |
 | "which agents and models?" | the team: each role, its agent, its model (`chantier playbook`) |
-| "run the inspector on Opus" | a `model` for the role under `hosts.<host>.roles` in `chantier.yaml`, which the CLI resolves to the exact model (or refuses an unknown or ambiguous name) |
+| "run the inspector on Opus" | a `model` for the role under `hosts.<host>.roles` in `chantier.yaml` (one, or an ordered list), which the CLI resolves to the exact model (or refuses an unknown or ambiguous name) |
 
 ## More
 

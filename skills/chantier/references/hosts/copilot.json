@@ -8,8 +8,8 @@
         "chief-of-staff"
       ],
       "means": [
-        "`create_session` with `model` = the `foreman:` line's start value, `workspace` = the repository, `worktree: false`, `title: \"<title>\"`.",
-        "A refused start is reported with its exact text."
+        "`create_session` with `model` = the start value `brief foreman` prints, `workspace` = the repository, `worktree: false`, `title: \"<title>\"`.",
+        "A refused start is reported with its exact text; then see `fallback-start`."
       ],
       "mark": "untested"
     },
@@ -121,7 +121,7 @@
       ],
       "means": [
         "`task`, `mode: background`, `agent_type: <agent>`; the plugin's agent is `chantier-<role>`; no model, no effort.",
-        "The CLI prints the plugin's agent or yours; when it prints `agent=(generic)`, use `start-generic-agent` instead."
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
       ],
       "mark": "untested"
     },
@@ -173,14 +173,14 @@
         "release-driver"
       ],
       "means": [
-        "`task`, `mode: background`, the generic agent (`agent_type: general-purpose`), `model:` the printed start value.",
-        "The prompt is the output of `$CHANTIER brief <role>`, unchanged, which carries the contract lines; its tools are the caller's, not restricted."
+        "`task`, `mode: background`, the generic agent (`agent_type: general-purpose`), `model:` the start value of `brief`'s `model:` line.",
+        "The prompt is `$CHANTIER brief <role>`'s output above `=== start`, unchanged, with the contract lines; its tools are not restricted."
       ],
       "mark": "untested"
     },
     {
       "capability": "fallback-start",
-      "name": "Start the next model of the user's fallback list",
+      "name": "Start the next model of a role's list",
       "roles": [
         "foreman",
         "chief-of-staff",
@@ -191,8 +191,8 @@
       ],
       "means": [
         "A limit reads in the refusal or the host's error: a usage, weekly or rate limit, a quota; no wording of it was observed here.",
-        "A named plugin agent keeps its file's model: start the generic agent with the next start value of the `fallback:` line.",
-        "The Foreman: `create_session` with the next model of the list as its `model` (see `start-foreman`)."
+        "A refused identifier or a limit: a generic agent on the next start value of `next=`; a named plugin agent keeps its file's model.",
+        "The Foreman: `create_session` with the next model of `brief foreman`'s `next=` as its `model` (see `start-foreman`)."
       ],
       "mark": "untested"
     },
@@ -217,8 +217,8 @@
       ],
       "means": [
         "`task`, `mode: background`, `agent_type: chantier-spec-writer`; no model, no effort.",
-        "The prompt is the output of `$CHANTIER brief spec-writer`, unchanged.",
-        "The CLI prints the plugin's agent or yours; when it prints `agent=(generic)`, use `start-generic-agent` instead."
+        "The prompt is the output of `$CHANTIER brief spec-writer` above `=== start`, unchanged.",
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
       ],
       "mark": "untested"
     },
@@ -230,9 +230,9 @@
         "griller"
       ],
       "means": [
-        "`task`, `mode: background`, `agent_type: chantier-spec-critic`; no model, no effort; Fable is not recorded on Copilot.",
-        "The prompt is the output of `$CHANTIER brief spec-critic`, unchanged.",
-        "The CLI prints the plugin's agent or yours; when it prints `agent=(generic)`, use `start-generic-agent` instead."
+        "`task`, `mode: background`, `agent_type: chantier-spec-critic`; no model, no effort: its file's, Fable 5.2, is the list's first.",
+        "The prompt is the output of `$CHANTIER brief spec-critic` above `=== start`, unchanged.",
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
       ],
       "mark": "untested"
     },
@@ -244,9 +244,9 @@
         "chief-of-staff"
       ],
       "means": [
-        "`task` with `agent_type: chantier-retro-critic`; no model, no effort; Fable is not recorded on Copilot.",
-        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>`, unchanged.",
-        "The CLI prints the plugin's agent or yours; when it prints `agent=(generic)`, use `start-generic-agent` instead."
+        "`task` with `agent_type: chantier-retro-critic`; no model, no effort: its file's, Fable 5.2, is the list's first.",
+        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>` above `=== start`, unchanged.",
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
       ],
       "mark": "untested"
     },
@@ -407,10 +407,10 @@
         "foreman"
       ],
       "means": [
-        "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.5 or Opus 5.5); it runs when no model is passed.",
-        "Defaults: `config/chantier.defaults.yml`'s unless `hosts.<host>.roles` sets one (`foreman` too, which has no file); `model-policy: required` but coder's.",
+        "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.5, Opus 5.5 or Fable 5.2); it runs when no model is passed.",
+        "A role's ordered list: `hosts.<host>.roles.<role>.model` (`foreman` too, which has no file), else the defaults'; `model-policy: required` but coder's.",
         "An escalated role (`coder`, `debugger`, `conflict-resolver`) starts as a generic agent on its model, printed `(generic)`.",
-        "Offered models: `skills/chantier/scripts/cli/src/chantier/playbook/copilot-models.json` (plugin root): each `id` (name in lower case), `name`, status, plans."
+        "`skills/chantier/scripts/cli/src/chantier/playbook/copilot-models.json` (plugin root) names the known ids; your list may name another."
       ],
       "mark": "untested"
     },

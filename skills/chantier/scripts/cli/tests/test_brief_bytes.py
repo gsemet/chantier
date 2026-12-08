@@ -21,6 +21,8 @@ CR-576 raised the stack driver's and the Chief
 of Staff's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
 name. CR-581 raised the Chief of Staff's by the rule that no start takes another model than the
 configured one without the user's yes, and the Foreman's by its pointer to that yes.
+CR-584 raised nine by floor 3's list rule
+and the start block's words that replaced the `fallback` list and `playbook`'s lines.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -31,27 +33,28 @@ from pathlib import Path
 import pytest
 from conftest import PLUGIN_ROOT, SKILL, Chantier
 from test_brief import NAMES, ROLES, _run, _world
+from test_driver_prompt import brief_path
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 8_300,
+    "cr-driver": 8_400,
     "release-driver": 7_700,
-    "stack-driver": 7_900,
+    "stack-driver": 8_000,
     "qa-driver": 3_400,
     "coder": 4_200,
     "conflict-resolver": 4_100,
-    "debugger": 3_800,
-    "inspector": 4_500,
-    "investigator": 4_000,
+    "debugger": 3_900,
+    "inspector": 4_600,
+    "investigator": 4_100,
     "verifier": 6_400,
-    "spec-writer": 3_100,
-    "spec-critic": 2_900,
+    "spec-writer": 3_200,
+    "spec-critic": 3_000,
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 2_900,
     "chief-of-staff": 10_100,
-    "griller": 5_700,
-    "foreman": 7_100,
+    "griller": 5_800,
+    "foreman": 7_200,
 }
 
 
@@ -62,7 +65,7 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
     kind = "stack" if role == "stack-driver" else "parallel"
     unit, lease, _ = _world(repo, chantier, monkeypatch, "claude", kind)[role]
     out = _run(chantier, role, unit, lease)
-    path = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+    path = brief_path(out)
     text = path.read_text(encoding="utf-8")
     card = (SKILL / "references" / ROLES[role].card).read_text(encoding="utf-8")
     assert text.startswith(card.rstrip("\n") + "\n\n=== floor\n")
@@ -75,18 +78,19 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "foreman"])
-def test_a_fallback_list_adds_nothing_to_a_brief(
+def test_a_roles_list_of_models_adds_nothing_to_a_brief(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, role: str
 ) -> None:
-    """The user's `fallback` list is read live by `playbook`: no brief carries it (CR-538)."""
+    """A role's list is read live and printed in the start block: no brief file carries it."""
     unit, lease, _ = _world(repo, chantier, monkeypatch, "claude", "parallel")[role]
 
     def brief() -> bytes:
         out = _run(chantier, role, unit, lease)
-        return Path(out[-1].removeprefix("Read ").removesuffix(" whole, first.")).read_bytes()
+        return brief_path(out).read_bytes()
 
     before = brief()
     (repo / "chantier.yaml").write_text(
-        "hosts:\n  claude:\n    fallback: [sonnet, haiku]\n", encoding="utf-8"
+        f"hosts:\n  claude:\n    roles:\n      {role}:\n        model: [sonnet, haiku]\n",
+        encoding="utf-8",
     )
     assert brief() == before
