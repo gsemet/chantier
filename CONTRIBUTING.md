@@ -288,6 +288,7 @@ when the board runs another build than its checkout's (`server.json` records eac
 ```bash
 just                # list the recipes
 just check          # lint (ruff, mypy, the lock) and structure tests: run before any PR
+just check-changed  # the lint and the tests the change selects, a worker's gate; `just check` stays the run before any PR
 just test -k agent  # structure tests, with pytest arguments
 just scenario       # one whole batch, end to end, through the real CLI and a fake gh, then glab
 just eval-dry-run   # the eval kit, end to end on a local sandbox: reset, setup, a staged run, audit, judge

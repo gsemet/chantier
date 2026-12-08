@@ -1,6 +1,10 @@
 # AGENTS.md
 
-- Run `just check` before you hand back; it must pass on Linux, macOS and Windows.
+- Run `just check` before you hand back; it must pass on Linux, macOS and Windows. A chantier
+  worker (a subagent a Driver starts: Coder, Inspector, Verifier, Conflict resolver, Debugger)
+  runs `just check-changed <base>` as its fast gate instead, `<base>` being the one on its brief's
+  `worktree:` line (in a stack, the branch below), and does not run the whole suite. Everyone
+  else, the CR's Driver and a session outside a batch included, runs `just check`.
 - Before a CR's first push, its Driver runs `just check` in the worktree, at the rebased head it
   pushes; for a change under the CLI's `src/` (`skills/chantier/scripts/cli/src/`) or the eval kit
   (`evals/kit/`) it also runs `just eval-dry-run` there. A cards-only change does not owe it.
