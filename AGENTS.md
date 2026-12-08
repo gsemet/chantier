@@ -11,7 +11,9 @@
   `just check` nor `just eval-dry-run` before the first push. The jobs that stand in are every
   `just check` job of the three systems, shards included, and `just eval-dry-run` on ubuntu and on
   Windows, read from the forge's check list at the PR's pushed head and judged as today (macOS
-  still never fails the run). A red one that is the CR's is a round.
+  still never fails the run). A red one that is the CR's is a round. One exception: the Driver still
+  does the empty-cache run of a changed `eval-dry-run` job ([CONTRIBUTING.md](CONTRIBUTING.md),
+  "Daily work"). It proves the job's steps; it is not a pre-push gate.
 - The long gate is the pipeline's `just scenario (ubuntu-latest)` job, green at the PR's head: a
   change to the CLI, the cards or the scenario passes it before its PR; a change to the docs or the
   eval kit alone needs none. Windows coverage: before a PR is called ready to merge, it also

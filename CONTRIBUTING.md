@@ -339,8 +339,10 @@ visible in the PR's head, absent on main).
   (`evals/kit/`) runs `just eval-dry-run`, as [Changing the kit](evals/README.md#changing-the-kit) says. So does a change under the CLI's
   `src/` (`skills/chantier/scripts/cli/src/`); a cards-only change does not owe it. Outside a
   batch, that run is local, before the first push. In a batch, CI alone runs it, on ubuntu and
-  Windows: not the Driver, the Coder, the Inspector or the Verifier. On a CR that changes the kit or
-  adds a case, the Coder and the Verifier may run single cases (`evals/kit/dry_run.py --case <name>`).
+  Windows: not the Driver, the Coder, the Inspector or the Verifier. One exception: the Driver still
+  does the empty-cache run of a changed `eval-dry-run` job (next bullet), which proves the job's
+  steps and is not a pre-push gate. On a CR that changes the kit or adds a case, the Coder and the
+  Verifier may run single cases (`evals/kit/dry_run.py --case <name>`).
 - A change that adds a CI job to `.github/workflows/`, or changes the steps of one, runs that
   job's steps once on the local machine before the push, in the workflow's order, with
   `UV_CACHE_DIR` set to a new empty folder (the same folder for every step of that run, outside
