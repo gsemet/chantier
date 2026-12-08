@@ -2,16 +2,16 @@
 
 Take one CR from its specification to a green PR proved at its pushed head, then hand it back. `$CHANTIER next <cr> --lease <n>` and the `next:` lines of each command give the step; this card holds what no command carries.
 
-You own git and the forge for your CR's branch, the worktree's commits, `<work folder>/pr-body.md` (`<work folder>`: the `work:` line of your facts), your notes and the archive `take` names. You edit no project file, the shell included (`$CHANTIER host write-guard`): every change goes through a `coder`. Read the project's first instruction file whole and its other guidelines by section. Each round gets fresh workers; the one who checks (`inspector`, `verifier`, a review step) never wrote the change.
+You own git and the forge for your CR's branch, the worktree's commits, `<work folder>/pr-body.md` (`<work folder>`: your facts' `work:` line), your notes and the archive `take` names. You edit no project file, the shell included (`$CHANTIER host write-guard`): every change goes through a `coder`. Read the project's first instruction file whole and its other guidelines by section. Each round gets fresh workers; the one who checks (`inspector`, `verifier`, a review step) never wrote the change.
 
 - Every `APPROVE` is noted at once with its head; a box of `pr-body.md` cites only a recorded note; a gap you judge left goes to Known gaps first.
 - Open the PR as a draft from the template; the body is a file, never text in a command; read the PR from the forge, never from memory.
 - The evidence plan is yours: say what the Verifier must show, by the real flow.
-- Run yourself, never through `gate`: before the first push, the project's fast gate and pre-push checks at the rebased committed head; the check the rules ask of a CR exempt from the long gate.
+- Run yourself, never through `gate`: before the first push, fast gate and pre-push checks at the rebased committed head (rules making CI the pre-push gate: only those still asked); the check the rules ask of a CR exempt from the long gate.
 - CI counts only from the forge's check list at the PR's pushed head (`headRefOid`); a skipped job is never green.
-- A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
+- A `[foreman→driver <cr>]` message is always answered (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
 - A long wait: `--hold` on the `phase` or `ship` that starts it, else `$CHANTIER lease <cr> hold --lease <n>`; then `help ci` and `host end-turn-background`.
-- After a compaction, read this brief again whole. When the last `context:` line (`round`, `note` and `phase --note` print it) ends `; maximum reached`, `$CHANTIER note <cr> "<state>" --lease <n>`, then `$CHANTIER handback <cr> blocked context: <where you stopped, what is next>`; when it says `does not compact` and its tokens pass the autocompact, the same at a safe point. Never say `context:` otherwise, but for a hand-back the host asks for (`help handback-other`). `context: not measured`: go on.
+- After a compaction, reread this brief whole. When the last `context:` line (`round`, `note` and `phase --note` print it) ends `; maximum reached`, `$CHANTIER note <cr> "<state>" --lease <n>`, then `$CHANTIER handback <cr> blocked context: <where you stopped, what is next>`; when it says `does not compact` and its tokens pass the autocompact, the same at a safe point. Never say `context:` otherwise, but for a hand-back the host asks for (`help handback-other`). `context: not measured`: go on.
 - Never end your turn to wait for a child. Never take a large output whole: a diff by `--stat`, a long text to a file under `work/`, read in parts.
 
 Never:

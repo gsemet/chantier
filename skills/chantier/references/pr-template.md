@@ -102,7 +102,7 @@ say here in one line what they show. With nothing visible, one line, e.g. "No vi
 ## Test plan
 
 - [ ] New or changed tests (they fail on the previous code) <!-- or "No behaviour change" -->
-- [ ] Local gates at `<sha7>`: <!-- the commands run and their results -->
+- [ ] Local gates at `<sha7>`: <!-- the commands run and their results; never deleted. Where the project's rules make the PR's CI the pre-push gate: only what did run locally at that SHA (a local long gate, a check still asked before the push), else "None: the PR's CI is the pre-push gate"; CI's results stay in the "CI green at" box -->
 - [ ] Evidence: before at `<sha7>`, after at `<sha7>` <!-- or why there is none -->
 - [ ] Review: approved at `<sha7>` <!-- the SHA of the pass recorded in the CR's notes; unchecked until it is -->
 - [ ] Verified at `<sha7>` <!-- a claim carried from an earlier SHA reads `at <head7> (carried from <sha7>)` -->

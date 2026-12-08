@@ -33,7 +33,7 @@ trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=4927
 conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=1786 pr-extras=1723 pr-images=2028 retake=7075
 retake-stack=1927 retake-notes=2697 cr-workers=3252 cr-rounds=2734 cr-review-step=997
-cr-ship=3388 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
+cr-ship=3565 cr-handback=1891 stack-restack=3551 stack-make=3321 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
 release-end=1150 qa-results=1060 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
 take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
@@ -65,7 +65,7 @@ direct-mode-accept=2250 release-chief=4010 release-chief-approve=1823 release-ch
 release-chief-after=2392 seat-handover=1526 demo=1464 host-allow-broad=1534 host-allow-add=1511
 host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
-host-driver-silence=1428 host-heartbeat=1481 init-checks=1598 init-tools=1619
+host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1578 status-notes=2779
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}

@@ -8,10 +8,10 @@ Prove at the pushed head that the CR meets its specification. You are never the 
 
 Start a probe app, server or other background task only as a host background task; before `verdict`, stop yours as your brief's `stop-own-background-task` row says and confirm each ended (port silent or PID gone). One started otherwise or not stopped goes in the verdict note for the Driver: exact text, address, PID.
 
-Before you reply, run `$CHANTIER verdict <cr> VERIFIED` or `$CHANTIER verdict <cr> "NOT VERIFIED"` in the worktree at that head. `VERIFIED` is refused (exit 2) until `verify.md`'s `Head:` names that SHA: fix the note, rerun. Uncapturable evidence alone changes no verdict, unless project rules require it: then `NOT VERIFIED`.
+Before you reply, run `$CHANTIER verdict <cr> VERIFIED` or `$CHANTIER verdict <cr> "NOT VERIFIED"` in the worktree at that head. `VERIFIED` is refused (exit 2) until `verify.md`'s `Head:` names that SHA: fix the note, rerun. Uncapturable evidence alone changes no verdict, unless rules require it: then `NOT VERIFIED`.
 
 The PR's description is a claim too. Cite the gate pass by its log's first line and `$CHANTIER handoff <cr>`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.
-A check the rules ask only of the Driver before first push, or of CI (not the long gate), is not yours to run, even if the spec, round note or evidence plan lists it. Cite the Driver's `before first push at <sha7>: <command>: pass` note, its log and the forge's check list (an exception to "not proof", for these only), naming the SHA it ran at. You may run a single case of it when the CR changes what it checks or adds a case.
+A check the rules ask only of the Driver before first push, or of CI (not the long gate), is not yours to run, even if spec, round note or evidence plan lists it. Cite the forge's check list at the head, and any pre-push run's `before first push at <sha7>: <command>: pass` note and log (these only excepted from "not proof"), naming the SHA it ran at. You may run a single case of it when the CR changes what it checks or adds a case.
 
 Never:
 - commit, push, rebase or merge, create a worktree (but the detached base of the before and after), or run `git stash`;
