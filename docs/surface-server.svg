@@ -106,7 +106,7 @@
     <text x="1012" y="276">the open batch's record</text>
   </g>
   <line x1="922" y1="207" x2="994" y2="207" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <text x="958" y="199" font-size="11.5" fill="#475569" text-anchor="middle">events</text>
+  <text x="967" y="199" font-size="11.5" fill="#475569" text-anchor="middle">events</text>
 
   <!-- The server's own read of a batch's PRs -->
   <path d="M994,448 H970 V248 H922" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
@@ -128,7 +128,8 @@
   <text x="1012" y="544" font-size="12.5" fill="#475569">its git repository,</text>
   <text x="1012" y="561" font-size="12.5" fill="#475569">fetched and pushed</text>
   <line x1="922" y1="542" x2="994" y2="542" stroke="#334155" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text x="958" y="534" font-size="11.5" fill="#475569" text-anchor="middle">fetch · push</text>
+  <text x="967" y="534" font-size="11.5" fill="#475569" text-anchor="middle">fetch</text>
+  <text x="967" y="555" font-size="11.5" fill="#475569" text-anchor="middle">push</text>
 
   <!-- The planning folder -->
   <line x1="620" y1="840" x2="620" y2="886" stroke="#334155" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>

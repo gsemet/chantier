@@ -77,7 +77,8 @@ then 🧪 CI
 
 ✅ Verifier
 at the
-pushed head
+pushed
+head
 ```
 
 ```md

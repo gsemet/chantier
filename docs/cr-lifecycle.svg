@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1752" width="1720" height="1752" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1776" width="1720" height="1776" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Life of a change request</title>
   <desc>Every change request, from Jira, a GitLab or GitHub issue, the chat, a Markdown file or a finding, is filed by the chantier CLI and lands in one Markdown file, 01-intent.md, in 1-inbox. A CR is usually implemented in a pull or merge request (PR/MR). Some CRs do not translate to a PR. The Chief of Staff, or a Griller (optional, another session of yours), triages it with you: drop it to 6-trash, send it straight to the backlog when it is automatable with a short spec, start the spec-writer agent, which the Chief of Staff or a Griller starts, in the background, on your word that the CR is grilled enough, to write a Change Specification, which on an impactful CR a spec critic agent (🧐) checks first, the Chief of Staff or the Griller having the fixes that need no decision of yours applied through the spec-writer before you see it and asking you the critic's questions with the specification's own, and which you review until approved, or grill you (a Griller may too) and record your answers in 02-answers.md before triaging again. When the CR comes from a ticket, the Chief of Staff drafts a comment, a plan and a demo for its reporter, and posts them on your yes for that ticket; it proposes a one-line link when the PR opens, and the PR names the ticket in its Issues References. A prototype may feed your review: the destination, shown, such as a UI mockup or a vibe-coded app, often made by you, outside this cycle. In 2-backlog you set its priority, P1 to P4. When the CR is grilled enough, you choose where it goes: the next batch (3-ready, the default) or, while a batch is open, the running batch (4-batch/1-pending). The chantier triage command moves a CR to the backlog; chantier triage --ready moves it to 3-ready, where it waits for the next batch. On your go, the Chief of Staff opens a batch in 4-batch with chantier open, which queues the CRs in 1-pending; the steering session, the Foreman, or the Chief of Staff itself in direct mode (chantier open --direct), whose heartbeat loop runs chantier status --refresh, queues the CR and hands it with chantier take to a CR driver, runs it in its own worktree and branch: when the code is unfamiliar, an Investigator maps it before round 1; then rounds of Coder and Inspector until the driver approves the implementation, at most three rounds. Then a rebase, the gate and ship open the PR, so the gate passes on the final head; CI and a Verifier at the pushed head follow, and a red check or a failed verification is a new round. A driver starts two more workers only when needed: a Debugger, when a red check's cause is not plain, which hands over a diagnosis, not a fix; and a Conflict resolver, when a rebase conflicts, which resolves it, never by a merge, keeping both sides' intent. chantier take moves each CR to 2-actives. The driver hands back ready, you merge, and chantier order merged moves the CR to 3-done. With a stacked batch, a Stack driver orders, restacks and ships the PRs, runs the heavy CI once at the top and hands each CR back ready. On your request, at any time of the batch, the Foreman starts a QA driver that uses the head of the default branch as its user would, never an unmerged PR; its findings come back to the intake. The batch has three parts, all started by the Foreman: quality assurance, implementation and release. Once the CRs it waits for are handed back ready under it (series, stack) or have ended (parallel), the Foreman hands the release CR to a Release driver with chantier take; it runs your release procedure and its checks, and asks the Foreman before merging the release PR, which chantier release go allows on your approval or grant. A failed step writes fix-n.md, which becomes a fix CR on your go, unless your grant covers it; the fast track takes up to three fixes per release. A CR driver makes the targeted fix. A fix merges on its own only under your fix grant, an exceptional authorisation for this release's fixes, always bounded by a budget: the Foreman merges it within the granted budget; otherwise you merge it. Either way, the Release driver resumes to finish the release. Once released, the Release driver may monitor the deploys, on package registries, pages and the like, writes work/retro.md, the release's long-term fixes, whose points join those of the batch's next pause, and hands back ready; the release CR goes to 3-done. Once every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and branches and pauses the batch itself; the Foreman then drafts the retro points (each problem met with its long-term fix, one line each; a retro comes at each pause, not only at a release), the release's points among them; a retro critic (🔬), read-only, which the steering session starts, checks each point against its sources and answers keep, merge or drop, dropping by default; the kept points are appended to 4-batch/retro.md and the dropped ones are listed apart: the batch is paused, and its STATUS.md becomes the exit report, with the cost to date; the Foreman sends it as final to the Chief of Staff, who shows you the report and the cost, and with them offers you the kept retro points only, the steering session adding no recommendation or ranking of its own, before any close, the dropped list being shown on request; only on your word is a project point filed in 1-inbox, and a chantier point posted as a GitHub issue on your yes (in chantier's own repository, an inbox item). The batch stays paused and takes new CRs: new CRs join it, and the first take sets it running again, and it pauses again at the end. Only on your later word ("close the batch") and your yes does the Chief of Staff run chantier close, the check, then chantier close --yes, which moves each CR of 3-done to 5-archives and deletes the batch's own files. The batch itself, running, paused, closed, is drawn in batch-lifecycle.svg. A blocked driver hands back to the Foreman, which may raise the question to the Chief of Staff, who asks you and sends orders back. A CR that waits on something outside the batch is parked by the steering session (its slot is freed, it comes back on top once its wait is cleared), and order hold keeps a live CR out of the order without leaving the batch. A bug found outside the CR's scope goes to the Foreman too, which judges: the driver takes it into the CR, the Foreman raises it to the Chief of Staff, who presents it to you for a decision, or the Foreman files it as a finding in the intake. So work comes back to the intake: often several findings from QA, bugs from implementation, and the retro points of the pause and the release, through the retro critic and your word; from there the loop starts again. At any time, chantier order drop moves a CR to 6-trash, 2-backlog/Pn or 3-ready (the next batch), with its work. The chantier CLI gives guidance and feedback to agents and writes a human-readable STATUS.md.</desc>
   <defs>
@@ -13,7 +13,7 @@
     </marker>
   </defs>
 
-  <rect width="1720" height="1752" fill="#f8fafc"/>
+  <rect width="1720" height="1776" fill="#f8fafc"/>
   <text x="24" y="52" font-size="30" font-weight="700" fill="#0f172a">🔄 Life of a change request</text>
   <text x="24" y="82" font-size="16" fill="#475569">Every Change Request (CR) lands in one Markdown file; the CR folder moves and is enriched with prototype, spec and reports.</text>
   <text x="24" y="104" font-size="16" fill="#475569">A CR is usually implemented in a pull or merge request (PR/MR).</text>
@@ -36,12 +36,12 @@
 
   <!-- Bands -->
   <rect x="24" y="140" width="1672" height="344" rx="12" fill="#eef2f7"/>
-  <rect x="24" y="626" width="1672" height="992" rx="12" fill="#e2e8f0"/>
+  <rect x="24" y="626" width="1672" height="1016" rx="12" fill="#e2e8f0"/>
   <rect x="52" y="680" width="188" height="630" rx="10" fill="#f5f3ff"/>
   <rect x="252" y="680" width="832" height="630" rx="10" fill="#fff7ed"/>
   <rect x="1096" y="680" width="588" height="630" rx="10" fill="#f0fdf4"/>
-  <rect x="52" y="1322" width="1632" height="104" rx="10" fill="#f8fafc"/>
-  <rect x="52" y="1466" width="1632" height="142" rx="10" fill="#f8fafc"/>
+  <rect x="52" y="1322" width="1632" height="128" rx="10" fill="#f8fafc"/>
+  <rect x="52" y="1490" width="1632" height="142" rx="10" fill="#f8fafc"/>
   <g font-size="13.5" font-weight="700" fill="#64748b" letter-spacing="1.2" text-anchor="middle">
     <text transform="translate(48,312) rotate(-90)">PLANNING</text>
     <text x="160" y="704">QUALITY</text>
@@ -49,7 +49,7 @@
     <text x="668" y="704">IMPLEMENTATION</text>
     <text x="1600" y="704">RELEASE</text>
     <text x="120" y="1378">PAUSE</text>
-    <text x="130" y="1488">RETRO LOOP</text>
+    <text x="130" y="1512">RETRO LOOP</text>
   </g>
 
   <!-- ============ PLANNING ============ -->
@@ -293,7 +293,7 @@
   <path d="M1470,1212 V1236" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
   <rect x="1385" y="1232" width="42" height="14" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
   <rect x="1385" y="1240" width="170" height="48" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/><text x="1470.0" y="1260.0" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">📦 <tspan font-family="ui-monospace, Menlo, monospace">3-done/</tspan></text><text x="1470.0" y="1279.0" font-size="12.5" fill="#475569" text-anchor="middle">release CR</text>
-  <path d="M1555,1086 H1618 V1536 H1574" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+  <path d="M1565,1086 H1618 V1560 H1574" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
   <path d="M435,1164 V1374 H576" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
   <path d="M1470,1288 V1316 H640 V1361" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
   <rect x="575.0" y="1361" width="130" height="26" rx="7" fill="#0f172a"/><text x="640" y="1378.5" font-size="13" text-anchor="middle" font-family="ui-monospace, Menlo, monospace"><tspan fill="#cbd5e1">chantier </tspan><tspan fill="#fb923c" font-weight="700">pause</tspan></text>
@@ -305,9 +305,9 @@
   <rect x="1230" y="1348" width="150" height="52" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="1305.0" y="1370.0" font-size="15" font-weight="700" fill="#14532d" text-anchor="middle">👤 your word</text><text x="1305.0" y="1389.0" font-size="12.5" fill="#166534" text-anchor="middle">later, to close it</text>
   <path d="M1380,1374 H1406" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
   <rect x="1410.0" y="1361" width="140" height="26" rx="7" fill="#0f172a"/><text x="1480" y="1378.5" font-size="13" text-anchor="middle" font-family="ui-monospace, Menlo, monospace"><tspan fill="#cbd5e1">chantier </tspan><tspan fill="#fb923c" font-weight="700">close</tspan></text>
-  <text x="1600" y="1408" font-size="12.5" fill="#475569" text-anchor="end">then <tspan font-family="ui-monospace, Menlo, monospace">close --yes</tspan>: each CR of <tspan font-family="ui-monospace, Menlo, monospace">3-done/</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">5-archives/</tspan>,</text>
-  <text x="1600" y="1422" font-size="12.5" fill="#475569" text-anchor="end">the batch's record and retro kept in <tspan font-family="ui-monospace, Menlo, monospace">5-archives/batches/</tspan>,</text>
-  <text x="1600" y="1436" font-size="12.5" fill="#475569" text-anchor="end">the batch's own files are deleted</text>
+  <text x="1600" y="1415" font-size="12.5" fill="#475569" text-anchor="end">then <tspan font-family="ui-monospace, Menlo, monospace">close --yes</tspan>: each CR of <tspan font-family="ui-monospace, Menlo, monospace">3-done/</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">5-archives/</tspan>,</text>
+  <text x="1600" y="1429" font-size="12.5" fill="#475569" text-anchor="end">the batch's record and retro kept in <tspan font-family="ui-monospace, Menlo, monospace">5-archives/batches/</tspan>,</text>
+  <text x="1600" y="1443" font-size="12.5" fill="#475569" text-anchor="end">the batch's own files are deleted</text>
   <text x="965" y="1419" font-size="12.5" font-weight="700" fill="#334155" text-anchor="middle">⏸️ the batch is paused; new CRs join it, and the first take sets it running again</text>
   <g font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">
   <rect x="46.0" y="846" width="100" height="24" rx="12" fill="#b91c1c"/><text x="96" y="862.5" font-size="12.5">📝 findings</text>
@@ -346,35 +346,35 @@
   <g font-size="12.5" fill="#475569" text-anchor="middle"><text x="890" y="1272">a rebase conflicts: resolves it,</text><text x="890" y="1289">keeps both sides' intent</text></g>
 
   <!-- ============ RETRO LOOP ============ -->
-  <path d="M600,1387 V1450 H1470 V1492" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
-  <rect x="852" y="1438" width="316" height="24" rx="12" fill="#c2410c"/><text x="1010" y="1454.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">👷 Foreman drafts the points at each pause</text>
-  <rect x="1370" y="1496" width="200" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-  <text x="1470" y="1520" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">📝 <tspan font-family="ui-monospace, Menlo, monospace" font-size="13">retro-points.md</tspan></text>
-  <g font-size="12.5" fill="#475569" text-anchor="middle"><text x="1470" y="1541">the pause's draft points,</text><text x="1470" y="1558">the release's among them</text></g>
-  <path d="M1370,1536 H1334" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
-  <rect x="1100" y="1496" width="230" height="96" rx="10" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
-  <text x="1215" y="1517" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">🔬 retro critic</text>
-  <g font-size="12" fill="#475569" text-anchor="middle"><text x="1215" y="1536">read-only · keep, merge or drop</text><text x="1215" y="1552">drops by default, checks sources</text><text x="1215" y="1568">started by the steering session</text></g>
-  <path d="M1100,1536 H1064" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
-  <rect x="850" y="1496" width="210" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-  <text x="955" y="1520" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">📝 <tspan font-family="ui-monospace, Menlo, monospace" font-size="13">4-batch/retro.md</tspan></text>
-  <g font-size="12.5" fill="#475569" text-anchor="middle"><text x="955" y="1541">the kept points only</text><text x="955" y="1558">dropped: <tspan font-family="ui-monospace, Menlo, monospace" font-size="11.5">retro-dropped.md</tspan></text></g>
-  <path d="M850,1536 H814" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
-  <rect x="590" y="1496" width="220" height="96" rx="10" fill="#1e3a8a"/>
-  <text x="700" y="1516" font-size="14.5" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 offers the kept points</text>
-  <g font-size="11.5" fill="#dbeafe" text-anchor="middle"><text x="700" y="1534">with the report, before any close;</text><text x="700" y="1550">the steering session adds no</text><text x="700" y="1566">recommendation or ranking;</text><text x="700" y="1582">dropped list shown on request</text></g>
-  <path d="M590,1536 H554" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
-  <rect x="390" y="1496" width="160" height="96" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-  <text x="470" y="1532" font-size="15" font-weight="700" fill="#14532d" text-anchor="middle">👤 your word</text>
-  <text x="470" y="1551" font-size="12.5" fill="#166534" text-anchor="middle">on each point</text>
-  <path d="M390,1522 H30 V400 H74" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
-  <rect x="146" y="1510" width="190" height="24" rx="12" fill="#b91c1c"/><text x="241" y="1526.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">project point → 1-inbox/</text>
-  <path d="M390,1566 H344" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
-  <rect x="110" y="1542" width="230" height="58" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5"/>
-  <text x="225" y="1561" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="middle">🐙 chantier point: GitHub issue</text>
-  <g font-size="12" fill="#475569" text-anchor="middle"><text x="225" y="1577">posted on your yes</text><text x="225" y="1592">(chantier itself: an inbox item)</text></g>
-  <text x="24" y="1646" font-size="14" fill="#475569"><tspan font-family="ui-monospace, Menlo, monospace" fill="#c2410c">chantier</tspan> CLI gives guidance and feedback to agents, writes human-readable <tspan font-family="ui-monospace, Menlo, monospace">STATUS.md</tspan>.</text>
-  <text x="1696" y="1646" font-size="14" fill="#475569" text-anchor="end">The batch itself: running → paused → closed, in <tspan font-family="ui-monospace, Menlo, monospace">batch-lifecycle.svg</tspan>.</text>
-  <text x="24" y="1670" font-size="14" fill="#475569">At any time: <tspan font-family="ui-monospace, Menlo, monospace" fill="#c2410c">order drop</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">6-trash/</tspan>, <tspan font-family="ui-monospace, Menlo, monospace">2-backlog/Pn/</tspan> or <tspan font-family="ui-monospace, Menlo, monospace">3-ready/</tspan> (the next batch), with its work.</text>
+  <path d="M600,1387 V1474 H1470 V1516" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <rect x="852" y="1462" width="316" height="24" rx="12" fill="#c2410c"/><text x="1010" y="1478.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">👷 Foreman drafts the points at each pause</text>
+  <rect x="1370" y="1520" width="200" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1470" y="1544" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">📝 <tspan font-family="ui-monospace, Menlo, monospace" font-size="13">retro-points.md</tspan></text>
+  <g font-size="12.5" fill="#475569" text-anchor="middle"><text x="1470" y="1565">the pause's draft points,</text><text x="1470" y="1582">the release's among them</text></g>
+  <path d="M1370,1560 H1334" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <rect x="1100" y="1520" width="230" height="96" rx="10" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="1215" y="1541" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">🔬 retro critic</text>
+  <g font-size="12" fill="#475569" text-anchor="middle"><text x="1215" y="1560">read-only · keep, merge or drop</text><text x="1215" y="1576">drops by default, checks sources</text><text x="1215" y="1592">started by the steering session</text></g>
+  <path d="M1100,1560 H1064" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <rect x="850" y="1520" width="210" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="955" y="1544" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">📝 <tspan font-family="ui-monospace, Menlo, monospace" font-size="13">4-batch/retro.md</tspan></text>
+  <g font-size="12.5" fill="#475569" text-anchor="middle"><text x="955" y="1565">the kept points only</text><text x="955" y="1582">dropped: <tspan font-family="ui-monospace, Menlo, monospace" font-size="11.5">retro-dropped.md</tspan></text></g>
+  <path d="M850,1560 H814" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <rect x="590" y="1520" width="220" height="96" rx="10" fill="#1e3a8a"/>
+  <text x="700" y="1540" font-size="14.5" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 offers the kept points</text>
+  <g font-size="11.5" fill="#dbeafe" text-anchor="middle"><text x="700" y="1558">with the report, before any close;</text><text x="700" y="1574">the steering session adds no</text><text x="700" y="1590">recommendation or ranking;</text><text x="700" y="1606">dropped list shown on request</text></g>
+  <path d="M590,1560 H554" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <rect x="390" y="1520" width="160" height="96" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="470" y="1556" font-size="15" font-weight="700" fill="#14532d" text-anchor="middle">👤 your word</text>
+  <text x="470" y="1575" font-size="12.5" fill="#166534" text-anchor="middle">on each point</text>
+  <path d="M390,1546 H30 V400 H74" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+  <rect x="146" y="1534" width="190" height="24" rx="12" fill="#b91c1c"/><text x="241" y="1550.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">project point → 1-inbox/</text>
+  <path d="M390,1590 H344" stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+  <rect x="110" y="1566" width="230" height="58" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="225" y="1585" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="middle">🐙 chantier point: GitHub issue</text>
+  <g font-size="12" fill="#475569" text-anchor="middle"><text x="225" y="1601">posted on your yes</text><text x="225" y="1616">(chantier itself: an inbox item)</text></g>
+  <text x="24" y="1670" font-size="14" fill="#475569"><tspan font-family="ui-monospace, Menlo, monospace" fill="#c2410c">chantier</tspan> CLI gives guidance and feedback to agents, writes human-readable <tspan font-family="ui-monospace, Menlo, monospace">STATUS.md</tspan>.</text>
+  <text x="1696" y="1670" font-size="14" fill="#475569" text-anchor="end">The batch itself: running → paused → closed, in <tspan font-family="ui-monospace, Menlo, monospace">batch-lifecycle.svg</tspan>.</text>
+  <text x="24" y="1694" font-size="14" fill="#475569">At any time: <tspan font-family="ui-monospace, Menlo, monospace" fill="#c2410c">order drop</tspan> → <tspan font-family="ui-monospace, Menlo, monospace">6-trash/</tspan>, <tspan font-family="ui-monospace, Menlo, monospace">2-backlog/Pn/</tspan> or <tspan font-family="ui-monospace, Menlo, monospace">3-ready/</tspan> (the next batch), with its work.</text>
   </g>
 </svg>
