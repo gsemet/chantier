@@ -1,6 +1,6 @@
 # Life of a change request, in one line
 
-A change request (CR) goes through ten steps, in one line, from your request to your merge, and each step names who acts. Intent: you. Grill: the Chief of Staff or a Griller, with you. Spec: the spec-writer. Spec critic, drawn dashed because it does not always run: the spec critic, when impactful. Driver: the CR driver, with its Coder, Inspector, gate and CI. Verifier: the Verifier. Ready locally, drawn dashed and rare, no PR yet: the driver hands back. PR in draft: the driver opens the PR. Ready to merge: the driver, or the stack driver, takes the PR out of draft. You merge the PR/MR.
+A change request (CR) goes through ten steps, in one line, from your request to your merge, and each step names who acts. Intent: you. Grill: the Chief of Staff or a Griller, with you. Spec: the spec-writer. Spec critic, drawn dashed because it does not always run: the spec critic, when impactful. Driver: the CR driver, with its Coder, Inspector and gate. Ready locally, drawn dashed and rare, no PR yet: the driver hands back. PR in draft: the driver opens the PR, then CI runs. Verifier: the Verifier, at the pushed head. Ready to merge: the driver, or the stack driver, takes the PR out of draft. You merge the PR/MR.
 
 ## Header
 
@@ -52,13 +52,7 @@ impactful
 🚜 CR driver
 🔨 Coder ·
 📏 Inspector
-gate · 🧪 CI
-```
-
-```md
-## Verifier
-
-✅ Verifier
+gate
 ```
 
 ```md
@@ -74,7 +68,16 @@ no PR yet
 ## 🟤 PR in draft
 
 🚜 opens
-the PR
+the PR,
+then 🧪 CI
+```
+
+```md
+## Verifier
+
+✅ Verifier
+at the
+pushed head
 ```
 
 ```md
