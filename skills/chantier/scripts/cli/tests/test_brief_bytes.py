@@ -22,7 +22,8 @@ of Staff's by the effort each passes at an agent's start and the `effort-at-star
 name. CR-581 raised the Chief of Staff's by the rule that no start takes another model than the
 configured one without the user's yes, and the Foreman's by its pointer to that yes.
 CR-584 raised eleven by floor 3's list rule
-and the start block's words that replaced the `fallback` list and `playbook`'s lines.
+and the start block's words that replaced the `fallback` list and `playbook`'s lines. CR-592 raised
+the Foreman's by the `$CHANTIER rules` command its start step and its facts now give.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -54,7 +55,7 @@ BRIEF_BYTES: dict[str, int] = {
     "demo-explorer": 2_900,
     "chief-of-staff": 10_100,
     "griller": 5_800,
-    "foreman": 7_200,
+    "foreman": 7_300,
 }
 
 

@@ -237,8 +237,8 @@ def _spec_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
 
 def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) -> list[str]:
     return [
-        _cli(repo, batch),
-        f"Repository: {repo.root.as_posix()}",
+        *_base(repo, batch),
+        "project rules (above this card): $CHANTIER rules",
         f"batch: {batch}",
         f"epoch: {epoch if epoch is not None else d.foreman_epoch}",
         *shape_line(d),
