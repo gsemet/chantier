@@ -75,7 +75,7 @@
         "verifier"
       ],
       "trigger": "a before and after to capture",
-      "review_by": "0.16.0"
+      "review_by": "0.17.0"
     },
     "inspector-audit": {
       "readings": [

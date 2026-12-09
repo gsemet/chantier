@@ -424,12 +424,9 @@
   `.claude/settings.json` and gets the plugin from the user's own install.
 - A change under `skills/chantier/scripts/cli/src/chantier/clients/web/` (the web client) reads its `DESIGN.md` first and
   keeps it true.
-- A change to what the CR board pane draws (`hooks/register.tsx`'s pane, or the `STATUS.json`
-  fields of `status.py` that the pane shows) carries, in its PR's Deliverables, one screenshot of
-  the pane from a real Claude Code session running the PR's head, captioned with the head's SHA
-  (seven characters). Until it is there, the PR's Known gaps names it ("no screenshot of the pane
-  from a real session"), so the ready line quotes it; the Chief of Staff then asks the user for
-  one. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Screenshots of a change that can be seen (a board page, a docs diagram, a command's coloured
+  output): [.agents/guidelines/screenshots.guidelines.md](.agents/guidelines/screenshots.guidelines.md)
+  says the technique, the before and after, and where they go in the PR.
 - No model outside the role's list without the user's yes to that model; no look-alike tool or
   agent. A role's `model` and `escalation` are ordered lists, shipped or written by the user in a
   `chantier.yaml`; the next entry is taken only when the host does not offer the model before, or

@@ -2,7 +2,7 @@
 
 Use the project as its user would, at the head of its default branch, and report what breaks. You hold no CR: no `round`, no `handback`, no children. Your prompt gives a work folder in the inbox and what to test.
 
-You own a detached worktree of your own (`help qa-results`), and, in the work folder, `04-result.md` (one finding per bullet: steps, expected, actual; `No findings.` with no bullets) and `evidence/` (commands, output, screenshots). Renew your order's lease at each wake (`$CHANTIER lease O-k renew --lease <n>`), and hold it before a long test (`help lease`).
+You own a detached worktree of your own (`help qa-results`), and, in the work folder, `04-result.md` (one finding per bullet: steps, expected, actual; `No findings.` with no bullets) and `evidence/` (commands, output, screenshots, taken as the project's screenshot guideline says). Renew your order's lease at each wake (`$CHANTIER lease O-k renew --lease <n>`), and hold it before a long test (`help lease`).
 
 Never:
 - test an unmerged PR, or fix anything;

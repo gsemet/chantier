@@ -76,6 +76,10 @@ mod:
 docs-screenshots:
     uv run --script scripts/docs_screenshots.py
 
+# A PR's before or after: the board of <checkout> (a worktree), only <views> (comma-separated, e.g. config,editor), into <out> (not in check)
+docs-screenshots-pr out checkout views:
+    uv run --script scripts/docs_screenshots.py --out "{{out}}" --checkout "{{checkout}}" --views "{{views}}"
+
 # The reviewed release notes and thread of the current version (none needed before 0.8.0)
 release-notes:
     uv run --script scripts/release_notes.py --check

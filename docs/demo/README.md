@@ -2,7 +2,8 @@
 
 A fictional planning surface, kept in the repository for one purpose: `just docs-screenshots`
 copies it to a temporary folder, starts the web board on the copy and takes the screenshots of
-`docs/web-board/`. Nothing else reads it.
+`docs/web-board/`, or, for a PR's before and after (`just docs-screenshots-pr`), the pictures of the
+views the PR changes. Nothing else reads it.
 
 - It is **not** a planning folder of this repository: chantier's own planning is `.agents/changes/`.
   This folder has no `.agents/changes/` and the CLI never discovers it from the repository's root.

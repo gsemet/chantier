@@ -195,6 +195,8 @@ The page is in English or French; a button at the bottom of the bar switches it 
 
 `just docs-screenshots` copies `docs/demo/` to a temporary folder, as a git repository with a bare origin (the writer's pill shows `synced`), starts the real board on the copy (loopback, a free port, the clock fixed with `--clock`), takes every picture in Chromium (Playwright) at 1400x860 and 375x812, with a fixed time zone and language and no animation, and stops the board. The surface's path is a temporary folder of the machine, so the script shows a made-up one (`/home/demo/planning-surface`) in its place, rewriting it in the socket's `board.get` answers and `board` events. Twice in a row gives the same files. The first run downloads Chromium. It needs chantier's own checkout and `uv`.
 
+The script also serves a PR's before and after ([the screenshot guideline](../.agents/guidelines/screenshots.guidelines.md)): `just docs-screenshots-pr <out> <checkout> <views>` runs the board and the demo of another checkout (the detached base worktree, then the PR's worktree) and writes only those views (for instance `config,editor`) into `<out>`, with the same file names both times.
+
 ## Starting the board
 
 The board needs your own `gh` (GitHub) or `glab` (GitLab) login, and the network, for a batch's PRs only; every other view reads the planning folder.
