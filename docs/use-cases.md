@@ -153,8 +153,9 @@ Each CR's pull request (a merge request on GitLab) is described from a default t
 the skill, for a reader outside your team: Summary, Issues References (only with a source
 ticket), Deliverables (small visuals, the before/after of a visible change, and the impactful
 choices), Blast radius, Autonomous decisions and Known gaps (what the PR leaves on purpose),
-visible; then Changes, Human decisions (what you decided during the grill), Impacts, Test plan and
-Internal references, folded in one collapsed "Details" block. The title and the body are in English,
+visible; then Changes, Human decisions (what you decided during the grill), Impacts and Test plan,
+folded in one collapsed "Details" block, and last, outside it, Internal references. A section with
+nothing to say is left out. The title and the body are in English,
 and name no CR, batch, round or agent: the CR's name goes in the last
 section, "Internal references", and nowhere else. The Inspector checks it.
 
