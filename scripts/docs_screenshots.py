@@ -8,10 +8,17 @@ It copies docs/demo/ to a temporary folder outside the repository, starts `chant
 copy (loopback, any free port, the clock fixed), opens the board's pages in Chromium at a laptop
 and a phone size, and writes `docs/web-board/<view>-pc.png` and `<view>-phone.png`. The server is
 stopped whatever happens. Nothing falls back: a step that fails stops the script.
+
+With no argument it writes the whole set into `docs/web-board/`. A PR's before and after use three
+options: `--out <folder>` (where the pictures go), `--views a,b` (only those views, by file name
+without the size, for instance `config,editor`) and `--checkout <folder>` (run the board, and its
+demo, of another checkout: the detached base worktree for the before, the PR's worktree for the
+after). The same file names come out of both runs.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -21,16 +28,34 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from playwright.sync_api import Page, Route, WebSocketRoute, sync_playwright
 
-ROOT = Path(__file__).resolve().parent.parent
-DEMO = ROOT / "docs" / "demo"
-OUT = ROOT / "docs" / "web-board"
+_HERE = Path(__file__).resolve().parent.parent
+
+
+Step = Callable[[Page, str, str], None]
+
+
+class Cfg:
+    """Where to read and write; --checkout, --out and --views change it (one run, one setting)."""
+
+    root: Path = _HERE
+    demo: Path = _HERE / "docs" / "demo"
+    out: Path = _HERE / "docs" / "web-board"
+    only: set[str] | None = None  # the views to take (None: all)
+
+
 CLOCK = "2026-06-18T10:30:00Z"
 SIZES = {"pc": {"width": 1400, "height": 860}, "phone": {"width": 375, "height": 812}}
 SURFACE_SHOWN = "/home/demo/planning-surface"  # the surface's name and path in the pictures
+
+
+def want(*names: str) -> bool:
+    """True when one of these views is to be taken."""
+    return Cfg.only is None or any(name in Cfg.only for name in names)
 
 
 def run(*cmd: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
@@ -40,7 +65,7 @@ def run(*cmd: str, cwd: Path | None = None, env: dict[str, str] | None = None) -
 def make_surface(parent: Path) -> Path:
     """A copy of the demo, a git repository, and a bare origin, so the writer shows `synced`."""
     surface = parent / "surface"
-    shutil.copytree(DEMO, surface)
+    shutil.copytree(Cfg.demo, surface)
     git = (
         "git",
         "-c",
@@ -80,13 +105,13 @@ def start_board(surface: Path, home: Path) -> tuple[subprocess.Popen[str], str]:
         "PYTHONUTF8": "1",
     }
     (home / "no-transcripts").mkdir(parents=True, exist_ok=True)
-    cli = ROOT / "skills" / "chantier" / "scripts" / "cli"
+    cli = Cfg.root / "skills" / "chantier" / "scripts" / "cli"
     cmd = [
         "uv",
         "run",
         "--locked",
         "--project",
-        str(ROOT),
+        str(Cfg.root),
         "chantier",
         "serve",
         "--host",
@@ -96,7 +121,7 @@ def start_board(surface: Path, home: Path) -> tuple[subprocess.Popen[str], str]:
         "--clock",
         CLOCK,
     ]
-    if not (ROOT / ".git").exists() or not cli.exists():
+    if not (Cfg.root / ".git").exists() or not cli.exists():
         raise SystemExit("run this from chantier's own checkout")
     proc = subprocess.Popen(
         cmd,
@@ -133,6 +158,7 @@ def stop(proc: subprocess.Popen[str]) -> None:
 
 def settle(page: Page) -> None:
     page.wait_for_load_state("networkidle")
+    page.evaluate("document.fonts.ready")
     page.wait_for_timeout(400)
 
 
@@ -145,21 +171,25 @@ def goto(page: Page, url: str, view: str, project: str) -> None:
 
 
 def shot(page: Page, name: str, size: str) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(OUT / f"{name}-{size}.png"), animations="disabled", caret="hide")
-    print(f"wrote docs/web-board/{name}-{size}.png")
+    if not want(name):
+        return
+    Cfg.out.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(Cfg.out / f"{name}-{size}.png"), animations="disabled", caret="hide")
+    print(f"wrote {name}-{size}.png")
 
 
 def fix_board(board: dict) -> None:
     """The board shows the surface's path, a temporary folder of this machine: the pictures show
     this made-up path instead, the same on every run and revealing nothing of the machine. In the
-    board's data, `served`, `served_origin` and each project's `repo_path` and `origin` are
-    replaced; the projects' `folder` and `repo` are the demo's own, relative."""
+    board's data, `served`, `served_origin` and each project's `repo_path`, `plan_path` and
+    `origin` are replaced; the projects' `folder` and `repo` are the demo's own, relative."""
     board["served"] = SURFACE_SHOWN
     board["served_origin"] = "https://github.com/demo/planning-surface"
     for project in board.get("projects", []):
         project["repo_path"] = f"/home/demo/{project['id']}"
         project["origin"] = f"https://github.com/demo/{project['id']}"
+        if project.get("plan_path"):
+            project["plan_path"] = f"{SURFACE_SHOWN}/{project['folder']}"
 
 
 def fix_board_call(route: Route) -> None:
@@ -224,33 +254,42 @@ def capture(url: str) -> None:
             browser.close()
 
 
-def views(page: Page, url: str, size: str) -> None:
-    goto(page, url, "home", "*")
-    shot(page, "home", size)
-    goto(page, url, "home", "shop-api")
-    shot(page, "project", size)
-    goto(page, url, "inbox", "shop-api")
-    page.wait_for_selector(".inbox")
-    settle(page)
-    shot(page, "inbox", size)
-    goto(page, url, "help", "shop-api")
-    page.wait_for_selector(".help")
-    settle(page)
-    shot(page, "help", size)
-    goto(page, url, "batch", "shop-api")
-    shot(page, "batch", size)
-    # on a phone the page opens on the Graph tab (batch-phone.png); the other tabs at pc size only
-    for tab in ("graph", "timeline", "gantt", "cards") if size == "pc" else ():
-        goto(page, url, "batch&t=" + tab, "shop-api")
+def simple(view: str, project: str, name: str, ready: str | None = None) -> Step:
+    """A page opened as is, waiting for `ready` when given, and taken as `name`."""
+
+    def step(page: Page, url: str, size: str) -> None:
+        goto(page, url, view, project)
+        if ready:
+            page.wait_for_selector(ready)
+            settle(page)
+        shot(page, name, size)
+
+    return step
+
+
+def tab(name: str) -> Step:
+    """A tab of the Batch page, at pc size only (a phone opens on the Graph tab)."""
+
+    def step(page: Page, url: str, size: str) -> None:
+        if size != "pc":
+            return
+        goto(page, url, "batch&t=" + name, "shop-api")
         page.wait_for_selector(
             ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head", state="attached"
         )
         settle(page)
-        shot(page, "batch-" + tab, size)
-    goto(page, url, "triage", "shop-api")
-    shot(page, "triage", size)
-    goto(page, url, "costs", "mobile-app")
-    shot(page, "costs", size)
+        shot(page, "batch-" + name, size)
+
+    return step
+
+
+def views(page: Page, url: str, size: str) -> None:
+    for name, step in STEPS.items():
+        if want(name):
+            step(page, url, size)
+
+
+def config(page: Page, url: str, size: str) -> None:
     goto(page, url, "config", "shop-api")
     page.wait_for_selector('.config[data-key="config"]')
     settle(page)
@@ -265,8 +304,6 @@ def views(page: Page, url: str, size: str) -> None:
     shot(page, "config", size)
     if size == "pc":
         page.set_viewport_size(SIZES["pc"])
-    for step in EXTRA:
-        step(page, url, size)
 
 
 def panel(page: Page, url: str, size: str) -> None:
@@ -328,10 +365,45 @@ def selection(page: Page, url: str, size: str) -> None:
     shot(page, "triage-selection", size)
 
 
-EXTRA = [panel, editor, new_dialog, writer, picker, selection]
+STEPS = {
+    "home": simple("home", "*", "home"),
+    "project": simple("home", "shop-api", "project"),
+    "inbox": simple("inbox", "shop-api", "inbox", ".inbox"),
+    "help": simple("help", "shop-api", "help", ".help"),
+    "batch": simple("batch", "shop-api", "batch"),
+    "batch-graph": tab("graph"),
+    "batch-timeline": tab("timeline"),
+    "batch-gantt": tab("gantt"),
+    "batch-cards": tab("cards"),
+    "triage": simple("triage", "shop-api", "triage"),
+    "costs": simple("costs", "mobile-app", "costs"),
+    "config": config,
+    "panel": panel,
+    "editor": editor,
+    "new": new_dialog,
+    "writer": writer,
+    "picker": picker,
+    "triage-selection": selection,
+}
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Take the web board's screenshots on the demo.")
+    parser.add_argument(
+        "--out", type=Path, help="the folder for the pictures (default: docs/web-board/)"
+    )
+    parser.add_argument(
+        "--views", help="only these views, by file name without the size, e.g. config,editor"
+    )
+    parser.add_argument("--checkout", type=Path, help="run the board and the demo of this checkout")
+    args = parser.parse_args()
+    if args.checkout:
+        Cfg.root = args.checkout.resolve()
+        Cfg.demo = Cfg.root / "docs" / "demo"
+    if args.out:
+        Cfg.out = args.out.resolve()
+    if args.views:
+        Cfg.only = {v.strip() for v in args.views.split(",") if v.strip()}
     run(sys.executable, "-m", "playwright", "install", "chromium")
     work = Path(tempfile.mkdtemp(prefix="chantier-docs-"))
     proc: subprocess.Popen[str] | None = None

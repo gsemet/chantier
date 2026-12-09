@@ -15,7 +15,7 @@ You know how to write a good PR: these are only what you cannot guess.
 - Keep the template's order. A section with nothing to say is left out: no "None", no empty section. Issues References comes from the specification's `issue:` line (`Closes #<n>` unless the project's rules say otherwise); you never comment on the ticket. Human decisions comes from `02-answers.md`.
 - Claim only what is proven: name the SHA (seven characters) each proof judged, mark an unproven claim `**UNVERIFIED:**` and a passed-by proof `STALE`; a proof carried over a clean rebase reads `at <head7> (carried from <sha7>)`. The Review box stays unchecked until a pass is recorded with `$CHANTIER note`.
 - Known gaps lists what the PR leaves on purpose, every `**UNVERIFIED:**` claim included.
-- Screenshots are attached with the forge's own CLI (a link into a commit of the branch is lost at a restack).
+- Screenshots are attached with the forge's own CLI (a link into a commit of the branch is lost at a restack). They go in Deliverables, each pair captioned with its before and after SHAs (seven characters); a visible change that cannot be captured carries one line `No screenshot: <reason>` there.
 - `archive: in the PR at <path>`: that folder is part of the diff, named only in Internal references.
 - The body describes the PR as it is now.
 
