@@ -72,11 +72,12 @@ The images are uploaded to the forge as attachments with the forge's own means. 
 side or assets branch, and a link into a commit of the branch is lost at a restack.
 
 - **GitHub**: `gh` 2.103.3 (2026-10-26) has `gh pr edit <pr> --attach <file>[#<alt text>]` (and
-  `gh pr create --attach`): its help says it uploads an image or video and appends it to the body
-  when no body flag is given, up to 50 files per call. Proved here: the flag exists in this
-  version. Not proved: that an image really renders in a PR, because proving it needs a PR to edit
-  and this check opened none; the Driver proves it on the first PR that carries images (the
-  Verifier sees it render, and the result is written back here). An older `gh` without the flag has
-  no image upload: say so in the PR's `No screenshot: <reason>` line rather than pushing a branch.
+  `gh pr create --attach`): its help says it uploads an image or video, up to 50 files per call.
+  Proved (2026-12-09, gh 2.103.3, PR 610): `gh pr edit 610 --attach "<file>#<alt>"` uploaded two
+  PNG and appended `![alt](https://github.com/user-attachments/assets/<id>)` lines to the end of
+  the body; the links answer HTTP 200 `image/png` and the images show in the PR. A Driver then
+  moves the lines into Deliverables with captions, or passes `--body-file` after the attach. An
+  older `gh` without `--attach` has no image upload: say so in the PR's `No screenshot: <reason>`
+  line rather than pushing a branch.
 - **GitLab**: `glab`'s upload through the API (`glab api projects/:id/uploads`) is the generic
   route; not tried here.
