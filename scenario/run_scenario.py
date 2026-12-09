@@ -89,7 +89,8 @@ UNITS = {
         750,
         ["github"],
         ["stack_batch", "start_base_forge", "base_from_pr", "stack_waiver", "ready_words",
-         "ready_words_unplaced", "forge_stack_cli", "stack_hold", "park_live", "hold_live"],
+         "ready_words_unplaced", "forge_stack_cli", "stack_hold", "park_live", "hold_live",
+         "no_pr_stack"],
     ),
     "release": (
         585,
@@ -100,6 +101,7 @@ UNITS = {
             "release_last",
             "release_on_stack",
             "release_merge_on_approval",
+            "no_pr_release",
         ],
     ),
     "gates": (
@@ -121,12 +123,13 @@ UNITS = {
     "series-deps": (380, ["github"], ["batch_modes", "dependencies", "early_conflict",
                                       "changes_tree"]),
     "direct": (220, ["github"], ["direct_batch", "seat_handover", "foreman_in_a_worktree",
-                                 "empty_batch", "running_batch"]),
+                                 "empty_batch", "running_batch", "no_pr_batch",
+                                 "triage_done"]),
     "surface-board": (
         780,
         ["github"],
         ["remote_board", "forge_hub", "restart_board", "one_board", "serve_and_webui", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
-         "external_surface", "surface_writer", "cr_summary"],
+         "external_surface", "surface_writer", "cr_summary", "no_pr_surface"],
     ),
     "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
                                     "context_limits", "restore_cr"]),
@@ -12781,6 +12784,47 @@ def cr_summary(tmp: Path) -> None:
     validate_walk(w)
 
 
+def no_pr_surface(tmp: Path) -> None:
+    """CR-590 in an external planning surface whose project asks for the archive in the PR: an
+    item ended by `triage --done`, and a batch CR by `order accept` then `close`, each archived in
+    the project's folder with a `delivery.md` that says no archive went in a PR."""
+    note("\n## 20n. A planning surface: a CR done with no PR, archived (CR-590)")
+    OPENED.clear()
+    tmp.mkdir()
+    w = SurfaceWorld(tmp)
+    w.build()
+    w.chantier("init")
+    grilled = w.prepare("Surface answered")
+    code, out = w.chantier("triage", grilled, "--done", "--note", "the grill answered it")
+    archive = next((w.state / "5-archives").glob(f"*-{grilled.name}"), None)
+    text = (archive / "delivery.md").read_text(encoding="utf-8") if archive else ""
+    check("in a surface, `triage --done` archives the item in the project's folder with its "
+          "`delivery.md`, no archive in a PR whatever the project asks",
+          code == 0 and not grilled.exists() and archive is not None
+          and "- Result: done without a PR" in text and "- Archive in the PR: no (no PR)" in text
+          and "the grill answered it" in text and not (w.work / ".agents").exists(), str(out) + text)
+    item = w.prepare("Surface probe")
+    w.start(item, "--direct", "--slots", 1, *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "uuid-chief-surface", "--epoch", 1)
+    cr = w.batch()["crs"][0]["id"]
+    Foreman(w, epoch=1).take(cr)
+    findings_back(w, cr, "VERIFIED")
+    code, out = w.chantier("order", "accept", cr, "--note", "the user read the findings")
+    done = w.state / "4-batch" / "3-done"
+    check("in a surface, `order accept` moves the CR to the project's `3-done` with its "
+          "`delivery.md`", code == 0 and any(done.glob(f"*{item.name}/delivery.md")), str(out))
+    w.chantier("close", "--unpriced", "--yes", expect=None)
+    archive = next((w.state / "5-archives").glob(f"*-*{item.name}"), None)
+    text = (archive / "delivery.md").read_text(encoding="utf-8") if archive else ""
+    check("in a surface, `close` archives the done CR in the project's `5-archives`, its "
+          "`delivery.md` and findings kept, no archive in a PR",
+          archive is not None and "- Result: done without a PR" in text
+          and "- Archive in the PR: no (no PR)" in text and "- PR: none" in text
+          and (archive / "work" / "findings.md").is_file(), str(archive) + text)
+    w.env.pop("CHANTIER_BATCH", None)
+
+
 def gitlab_ship_merge(w: World) -> None:
     """The slim GitLab path: a Driver opens its merge request through the forge's API and hands
     back, the user's merge reaches the origin, and the forge's own merge call has its shape."""
@@ -12970,6 +13014,339 @@ def checkout_build(w: World) -> None:
           code == 0 and out == ["site-packages", "0"], f"{code} {out} {err}")
 
 
+def validate_done(w: World, archives: list[Path]) -> None:
+    """`validate` over a planning folder holding CRs archived done (`order accept` then `close`, or
+    `triage --done`): no finding names any of them."""
+    code, out = w.chantier("validate", expect=None)
+    names = [a.name for a in archives]
+    named = [ln for ln in out[1:] if any(n in ln for n in names)]
+    check("`validate` reads the CRs archived done with no PR and finds nothing in them",
+          code == 0 and bool(archives) and all(a.is_dir() for a in archives)
+          and not named, f"{code} {named or out[:5]}")
+
+
+def findings_back(w: World, cr: str, verdict: str | None, expect=0) -> tuple[int, list[str]]:
+    """A Driver of a CR that opens no PR: its findings in the CR's folder, its Verifier's verdict
+    (none, `VERIFIED` or `NOT VERIFIED`), then `handback <cr> ready <note> --no-pr`."""
+    c = w.cr(cr)
+    findings = w.at(c["path"]) / "work" / "findings.md"
+    findings.parent.mkdir(parents=True, exist_ok=True)
+    findings.write_text(f"# Findings of {cr}\n\n- one finding\n", encoding="utf-8")
+    if verdict == "VERIFIED":
+        w.verified(cr)
+    elif verdict:
+        w.chantier("verdict", cr, verdict)
+    return w.chantier("handback", cr, "ready", "work/findings.md", "--no-pr", expect=expect)
+
+
+def no_pr_batch(w: World) -> None:
+    """CR-590: CRs that open no PR, in a direct batch, from the hand-back to the archive: the
+    warnings refuse nothing, `order accept` ends each one done in `3-done` with `delivery.md`, the
+    batch's end removes a done CR's worktree and branch and keeps those with a commit of their own
+    or a head moved after the hand-back, and `close` archives them as done."""
+    note("\n## 16f. CRs that open no PR: findings ready, accepted, done, archived (CR-590)")
+    items = [prepare_cr(w, t)[1] for t in ("Findings plain", "Findings with a commit",
+                                           "Findings moved after", "Findings with a PR")]
+    w.reset()
+    w.start(*map(str, items), "--direct", "--slots", 4, *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
+    plain, own, moved, shipped = (c["id"] for c in w.batch()["crs"])
+    f = Foreman(w, 1)
+    for cr in (plain, own, moved, shipped):
+        f.take(cr)
+    code, out = findings_back(w, plain, "VERIFIED")
+    c = w.cr(plain)
+    check("`handback ready --no-pr` of a verified CR with nothing of its own records it findings "
+          "ready, no PR, with no warning and the line to show the user before `order accept`",
+          code == 0 and c["status"] == "ready" and not c.get("pr") and c["no_pr"]["verdict"]
+          == "VERIFIED" and out[1].startswith(f"{plain} findings ready: it opens no PR")
+          and not any(ln.startswith("warning: ") for ln in out)
+          and any(ln.startswith("show the user the verdict and each warning before `order "
+                                f"accept {plain}") for ln in out), str(out))
+    commit(w, own, "probe.py", "PROBE = 1\n", subject=f"{own}: a probe")
+    code, out = findings_back(w, own, "NOT VERIFIED")
+    c = w.cr(own)
+    check("with `NOT VERIFIED` and a commit of its own, the hand-back refuses nothing: it says "
+          "`findings ready, NOT VERIFIED`, lists the commit with its subject, says the branch is "
+          "kept, and records both",
+          code == 0 and c["status"] == "ready" and c["no_pr"]["verdict"] == "NOT VERIFIED"
+          and len(c["no_pr"]["commits"]) == 1 and c["no_pr"]["commits"][0].endswith("a probe")
+          and out[0].startswith(f"[driver {own}→foreman] hand-back findings ready, NOT VERIFIED")
+          and any(ln.startswith("warning: NOT VERIFIED at ") for ln in out)
+          and any(ln.startswith(f"warning: 1 commit of its own on {c['branch']}: ")
+                  and "a probe" in ln and "the branch and worktree will be kept" in ln
+                  for ln in out), str(out))
+    code, out = findings_back(w, moved, None)
+    head = w.cr(moved)["no_pr"]["head"]
+    check("with no verdict, the hand-back says `no verdict` at the head it read and records it",
+          code == 0 and w.cr(moved)["no_pr"]["verdict"] == "no verdict"
+          and any(ln.startswith(f"warning: no verdict at {head[:7]}") for ln in out), str(out))
+    commit(w, moved, "later.py", "LATER = 1\n")  # made after its hand-back
+    driver_round(w, shipped, "shipped.py", "SHIPPED = 1\n")
+    link = w.cr(shipped)["pr"]
+    code, out = findings_back(w, shipped, "VERIFIED")
+    check("on a CR with a recorded PR, the hand-back with no PR gives the PR's link, says chantier "
+          "never closes it, and still records it findings ready",
+          code == 0 and w.cr(shipped)["no_pr"]["pr"] == link and w.cr(shipped)["status"] == "ready"
+          and any(ln.startswith(f"warning: a PR is recorded: {link}") and "never closes it" in ln
+                  for ln in out), str(out))
+    _, out = w.chantier("status")
+    rows = {cr: next((ln for ln in out if cr in ln and "findings ready" in ln), "")
+            for cr in (plain, own, moved, shipped)}
+    check("`status` words each one `findings ready`, with `NOT VERIFIED` or `no verdict` where so, "
+          "never ready to merge or PR in draft",
+          all(rows.values()) and "NOT VERIFIED" in rows[own] and "no verdict" in rows[moved]
+          and not any("ready to merge" in r or "PR in draft" in r for r in rows.values()),
+          str(out))
+    _, out = w.chantier("judge", own, "--epoch", 1)
+    check("`judge` words the ask with the findings, the verdict, the commit and `order accept`",
+          "NOT VERIFIED" in "\n".join(out) and "order accept" in "\n".join(out)
+          and "a probe" in "\n".join(out), str(out))
+    done_dir = w.folder() / "3-done"
+    for cr in (plain, own, moved):
+        code, out = w.chantier("order", "accept", cr, "--note", f"keep the findings of {cr}")
+        check(f"`order accept {cr}` ends it done, its folder in `3-done` with `delivery.md`, and "
+              "repeats the verdict",
+              code == 0 and w.cr(cr)["status"] == "done"
+              and any(ln.startswith(f"done {cr}: accepted with no PR") for ln in out)
+              and any(ln.startswith("verdict: ") for ln in out)
+              and (w.at(w.cr(cr)["path"]) / "delivery.md").is_file()
+              and w.at(w.cr(cr)["path"]).parent == done_dir, str(out))
+    delivery = (w.at(w.cr(own)["path"]) / "delivery.md").read_text(encoding="utf-8")
+    check("`delivery.md` says done without a PR, no archive in the PR, the user's words, the "
+          "verdict, the kept branch with its head and the commit",
+          "- Result: done without a PR" in delivery and "- PR: none" in delivery
+          and "- Archive in the PR: no (no PR)" in delivery
+          and f"keep the findings of {own}" in delivery and "- Verdict: NOT VERIFIED" in delivery
+          and f"- Branch kept: {w.cr(own)['branch']} at " in delivery
+          and "- Own commit: " in delivery, delivery)
+    worktrees = {cr: Path(w.cr(cr)["worktree"]) for cr in (plain, own, moved, shipped)}
+    code, out = w.chantier("order", "accept", shipped, "--note", "the findings, not the PR")
+    text = (w.at(w.cr(shipped)["path"]) / "delivery.md").read_text(encoding="utf-8")
+    check("the last `order accept` ends the batch: it pauses, and `delivery.md` names the PR "
+          "recorded, not delivered",
+          code == 0 and w.batch()["status"] == "paused"
+          and f"- PR: {link} (recorded, not delivered by this CR)" in text, f"{out} {text}")
+    branch = {cr: w.cr(cr)["branch"] for cr in worktrees}
+    check("the batch's end removes the done CR's worktree and branch with nothing of its own",
+          not worktrees[plain].exists() and not w.sh("git", "branch", "--list", branch[plain])
+          and any(ln.startswith(f"cleanup: {plain}") for ln in out), str(out))
+    check("it keeps and names the worktree and branch of a done CR handed back with a commit of "
+          "its own, and of one whose head moved after its hand-back, with the `kept:` line",
+          all(worktrees[cr].is_dir() and w.sh("git", "branch", "--list", branch[cr])
+              for cr in (own, moved, shipped))
+          and any(ln.startswith(f"cleanup: {own} worktree") and "of its own" in ln for ln in out)
+          and any(ln.startswith(f"cleanup: {moved} worktree") and "moved after its hand-back" in ln
+                  for ln in out)
+          and any(ln.startswith("kept: a done CR's worktree and branch") for ln in out), str(out))
+    w.chantier("status")
+    index = json.loads((w.state / "STATUS.json").read_text(encoding="utf-8"))
+    row = next((r for r in index.get("merged", []) if r.get("cr") == plain), {})
+    check("the index's merged list shows a done CR, waiting in `3-done`, as done, with no PR and "
+          "the time the user accepted it",
+          row.get("state") == "done" and row.get("pr") is None
+          and bool(row.get("when")) and row["when"] == w.cr(plain)["no_pr"]["accepted"], str(row))
+    code, out = w.chantier("close", "--batch", w.name, "--unpriced")  # no steering transcript
+    leftovers = next((ln for ln in out if ln.startswith("the trashed CRs and the merged")), "")
+    kept = next((ln for ln in out if ln.startswith("kept, done with commits of their own: ")), "")
+    check("`close` lists none of the kept done CRs among the leftovers to remove, and names them "
+          "on a `kept` line of their own",
+          code == 0 and leftovers and not any(cr in leftovers for cr in (own, moved, shipped))
+          and all(cr in kept for cr in (own, moved, shipped)) and plain not in kept, str(out))
+    accepted = {cr: w.cr(cr)["no_pr"]["accepted"] for cr in worktrees}
+    names = {cr: Path(w.cr(cr)["path"]).name for cr in worktrees}
+    code, out = w.chantier("close", "--batch", w.name, "--unpriced", "--yes")
+    archives = w.state / "5-archives"
+    stamps = {cr: datetime.strptime(accepted[cr], "%Y-%m-%dT%H:%M:%SZ").strftime("%y%m%d-%H%M")
+              for cr in worktrees}
+    check("`close --yes` moves each done CR to `5-archives/<YYMMDD-HHMM>-<number>-<slug>/`, "
+          "stamped with its acceptance, with its `delivery.md` and its findings",
+          code == 0 and all((archives / f"{stamps[cr]}-{names[cr]}" / "delivery.md").is_file()
+                            and (archives / f"{stamps[cr]}-{names[cr]}" / "work" / "findings.md")
+                            .is_file() for cr in worktrees), str(out))
+    batches = archives / "batches"
+    rec = json.loads((batches / f"{w.name}.json").read_text(encoding="utf-8"))
+    entries = {c["cr"]: c for c in rec["crs"]}
+    check("the batch record keeps `result: \"done\"` for each, with no PR and the user's words",
+          all(entries[cr]["result"] == "done" and not entries[cr].get("pr")
+              for cr in worktrees)
+          and entries[own].get("done", {}).get("words") == f"keep the findings of {own}",
+          str(rec["crs"]))
+    report = (batches / f"{w.name}.md").read_text(encoding="utf-8")
+    table = report.split("## Completion", 1)[-1]
+    check("`batch-NN.md`'s Completion table shows `done` and PR `-`, and the user's words under it",
+          all(re.search(rf"\| \[?{cr}\]?[^|]*\| [^|]*\| done \| - \|", table) for cr in worktrees)
+          and f'- {own} done with no PR, "keep the findings of {own}"' in table, table[:900])
+    validate_done(w, [archives / f"{stamps[cr]}-{names[cr]}" for cr in worktrees])
+    closed_name = w.name
+    w.start("--direct", *FROM_AGENTS_MD)  # an empty batch: `status` then names the last closed
+    w.env["CHANTIER_BATCH"] = w.name
+    _, out = w.chantier("status")
+    closed = next((ln for ln in out if ln.startswith("last closed: ")), "")
+    check("after the close, `status`'s `last closed:` line counts the done CRs apart",
+          closed.startswith(f"last closed: {closed_name}, closed 20")
+          and "0 merged, 0 dropped, 4 done" in closed, str(out[:4]))
+    w.env.pop("CHANTIER_BATCH", None)
+    for cr in (own, moved, shipped):  # the user's own cleanup of what chantier kept
+        w.sh("git", "worktree", "remove", "--force", str(worktrees[cr]))
+        w.sh("git", "branch", "-D", branch[cr])
+    w.reset()
+
+
+def no_pr_stack(w: World) -> None:
+    """CR-590: in a stack, a CR handed back with no PR takes no place: it is out of the chain,
+    no PR above waits for it to leave draft, and its own commits that a CR above holds are named
+    with that CR."""
+    note("\n## 13n. A stack: the CR with no PR is out of the chain (CR-590)")
+    w.reset()
+    items = [prepare_cr(w, t)[1] for t in ("Stack low", "Stack probe", "Stack high")]
+    w.start(*map(str, items), "--mode", "stack", *FROM_AGENTS_MD)
+    w.chantier("foreman", "set", "local_foreman_nopr", "--epoch", 1)
+    w.env["CHANTIER_BATCH"] = w.name
+    Foreman(w, epoch=1).turn()
+    low, mid, high = (c["id"] for c in w.batch()["crs"])
+    driver_round(w, low, "low.py", "LOW = 1\n")
+    w.ready(low, w.cr(low)["pr"])
+    commit(w, mid, "probe.py", "PROBE = 1\n", subject=f"{mid}: a probe")
+    w.sh("git", "push", "--quiet", "-u", "origin", w.cr(mid)["branch"],
+         cwd=Path(w.cr(mid)["worktree"]))
+    up = Path(w.cr(high)["worktree"])  # it holds the probe; its PR targets the default branch
+    w.sh("git", "fetch", "--quiet", "origin", cwd=up)
+    w.sh("git", "rebase", "--quiet", f"origin/{w.cr(mid)['branch']}", cwd=up)
+    driver_round(w, high, "high.py", "HIGH = 1\n")
+    w.ready(high, w.cr(high)["pr"])
+    code, out = findings_back(w, mid, "VERIFIED")
+    check("`handback --no-pr` in a stack names the CR above that holds its own commit, and still "
+          "lists the commit; it refuses nothing and is recorded",
+          code == 0
+          and any(ln.startswith(f"warning: {high} holds these commits: its PR would deliver them")
+                  for ln in out)
+          and any(ln.startswith(f"warning: 1 commit of its own on {w.cr(mid)['branch']}: ")
+                  and f"{mid}: a probe" in ln for ln in out)
+          and w.cr(mid)["no_pr"]["above"] == [high] and w.cr(mid)["status"] == "ready", str(out))
+    _, status = w.chantier("status", "--epoch", 1, expect=None)
+    waits = [ln for ln in status if f"waits for {mid}" in ln]
+    check("no PR above waits for the CR with no PR to leave draft; `status` reads it findings ready",
+          not waits and any(mid in ln and "findings ready" in ln for ln in status),
+          str(waits or status))
+    _, stacked = w.chantier("take", "stack", "--epoch", 1)
+    rows = stack_take_rows(stacked)
+    check("`take stack` lists the chain without the CR with no PR",
+          any(low in ln for ln in rows) and any(high in ln for ln in rows)
+          and not any(mid in ln for ln in rows), str(rows))
+    w.chantier("agents", "set", "stack", "-", "--epoch", 1)
+    w.env.pop("CHANTIER_BATCH", None)
+    w.reset()
+
+
+def no_pr_release(w: World) -> None:
+    """CR-590: a fix of a release and the release itself handed back with no PR: each has its own
+    warning, recorded, and refuses nothing; the fix is then accepted."""
+    note("\n## 14n. A release and its fix end with no PR (CR-590)")
+    _, version = prepare_cr(w, "Release v1.4.0")
+    w.reset()
+    w.start(str(version), "--release", 1, "--slots", 2, *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "local_foreman_nopr_rel", "--epoch", 1)
+    rel = w.batch()["crs"][0]["id"]
+    work = w.state / w.cr(rel)["path"] / "work"
+    work.mkdir(exist_ok=True)
+    step = work / "fix-1.md"
+    step.write_text("# Fix step 1\n\nExpected: it passes. Actual: it fails.\n", encoding="utf-8")
+    w.chantier("order", "add", "--note", step, "--fix-for", rel)  # the user's go
+    fix = w.batch()["crs"][1]["id"]
+    Foreman(w, epoch=1).take(fix)
+    code, out = findings_back(w, fix, None)
+    check("`handback --no-pr` of a release's fix warns, with no verdict, that the release will no "
+          "longer wait for it and that no code was fixed; it refuses nothing and is recorded",
+          code == 0
+          and any(ln.startswith(f"warning: it fixes {rel}: once accepted, {rel} no longer waits")
+                  for ln in out)
+          and any(ln.startswith("warning: no verdict at ") for ln in out)
+          and any(f"it fixes {rel}" in x for x in w.cr(fix)["no_pr"]["warnings"]), str(out))
+    code, out = w.chantier("order", "accept", fix, "--note", "the defect is in the forge's docs")
+    check("`order accept` of the fix ends it done", code == 0 and w.cr(fix)["status"] == "done",
+          str(out))
+    Foreman(w, epoch=1).take(rel)
+    code, out = findings_back(w, rel, "VERIFIED")
+    check("`handback --no-pr` of a release CR asks which ending is meant: a release that published "
+          "ends with its release link or tag, without --no-pr; it refuses nothing and is recorded",
+          code == 0
+          and any(ln.startswith(f"warning: a release that published ends with `handback {rel} "
+                                "ready <release link or tag>`, without --no-pr") for ln in out)
+          and any("without --no-pr" in x for x in w.cr(rel)["no_pr"]["warnings"])
+          and w.cr(rel)["status"] == "ready", str(out))
+    w.env.pop("CHANTIER_BATCH", None)
+    w.reset()
+
+
+def triage_done(w: World) -> None:
+    """CR-590: `triage <item> --done --note`, the way from the grill to the archive with no batch:
+    an inbox item with its justification from a file, then a former batch CR with a recorded PR
+    and a branch holding commits of its own, archived with both named, the branch left."""
+    note("\n## 16g. `triage --done`: from the grill to the archive, with no batch (CR-590)")
+    w.reset()
+    _, out = w.chantier("file", "Answered by the grill")
+    inbox = w.work / out[0].removeprefix("filed ").split(";", 1)[0]
+    why = w.root / "why-done.md"
+    why.write_text("The grill answered it: the setting already exists.\n", encoding="utf-8")
+    files = sorted(f.name for f in inbox.iterdir())
+    code, out = w.chantier("triage", inbox, "--done", "--note", f"@{why}")
+    archived = next((w.state / "5-archives").glob(f"*-{inbox.name}"), None)
+    delivery = (archived / "delivery.md").read_text(encoding="utf-8") if archived else ""
+    check("`triage --done --note @<file>` moves an inbox item whole to `5-archives/<stamp>-<slug>/` "
+          "with a `delivery.md` holding the justification, and warns of nothing",
+          code == 0 and not inbox.exists() and archived is not None
+          and re.fullmatch(rf"\d{{6}}-\d{{4}}-{re.escape(inbox.name)}", archived.name)
+          and all((archived / f).exists() for f in files)
+          and "- Result: done without a PR" in delivery and "- PR: none" in delivery
+          and "- Archive in the PR: no (no PR)" in delivery
+          and "the setting already exists" in delivery
+          and out[0].startswith("archived ") and not any(ln.startswith("warning: ") for ln in out),
+          f"{out} {delivery}")
+    index = json.loads((w.state / "STATUS.json").read_text(encoding="utf-8"))
+    row = next((e for e in index.get("merged", []) if inbox.name in str(e.get("path"))), {})
+    check("the index shows the archived item as done, never as merged",
+          row.get("state") == "done", str(row))
+    first = archived
+    _, item = prepare_cr(w, "Shipped then dropped")
+    w.start(str(item), "--direct", *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
+    cr = w.batch()["crs"][0]["id"]
+    Foreman(w, 1).take(cr)
+    driver_round(w, cr, "dropped.py", "DROPPED = 1\n")
+    c = w.cr(cr)
+    link, branch, worktree = c["pr"], c["branch"], c["worktree"]
+    _, out = w.chantier("order", "drop", cr, "--note", "P2")
+    order = re.search(r"order (O-\d+)", "\n".join(out))[1]
+    w.chantier("order", "done", order, "--epoch", 1)
+    w.chantier("cancel", cr, "--epoch", 1)
+    backlog = w.at(w.cr(cr)["path"])
+    code, out = w.chantier("triage", backlog, "--done", "--note", "the grill showed it is not needed")
+    archived = next((w.state / "5-archives").glob(f"*-{backlog.name}"), None)
+    delivery = (archived / "delivery.md").read_text(encoding="utf-8") if archived else ""
+    check("`triage --done` of a former batch CR with a recorded PR and a branch with commits of its "
+          "own archives it all the same, names the PR and the branch, and leaves the branch",
+          code == 0 and backlog.parent.parent.name == "2-backlog" and not backlog.exists()
+          and archived is not None
+          and any(ln.startswith(f"warning: a PR is recorded: {link}") for ln in out)
+          and any(ln.startswith(f"warning: branch {branch} at ") and "it is kept" in ln
+                  for ln in out)
+          and bool(w.sh("git", "branch", "--list", branch)), str(out))
+    check("its `delivery.md` keeps the PR, recorded and not delivered, and both warnings",
+          f"- PR: {link} (recorded, not delivered by this CR)" in delivery
+          and f"- Warning: a PR is recorded: {link}" in delivery
+          and f"- Warning: branch {branch} at " in delivery
+          and "the grill showed it is not needed" in delivery, delivery)
+    validate_done(w, [first, archived] if first and archived else [])
+    w.sh("git", "worktree", "remove", "--force", worktree)  # the user's own cleanup
+    w.sh("git", "branch", "-D", branch)
+    w.env.pop("CHANTIER_BATCH", None)
+    w.reset()
+
+
 CASES = {
     "launcher_modes": launcher_modes,
     "checkout_build": checkout_build,
@@ -13022,6 +13399,7 @@ CASES = {
     "external_surface": lambda w: external_surface(w.root / "external"),
     "surface_writer": lambda w: surface_writer(w.root / "writer"),
     "cr_summary": lambda w: cr_summary(w.root / "summary"),
+    "no_pr_surface": lambda w: no_pr_surface(w.root / "no-pr-surface"),
     "lost_messages": lost_messages,
     "qa_on_head": qa_on_head,
     "driver_liveness": driver_liveness,
@@ -13029,6 +13407,10 @@ CASES = {
     "restore_cr": restore_cr,
     "empty_batch": empty_batch,
     "running_batch": running_batch,
+    "no_pr_batch": no_pr_batch,
+    "triage_done": triage_done,
+    "no_pr_stack": no_pr_stack,
+    "no_pr_release": no_pr_release,
     "gitlab_ship_merge": gitlab_ship_merge,
 }
 

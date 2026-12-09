@@ -37,8 +37,12 @@ const TEXT = {
     ),
   ask: (e) => line('?', 'ko', html`${who(e)}${t('ev.ask')}`),
   order: (e) =>
-    e.order_kind === 'merged'
-      ? line('⛙', 'ok', html`${who(e)}${t('ev.merged')}`)
+    e.order_kind === 'merged' || e.order_kind === 'accept'
+      ? line(
+          e.order_kind === 'merged' ? '⛙' : '☑',
+          'ok',
+          html`${who(e)}${t(e.order_kind === 'merged' ? 'ev.merged' : 'ev.accepted')}`,
+        )
       : line(
           '⚑',
           '',

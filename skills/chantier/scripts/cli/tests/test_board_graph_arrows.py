@@ -49,7 +49,7 @@ def test_the_graph_draws_one_head_per_cr_and_the_lit_arrows_on_top() -> None:
 
 def test_the_web_files_place_each_release_and_show_an_abandoned_one_as_ended() -> None:
     semantics = _read("js", "model", "semantics.js")
-    assert "const CLOSED = ['merged', 'cancelled', 'abandoned'];" in semantics
+    assert "const CLOSED = ['merged', 'done', 'cancelled', 'abandoned'];" in semantics
     ordered = semantics[
         semantics.index("export function chain(") : semantics.index("export const openAfter")
     ]

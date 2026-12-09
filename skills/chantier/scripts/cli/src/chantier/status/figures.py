@@ -16,7 +16,7 @@ from chantier.rails import spent_text
 from chantier.status.views import batch_figures
 from chantier.status.write import services_view
 
-COUNT_ORDER = ("merged", "ready", "working", "blocked", "queued", "cancelled")
+COUNT_ORDER = ("merged", "done", "ready", "working", "blocked", "queued", "cancelled")
 HOUR, DAY = 60, 1440  # minutes
 NO_READ_KEY = "no read-only link: the server's record holds no read-only key"
 

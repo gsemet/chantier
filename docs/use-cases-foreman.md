@@ -93,6 +93,7 @@ to date.
 | "Switch to parallel." | the batch changes mode at once (`order mode --note parallel`): each open PR is rebased on main, its gate and CI run again, and it leaves draft once ready |
 | "Insert this change into the stack, below the release." | the PRs above it go back to draft at once, the CR joins and is ordered there; the stack is not mergeable until the Foreman reports it ready to merge again, and the notes of a release that waits for it name the change |
 | "I merged #42." | the CR moves to `3-done`; a PR ready to merge that stops merging goes back to a Driver, which rebases it |
+| "I accept CR-7's findings." | a CR that opened no PR (`findings ready`) ends done (`order accept`), after you saw its verdict and warnings; the findings you keep become inbox items |
 
 Every order goes to the Foreman with an id, and `status` shows it until it is done; an order read
 twice runs once. `status` keeps two lines: `orders pending` for the orders nothing has touched yet
@@ -106,7 +107,7 @@ not while its unit holds a live lease.
 
 ## When the batch is paused, and when you close it
 
-When every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and branches
+When every CR has ended (merged, done, cancelled or abandoned), the CLI removes the merged and done CRs' worktrees and branches
 and pauses the batch, and the Foreman writes the retro. You get the Completion report: the cost to date, what the batch did not
 prove, and what is for you. The batch is **paused**: nothing runs, and it stays paused, however
 long, until you say so.
@@ -119,9 +120,9 @@ grown. A paused batch still blocks a new plan: new work joins it. A CR you send 
 > "Close the batch."
 
 Only on your word. The Chief of Staff runs the check: it refuses, naming the cause, while a CR is
-not merged, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back, or whose transcript cannot be read, passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
+not merged, done, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back, or whose transcript cannot be read, passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
 can be priced. When it passes, you see the final cost and what goes, and you say yes. Then the
-batch's own files are deleted, each merged CR (and an abandoned release) moves to `5-archives`, and the dropped CRs' worktrees and branches are removed (an abandoned release keeps its own). Without your yes,
+batch's own files are deleted, each merged or done CR (and an abandoned release) moves to `5-archives`, and the dropped CRs' worktrees and branches are removed (an abandoned release keeps its own). Without your yes,
 everything stays.
 
 ## Ask for user testing

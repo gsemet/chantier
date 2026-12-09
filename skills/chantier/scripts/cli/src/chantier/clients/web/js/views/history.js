@@ -25,10 +25,11 @@ import { askedKey, startFeed } from './history-feed.js';
 import { KINDS as FILTER_KINDS, filtered, VARIANT } from './history-filter.js';
 import { bindView, stateBlocks, viewOf, viewSwitch } from './history-view.js';
 
-const KINDS = ['merged', 'dropped', 'opened', 'releases'];
+const KINDS = ['merged', 'done', 'dropped', 'opened', 'releases'];
 
 const COUNT_WORDS = {
   merged: 'history.n_merged',
+  done: 'history.n_done',
   dropped: 'history.n_dropped',
   opened: 'history.n_opened',
   releases: 'history.n_releases',
@@ -87,7 +88,13 @@ function destination(to) {
 }
 
 // The kind and project chips: filled when shown, outlined grey when hidden.
-const KIND_STATE = { opened: 'draft', merged: 'merged', dropped: 'blocked', releases: 'ready' };
+const KIND_STATE = {
+  opened: 'draft',
+  merged: 'merged',
+  done: 'done',
+  dropped: 'blocked',
+  releases: 'ready',
+};
 
 const kindChip = (kind, on) =>
   html`<button type="button" class="tag st ${KIND_STATE[kind]}${on ? '' : ' off'}" aria-pressed="${on}" data-hfk="${kind}" data-key="hfk-${kind}">${stateIcon(KIND_STATE[kind])}${t(`history.${kind}`)}</button>`;

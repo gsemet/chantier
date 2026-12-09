@@ -17,7 +17,9 @@ from chantier.commands.opening_record import (
     release_grant,
 )
 from chantier.commands.release_waits import check_cycles, new_waits
+from chantier.core import no_pr
 from chantier.core.batch import Batch
+from chantier.core.ended import DONE
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import read_text
 from chantier.core.records import CrEntry
@@ -76,19 +78,35 @@ def archived_merged(repo: Repo, slug: str) -> bool:
         for f in sorted(stage.iterdir())
     ]
     for folder in folders:
-        if folder.is_dir() and folder.name != "batches" and cr_slug(folder.name) == slug:
-            try:
-                state = json.loads(read_text(folder / "STATUS.json")).get("state")
-            except (OSError, ValueError):
-                state = "merged"  # an archive holds only merged CRs
-            if state == "merged":
-                return True
+        if (
+            folder.is_dir()
+            and folder.name != "batches"
+            and cr_slug(folder.name) == slug
+            and _ended_state(folder) in {"merged", DONE}
+        ):
+            return True
     return False
+
+
+def _ended_state(folder: Path) -> str:
+    """How an archived or `3-done` CR ended, from a published file first: `delivery.md` says
+    done (`STATUS.json` may be ignored in git), else `STATUS.json`'s state; with neither readable,
+    merged, as an archive held only merged CRs before."""
+    try:
+        if no_pr.is_done_delivery(read_text(folder / "delivery.md")):
+            return DONE
+    except (OSError, ValueError):
+        pass
+    try:
+        return str(json.loads(read_text(folder / "STATUS.json")).get("state"))
+    except (OSError, ValueError):
+        return "merged"
 
 
 def declare_dependencies(b: Batch, added: list[CrEntry]) -> None:
     """Record the `after` of each CR just added, as CR ids, once all of them are in the batch.
-    A slug archived as merged is met and not recorded; the rest is refused, naming the slug."""
+    A slug archived as merged or done is met and not recorded; the rest is refused, naming the
+    slug."""
     for c in added:
         ids = list(
             dict.fromkeys(
@@ -119,7 +137,7 @@ def _dependency(b: Batch, c: CrEntry, slug: str) -> str | None:
             f"{c.id}: depends.json names {slug!r}, the release CR {dep.id}: a CR does not "
             "wait for a release. Remove it from depends.json"
         )
-    return None if dep.status == "merged" else dep.id  # archived: met, so not recorded
+    return None if dep.status in {"merged", DONE} else dep.id  # ended: met, so not recorded
 
 
 def check_series_order(b: Batch) -> None:

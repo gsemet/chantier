@@ -17,6 +17,7 @@ from pydantic import Field, ValidationError, field_validator
 
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
+from chantier.core.no_pr_record import NoPr
 from chantier.core.record_base import Record
 from chantier.core.release_records import Carry, ReleaseGrant
 
@@ -124,6 +125,7 @@ class CrEntry(Record):
     # dropped, and for a dropped one of an older record (read as trash)
     left_to: str | None = None
     gate_waiver: GateWaiver | None = None
+    no_pr: NoPr | None = None  # handed back with `--no-pr`: the CR opens no PR
     phase: str | None = None  # the step its Driver is at (`chantier phase`)
     phase_detail: str | None = None
     phase_at: str | None = None

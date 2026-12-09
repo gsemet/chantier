@@ -41,7 +41,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chantier.board.crs import link_of
+from chantier.board.crs import followed_pr
 from chantier.core import clock
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord
@@ -193,7 +193,7 @@ def seen_merged(entries: list[dict[str, Any]], d: BatchRecord) -> frozenset[str]
     whose `cr` is the CR and whose `pr` is the CR's recorded PR link (an old line does not hit a
     CR that came back with a new PR). Any such line counts, `into_cr` or `landed_with` or not. Pure:
     the caller reads the journal."""
-    link = {c.id: link_of(c.pr) for c in d.crs}
+    link = {c.id: followed_pr(c) for c in d.crs}
     return frozenset(
         str(e["cr"])
         for e in entries

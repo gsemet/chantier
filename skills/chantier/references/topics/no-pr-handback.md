@@ -1,0 +1,7 @@
+# A CR that opens no PR
+
+Its specification says so in words: an analysis or a QA CR whose output is findings, or a release CR that published nothing. Nothing is delivered to the code repository: no `ship`, PR, long gate, CI or `--no-gate`.
+- Write the findings in the CR's folder (`work/`, `experiments/`), never in the worktree, and commit nothing. Run the `verifier` as usual: it judges the worktree's head, and `verdict` records there with nothing pushed.
+- End: `$CHANTIER handback <cr> ready <note> --no-pr --lease <n>`, the note naming where the result is: `work/verify.md` when there is one, else the findings file. Only uncommitted or untracked files refuse it: commit them (they are then only listed), or move the findings to the CR's folder.
+- All else it sees is a warning, recorded, never a refusal: a verdict other than `VERIFIED` at the head, commits of the branch's own (none ships; the branch and worktree are kept), a CR above holding them, a recorded PR (chantier never closes it), a release or a fix CR. For each warning, your note says why it stands. The CR then reads `findings ready`; the user's `order accept` ends it done.
+- A release that published with no PR (a tag alone triggered it): `handback <cr> ready <release link or tag>`, never `--no-pr` (`help release-end`). A release that published nothing, or a fix that fixed no code: `--no-pr`; that fix is then no longer waited for by its release, and nothing was fixed in the code.

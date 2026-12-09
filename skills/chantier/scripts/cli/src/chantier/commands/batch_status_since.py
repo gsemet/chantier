@@ -14,7 +14,7 @@ from chantier.commands.batch_status_rows import (
     _unpaused_line,
 )
 from chantier.commands.checkout_line import main_checkout_line
-from chantier.core.ended import ABANDONED, ENDED
+from chantier.core.ended import ABANDONED, DONE, ENDED
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord, EventRecord
 from chantier.core.repo import Repo
@@ -88,7 +88,7 @@ def since_lines(  # noqa: PLR0913, PLR0917 - the record, its events numbered, th
     changes += order_lines(d.model_copy(update={"orders": kept}), repo)
     lines += changes
     lines.append(_counts(d, "merged", crs, since))
-    for ended in ("cancelled", ABANDONED):
+    for ended in (DONE, "cancelled", ABANDONED):
         if any(c.status == ended for c in d.crs):
             lines.append(_counts(d, ended, crs, since))
     if not changes:

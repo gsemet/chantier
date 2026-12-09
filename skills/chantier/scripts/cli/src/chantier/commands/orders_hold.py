@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from chantier.commands.orders_word import Word, target
 from chantier.commands.park import place_on_top
-from chantier.core import leases
+from chantier.core import leases, no_pr
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import CrEntry
@@ -34,6 +34,8 @@ def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
         )
     if is_held(c):
         raise ChantierError(f"{cr_id} is already held (order {c.held})", EXIT_PRECONDITION)
+    if no_pr.findings_ready(c):
+        raise _refuse(cr_id, "was handed back with no PR: it already holds no place in the order")
     if c.status == "ready" and mode != "stack":
         raise _refuse(
             cr_id,

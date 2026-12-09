@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import done_actions
 from chantier.core.waits import open_counted, what
@@ -27,9 +27,12 @@ def way_out(d: BatchRecord, rest: list[CrEntry], events: Iterable[EventRecord]) 
 
 
 def ended_words(d: BatchRecord) -> str:
-    """How an ended CR of this batch may have ended."""
-    gone = any(c.status == ABANDONED for c in d.crs)
-    return "merged, cancelled or abandoned" if gone else "merged or cancelled"
+    """How an ended CR of this batch may have ended: merged, done (accepted with no PR) when one
+    is, cancelled, abandoned when one is."""
+    seen = {c.status for c in d.crs}
+    words = ["merged", *([DONE] if DONE in seen else []), "cancelled"]
+    words += [ABANDONED] if ABANDONED in seen else []
+    return f"{', '.join(words[:-1])} or {words[-1]}"
 
 
 def _kind(c: CrEntry) -> str:

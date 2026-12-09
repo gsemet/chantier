@@ -26,6 +26,7 @@ from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
 from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
@@ -49,6 +50,8 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
             ref = remote
     for x in sorted(d.crs, key=lambda x: x.order):
         if x.id == top.id or x.id not in c.after or x.status in ENDED or not is_change(d.crs, x):
+            continue
+        if holds_no_place(x):  # handed back with no PR: nothing to ship, no head asked
             continue
         if not x.head:
             raise ChantierError(
@@ -76,6 +79,12 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
 
 def handback_args(args: argparse.Namespace, note: str) -> str | None:
     """The refusals that need no record; the `--no-gate` reason, if any."""
+    if getattr(args, "no_pr", False) and (args.result != "ready" or not note):
+        raise ChantierError(
+            "handback <cr> ready <where the findings are> --no-pr "
+            "(--no-pr is for a ready hand-back)",
+            EXIT_USAGE,
+        )
     if args.result == "ready" and not note:
         raise ChantierError("handback <cr> ready <pr link, release link or tag>", EXIT_USAGE)
     if args.result == "blocked" and not note:

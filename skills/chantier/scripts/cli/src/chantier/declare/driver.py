@@ -91,6 +91,12 @@ def _register_record(sub: Subparsers) -> None:
         help="ready: the project's rule that declares no long gate or exempts this CR "
         "from it; the steering session checks it",
     )
+    s.add_argument(
+        "--no-pr",
+        action="store_true",
+        help="ready: the CR opens no PR (its specification says so); the note says where its "
+        "findings are, and the user's `order accept` ends it done",
+    )
     add_lease(s, required=True)
 
     s.add_argument(

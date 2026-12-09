@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from chantier.core.clock import age_minutes, now
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.files import rel_in, subject, title_source
+from chantier.core.no_pr import archived_done
 from chantier.core.records import (
     LIVE,
     SUMMARY_FILE,
@@ -254,9 +255,7 @@ def when_of(name: str) -> str | None:
 
 def _past(store: PlanStore, stage: Path, start: Path) -> tuple[list[dict[str, Any]], int]:
     """The last `PAST_LIMIT` CRs of an archive or trash stage, newest first, and the stage's count.
-
-    At most `PAST_LIMIT` STATUS.json files are read; a folder without one gives its title only.
-    """
+    At most `PAST_LIMIT` STATUS.json files are read; a folder without one gives its title only."""
     # `batches` (the batches' records) and a retro-only folder (`<YYMMDD-HHMM>-<batch id>`, from
     # before the records) hold no CR: not listed, not counted
     stage_rel = rel_in(store.root, stage)
@@ -280,7 +279,7 @@ def _past(store: PlanStore, stage: Path, start: Path) -> tuple[list[dict[str, An
         try:
             s = json.loads(store.read_text(rel_in(store.root, folder / "STATUS.json")))
         except (OSError, ValueError):
-            s = {}
+            s = archived_done(store, folder)  # `triage --done` writes `delivery.md` alone
         if s.get("state") == ABANDONED:
             gone += 1
             continue
@@ -309,9 +308,10 @@ def _merged_row(
         "title": shown_title(repo.store, c.title, where),
         "state": c.status,
         "batch": d.id,
-        "pr": c.shown_pr(),
+        "pr": None if c.status == DONE else c.shown_pr(),  # done: no PR delivered it
         "cost_usd": c.cost_usd,
-        "when": c.merged_at,
+        # a done CR: when the user accepted it
+        "when": c.merged_at or (c.no_pr.accepted if c.no_pr is not None else None),
         "path": _link(where, start) if where else "",
     }
 

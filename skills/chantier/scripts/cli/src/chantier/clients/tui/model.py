@@ -269,7 +269,7 @@ class Model:
             "working": sum(1 for r in rows if r.get("state") == "working"),
             "ready": sum(1 for r in rows if r.get("to_review")),
             "held": sum(1 for r in rows if r.get("state") == "blocked"),
-            "done": sum(1 for r in rows if r.get("state") == "merged"),
+            "done": sum(1 for r in rows if r.get("state") in ("merged", "done")),
         }
 
     def agents(self) -> list[tuple[str, str]]:

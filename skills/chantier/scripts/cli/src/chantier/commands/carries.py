@@ -54,10 +54,15 @@ def mark(b: Batch, r: CrEntry, deps: Iterable[CrEntry] = ()) -> list[CrEntry]:
     """Record on each CR that stands on the leaving CR `r` (`above`) that it carries `r`'s
     changes; the CRs marked. Nothing for a CR whose PR was merged (its changes are on the default
     branch) or with no recorded head (it never gave anything to a CR above). Read before `r` leaves
-    its place; `deps` are worked out before a held or parked `r` is unset."""
-    if r.merged_pr or not (heads := recorded_heads(b, r)):
+    its place; `deps` are worked out before a held or parked `r` is unset. A CR handed back with
+    no PR marks only the CRs its hand-back saw holding its own commits."""
+    if r.no_pr is not None and r.status not in ENDED:  # no PR: in no chain
+        heads = [r.no_pr.head] if r.no_pr.head else []
+        found = [x for x in above(b.record, r, deps) if x.id in r.no_pr.above] if heads else []
+    elif r.merged_pr or not (heads := recorded_heads(b, r)):
         return []
-    found = above(b.record, r, deps)
+    else:
+        found = above(b.record, r, deps)
     for c in found:
         c.carries = [*[x for x in c.carries if x.release != r.id], Carry(release=r.id, heads=heads)]
         b.touch(c)

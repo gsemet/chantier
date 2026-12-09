@@ -94,7 +94,7 @@
       "roles": [
         "spec-writer"
       ],
-      "trigger": "a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check",
+      "trigger": "a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check, a CR that opens no PR",
       "review_by": "0.16.0"
     },
     "lease": {
@@ -429,6 +429,16 @@
         "cr-driver"
       ],
       "trigger": "the ready hand-back"
+    },
+    "no-pr-handback": {
+      "readings": [
+        "topics/no-pr-handback.md"
+      ],
+      "roles": [
+        "cr-driver",
+        "release-driver"
+      ],
+      "trigger": "a CR whose specification says it opens no PR (findings, a release that published nothing, a fix with no code)"
     },
     "stack-restack": {
       "readings": [
@@ -1560,6 +1570,16 @@
         "chief-of-staff"
       ],
       "trigger": "the user's word to turn into an `order`"
+    },
+    "no-pr-accept": {
+      "readings": [
+        "topics/no-pr-accept.md"
+      ],
+      "roles": [
+        "chief-of-staff",
+        "foreman"
+      ],
+      "trigger": "a CR `findings ready`: the ask, `order accept`, its warnings, filing its findings"
     },
     "order-drop": {
       "readings": [

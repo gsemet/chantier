@@ -9,9 +9,10 @@ import { keyOf } from './history-filter.js';
 
 // By state: the groups, in this order, each headed by the state chip's word (`history.kind.*`),
 // the releases by the figure's word.
-const GROUPS = ['merged', 'opened', 'dropped', 'releases'];
+const GROUPS = ['merged', 'done', 'opened', 'dropped', 'releases'];
 const GROUP_WORDS = {
   merged: 'history.kind.merged',
+  done: 'history.kind.done',
   opened: 'history.kind.opened',
   dropped: 'history.kind.dropped',
   releases: 'history.releases',

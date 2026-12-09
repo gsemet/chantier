@@ -6,6 +6,7 @@ import argparse
 from dataclasses import dataclass
 
 from chantier.commands.endpause import end_of_batch
+from chantier.commands.orders_accept import USAGE as ACCEPT_USAGE
 from chantier.commands.orders_after import USAGE as AFTER_USAGE
 from chantier.commands.orders_after import resolve_ref
 from chantier.commands.orders_apply import (
@@ -53,6 +54,8 @@ def _check_args(args: argparse.Namespace, note: str, new_release: bool) -> None:
             "CR; a fix of it is `order add --fix-for <release-cr>`",
             EXIT_USAGE,
         )
+    if kind == "accept" and not note.strip():
+        raise ChantierError(ACCEPT_USAGE, EXIT_USAGE)
     if kind == "qa" and not note.strip():
         raise ChantierError('order qa --note "<what to test>"', EXIT_USAGE)
     _check_after_flags(args)

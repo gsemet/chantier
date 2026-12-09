@@ -112,7 +112,7 @@ def _phone_history_switch_groups_and_memory() -> bool:
     keys = ("'history.view':", "'history.view_chronological':", "'history.view_state':")
     return (
         all(w in page for w in ("viewSwitch(state)", "stateBlocks(", "bindView(root)"))
-        and order == ["merged", "opened", "dropped", "releases"]
+        and order == ["merged", "done", "opened", "dropped", "releases"]
         and 'aria-pressed="${value === current}" data-hv' in text
         and "pref('historyView')" in text
         and "setPref('historyView'" in text

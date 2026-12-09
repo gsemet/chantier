@@ -19,8 +19,9 @@ Everything lives in the planning folder, `.agents/changes/` in your project or
 │   ├── 1-pending/<number>-<slug>/         in the batch, not started
 │   ├── 2-actives/<number>-<slug>/         taken by a Driver: working, handed back ready or blocked; named
 │   │                                      branch chantier/batch-<n>/… and worktree next to the repo
-│   └── 3-done/<number>-<slug>/            merged, until `close`
-├── 5-archives/<YYMMDD-HHMM>-<number>-<slug>/   merged, after `close` (time of the merge, UTC)
+│   └── 3-done/<number>-<slug>/            merged, or done with no PR, until `close`
+├── 5-archives/<YYMMDD-HHMM>-<number>-<slug>/   merged or done, after `close` (time of the merge or acceptance, UTC)
+├── 5-archives/<YYMMDD-HHMM>-<slug>/            archived from the grill with no batch (`triage --done`)
 ├── 5-archives/<YYMMDD-HHMM>-outside-<number>-<slug>/   a PR merged without chantier, archived on your word
 ├── 5-archives/batches/batch-NN.json|md          each batch's record: for a UI, for a person (the retro)
 └── 6-trash/<YYMMDD-HHMM>-<number>-<slug>/      dropped on your word (cancelled)
@@ -29,7 +30,12 @@ Everything lives in the planning folder, `.agents/changes/` in your project or
 The folder moves, it is never copied; collisions are errors rather than overwrites. `3-ready`
 holds what you say waits for the next batch (`chantier triage --ready`), with a specification or
 without one (then its Driver works from the request alone). A CR moves to `3-done` alone and at
-once when it merges, a stack's too, and to `5-archives` at `close`. `order drop` names where a
+once when it merges, a stack's too, and to `5-archives` at `close`. A CR that opens no PR (an
+analysis, a QA: its output is findings) is handed back `findings ready` (`handback --no-pr`);
+your acceptance (`order accept`) moves it to `3-done` as **done**, neither merged nor dropped,
+with a `delivery.md`, and the findings you keep become inbox items. An inbox, backlog or
+`3-ready` item whose grill answered it goes straight to `5-archives` with your justification
+(`triage --done`), with no batch. `order drop` names where a
 CR goes, and you say it (the Chief of Staff asks when you have not): `6-trash/` (cancelled; it
 does not return to the backlog by itself), `3-ready/` (the next batch) or `2-backlog/P1`..`P4`
 (postponed or handed off); never the inbox. Whatever the destination, the CR keeps its work, its worktree, its
@@ -62,7 +68,7 @@ may also hold `prototypes/NN-<idea>/` and `experiments/`, created only when used
 with the CR like its documents. A backlog CR may hold a `waits.json` (`wait <folder> add`): its typed waits, published and moved
 with the folder; `open` or `order add` carries its open waits into the batch's record and removes
 the file, and `order drop` writes a dropped CR's open waits back into one. The archive
-has two places: the surface's `5-archives/` (with a `delivery.md`: the PR, the merge time) and,
+has two places: the surface's `5-archives/` (with a `delivery.md`: the PR, the merge time; for a CR ended done, no PR and your words) and,
 by the project's setting (default no), a cleaned copy in the CR's PR, in external mode.
 
 A CR that waits for something outside the batch carries typed **waits**: `chantier wait <cr> add <type>` records one (an `answer`, an `approval`, a `pipeline` with its PR or MR, or a `merge`; `--ref`, `--link` and `--note` say what and why) and `chantier wait <cr> clear <id>` clears it; `status` shows each open wait, and the forge hub appends a `wait-cleared@1` line when the forge shows a PR wait met. A Driver, the stack driver and a QA driver hold a short **lease** on their unit (`chantier lease <unit> renew`, or `hold` to keep it live for a bounded time while a long step runs): `take --reclaim` takes a CR again once the steering session checked that its Driver ended, and while the lease is live only on your word. `chantier access [write|claim|push] [<cr>]` changes nothing: it says why this session may or may not write the planning folder, claim a CR or push its branch. `chantier brief <role>` writes a role's start brief in the repository's git folder (`chantier/briefs/`), never in the planning folder.
@@ -93,8 +99,8 @@ then one line per finding, errors first. Exit 0 when there is no error (gaps pas
 `just validate` calls it and keeps no validation of its own.
 
 The agents own the worktrees as they own git: a CR's Driver creates its worktree and branch
-(named by chantier, next to the repository), the CLI removes a merged CR's when the batch's last CR ends (a leftover it cannot remove is kept and named, and `close` names it), and the Chief of Staff
-removes a dropped CR's only on your word. When every CR has ended (merged, cancelled or abandoned), the batch is
+(named by chantier, next to the repository), the CLI removes a merged or done CR's when the batch's last CR ends (a done CR's with commits of its own is kept) (a leftover it cannot remove is kept and named, and `close` names it), and the Chief of Staff
+removes a dropped CR's only on your word. When every CR has ended (merged, done, cancelled or abandoned), the batch is
 **paused** (`chantier pause`), not closed: its cost to date is computed and shown, and the
 steering session stays idle. Several CRs can be added to a paused batch, which stays paused until the first one starts, then runs
 again; it pauses again at the end, with the cost to date grown. A batch is closed only on your

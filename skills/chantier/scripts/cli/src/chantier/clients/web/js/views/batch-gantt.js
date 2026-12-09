@@ -94,12 +94,12 @@ const cross = (width, cy) =>
   html`<g class="cross queued"><title>${t('batch.gantt_not_started')}</title><line x1="${width - 2 * END}" y1="${cy - END}" x2="${width - 2}" y2="${cy + END}"></line><line x1="${width - 2 * END}" y1="${cy + END}" x2="${width - 2}" y2="${cy - END}"></line></g>`;
 
 // A started CR's bar: its segments, its start time at the left end and, once finished, its end
-// time and a round end mark (merged green, cancelled or abandoned grey).
+// time and a round end mark (merged or done green, cancelled or abandoned grey).
 function bar(c, scale, cy) {
   const { started_at: from, ended_at: to, segments } = c.times;
   const top = cy - BAR / 2 - 4;
   const end = to
-    ? html`<circle class="mark ${c.state === 'merged' ? 'merged' : 'queued'}" cx="${scale.pct(to)}%" cy="${cy}" r="${END}" fill="currentColor"></circle><text class="gt-t" x="${scale.pct(to)}%" y="${top}" text-anchor="end">${hhmm(to)}</text>`
+    ? html`<circle class="mark ${['merged', 'done'].includes(c.state) ? c.state : 'queued'}" cx="${scale.pct(to)}%" cy="${cy}" r="${END}" fill="currentColor"></circle><text class="gt-t" x="${scale.pct(to)}%" y="${top}" text-anchor="end">${hhmm(to)}</text>`
     : '';
   return html`${segments.map((s) => segment(c, s, scale, cy))}<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>${end}`;
 }

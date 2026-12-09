@@ -204,11 +204,11 @@ def test_the_totals_and_the_cost(world: World) -> None:
     )
     got = world.get("day", "2026-11-20")
     assert got["totals"] == {
-        "merged": 2, "dropped": 1, "opened": 1, "releases": 1,
+        "merged": 2, "done": 0, "dropped": 1, "opened": 1, "releases": 1,
         "cost_usd": 3.75, "cost_partial": True,
     }  # fmt: skip
     (only,) = got["days"]
-    assert only["counts"] == {"merged": 2, "dropped": 1, "opened": 1, "releases": 1}
+    assert only["counts"] == {"merged": 2, "done": 0, "dropped": 1, "opened": 1, "releases": 1}
     kinds = {e["cr"]: e for e in only["items"] if e["kind"] != "opened"}
     assert kinds["CR-3"]["kind"] == "release" and kinds["CR-3"]["version"] == "1.2.3"
     assert kinds["CR-2"]["to"] == "2-backlog/P2" and kinds["CR-2"]["folder"] == "5-archives/CR-2"

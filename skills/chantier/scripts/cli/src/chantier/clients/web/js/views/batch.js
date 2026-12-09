@@ -12,7 +12,14 @@ import { $, delegate, html } from '../core/dom.js';
 import { usd } from '../core/format.js';
 import { TABS } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
-import { abandonedOf, mergedOf, recordRows, shownRecord, totalOf } from '../model/history.js';
+import {
+  abandonedOf,
+  doneOf,
+  mergedOf,
+  recordRows,
+  shownRecord,
+  totalOf,
+} from '../model/history.js';
 import { counts, noCrYet } from '../model/semantics.js';
 import { spentAge } from '../model/spend-age.js';
 import { t } from '../model/words.js';
@@ -78,19 +85,23 @@ function figures(batch, now) {
   return html`<div class="bhead">${kpi({ label: t('batch.slots'), value: `${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}`, sub: slotsSub(batch, c) })}${kpi({ label: t('batch.working'), value: c.working, sub: t('batch.blocked', { n: c.blocked }) })}${kpi({ label: t('batch.handed_ready'), value: c.ready, sub: t('batch.review_merged', { a: c.review, b: c.merged }) })}${kpi({ label: t('batch.spent'), value: usd(batch.spent_usd), extra: spent, sub: t('batch.of_budget', { budget: usd(batch.budget_usd) }) + (old ? ` · ${old}` : '') })}</div>`;
 }
 
-// What the "dropped" figure says under it: the cancelled word, and the abandoned releases apart.
-function droppedSub(abandoned) {
-  const word = t('state.cancelled');
-  return abandoned ? `${word} · ${t('batch.fold_abandoned', { n: abandoned })}` : word;
+// What the "dropped" figure says under it: the cancelled word, and the abandoned releases and the
+// CRs done with no PR apart (neither counted as dropped).
+function droppedSub(abandoned, done) {
+  const parts = [t('state.cancelled')];
+  if (abandoned) parts.push(t('batch.fold_abandoned', { n: abandoned }));
+  if (done) parts.push(t('batch.fold_done', { n: done }));
+  return parts.join(' · ');
 }
 
 // A closed record's figures: merged of the total, the dropped ones, the rounds summed, spent against
 // the budget; from the record only.
 function recordFigures(rec) {
   const abandoned = abandonedOf(rec);
+  const done = doneOf(rec);
   const rounds = (rec.crs ?? []).reduce((n, c) => n + (c.rounds ?? 0), 0);
   const spent = meter([{ n: rec.cost_usd ?? 0, color: 'var(--accent)' }], rec.budget_usd);
-  return html`<div class="bhead">${kpi({ label: t('batch.rec_merged'), value: `${mergedOf(rec)}/${totalOf(rec)}`, sub: t('batch.rec_merged_sub', { n: totalOf(rec) }) })}${kpi({ label: t('batch.rec_dropped'), value: totalOf(rec) - mergedOf(rec) - abandoned, sub: droppedSub(abandoned) })}${kpi({ label: t('batch.rec_rounds'), value: rounds, sub: t('batch.rec_rounds_sub') })}${kpi({ label: t('batch.spent'), value: usd(rec.cost_usd), extra: spent, sub: t('batch.of_budget', { budget: usd(rec.budget_usd) }) })}</div>`;
+  return html`<div class="bhead">${kpi({ label: t('batch.rec_merged'), value: `${mergedOf(rec)}/${totalOf(rec)}`, sub: t('batch.rec_merged_sub', { n: totalOf(rec) }) })}${kpi({ label: t('batch.rec_dropped'), value: totalOf(rec) - mergedOf(rec) - abandoned - done, sub: droppedSub(abandoned, done) })}${kpi({ label: t('batch.rec_rounds'), value: rounds, sub: t('batch.rec_rounds_sub') })}${kpi({ label: t('batch.spent'), value: usd(rec.cost_usd), extra: spent, sub: t('batch.of_budget', { budget: usd(rec.budget_usd) }) })}</div>`;
 }
 
 const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };

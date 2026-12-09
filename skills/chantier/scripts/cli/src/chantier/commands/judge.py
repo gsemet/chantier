@@ -9,6 +9,7 @@ import argparse
 
 from chantier.commands.activity import stopped_agents
 from chantier.commands.wait_view import wait_line
+from chantier.core import no_pr
 from chantier.core.batch import check_epoch, find_cr_batch, read_batch, require_epoch, stale_epoch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
@@ -95,7 +96,10 @@ def judge(args: argparse.Namespace) -> list[str]:
         out.append(waits)
     if args.record is None:
         if text is not None:
-            out.append(DECIDE.format(cr=cr, n=args.epoch))
+            decide = DECIDE.format(cr=cr, n=args.epoch)
+            if no_pr.findings_ready(c):  # no merge: the user's `order accept` ends it
+                decide = decide.replace("the merge is the user's", "the acceptance is the user's")
+            out.append(decide)
         elif why == "in the stack" and (step := step_lines(d, events)):
             out += next_line(out, step[0].replace("--epoch <n>", f"--epoch {d.foreman_epoch}"))
         return out

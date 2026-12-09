@@ -7,6 +7,7 @@ from typing import Any
 from chantier.core import ended
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import (
     LIVE,
     BatchRecord,
@@ -92,11 +93,19 @@ def apart(c: CrEntry) -> bool:
 
 
 def _open_owner(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
-    """The open CR whose branch `c.start_on` names, other than `c`."""
+    """The open CR whose branch `c.start_on` names, other than `c`, and that holds a place (not
+    handed back with no PR)."""
     if not c.start_on:
         return None
     return next(
-        (x for x in crs if x.branch == c.start_on and x.id != c.id and x.status not in ENDED),
+        (
+            x
+            for x in crs
+            if x.branch == c.start_on
+            and x.id != c.id
+            and x.status not in ENDED
+            and not holds_no_place(x)
+        ),
         None,
     )
 
@@ -142,9 +151,9 @@ def base_owner(crs: list[CrEntry], c: CrEntry, mode: str | None) -> CrEntry | No
 
 def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
     """In a series, the nearest CR below `c` in the order (`releases.ranked`), a release
-    included, that is no fix of a release that stays, not cancelled or abandoned and not out of
-    order; a merged one counts, it is met. None for a release (its waits say what is under it)
-    and for such a fix."""
+    included, that is no fix of a release that stays, not cancelled or abandoned, not out of
+    order and not handed back with no PR (it holds no place); a merged one counts, it is met. None
+    for a release (its waits say what is under it) and for such a fix."""
     if not is_change(crs, c):
         return None
     order = ranked(crs)
@@ -156,6 +165,7 @@ def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
             for x in reversed(below)
             if not fix_apart(crs, x)
             and x.status not in {"cancelled", ABANDONED}
+            and not holds_no_place(x)
             and not out_of_order(crs, x, "series")
         ),
         None,
@@ -182,12 +192,12 @@ def _met(waiter: CrEntry, c: CrEntry, mode: str | None) -> bool:
         return False
     if is_release(waiter):
         return c.status in ENDED or (mode in {"stack", "series"} and c.status == "ready")
-    return c.status in {"ready", "merged"} or merged_release(c)
+    return c.status in {"ready", "merged", ended.DONE} or merged_release(c)
 
 
 def waits_for(crs: list[CrEntry], c: CrEntry, mode: str | None = "parallel") -> list[str]:
     """The CRs not yet met: those of `after`, then, in a series, the predecessor. For a CR, met
-    is ready or merged, or a release whose PR is merged (a cancelled one stays unmet); for a
+    is ready, merged or done, or a release whose PR is merged (a cancelled one stays unmet); for a
     release, ready or ended in an ordered batch (stack or series: it is prepared on top of
     them), ended in a parallel one (no branch holds all the work until they are merged), and an
     earlier release only once it ended, in every mode. A CR that carries the changes of a CR that

@@ -9,6 +9,7 @@ from chantier.status.gate import event_step
 from chantier.status.words import ENDED
 
 AHEAD = ("Shipped", "Handed back")
+AHEAD_NO_PR = ("Handed back", "Accepted")  # handed back with no PR: nothing is shipped
 
 
 def _carried_note(e: EventRecord) -> str:
@@ -34,12 +35,15 @@ def step_entries(
         "verdict": ("Verdict", result, head),
         "ship": ("Shipped", "", e.pr if e.pr is not None else ""),
         **({"carry": ("Carried", "", _carried_note(e))} if kind == "carry" else {}),
+        **({"order": ("Accepted", "", note)} if e.order_kind == "accept" else {}),
     }
     if kind in plain:
         return [plain[kind]]
     if kind == "handback":
         if result != "ready":
             return [("Blocked", "", note)]
+        if e.no_pr:  # findings ready: the verdict the hand-back saw, no long gate
+            return [("Handed back", str(e.verdict or ""), f"findings ready, no PR: {note}")]
         # handed back with no long gate pass of its own: the exemption, the waiver or the
         # carried pass is shown, in the words of the "Long gate" column
         says = event_step(d, e)
@@ -61,9 +65,10 @@ def steps(d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> list[dict[st
             out.append({"name": name, "done": True, "verdict": verdict, "note": note, "at": e.t})
     if c.status not in ENDED and c.kind != "release":
         seen = {s["name"] for s in out}
+        ahead = AHEAD_NO_PR if c.no_pr is not None else AHEAD
         out += [
             {"name": name, "done": False, "verdict": "", "note": "", "at": ""}
-            for name in AHEAD
+            for name in ahead
             if name not in seen
         ]
     return out

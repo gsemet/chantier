@@ -20,7 +20,7 @@ from chantier.core import leases
 from chantier.core.batch import check_epoch, require_epoch, resolve_batch
 from chantier.core.batch_records import check_closable, number_of, read_retro
 from chantier.core.clock import now
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import branch_exists
 from chantier.core.ids import normalize_batch
@@ -186,7 +186,8 @@ def _apart_lines(batch: str, apart: list[Ending]) -> list[str]:
 
 
 def _to_remove(repo: Repo, d: BatchRecord) -> list[str]:
-    """The dropped CRs' worktrees and branches, and what still exists of the merged CRs'."""
+    """The dropped CRs' worktrees and branches, and what still exists of the merged and done
+    CRs', never a done CR's kept with commits of its own (`_done_kept` names those)."""
     clone = repo.clone if repo.external else repo.root
     dropped = [
         f"{c.id} (dropped) worktree {c.worktree} branch {c.branch}"
@@ -194,15 +195,26 @@ def _to_remove(repo: Repo, d: BatchRecord) -> list[str]:
         if c.status == "cancelled" and not c.moved_to()
     ]
     for c in d.crs:  # a merged CR's leftovers: the worktree folder, the branch, what still exists
-        if c.status != "merged":
+        if c.status not in {"merged", DONE} or tidy.done_kept(repo, c):
             continue
         left = [
             *([f"worktree {c.worktree}"] if c.worktree and Path(c.worktree).exists() else []),
             *([f"branch {c.branch}"] if branch_exists(c.branch, clone) else []),
         ]
         if left:
-            dropped.append(f"{c.id} (merged) {' '.join(left)}")
+            dropped.append(f"{c.id} ({c.status}) {' '.join(left)}")
     return dropped
+
+
+def _done_kept(repo: Repo, d: BatchRecord) -> list[str]:
+    """The done CRs whose worktree and branch stay (`tidy.done_kept`): named on a line of their
+    own, never among the leftovers to remove."""
+    kept = [
+        f"{c.id} worktree {c.worktree or 'none'} branch {c.branch or 'none'} ({why})"
+        for c in d.crs
+        if (why := tidy.done_kept(repo, c))
+    ]
+    return [f"kept, done with commits of their own: {'; '.join(kept)}"] if kept else []
 
 
 def _kept(repo: Repo, d: BatchRecord) -> list[str]:
@@ -282,12 +294,13 @@ def _closing(
         meta,
     )
     tail = [
-        "the trashed CRs and the merged CRs' leftovers, to remove on the same word where they "
-        f"still exist (`git {'-C ' + repo.clone.as_posix() + ' ' if repo.external else ''}"
+        "the trashed CRs and the merged and done CRs' leftovers, to remove on the same word where "
+        f"they still exist (`git {'-C ' + repo.clone.as_posix() + ' ' if repo.external else ''}"
         "worktree remove --force`, `git branch -D`; for a folder git no longer knows, "
         f"`git worktree prune` once it is deleted): {'; '.join(dropped) or 'none'}",
         f"kept, moved out with their work: {'; '.join(_kept(repo, d)) or 'none'}",
         *_abandoned(d),
+        *_done_kept(repo, d),
         *_apart_lines(batch, apart),
         *_live_lease_lines(repo, d),
         "final cost, up to now (nothing runs):",

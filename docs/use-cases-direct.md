@@ -64,7 +64,7 @@ gives a number back), and holding one CR out of the order (`order hold`, then `o
 
 ## When the batch is paused, and when you close it
 
-When every CR has ended (merged, cancelled or abandoned), the CLI removes the merged CRs' worktrees and
+When every CR has ended (merged, done, cancelled or abandoned), the CLI removes the merged and done CRs' worktrees and
 branches and pauses the batch, and the Chief of Staff gives you the Completion report: the cost to date, what the
 batch did not prove, the inbox ideas ready for a grill. Now it can grill, with you, in this
 session.
@@ -77,7 +77,7 @@ the end, with the cost to date grown. A CR you send to the running batch (see [R
 > "Close the batch."
 
 Only on your word, and exactly as in Foreman mode: the check and the final cost, then your yes,
-then the batch's own files are deleted, each merged CR moves to `5-archives`, and the dropped CRs' worktrees and branches are removed. In
+then the batch's own files are deleted, each merged or done CR moves to `5-archives`, and the dropped CRs' worktrees and branches are removed. In
 direct mode the check counts only your Drivers as something that runs, never your own session: on
 Claude Code their transcripts; on Copilot, until `copilot-close-end-event` lands, their live leases. Without a recorded steering transcript, nothing can be priced and `close` refuses, unless you say yes to closing with the cost unknown (`close --unpriced`, then `close --unpriced --yes`). A Driver that is stopped but whose transcript is gone or cannot be read passes on your word alone (`close --stopped <name>`), not while its CR holds a live lease; the total is then a floor that names it.
 

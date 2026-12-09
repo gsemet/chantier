@@ -1,9 +1,10 @@
-"""The word a ready CR reads (`ready locally`, `PR in draft`, `ready to merge`) and what a PR in
-draft waits for, from the record: the stack's order, and for a CR the stack driver has not placed
-its PR's base on the forge as `ship` last read it."""
+"""The word a ready CR reads (`findings ready`, `ready locally`, `PR in draft`, `ready to merge`)
+and what a PR in draft waits for, from the record: the stack's order, and for a CR the stack
+driver has not placed its PR's base on the forge as `ship` last read it."""
 
 from __future__ import annotations
 
+from chantier.core import no_pr
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import allows_merge, holding, marked
 from chantier.core.repo import Repo
@@ -14,6 +15,7 @@ from chantier.stacks import chain, held_text, stack_base
 READY_LOCALLY = "ready locally"
 PR_IN_DRAFT = "PR in draft"
 READY_TO_MERGE = "ready to merge"
+FINDINGS_READY = no_pr.FINDINGS_READY  # handed back with no PR: never one of the three above
 
 
 def held_for_grant(d: BatchRecord, c: CrEntry) -> bool:
@@ -27,8 +29,9 @@ def held_reason(d: BatchRecord, c: CrEntry) -> str | None:
     """Why a ready CR is not to be merged, whatever its PR's state: it carries the changes of a CR
     that left or a release that was abandoned, a running release does not wait for it (each such
     release with the command that puts the CR among its waits, joined by `; `), or it is a release
-    PR its grant keeps a draft. None for any other CR."""
-    if c.status != "ready":
+    PR its grant keeps a draft. None for any other CR, and for a CR handed back with no PR: it
+    is not merged."""
+    if c.status != "ready" or no_pr.findings_ready(c):
         return None
     if marks := marked(c):
         return f"carries {', '.join(marks)}'s changes"
@@ -75,6 +78,8 @@ def _ready_word(d: BatchRecord, c: CrEntry, repo: Repo, seen: frozenset[str]) ->
     ends in `PR in draft`)."""
     if c.status != "ready":
         return None
+    if no_pr.findings_ready(c):  # first: a PR recorded on it is not delivered by it
+        return FINDINGS_READY
     if not c.pr:
         return READY_LOCALLY
     if c.pr_draft is not False or out_of_order(d.crs, c, d.mode) or held_reason(d, c):
@@ -148,6 +153,15 @@ def _apart_text(d: BatchRecord, c: CrEntry) -> str:
     return f"{own}: back once its wait is cleared"
 
 
+def rebase_off(d: BatchRecord, c: CrEntry) -> str | None:
+    """What a PR whose base on the forge is the branch of a CR handed back with no PR needs: a
+    rebase off that branch, never a wait (that CR delivers nothing); None for any other PR."""
+    on = next((x for x in d.crs if c.pr_base and x.branch == c.pr_base and x.id != c.id), None)
+    if on is None or not no_pr.holds_no_place(on):
+        return None
+    return f"a rebase off {on.id}'s branch ({on.id} ends with no PR)"
+
+
 def draft_waited(d: BatchRecord, c: CrEntry, repo: Repo) -> CrEntry | str | None:
     """What a PR in draft waits for: for a held CR, the text of its hold; for a parked CR, or one
     that waits with an apart CR, what it waits for and its way back. For a CR the stack driver
@@ -157,9 +171,10 @@ def draft_waited(d: BatchRecord, c: CrEntry, repo: Repo) -> CrEntry | str | None
     branch it is, else the branch. Otherwise the CR whose branch its PR sits on, on the forge, when
     that CR is not out of draft; else the CR under it in the stack not yet out of draft, else the
     CR whose branch its base is, else the base branch itself (no CR of the batch), else None (its
-    own turn out of draft)."""
-    if out_of_order(d.crs, c, d.mode):
-        return _apart_text(d, c)
+    own turn out of draft). A PR on the branch of a CR handed back with no PR: `rebase_off`."""
+    first = _apart_text(d, c) if out_of_order(d.crs, c, d.mode) else rebase_off(d, c)
+    if first is not None:
+        return first
     default: str = repo.config["default_branch"]
     by_forge = _by_forge_base(d, c)
     if by_forge:
@@ -195,6 +210,8 @@ def draft_clause(d: BatchRecord, c: CrEntry, repo: Repo, prepared: bool) -> str:
     waited = draft_waited(d, c, repo)
     if out_of_order(d.crs, c, d.mode):
         return f"{own} {state}; it waits: {waited}"
+    if off := rebase_off(d, c):
+        return f"{own} {state}; it needs {off}"
     if waited is None:
         what = "for its turn out of draft"
     elif isinstance(waited, str):
@@ -228,5 +245,8 @@ def do_not_merge(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
 
 
 def state_word(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
-    """The state as a person reads it: the CR's status, a ready CR by its word."""
+    """The state as a person reads it: the CR's status, a ready CR by its word (a CR handed back
+    with no PR followed by `NOT VERIFIED` or `no verdict` when that is so)."""
+    if no_pr.findings_ready(c):
+        return no_pr.findings_words(c)
     return ready_word(d, c, repo) or c.status

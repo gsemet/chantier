@@ -51,7 +51,9 @@ def running(repo: Repo, d: BatchRecord) -> tuple[list[str], list[Ending], list[E
     cause. The Foreman's session tree is all the CLI knows: a Driver run from another session of
     the user's is not in it. The Chief of Staff's own session is not counted (its subagents are)."""
     causes = [
-        f"{c.id} is {c.status}, not merged or cancelled" for c in d.crs if c.status not in ENDED
+        f"{c.id} is {c.status}, not merged, done or cancelled"
+        for c in d.crs
+        if c.status not in ENDED
     ]
     causes += [f"order {o.id} ({o.kind}) is open" for o in d.orders if not o.done]
     if d.stack_agent:

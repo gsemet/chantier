@@ -828,7 +828,7 @@ test('the board shows each label the CLI draws unchanged, one icon per state', a
   await ui.unmount()
 })
 
-test('only a PR ready to merge waits for the user: a draft or a CR ready locally does not', async ($, on) => {
+test('a PR ready to merge or findings ready wait for the user: a draft or a CR ready locally does not', async ($, on) => {
   mock.clock(on)
   const w = world(on)
   const ready = (readiness: string, label: string) => row({ state: 'ready', readiness, label })
@@ -843,6 +843,15 @@ test('only a PR ready to merge waits for the user: a draft or a CR ready locally
   expect(await shownWith(ready('ready to merge', '🟢 ready to merge Notify 1/3'))).toContain('Waiting for you (1)')
   expect(await shownWith(ready('PR in draft', '🟤 PR in draft, waits for CR-2'))).toContain('Waiting for you (0)')
   expect(await shownWith(ready('ready locally', '🟣 ready locally Notify 1/3'))).toContain('Waiting for you (0)')
+  expect(await shownWith(ready('findings ready', '🔵 findings ready Notify 1/3'))).toContain('Waiting for you (1)')
+  // an index with its counts draws the states: findings ready have their own group, never Ready to merge
+  w.put(INDEX, index({ batches: [batch({ ...NEW, crs: [ready('findings ready', '🔵 findings ready')] })] }))
+  await openBoard($)
+  const ui = await board($)
+  const grouped = (await words(ui)) as string
+  await ui.unmount()
+  expect(grouped).toContain('Findings ready (1)')
+  expect(grouped).not.toContain('Ready to merge (')
 })
 
 test('Backlog, Merged and Trashed are folded and open when pressed', async ($, on) => {
@@ -1707,13 +1716,17 @@ for (const [over, word] of [
 test('a folded (paused) batch carries its counters on its title; an open one does not', async ($, on) => {
   mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
   const w = world(on)
-  for (const [state, has] of [['paused', true], ['running', false]] as const) {
-    w.put(INDEX, index({ batches: [batch({ ...NEW, state, spent_usd: 12.4 })] }))
+  for (const [state, has, counts, words] of [
+    ['paused', true, NEW.counts, '2 merged of 6'],
+    ['running', false, NEW.counts, '2 merged of 6'],
+    ['paused', true, { ...NEW.counts, done: 1 }, '2 merged, 1 done of 6'],
+  ] as const) {
+    w.put(INDEX, index({ batches: [batch({ ...NEW, counts, state, spent_usd: 12.4 })] }))
     await openBoard($)
     const ui = await board($)
     const title = (await label(ui, `fold-batch-${BATCH}`)) as string
     expect(title.includes('$12.40')).toBe(true)
-    expect(title.includes('2 merged of 6')).toBe(has)
+    expect(title.includes(words)).toBe(has)
     await ui.unmount()
   }
 })

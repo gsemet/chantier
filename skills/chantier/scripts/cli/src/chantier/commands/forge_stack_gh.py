@@ -15,6 +15,7 @@ from chantier.commands.forge_stack_gitlab import GITLAB_LINK
 from chantier.commands.forge_stack_shared import NOT_ONE_REPOSITORY, Where
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import holds_no_place
 from chantier.core.releases import ranked
 from chantier.core.repo import Repo
 from chantier.rails import ENDED
@@ -110,7 +111,7 @@ def held_outside(outside: list[int], apart: Apart) -> str:
         if said:
             parts.append(f"it also held {said}, {kind} out of the stack: left out")
     for n in [n for n in outside if n in waiting]:
-        parts.append(f"it also held #{n} of {waiting[n][0]}, waits with {waiting[n][1]}: left out")
+        parts.append(f"it also held #{n} of {waiting[n][0]}, {waiting[n][1]}: left out")
     if mine:
         said = " ".join(f"#{n} of {left[n]}" for n in mine)
         parts.append(f"it also held {said}: a plain PR until it joins again")
@@ -173,7 +174,7 @@ def unstack_rows(args: argparse.Namespace) -> tuple[list[dict[str, Any]], Where 
     rows: list[dict[str, Any]] = []
     where = None
     for c in ranked(data.crs):  # bottom first, each release at its place
-        if c.status in ENDED or not c.pr:
+        if c.status in ENDED or not c.pr or holds_no_place(c):  # no place, even with a PR
             continue
         host, owner, name, number = pr_parts(c.pr)
         if where not in (None, (host, owner, name)):

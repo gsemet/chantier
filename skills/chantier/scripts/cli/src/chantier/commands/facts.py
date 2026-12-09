@@ -24,7 +24,7 @@ from chantier.commands.forge_base import is_stacked, stacked_read
 from chantier.commands.stack_rows import branch_ref, shown_pr
 from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC0414 - re-exported
 from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
-from chantier.core import leases
+from chantier.core import leases, no_pr
 from chantier.core.heads import gate_passed
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.releases import fix_apart, grant_of
@@ -221,6 +221,8 @@ def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:
     lines = []
     if c.status == "blocked":
         lines.append(f"blocked: {c.blocked_reason}")
+    if c.no_pr is not None:  # handed back with no PR: what its hand-back saw
+        lines.append(f"no PR ({c.status}): {no_pr.summary(c)}")
     if c.kind == "release":
         lines.append(
             f"grant: {grant_line(grant_of(d, c))}; attempts {c.attempts}; "

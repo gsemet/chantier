@@ -15,9 +15,10 @@ from zoneinfo import ZoneInfo
 from chantier.board import reads
 from chantier.core import clock
 from chantier.core.cr_times import ended
-from chantier.core.ended import ABANDONED, ENDED
+from chantier.core.ended import ABANDONED, DONE, ENDED
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import read_batch_json, read_events
 from chantier.core.repo import RECORDS
 
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from chantier.board.projects import Project
     from chantier.core.repo import Repo
 
-ENDING = ("merged", "dropped", "release")
+ENDING = ("merged", DONE, "dropped", "release")
 TRASH = "6-trash"
 
 
@@ -86,7 +87,7 @@ def _dated(steps: list[dict[str, Any]], name: str) -> str | None:
 
 def _closed_cr(store: Any, batch: str, c: dict[str, Any], index: _Index) -> None:
     result = c.get("result")
-    if result not in {"merged", "dropped", ABANDONED}:
+    if result not in {"merged", DONE, "dropped", ABANDONED}:
         return
     base = {
         "cr": c.get("cr"),
@@ -105,8 +106,8 @@ def _closed_cr(store: Any, batch: str, c: dict[str, Any], index: _Index) -> None
         end = c.get("ended")
         if result == "merged" and c.get("kind") == "release":
             done = index.add("release", end, base, **tail, version=c.get("version"))
-        elif result == "merged":
-            done = index.add("merged", end, base, **tail)
+        elif result in ("merged", DONE):  # done: ended with no PR, its own word
+            done = index.add(result, end, base, **tail)
         else:  # an abandoned release is among the dropped, shown by its own word
             to = ABANDONED if result == ABANDONED else c.get("to")
             done = index.add("dropped", end, base, **tail, to=to)
@@ -137,7 +138,7 @@ def _running(repo: Repo, state: dict[str, Any], index: _Index) -> None:
             "cr": c.id,
             "title": row.get("title") or subject(c.title),
             "batch": d.id,
-            "pr": c.shown_pr(),
+            "pr": None if holds_no_place(c) else c.shown_pr(),  # a done CR delivered no PR
             "folder": row.get("folder"),
         }
         tail = {"rounds": c.round, "cost_usd": c.cost_usd, "cost_unpriced": c.cost_unpriced}
@@ -147,7 +148,9 @@ def _running(repo: Repo, state: dict[str, Any], index: _Index) -> None:
         if c.status not in ENDED:
             continue
         end = ended(own, c)
-        if c.status != "merged":
+        if c.status == DONE:
+            done = index.add(DONE, end, base, **tail)
+        elif c.status != "merged":
             to = ABANDONED if c.status == ABANDONED else c.left_to or TRASH
             done = index.add("dropped", end, base, **tail, to=to)
         elif c.kind == "release":
@@ -214,7 +217,7 @@ def day_bounds(zone: ZoneInfo, day: date) -> tuple[datetime, datetime]:
 
 
 def _counts() -> dict[str, int]:
-    return {"merged": 0, "dropped": 0, "opened": 0, "releases": 0}
+    return {"merged": 0, DONE: 0, "dropped": 0, "opened": 0, "releases": 0}
 
 
 ALL = "*"  # the address of "All projects": every project of the surface

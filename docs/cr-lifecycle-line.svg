@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 322" width="1000" height="322" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Life of a change request, in one line</title>
-  <desc>A change request (CR) goes through ten steps, in one line, from your request to your merge, and each step names who acts. Intent: you. Grill: the Chief of Staff or a Griller, with you. Spec: the spec-writer. Spec critic, drawn dashed because it does not always run: the spec critic, when impactful. Driver: the CR driver, with its Coder, Inspector and gate. Ready locally, drawn dashed and rare, no PR yet: the driver hands back. PR in draft: the driver opens the PR, then CI runs. Verifier: the Verifier, at the pushed head. Ready to merge: the driver, or the stack driver, takes the PR out of draft. You merge the PR/MR.</desc>
+  <desc>A change request (CR) goes through ten steps, in one line, from your request to your merge, and each step names who acts. Intent: you. Grill: the Chief of Staff or a Griller, with you. Spec: the spec-writer. Spec critic, drawn dashed because it does not always run: the spec critic, when impactful. Driver: the CR driver, with its Coder, Inspector and gate. Ready locally, drawn dashed and rare, no PR yet: the driver hands back. PR in draft: the driver opens the PR, then CI runs. Verifier: the Verifier, at the pushed head. Ready to merge: the driver, or the stack driver, takes the PR out of draft. You merge the PR/MR. A CR whose spec says it opens no PR (an analysis, a QA pass) takes a shorter way: the driver hands back its findings, findings ready (🔵), the Verifier checks the worktree's head, and you accept them: the CR is done (☑️).</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
     </marker>
   </defs>
-  <rect width="1000" height="290" fill="#f8fafc"/>
+  <rect width="1000" height="322" fill="#f8fafc"/>
   <text x="16" y="44" font-size="30" font-weight="700" fill="#0f172a">🔄 Life of a change request, in one line</text>
   <text x="16" y="72" font-size="16" fill="#475569">From your request to your merge, step by step, and who acts at each step.</text>
   <text x="16" y="98" font-size="13.5" fill="#334155">👤 you · 🤵 Chief of Staff · 🔥 Griller (optional) · ✍️ spec-writer · 🧐 spec critic · 🚜 driver · 🔨 worker · 🧱 stack driver</text>
@@ -69,4 +69,5 @@
   <text x="949.9" y="156" font-size="17" font-weight="700" fill="#14532d" text-anchor="middle">👤 you</text>
   <text x="949.9" y="178" font-size="17" font-weight="700" fill="#14532d" text-anchor="middle">merge</text>
   <text x="949.9" y="202" font-size="13.5" fill="#475569" text-anchor="middle">the PR/MR</text>
+  <text x="16" y="304" font-size="13.5" fill="#475569">No PR (an analysis, a QA pass): 🚜 hands back 🔵 findings ready · ✅ Verifier at the worktree's head · 👤 you accept → ☑️ done</text>
 </svg>

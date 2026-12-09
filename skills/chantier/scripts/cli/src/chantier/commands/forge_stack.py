@@ -299,7 +299,7 @@ def _check_two(
         if n in held
     ]
     lines += [
-        f"check 2: #{n} of {waiting[n][0]} waits with {waiting[n][1]}: left out of the stack and "
+        f"check 2: #{n} of {waiting[n][0]} {waiting[n][1]}: left out of the stack and "
         f"still in stack #{stack.get('number')}: `forge-stack rebuild`"
         for n in have
         if n in waiting

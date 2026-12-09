@@ -24,7 +24,7 @@ from chantier.commands.forge_base import read_state
 from chantier.commands.leases import refuse_hold
 from chantier.commands.merge_check import refuse_merge_commit
 from chantier.commands.release_rail import cleared_marks, refuse_held_draft, refuse_wrong_side
-from chantier.core import leases
+from chantier.core import leases, no_pr
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import read_text
@@ -187,16 +187,16 @@ def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
 
 
 def _foreign_crs(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> list[CrEntry]:
-    """The other CRs of the batch whose commits the head carries: not recorded merged (a release:
-    its PR), with a PR recorded, whose recorded head or remote branch tip is an ancestor of the
-    head and not of the remote default branch. Read-only git."""
+    """The other CRs whose commits the head carries: not merged (a release: its PR), a PR recorded
+    and not handed back with no PR, their recorded head or remote tip an ancestor of the head and
+    not of the remote default branch. Read-only git."""
     remote = repo.config["remote"]
     main = git(
         "rev-parse", "--verify", "--quiet", f"{remote}/{repo.config['default_branch']}",
         cwd=wt, check=False,
     )  # fmt: skip
     found = []
-    for o in d.crs:
+    for o in (x for x in d.crs if not no_pr.holds_no_place(x)):  # its hand-back named who holds it
         if o.id == c.id or o.status == "merged" or merged_release(o) or not o.pr:
             continue
         refs = [o.head] if o.head else []

@@ -10,6 +10,7 @@ from chantier.commands.gate_run import stop_gate, stopped_line
 from chantier.commands.joining import add_cr, check_joins, join_cr, join_paths
 from chantier.commands.opening import declare_dependencies
 from chantier.commands.orders_abandon import abandon
+from chantier.commands.orders_accept import accept
 from chantier.commands.orders_after import after
 from chantier.commands.orders_drop import drop
 from chantier.commands.orders_hold import hold, unhold
@@ -45,6 +46,7 @@ from chantier.status.due import restack_line
 
 CR_ORDERS = {
     "abandon",
+    "accept",
     "after",
     "drop",
     "merged",
@@ -284,6 +286,7 @@ def _qa(w: Word) -> list[str]:
 
 HANDLERS: dict[str, Callable[[Word], list[str]]] = {
     "abandon": abandon,
+    "accept": accept,
     "add": _add,
     "after": after,
     "drop": drop,

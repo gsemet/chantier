@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from chantier.core import no_pr
 from chantier.core.batch import Batch, move_directory
 from chantier.core.clock import now, stamp
 from chantier.core.ended import ENDED
@@ -232,21 +233,45 @@ def done_cr(batch: Batch, cr: CrEntry) -> list[str]:
     link the OS kept, for the caller to print."""
     if not cr.path:
         return []
-    paths = stage_layout(batch.repo)
-    source = cr_directory(batch.repo, cr)
-    moving = source.parent not in (paths["done"], paths["archives"], paths["trash"])
-    where = paths["done"] / source.name if moving else source
-    batch.repo.check_publish(
-        [source, where, *([where / "delivery.md"] if batch.repo.external else [])]
-    )
-    kept: list[str] = []
-    if moving:
-        relocate(batch, cr, where)
-        kept = drop_links(batch.repo, where)
+    kept = _to_done(batch, cr, delivery=batch.repo.external)
     cr.merged_at = cr.merged_at or now()
     folder = cr_directory(batch.repo, cr)
     if batch.repo.external and batch.repo.store.is_dir(rel_in(batch.repo.store.root, folder)):
         _delivery(batch.repo, cr, folder)
+    return kept
+
+
+def _to_done(batch: Batch, cr: CrEntry, delivery: bool) -> list[str]:
+    """Move an ended CR's folder to `3-done` and remove its links, unless it already left; with
+    `delivery`, its `delivery.md` is checked as published too. One line per link the OS kept."""
+    paths = stage_layout(batch.repo)
+    source = cr_directory(batch.repo, cr)
+    moving = source.parent not in (paths["done"], paths["archives"], paths["trash"])
+    where = paths["done"] / source.name if moving else source
+    batch.repo.check_publish([source, where, *([where / "delivery.md"] if delivery else [])])
+    if not moving:
+        return []
+    relocate(batch, cr, where)
+    return drop_links(batch.repo, where)
+
+
+def accepted_cr(batch: Batch, cr: CrEntry) -> list[str]:
+    """The user accepted a CR with no PR (`order accept`): its folder goes to `3-done` with its
+    work and findings, its links removed as at a merge, and `delivery.md` is written in both
+    planning modes. No merge time: `cr.no_pr.accepted` names its archive. Returns one line per
+    link the OS kept."""
+    if not cr.path:
+        return []
+    kept = _to_done(batch, cr, delivery=True)
+    folder = cr_directory(batch.repo, cr)
+    seen = cr.no_pr
+    if seen is not None and batch.repo.store.is_dir(rel_in(batch.repo.store.root, folder)):
+        batch.repo.store.write_text(
+            batch.repo.rel(folder / "delivery.md"),
+            no_pr.delivery_text(
+                seen.accepted or now(), seen.note or "", seen.pr, no_pr.accepted_trace(cr)
+            ),
+        )
     return kept
 
 
@@ -308,8 +333,9 @@ def trash_cr(batch: Batch, cr: CrEntry) -> None:
 
 def archive_name(cr: CrEntry, folder: Path) -> str:
     """`<YYMMDD-HHMM>-<number>-<slug>`: the merge time (UTC), so the archives keep the merge
-    order; a CR with no recorded merge time takes the time of the close."""
-    when = cr.merged_at
+    order; a CR that ended done takes the time of its acceptance, and a CR with no recorded time
+    the time of the close."""
+    when = cr.merged_at or (cr.no_pr.accepted if cr.no_pr is not None else None)
     try:
         day = datetime.strptime(str(when), "%Y-%m-%dT%H:%M:%SZ").strftime("%y%m%d-%H%M")
     except (TypeError, ValueError):
@@ -317,7 +343,10 @@ def archive_name(cr: CrEntry, folder: Path) -> str:
     return f"{day}-{folder.name}"
 
 
-TRIAGE_USAGE = "triage takes --priority P<n>, --ready, --inbox or --running-batch, one of them"
+TRIAGE_USAGE = (
+    "triage takes --priority P<n>, --ready, --inbox, --running-batch or --done --note <text>, "
+    "one of them"
+)
 
 
 def _destination(paths: dict[str, Path], source: Path, to: str) -> tuple[Path, str]:

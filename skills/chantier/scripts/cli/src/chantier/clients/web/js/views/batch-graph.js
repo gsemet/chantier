@@ -1,4 +1,4 @@
-// The batch graph: one column of CRs in up to three bands by state, top to bottom: Finished (merged,
+// The batch graph: one column of CRs in up to three bands by state, top to bottom: Finished (merged, done,
 // cancelled, abandoned), In progress (open, not queued), Coming (queued); a band with no CR is not
 // drawn. Within a band a CR comes after the CRs it waits for (its dependency level over all the
 // rows), ties in the record's order. An arrow goes from a CR to the one that waits for it, only while
@@ -69,7 +69,7 @@ const recordedNode = (c) =>
 function spark(c, now) {
   const at = c.times.state_at;
   if (!(Date.parse(now) - Date.parse(at) < BURST_MS)) return '';
-  const tone = isOpen(c) || c.state === 'merged' ? vstate(c) : 'queued';
+  const tone = isOpen(c) || ['merged', 'done'].includes(c.state) ? vstate(c) : 'queued';
   return html`<span class="spark ${tone}" title="${t('batch.changed_ago', { age: age(at, now) })}">${icon('spark')}</span>`;
 }
 

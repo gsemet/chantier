@@ -3,16 +3,18 @@
 // `crs` the rows of the batch; a `c` is one row.
 import { t } from './words.js';
 
-const CLOSED = ['merged', 'cancelled', 'abandoned'];
+const CLOSED = ['merged', 'done', 'cancelled', 'abandoned'];
 export const STATE_ORDER = [
   'blocked',
   'working',
   'ready',
+  'findings',
   'draft',
   'local',
   'waits',
   'queued',
   'merged',
+  'done',
 ];
 export const HEARTBEAT_MARGIN_MIN = 5;
 const MINUTE_MS = 60000;
@@ -21,7 +23,8 @@ export const isOpen = (c) => Boolean(c) && !CLOSED.includes(c.state);
 
 // An open PR: the CR is open and its PR is not already merged (`pr_merged`: the release PR its
 // merge recorded, while the release is still going).
-export const openPr = (c) => Boolean(c.pr) && !c.pr_merged && isOpen(c);
+// A CR that ends with no PR (`no_pr`: findings ready, or done) has none, even with one recorded.
+export const openPr = (c) => Boolean(c.pr) && !c.pr_merged && !c.no_pr && isOpen(c);
 export const isFix = (c) => c.kind === 'fix';
 export const isRelease = (c) => c.kind === 'release';
 // Outside the order of a stack or a series: a fix of a release that stays, a merged release.
@@ -30,11 +33,18 @@ export const crsOf = (batch) => batch?.crs ?? [];
 export const byState = (batch, state) => crsOf(batch).filter((c) => c.state === state);
 
 // A handed-back CR shows by the word the record derived: `ready` (ready to merge), `draft` (PR in
-// draft; also a record with no word) or `local` (ready locally). A queued CR held by its
-// dependencies shows as "waits"; any other keeps its own state.
-const READY_STATE = { 'ready to merge': 'ready', 'PR in draft': 'draft', 'ready locally': 'local' };
-const READY_WORDS = ['ready', 'draft', 'local'];
+// draft; also a record with no word), `local` (ready locally) or `findings` (findings ready: it
+// ends with no PR, `no_pr`). A queued CR held by its dependencies shows as "waits"; any other
+// keeps its own state.
+const READY_STATE = {
+  'ready to merge': 'ready',
+  'PR in draft': 'draft',
+  'ready locally': 'local',
+  'findings ready': 'findings',
+};
+const READY_WORDS = ['ready', 'draft', 'local', 'findings'];
 export function vstate(c) {
+  if (c.state === 'ready' && c.no_pr) return 'findings';
   if (c.state === 'ready') return READY_STATE[c.readiness] ?? 'draft';
   return c.state === 'queued' && c.waits?.length ? 'waits' : c.state;
 }
@@ -58,7 +68,7 @@ const rankOf = (c) => c.rank ?? c.order ?? 0;
 // The stack or the series, bottom first: the open CRs that stand in its order.
 export function chain(batch) {
   return crsOf(batch)
-    .filter((c) => isOpen(c) && !isApart(c))
+    .filter((c) => isOpen(c) && !isApart(c) && !c.no_pr)
     .sort((a, b) => rankOf(a) - rankOf(b));
 }
 
