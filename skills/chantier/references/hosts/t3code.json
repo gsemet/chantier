@@ -13,7 +13,7 @@
         "A provider or model the host lacks: take the next of `next=`. No effort option: start nothing and report the exact text.",
         "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "own-session-id",
@@ -423,7 +423,7 @@
         "A worker runs as the plugin's agent type `chantier:<role>` (`Agent`); a Driver through `delegate_task`, with no agent file.",
         "Role names in `hosts.t3code.roles` come from `skills/chantier/roles.yaml`; each role's default agent label is its role name."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "models",
