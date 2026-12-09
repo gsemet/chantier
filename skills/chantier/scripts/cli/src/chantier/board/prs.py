@@ -221,14 +221,16 @@ def _in_order(batch: dict[str, Any]) -> list[dict[str, Any]]:
     by_id = {c["cr"]: c for c in batch["crs"]}
     first = [by_id[i] for i in batch["merge_order"] if i in by_id]
     rest = [c for c in batch["crs"] if c["cr"] not in batch["merge_order"]]
-    return [c for c in [*first, *rest] if c["pr"]]
+    return [c for c in [*first, *rest] if c["pr"] and not c.get("no_pr")]  # no PR read: done
 
 
 def _closed_rows(record: dict[str, Any]) -> list[dict[str, Any]]:
     """A closed record's CRs that have a PR, as the CR shape `row_of` reads: by `order` when the
     record has it, else as listed. The record keeps no kind, branch, review flag nor state."""
     listed = [
-        (c.get("order", i), i, c) for i, c in enumerate(record.get("crs") or []) if c.get("pr")
+        (c.get("order", i), i, c)
+        for i, c in enumerate(record.get("crs") or [])
+        if c.get("pr") and c.get("result") != "done"
     ]
     return [
         {

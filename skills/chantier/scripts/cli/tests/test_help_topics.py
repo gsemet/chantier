@@ -35,7 +35,7 @@ handback-gate-draft=1691 closing=2002 pr-extras=1723 pr-images=2028 retake=7075
 retake-stack=1927 retake-notes=2697 cr-workers=3347 cr-rounds=2854 cr-review-step=997
 cr-ship=3565 cr-handback=1891 stack-restack=3605 stack-make=3321 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
-release-end=1150 qa-results=1060 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
+release-end=1278 qa-results=1060 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
 take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
 local-gate=1415 orders=1368 drop=1235 cleanup=1531 chain=2821 escalation=1331 lost-driver=7283
 lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
@@ -66,7 +66,7 @@ release-chief-after=2392 seat-handover=1526 demo=1493 host-allow-broad=1534 host
 host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
-release-evidence=1578 status-notes=2779
+release-evidence=1578 status-notes=2779 no-pr-handback=1663 no-pr-accept=1733
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).

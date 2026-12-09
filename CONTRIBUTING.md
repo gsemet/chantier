@@ -153,7 +153,7 @@ chantier is four things in one repository:
    page, a session's watcher, `chantier live`), and not otherwise, but for a board started with
    `--forge-always` by the Chief of Staff on a host that cannot run the watcher, which reads it
    every 20 s with or without a client (the user's answer of 2026-11-21), one query per
-   repository of each project whose running batch has a PR the record does not hold merged, cancelled or abandoned; it appends to that project's `forge-journal.jsonl`
+   repository of each project whose running batch has a PR the record does not hold merged, done, cancelled or abandoned; it appends to that project's `forge-journal.jsonl`
    (planning folder, never published) one line per merge the record does not hold and per CI
    turning red on a PR ready to merge, and nothing else; each session's watcher, run for the
    Chief of Staff's whole session with or without a batch, subscribes to the surface server's

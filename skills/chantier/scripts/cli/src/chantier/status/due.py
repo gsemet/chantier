@@ -7,7 +7,7 @@ from __future__ import annotations
 from itertools import takewhile
 from typing import NamedTuple
 
-from chantier.core import leases
+from chantier.core import leases, no_pr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
@@ -105,7 +105,8 @@ def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
             continue
         if not _asked(d, ("cr", c.id), freed_since(d, events, [c])):
             word = (ready_word(d, c, repo) or PR_IN_DRAFT).replace(" ", "-").lower()
-            text = f'{c.id} handed back {word}, no ask yet (`asks "{word} {c.id} …"`)'
+            said = word + no_pr.qualifier(c)  # `findings-ready, NOT VERIFIED` when that is so
+            text = f'{c.id} handed back {said}, no ask yet (`asks "{word} {c.id} …"`)'
             out.append(Due("judge", c.id, text))
     pieces = _stack_pieces(d)
     drafts = {c for _, ids in done_releases(d, events) for c in ids}

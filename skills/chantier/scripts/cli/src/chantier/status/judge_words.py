@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from chantier.commands.crs import carry_at
+from chantier.core import no_pr
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
@@ -89,7 +90,10 @@ def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's 
     local_gate: bool,
 ) -> str | None:
     """The one-line ask for a CR handed back ready; None for a blocked hand-back and for a CR of
-    a stack that is not alone (the stack's ask goes up with the stack's)."""
+    a stack that is not alone (the stack's ask goes up with the stack's). A CR handed back with
+    no PR holds no place in a stack: its ask is its own (`findings_ask`), in a stack batch too."""
+    if c.status == "ready" and no_pr.findings_ready(c):
+        return findings_ask(d, c)
     if c.status != "ready" or stack_open(d, c):
         return None
     word = word_of(repo, d, c)
@@ -110,4 +114,23 @@ def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's 
         parts.append(f"{merge}open waits: {'; '.join(what(w) for w in waits)}")
     if items := owed(repo, d, c, events, stopped):
         parts.append(f"owed before the merge: {'; '.join(items)}")
+    return " ".join(p for p in parts if p)
+
+
+def findings_ask(d: BatchRecord, c: CrEntry) -> str:
+    """The ask for a CR handed back with no PR, from the record alone: the word (with `NOT
+    VERIFIED` or `no verdict` when that is so), where its findings are in the CR's folder, the
+    verdict, each warning of the hand-back, the open waits, and the order that accepts them."""
+    seen = c.no_pr
+    word = no_pr.FINDINGS_READY.replace(" ", "-")
+    parts = [word, f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip()]
+    if qualifier := no_pr.qualifier(c).removeprefix(", "):
+        parts.append(f"({qualifier})")
+    if seen is not None and seen.findings:
+        parts.append(f"findings: {' '.join(seen.findings.split())}")
+    parts.append(f"{no_pr.verdict_words(c)};")
+    parts += [f"{w};" for w in no_pr.warning_lines(c)[1:]]
+    if waits := open_counted(c):
+        parts.append(f"open waits: {'; '.join(what(w) for w in waits)};")
+    parts.append(f"accept: `order accept {c.id} --note \"<the user's words>\"`, the user's word")
     return " ".join(p for p in parts if p)

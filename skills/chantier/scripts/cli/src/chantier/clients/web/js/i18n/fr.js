@@ -73,6 +73,8 @@ export default {
   'state.draft': 'PR en draft',
   'state.local': 'prête localement',
   'state.merged': 'mergé',
+  'state.findings': 'constats prêts',
+  'state.done': 'terminé',
   'state.closed': 'clos',
   'batch.deps_partial':
     "Dépendances tirées des dossiers archivés des CRs seulement : celles posées pendant le batch n'ont pas été gardées.",
@@ -174,6 +176,7 @@ export default {
   'ev.handback': 'rendu',
   'ev.ask': 'question au Chief of Staff',
   'ev.merged': 'mergé',
+  'ev.accepted': 'acceptée sans PR (terminée)',
   'ev.order': 'ordre',
   'ev.note': 'note',
   'priority.inbox': 'Inbox',

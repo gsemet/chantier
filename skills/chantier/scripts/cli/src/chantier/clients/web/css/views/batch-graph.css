@@ -120,7 +120,8 @@
   color: var(--state-blocked);
 }
 
-.batch .spark.working {
+.batch .spark.working,
+.batch .spark.findings {
   color: var(--state-working);
 }
 
@@ -144,7 +145,8 @@
   color: var(--state-queued);
 }
 
-.batch .spark.merged {
+.batch .spark.merged,
+.batch .spark.done {
   color: var(--state-merged);
 }
 

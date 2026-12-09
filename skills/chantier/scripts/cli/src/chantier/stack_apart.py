@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm, open_counted, what
@@ -28,7 +29,14 @@ def refuse_parked_waiting(c: CrEntry) -> None:
 
 def refuse_out_of_stack(d: BatchRecord, c: CrEntry) -> None:
     """`stack <crs>` and `stack --out-of-draft` of a parked CR, or of a dependent of a held or
-    parked one: refused, it stays out of the stack until the apart CR is back."""
+    parked one: refused, it stays out of the stack until the apart CR is back. A CR handed back
+    with no PR takes no place in it, even with a PR recorded."""
+    if holds_no_place(c):
+        raise ChantierError(
+            f"{c.id} was handed back with no PR: it takes no place in the stack; the user's "
+            f"`order accept {c.id}` ends it",
+            EXIT_PRECONDITION,
+        )
     if is_parked(c):
         raise ChantierError(
             f"{c.id} is parked out of the stack (since {hhmm(c.parked or '')}): "

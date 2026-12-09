@@ -9,7 +9,7 @@ from chantier.commands.activity import stopped_text
 from chantier.commands.batch_status_orders import ended_unrecorded
 from chantier.commands.leftover import ended_words
 from chantier.commands.writer_line import entry as writer_entry
-from chantier.core import leases
+from chantier.core import leases, no_pr
 from chantier.core.clock import age_minutes
 from chantier.core.endblockers import end_blockers
 from chantier.core.ended import ENDED
@@ -64,6 +64,8 @@ def _cr_row(
     events, stopped = seen
     row = f"{c.id} {state_word(d, c, repo)} r{c.round}/{round_limit(d, c)} {c.shown_pr() or '-'}"
     row += f" | long gate {gate_view(repo, d, c, events)['text']}"
+    if no_pr.findings_ready(c):  # the verdict, own commits, CRs above, PR: before `order accept`
+        row += f" | {no_pr.summary(c)}"
     if c.kind == "release":
         row += f" release{' ' + c.released if c.released else ''}"
         row += "".join(f" | draft {p}" for p in c.drafts[-2:])

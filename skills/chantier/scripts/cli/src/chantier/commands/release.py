@@ -10,7 +10,7 @@ from chantier.commands.endpause import end_of_batch
 from chantier.commands.orders_drop import check_stays
 from chantier.core import leases
 from chantier.core.batch import check_epoch, find_cr_batch
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.records import LIVE, TRASH, CrEntry
 from chantier.core.releases import grant_of, over_amount, own_grant
@@ -166,6 +166,8 @@ def cancel(args: argparse.Namespace) -> list[str]:
             raise ChantierError(f"{args.cr} is merged: nothing to cancel")
         if c.status == ABANDONED:
             raise ChantierError(f"{args.cr} is abandoned: nothing to cancel")
+        if c.status == DONE:
+            raise ChantierError(f"{args.cr} is done, accepted with no PR: nothing to cancel")
         if c.status != "cancelled" and c.left_to is None:
             raise ChantierError(
                 f"cancel {args.cr}: no destination recorded; the Chief of Staff's "

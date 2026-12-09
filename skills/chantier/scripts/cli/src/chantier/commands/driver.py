@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from chantier.commands import no_pr as no_pr_commands
 from chantier.commands.carry import head_base
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
 from chantier.commands.context_size import record_limits
@@ -159,6 +160,7 @@ def _record_take(
     if c.status == "queued" and (start_on := start_on_for(d, c, landed)):
         c.start_on = start_on  # the start base is fixed at the first take
     b.touch(c, status="working", blocked_reason=None)
+    c.unset("no_pr")  # taken back: it is no longer findings ready
     record_limits(repo, c)  # the context limits apply from this take
     c.clear_phase()
     b.log(
@@ -261,6 +263,23 @@ def handback(args: argparse.Namespace) -> list[str]:
     return [*lines, *(end_of_batch(repo, ended[0], f"handback {args.cr}") if ended else [])]
 
 
+def _check_not_held(c: CrEntry) -> None:
+    """A held or parked CR does not hand back: a blocked CR hands back with no lease check, so
+    not out of its hold."""
+    if is_held(c):
+        raise ChantierError(
+            f"handback: {c.id} is held (order {c.held}): only the user's "
+            f"`order unhold {c.id}` releases it",
+            EXIT_PRECONDITION,
+        )
+    if is_parked(c):
+        raise ChantierError(
+            f"handback: {c.id} is parked (since {hhmm(c.parked or '')}): take it back first "
+            f'(`take {c.id} --note "wait cleared: <what>" --epoch <n>`)',
+            EXIT_PRECONDITION,
+        )
+
+
 def _handback_locked(
     repo: Repo, args: argparse.Namespace, said_args: tuple[str, str | None], ended: list[str]
 ) -> list[str]:
@@ -270,28 +289,23 @@ def _handback_locked(
         RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b,
     ):
         c = live_cr(b, args.cr, args.result)
-        if is_held(c):  # a blocked CR hands back with no lease check: not out of its hold
-            raise ChantierError(
-                f"handback: {c.id} is held (order {c.held}): only the user's "
-                f"`order unhold {c.id}` releases it",
-                EXIT_PRECONDITION,
-            )
-        if is_parked(c):
-            raise ChantierError(
-                f"handback: {c.id} is parked (since {hhmm(c.parked or '')}): take it back first "
-                f'(`take {c.id} --note "wait cleared: <what>" --epoch <n>`)',
-                EXIT_PRECONDITION,
-            )
+        _check_not_held(c)
         was_blocked = c.status == "blocked"  # a ready hand-back from the Driver that blocked
         if not was_blocked:  # a blocked hand-back ended the lease already
             leases.claim(b, c.id, args.lease, what=f"handback {c.id}", required=True)
         leases.end(c.lease)  # a hand-back, ready or blocked, ends it; a refusal below saves nothing
+        c.unset("no_pr")  # a new hand-back says again whether the CR opens a PR
         reason = c.blocked_reason or ""
         line = f"[driver {args.cr}→foreman] hand-back {args.result} {note}"
         if args.result == "blocked":
             specs = wait_specs(args)
             applied = add_to_cr(repo, b.record, c, specs, note) if specs else ([], [])
             return handback_blocked(b, c, note, line, applied)
+        # with no PR, before a release's own branch: such a release ends having published nothing
+        if getattr(args, "no_pr", False):
+            lines = no_pr_commands.hand_back(repo, b, c, note, reason if was_blocked else "")
+            ignored = "--no-gate ignored: a hand-back with no PR delivers nothing to gate"
+            return [*lines, *([ignored] if no_gate is not None else [])]
         # a release with an unmerged PR recorded: the release PR is prepared and waits for
         # its merge (the checks of a CR, no verdict); with none, it is released
         prepared = c.kind == "release" and bool(c.pr)

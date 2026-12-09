@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from chantier.core import no_pr
 from chantier.core.batch import Batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -117,7 +118,14 @@ def release_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
 
 def fix_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
     """The Foreman merges a ready fix of a release under that release's grant, within the budget
-    and the release's own amount: `go`, `budget`, or `ask` (the user merges it)."""
+    and the release's own amount: `go`, `budget`, or `ask` (the user merges it). A fix handed back
+    with no PR has nothing to merge: its end is the user's `order accept`."""
+    if no_pr.holds_no_place(c):
+        raise ChantierError(
+            f"no: {c.id} was handed back with no PR: there is nothing to merge; the user's word "
+            f'that accepts it is `order accept {c.id} --note "<words>"`',
+            EXIT_PRECONDITION,
+        )
     if c.status != "ready":
         raise ChantierError(f"{c.id} is {c.status}: only a ready fix merges")
     rel = release_of(b.record.crs, c)
@@ -185,7 +193,7 @@ def check_grant(grant: ReleaseGrant, budget: float | None) -> None:
         )
 
 
-CR_READINESS = ("ready-to-merge", "pr-in-draft", "ready-locally")
+CR_READINESS = ("ready-to-merge", "pr-in-draft", "ready-locally", "findings-ready")
 STACK_READINESS = "stack-ready-to-merge"
 
 

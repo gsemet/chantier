@@ -134,7 +134,7 @@ function span(min: number): string {
   return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
 }
 
-const COUNT_ORDER = ['merged', 'ready', 'working', 'blocked', 'queued', 'cancelled']
+const COUNT_ORDER = ['merged', 'done', 'ready', 'working', 'blocked', 'queued', 'cancelled']
 
 /** The batch's CRs per state, out of all its CRs: `18 CRs: 15 merged, 1 ready, 2 working`. */
 function countsText(b: ChantierBatch): string {
@@ -187,10 +187,12 @@ function gauge(spent: number | null, budget: number | null): string {
 }
 
 const PRIORITIES = ['3-ready', 'inbox', 'P1', 'P2', 'P3', 'P4']
-// Waits for the user: a blocked CR, or a PR the user can merge. A PR in draft waits for what is under
-// it, a CR ready locally has no PR yet: neither waits for the user.
+// Waits for the user: a blocked CR, a PR the user can merge, or findings the user accepts (a CR
+// handed back with no PR, `order accept`). A PR in draft waits for what is under it, a CR ready
+// locally has no PR yet: neither waits for the user.
+const FINDINGS = 'findings ready'
 const isWaiting = (r: ChantierRow) =>
-  r.state === 'blocked' || (r.state === 'ready' && r.readiness === 'ready to merge')
+  r.state === 'blocked' || (r.state === 'ready' && (r.readiness === 'ready to merge' || r.readiness === FINDINGS))
 
 // ---- the tables: Markdown, so a surface draws them as it draws a table in a reply ----
 
@@ -1264,7 +1266,8 @@ export const register: Register = on => {
       const groups = ([
         { name: 'queued', title: 'Pending', rows: b.crs.filter(r => r.state === 'queued'), merged: null },
         { name: 'working', title: 'Working', rows: b.crs.filter(r => r.state !== 'queued' && r.state !== 'ready'), merged: null },
-        { name: 'ready', title: 'Ready to merge', rows: b.crs.filter(r => r.state === 'ready'), merged: null },
+        { name: 'ready', title: 'Ready to merge', rows: b.crs.filter(r => r.state === 'ready' && r.readiness !== FINDINGS), merged: null },
+        { name: 'findings', title: 'Findings ready', rows: b.crs.filter(r => r.state === 'ready' && r.readiness === FINDINGS), merged: null },
         { name: 'merged', title: 'Merged', rows: [], merged },
       ] as Group[])
         .map(g => ({ ...g, count: g.merged !== null ? g.merged.length : g.rows.length }))
@@ -1281,8 +1284,9 @@ export const register: Register = on => {
         .filter(x => x !== null)
         .join('; ')
       const spentOld = b.spent_usd == null ? '' : spentAge === null ? ' · age unknown' : ` · ${spentAge} min old`
-      // a folded batch says what it holds: its merged CRs out of all it held
-      const held = !shown && !noCr && b.counts !== undefined ? ` · ${b.counts.merged ?? 0} merged of ${b.crs_total ?? 0}` : ''
+      // a folded batch says what it holds: its merged CRs (and those done with no PR) out of all it held
+      const doneN = b.counts?.done ?? 0
+      const held = !shown && !noCr && b.counts !== undefined ? ` · ${b.counts.merged ?? 0} merged${doneN > 0 ? `, ${doneN} done` : ''} of ${b.crs_total ?? 0}` : ''
       return Section(key, shown, `${b.batch}  ${spent}${budget}${noCr ? ' · paused, no CR yet' : ' ' + gauge(b.spent_usd, b.budget_usd)}${spentOld}${held}`, () => noCr ? (
         <Box flexDirection="column" paddingLeft={2}>
           <Text dimColor>No CR yet.</Text>

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import out_of_place
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import (
     fix_apart,
@@ -51,13 +52,12 @@ def in_order(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> list[
     """The open CRs that stand in the order of a stack or a series, bottom first
     (`releases.ranked`: each release above every CR it waits for, below every other). Outside it:
     a fix of a release that stays, a release whose PR is merged (for the order it counts as
-    merged), a CR held, parked or depending on one, and a CR of `landed` (seen merged on the
-    forge, see `hub.journal.seen_merged`)."""
+    merged), a CR held, parked or depending on one, and a CR `out_of_place` (ended, of `landed`:
+    seen merged on the forge, see `hub.journal.seen_merged`, or handed back with no PR)."""
     return [
         x
         for x in ranked(b_data.crs)
-        if x.status not in ENDED
-        and x.id not in landed
+        if not out_of_place(x, landed)
         and not fix_apart(b_data.crs, x)
         and not merged_release(x)
         and not out_of_order(b_data.crs, x, b_data.mode)
@@ -124,11 +124,9 @@ def next_merge(b_data: BatchRecord) -> CrEntry | None:
 def _open_after(
     b_data: BatchRecord, c: CrEntry, landed: frozenset[str] = frozenset()
 ) -> list[CrEntry]:
-    """The dependencies of `c` still open, in the order of `after`; a CR of `landed` is ended."""
+    """The dependencies of `c` still open (not `out_of_place`), in the order of `after`."""
     found = {x.id: x for x in b_data.crs}
-    return [
-        found[i] for i in c.after if i in found and found[i].status not in ENDED and i not in landed
-    ]
+    return [found[i] for i in c.after if i in found and not out_of_place(found[i], landed)]
 
 
 def forming(b_data: BatchRecord) -> list[CrEntry]:
@@ -233,7 +231,7 @@ def start_on_for(
 def _open_pred(pred: CrEntry, landed: frozenset[str]) -> bool:
     """A series predecessor whose branch is still to stand on: not merged, as a CR or as a
     release whose PR is merged, nor seen merged."""
-    return pred.status != "merged" and not merged_release(pred) and pred.id not in landed
+    return not (merged_release(pred) or out_of_place(pred, landed))
 
 
 def _start_owner(b_data: BatchRecord, c: CrEntry, landed: frozenset[str]) -> CrEntry | None:
@@ -242,8 +240,7 @@ def _start_owner(b_data: BatchRecord, c: CrEntry, landed: frozenset[str]) -> CrE
     owner = next((x for x in b_data.crs if x.branch == c.start_on), None) if c.start_on else None
     live = (
         owner is not None
-        and owner.status not in ENDED
-        and owner.id not in landed
+        and not out_of_place(owner, landed)
         and not merged_release(owner)
         and not out_of_order(b_data.crs, owner, b_data.mode)
     )

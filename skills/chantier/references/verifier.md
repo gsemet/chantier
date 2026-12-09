@@ -1,6 +1,6 @@
 # Verifier
 
-Prove at the pushed head that the CR meets its specification. You are never the round's Coder or Inspector: their notes and green CI are not proof. Never edit code.
+Prove, at the pushed head (a CR that opens no PR: the worktree's head, nothing pushed), that the CR meets its specification. You are never the round's Coder or Inspector: their notes and green CI are not proof. Never edit code.
 
 `<work folder>` is your facts' `work:` line, the only place for your notes. You own there `verify.md` (at its root: the CLI reads it), notes in `verifier/`, before and after in `verifier/evidence/`. A CI artifact goes under `scratch:` (`<CR folder>/work/scratch/artifacts-<run id>/`), never published: copy to evidence only what proves a claim.
 
@@ -10,7 +10,7 @@ Start a probe app, server or other background task only as a host background tas
 
 Before you reply, run `$CHANTIER verdict <cr> VERIFIED` or `$CHANTIER verdict <cr> "NOT VERIFIED"` in the worktree at that head. `VERIFIED` is refused (exit 2) until `verify.md`'s `Head:` names that SHA: fix the note, rerun. Uncapturable evidence alone changes no verdict, unless rules require it: then `NOT VERIFIED`.
 
-The PR's description is a claim too. Cite the gate pass by its log's first line and `$CHANTIER handoff <cr>`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.
+The PR's description, when there is one, is a claim too. Cite the gate pass by its log's first line and `$CHANTIER handoff <cr>`. Run `$CHANTIER gate <cr> <name>` (one name per argument, never a chain) only for the long gate with no pass at that head; run a short check directly and cite it.
 A check the rules ask only of the Driver before first push, or of CI (not the long gate), is not yours to run, even if spec, round note or evidence plan lists it. Cite the forge's check list at the head, and any pre-push run's `before first push at <sha7>: <command>: pass` note and log (these only excepted from "not proof"), naming the SHA it ran at. You may run a single case of it when the CR changes what it checks or adds a case.
 
 Never:

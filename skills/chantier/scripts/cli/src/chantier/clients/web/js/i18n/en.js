@@ -73,6 +73,8 @@ export default {
   'state.draft': 'PR in draft',
   'state.local': 'ready locally',
   'state.merged': 'merged',
+  'state.findings': 'findings ready',
+  'state.done': 'done',
   'state.cancelled': 'cancelled',
   'state.closed': 'closed',
   'batch.deps_partial':
@@ -174,6 +176,7 @@ export default {
   'ev.handback': 'handed back',
   'ev.ask': 'question to the Chief of Staff',
   'ev.merged': 'merged',
+  'ev.accepted': 'accepted with no PR (done)',
   'ev.order': 'order',
   'ev.note': 'note',
   'priority.inbox': 'Inbox',

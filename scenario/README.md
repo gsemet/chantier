@@ -258,6 +258,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
 - a working CR parked on an outside wait (`park`): it leaves the slots and the stack (`stack`, `status`
   and `forge-stack rebuild` leave it out, with the `parked:` line), `take` refuses it while its wait is
   open, and once the wait is cleared `take` brings it back on top of the stack (unit: stack) (test: test_park.py::test_park_leaves_the_stack_and_take_brings_it_back_on_top)
+- a CR handed back with no PR in a stack (CR-590): its commit of its own, held by the CR above,
+  listed with that CR named in a warning that refuses nothing; `status` reads it `findings ready`
+  and no PR above waits for it to leave draft; `take stack` lists the chain without it
+  (unit: stack);
 - `order hold` of a live CR in every batch mode: the CR is blocked and held, its slot is left to the Foreman, `status` prints the `held:` line, `unhold` brings it back blocked (unit: stack) (test: test_hold_live.py::test_a_working_cr_is_held_in_every_mode_and_comes_back_blocked)
 - a stack's long-gate waiver (`order waive stack`): a lower CR handed back ready with no gate and
   no `--no-gate` while the top is refused without its own, `handoff` printing the two `gate:`
@@ -339,6 +343,22 @@ does a unit that is not in `UNITS` and a test that does not exist.
   holder, the batch keeping both Chief of Staff transcripts, the new session claiming the epoch
   with the steering still direct, `seat leave` (unit: direct) (test:
   test_cli_runs.py::test_the_seat_is_one_file_held_until_taken_over_on_purpose);
+- a CR that ends with no PR (CR-590): four CRs handed back `ready --no-pr`, each warning refusing
+  nothing and recorded (`NOT VERIFIED`, no verdict, a commit of its own, a recorded PR), `status`
+  and `judge` reading `findings ready` with the verdict and the warnings, `order accept` moving
+  each to `3-done` with its `delivery.md` (`Result: done without a PR`, `Archive in the PR: no (no
+  PR)`, the verdict, the kept branch and its commit, a recorded PR "not delivered by this CR"),
+  the last accept pausing the batch; the cleanup removing the worktree and branch of the CR with
+  no commit of its own and keeping and naming those with commits of their own or a head moved
+  after the hand-back, `close` listing none of them among the leftovers to remove and naming them
+  as kept; `close --yes` archiving each in `5-archives` with `delivery.md` and its findings, the
+  record's `result: "done"` and words, the Completion table's `done` rows, and `last closed:`
+  counting the done CRs apart, `validate` finding nothing in the done archives (unit: direct);
+- `triage --done` (CR-590): an inbox item to `5-archives/<stamp>-<slug>/` whole, with
+  `delivery.md` holding the justification from a file, no warning, the index reading it done; a
+  former batch CR with a recorded PR and a branch with commits of its own archived all the same,
+  both named in warnings and in `delivery.md`, the branch left, `validate` finding nothing in
+  either archive (unit: direct);
 - a Foreman restart (the stale epoch refused), a lost Driver taken over from `handoff`; a Foreman
   started in a linked worktree stopping at its worktree check, before it claims its epoch: no CR
   taken, one ask (unit: direct, qa-driver);
@@ -376,6 +396,11 @@ does a unit that is not in `UNITS` and a test that does not exist.
   missing from the PR until it is there; `order merged` writes `delivery.md`; `rules` lists the
   project's instructions then the surface's; `close` archives the CR (unit: surface-board)
   (test: test_external_archive.py::test_an_external_surface_gets_the_planning_folder_and_the_project_stays_clean);
+- a CR done with no PR in a planning surface whose project asks for the archive in the PR
+  (CR-590): `triage --done` archives an item in the project's `5-archives` with its
+  `delivery.md`, and a batch CR's `order accept` then `close --yes` archive it there with its
+  `delivery.md` and findings, each saying `Archive in the PR: no (no PR)`; no planning folder
+  appears in the clone (unit: surface-board);
 - the surface's writer: a real `serve --seat` on a surface with a bare origin prints its `writer:` line;
   a `file` then `triage` reach the origin within the shortened bound (`CHANTIER_WRITER_TEST_TIMES`);
   `seat` prints `writer: synced`; a commit pushed from a second clone is integrated, and the CR it brings into `1-inbox` is told once as `arrived@1` via `pull`; a change on both
@@ -691,6 +716,11 @@ does a unit that is not in `UNITS` and a test that does not exist.
   `merged:`; a publication refused by the host and done by the user: the release `blocked
   approval: publish:` goes back to a Driver on the steering session's `order note ... "publication
   done: ..."`, with no new attempt, and ends `3-done` (unit: release);
+- a release and its fix ending with no PR (CR-590): the fix's `handback --no-pr` warns, with no
+  verdict, that the release will no longer wait for it and that no code was fixed, then `order
+  accept` ends it done; the release's `handback --no-pr` warns that a release that published ends
+  with its release link or tag, without `--no-pr`; each warning recorded, none refusing; the
+  release with no release PR above passes unchanged (unit: release);
 - the event log, and the forge's call log: only the agents called it (unit: parallel);
 - a paused batch: `pause` printing the cost to date (the whole summary, not cut), recorded with a
   to-date line and one total in `STATUS.md`, a second `pause` refused, `order add` leaving it

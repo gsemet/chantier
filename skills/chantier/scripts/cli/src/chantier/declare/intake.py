@@ -33,8 +33,8 @@ def register(sub: Subparsers) -> None:
         "triage",
         "chantier.commands.intake:triage",
         "move an inbox, backlog or 3-ready CR to a priority of the backlog, to 3-ready, or back "
-        "to the inbox; or mark a grilled CR for the running batch; --abandon and --restore run "
-        "abandon and restore",
+        "to the inbox; or mark a grilled CR for the running batch; or archive one the grill "
+        "answered (--done --note); --abandon and --restore run abandon and restore",
         NO_BATCH,
         PATH_FORMS,
     )
@@ -66,6 +66,12 @@ def _register_triage_choices(s: argparse.ArgumentParser) -> None:
         "moves nothing, and joins by `order add` once its specification is final",
     )
     g.add_argument(
+        "--done",
+        action="store_true",
+        help="the grill answered it: archive the CR straight to 5-archives with the user's "
+        "justification (--note); only on the user's word",
+    )
+    g.add_argument(
         "--abandon",
         action=ReadFirst,
         nargs=0,
@@ -81,6 +87,10 @@ def _register_triage_choices(s: argparse.ArgumentParser) -> None:
         default=False,
         help="bring a trashed CR (6-trash/<item>) back to the inbox: runs `restore <item>`, "
         "with its --slug S (accepted with --restore only)",
+    )
+    s.add_argument(
+        "--note",
+        help="--done: the justification and explanation, or @<file> for a long text",
     )
 
 

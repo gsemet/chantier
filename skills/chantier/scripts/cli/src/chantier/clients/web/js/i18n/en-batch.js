@@ -3,6 +3,9 @@
 export default {
   'state.abandoned': 'abandoned',
   'batch.fold_abandoned': '{n} abandoned',
+  'batch.fold_done': '{n} done with no PR',
+  'home.done': '{n} done with no PR',
+  'home.findings': '{n} findings ready',
   'batch.no_cr_yet': 'Paused, no CR yet: order add joins one.',
   'batch.spent_none_yet': 'none yet',
   'batch.tab_kanban': 'Kanban',

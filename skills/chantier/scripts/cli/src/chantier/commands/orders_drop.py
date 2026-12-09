@@ -8,7 +8,7 @@ from chantier.commands.orders_word import Word, target
 from chantier.commands.release_waits import release_gone
 from chantier.core import leases
 from chantier.core.batch import Batch
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import LIVE, TRASH, BatchRecord, CrEntry, read_events
 from chantier.core.releases import done_actions, drop_waits_for_handback
@@ -34,6 +34,8 @@ def _check_drop(b: Batch, c: CrEntry, to: str) -> None:
         raise ChantierError(f"cannot drop {c.id}: it is already merged")
     if c.status == ABANDONED:
         raise ChantierError(f"cannot drop {c.id}: it is abandoned", EXIT_PRECONDITION)
+    if c.status == DONE:
+        raise ChantierError(f"cannot drop {c.id}: it is done, accepted with no PR")
     if c.status == "cancelled":
         raise ChantierError(f"{c.id} is already dropped: {c.path}", EXIT_PRECONDITION)
     if drop_waits_for_handback(c):

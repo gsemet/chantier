@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from chantier.core import ended
+from chantier.core import ended, no_pr
 from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import over_amount
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
 from chantier.rails import is_held, over_budget, slot_free, waits_all
 from chantier.stack_words import (
+    FINDINGS_READY,
     PR_IN_DRAFT,
     READY_LOCALLY,
     READY_TO_MERGE,
@@ -49,7 +50,9 @@ def step(c: CrEntry) -> str:
     if status == "blocked":
         return _blocked_step(c)
     if status in ENDED:
-        return {"cancelled": "Dropped", ended.ABANDONED: "Abandoned"}.get(status, "Merged")
+        return {"cancelled": "Dropped", ended.ABANDONED: "Abandoned", ended.DONE: "Done"}.get(
+            status, "Merged"
+        )
     if c.kind == "release":
         return "Release"
     return "CI" if c.pr else "Round"
@@ -66,7 +69,7 @@ def forge_word(links: list[str | None]) -> str:
 def severity(c: CrEntry) -> str:
     if c.status == "blocked":
         return "red"
-    if c.status in {"ready", "merged"}:
+    if c.status in {"ready", "merged", ended.DONE}:
         return "green"
     return "grey" if c.status in ENDED else "yellow"
 
@@ -145,7 +148,8 @@ def phase_text(c: CrEntry) -> str | None:
     return word
 
 
-READY_ICON = {READY_LOCALLY: "🟣", PR_IN_DRAFT: "🟤", READY_TO_MERGE: "🟢"}
+READY_ICON = {READY_LOCALLY: "🟣", PR_IN_DRAFT: "🟤", READY_TO_MERGE: "🟢", FINDINGS_READY: "🔵"}
+DONE_ICON = "☑️"  # done with no PR: never merged's ✅, never dropped's ⚪
 
 
 def icon(c: CrEntry, waiting: list[str], free: bool, ready: str | None = None) -> str:
@@ -158,7 +162,7 @@ def icon(c: CrEntry, waiting: list[str], free: bool, ready: str | None = None) -
         return "🟠" if waits_on(c) else "🔴"
     if status == "ready":
         return READY_ICON.get(ready or PR_IN_DRAFT, "🟤")
-    return {"working": "🟡", "merged": "✅"}.get(status, "⚪")  # dropped or abandoned
+    return {"working": "🟡", "merged": "✅", ended.DONE: DONE_ICON}.get(status, "⚪")  # dropped
 
 
 def label(
@@ -171,6 +175,8 @@ def label(
     """`🔴 blocked CI 1/3`: how a CR's state reads in every table. A ready CR reads its word
     (`ready_word`); a PR in draft is held by what it waits for, as a queued CR is."""
     state = {"cancelled": "dropped", "ready": ready or PR_IN_DRAFT}.get(c.status, c.status)
+    if no_pr.findings_ready(c):
+        state = no_pr.findings_words(c)  # `findings ready, NOT VERIFIED` when that is so
     if c.moved_to():
         state = f"dropped to {c.moved_to()}"
     mark = icon(c, waiting or [], free, ready)
@@ -196,6 +202,12 @@ def state_label(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> s
 def notify(repo: Repo, d: BatchRecord, c: CrEntry, pr: str) -> tuple[str, str]:
     """The now and next lines of a ready CR, by the word it reads."""
     word = ready_word(d, c, repo)
+    if word == FINDINGS_READY:
+        return (
+            f"{no_pr.findings_words(c).capitalize()}: no PR; {no_pr.verdict_words(c)}; "
+            "it waits for the user's acceptance.",
+            "The user's `order accept`, then the archive.",
+        )
     if word == READY_TO_MERGE:
         return f"Ready to merge: {pr} waits for the user's merge.", "The merge, then the archive."
     if word == READY_LOCALLY:

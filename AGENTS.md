@@ -54,7 +54,7 @@
   keeps `chantier/writer.lock` and `chantier/writer.wake` in the git folder,
   each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per project and session
   that ran a watcher, held while it runs, empty, never removed),
-  and removes the merged CRs' worktrees and
+  and removes the merged and done CRs' worktrees and
   branches at a batch's end (below), and,
   on the user's yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named, and nothing else
   there.
@@ -76,11 +76,12 @@
   to synchronise, and a few tools (among them `validate`, a read-only check of a planning folder
   that a surface would otherwise keep in its own drifting script). The agents do the work, git and the forge included, but for the forge calls named below; a new
   CLI tool comes from measured token-costly behaviour, never from speculation. Named
-  exceptions. The end of a batch's last CR (`order merged`, `handback released`, `cancel`,
+  exceptions. The end of a batch's last CR (`order merged`, `order accept`, `handback released`, `cancel`,
   `order drop`, `order abandon`, and, once every CR of the batch has ended, `pause` and `agents set
-  stack -`, the second of which cleans and does not pause) removes the batch's merged CRs' worktrees and branches whose Driver has ended
+  stack -`, the second of which cleans and does not pause) removes the batch's merged and done CRs' worktrees and branches whose Driver has ended
   (`git worktree remove`, `git branch -D`, from the main checkout or the project's clone, with no
-  `--force`), then pauses the batch; it does nothing else in git; `order merged` clears the
+  `--force`; a done CR's, ended with no PR by `order accept`, are kept and named on a `kept:` line
+  when its branch holds commits of its own, recorded at its hand-back or made after it), then pauses the batch; it does nothing else in git; `order merged` clears the
   recorded agent of a merged CR that was handed back. The surface server, `chantier serve`: the web board's server, for the user on this machine and the local
   network, behind two keys, a private one that reads and acts and a public one that reads only (either in its
   URL for the web client, in a header or a WebSocket's first message for any other client): the
@@ -184,7 +185,7 @@
   query per repository of each project of the surface for which the interest registry holds a PR
   or MR (a query whose error names one of them made again for each alone), and only
   those: today, the PRs of a project's batch that runs, or is paused with open PRs, while one of
-  them is not held merged, cancelled or abandoned, and the PRs or MRs that the open approval, pipeline and
+  them is not held merged, done, cancelled or abandoned (never the PR of a CR handed back with no PR, or done), and the PRs or MRs that the open approval, pipeline and
   merge waits of that batch's CRs name, in the same query; it appends to that project's
   `forge-journal.jsonl` (planning folder, never published) one line per merge the record does not
   hold, per CI turning red on a PR ready to merge, per PR of that batch that the forge shows in
@@ -210,7 +211,7 @@
   no stack driver through about 23 Foreman heartbeats); it ends when the
   project's seat is another session's (the Foreman's watcher never ends on the seat: it ends when the
   batch no longer records its session as its Foreman or closes), and, while no batch of the project runs and none is paused
-  with a PR the record holds neither merged, cancelled nor abandoned, 2 h after the latest of its start, its
+  with a PR the record holds neither merged, done, cancelled nor abandoned, 2 h after the latest of its start, its
   last event for it that wakes and the last moment such a batch ran or was paused so (so a watcher
   an ended session left behind stops once the seat moves, or 2 h after its batch is done); the
   hub records nothing in a batch, runs no git and messages no agent (the server runs no git but its writer's and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never
@@ -288,7 +289,7 @@
   tools first, child 15 of the program).
   `next`: read-only advice: the steering session's due list (`next --epoch`), a CR's next step
   (`next <cr> --lease`) and the Chief of Staff's view (plain `next`), and the one `next:` line
-  that `round`, `gate`, `push`, `ship`, `verdict`, `handback`, `order merged` and `order done`
+  that `round`, `gate`, `push`, `ship`, `verdict`, `handback`, `order merged`, `order accept` and `order done`
   print from the same function; it records nothing, renews no lease, reads no forge, and never
   decides a merge or a take-back (a safety step stays a refusal); built on the user's answer
   simplify-cards-Q11 and on study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its

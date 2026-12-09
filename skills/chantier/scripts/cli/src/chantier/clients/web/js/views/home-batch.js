@@ -8,7 +8,9 @@ import { dot, meter, stateIcon, tag } from '../ui/parts.js';
 
 const PARTS = [
   ['merged', 'home.merged'],
+  ['done', 'home.done'],
   ['ready', 'home.handed'],
+  ['findings', 'home.findings'],
   ['draft', 'home.draft'],
   ['local', 'home.local'],
   ['working', 'home.working'],
@@ -16,10 +18,13 @@ const PARTS = [
   ['queued', 'home.queued'],
 ];
 
-// The batch meter reads in the accent's shades; a blocked CR keeps its state's red.
+// The batch meter reads in the accent's shades; a blocked CR keeps its state's red. A CR done
+// with no PR shares merged's shade, its findings ready share ready's.
 const SHADES = {
   merged: 'var(--accent-dark)',
+  done: 'var(--accent-dark)',
   ready: 'var(--accent)',
+  findings: 'var(--accent)',
   draft: 'var(--accent-mid)',
   local: 'var(--accent-light)',
   working: 'var(--ink3)',

@@ -18,7 +18,7 @@ from chantier.commands.release_waits import (
     void_gained,
 )
 from chantier.core.batch import Batch
-from chantier.core.ended import ENDED
+from chantier.core.ended import DONE, ENDED
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.core.records import CrEntry, read_events
@@ -85,12 +85,12 @@ def _check_ref(c: CrEntry, dep: CrEntry) -> None:
 
 def _checked(b: Batch, c: CrEntry, refs: list[str]) -> list[str]:
     """The ids the refs name, checked: no release for a CR, no later one for a release, not
-    itself; a merged CR is met and not recorded; each once."""
+    itself; a merged or done CR is met and not recorded; each once."""
     ids: list[str] = []
     for ref in refs:
         dep = resolve_ref(b, ref)
         _check_ref(c, dep)
-        if dep.status != "merged" and dep.id not in ids:
+        if dep.status not in {"merged", DONE} and dep.id not in ids:
             ids.append(dep.id)
     return ids
 

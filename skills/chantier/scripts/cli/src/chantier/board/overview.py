@@ -40,7 +40,9 @@ def open_prs(ctx: Context, project: Project, state: dict[str, Any]) -> list[dict
     if not batch:
         return []
     rows = [
-        r for r in batch["crs"] if r["pr"] and not r.get("pr_merged") and r["state"] not in CLOSED
+        r
+        for r in batch["crs"]
+        if r["pr"] and not r.get("pr_merged") and not r.get("no_pr") and r["state"] not in CLOSED
     ]
     review = [r for r in rows if r["to_review"]]
     red = _red(ctx, project, batch["id"], batch["crs"]) if review else set()

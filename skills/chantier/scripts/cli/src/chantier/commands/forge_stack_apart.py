@@ -8,6 +8,7 @@ from typing import Any
 from chantier.commands.forge_stack_gh import PR_LINK
 from chantier.commands.forge_stack_gitlab import GITLAB_LINK
 from chantier.core.ended import ABANDONED
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import BatchRecord
 from chantier.core.releases import fix_apart
 from chantier.rails import apart, is_parked, out_of_order
@@ -37,13 +38,17 @@ def held_rows(rows: list[dict[str, Any]], held: Held) -> list[dict[str, Any]]:
 
 
 def waiting(data: BatchRecord) -> Moved:
-    """The PR numbers (to their CR id and `parked <p>` / `held <p> (order <O-n>)`) of the batch's
-    dependents of an apart CR that have a PR: left out of the native stack, not retargeted."""
+    """The PR numbers (to their CR id and `waits with parked <p>` / `waits with held <p> (order
+    <O-n>)`) of the batch's dependents of an apart CR that have a PR, and (to `ends with no PR`)
+    those of its CRs that end with no PR, findings ready or done: left out of the native stack,
+    not retargeted (chantier never moves or closes the PR of a CR that ends with no PR)."""
     found = {}
     for c in data.crs:
         link = (PR_LINK.match(c.pr) or GITLAB_LINK.match(c.pr)) if c.pr else None
-        if link and not apart(c) and out_of_order(data.crs, c, data.mode):
-            found[int(link.groups()[-1])] = (c.id, waits_with(data, c))
+        if link and holds_no_place(c):
+            found[int(link.groups()[-1])] = (c.id, "ends with no PR")
+        elif link and not apart(c) and out_of_order(data.crs, c, data.mode):
+            found[int(link.groups()[-1])] = (c.id, f"waits with {waits_with(data, c)}")
     return found
 
 

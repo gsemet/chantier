@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 
 from chantier.commands.gate_run import stop_and_wait, stopped_line
+from chantier.core import no_pr
 from chantier.core.batch import Batch, check_epoch, resolve_batch
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import ChantierError
 from chantier.core.files import LOCK_TIMEOUT_S
 from chantier.core.records import BatchRecord, CrEntry
@@ -32,6 +33,13 @@ def check_merged(b: Batch, c: CrEntry) -> bool:
         return True
     if c.status in ("cancelled", ABANDONED):
         raise ChantierError(f"cannot mark {c.status} {c.id} merged")
+    if c.status == DONE:
+        raise ChantierError(f"cannot mark {c.id} merged: it is done, accepted with no PR")
+    if no_pr.findings_ready(c) and not c.pr:
+        raise ChantierError(
+            f"order merged: {c.id} was handed back with no PR and none is recorded: nothing to "
+            f'merge; the user\'s word that accepts it is `order accept {c.id} --note "<words>"`'
+        )
     open_ = open_ids(b, c.id) if c.kind == "release" else []
     if open_:
         raise ChantierError(

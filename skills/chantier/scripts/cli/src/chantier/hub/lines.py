@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier import __version__
-from chantier.board.crs import link_of
+from chantier.board.crs import followed_pr
 from chantier.board.projects import project_name
 from chantier.core.clock import age_minutes
 from chantier.core.ended import ENDED
@@ -170,8 +170,8 @@ def missed_lines(repo: Repo, d: BatchRecord, mine: dict[str, Any]) -> list[str]:
         and m.get("batch") == d.id
         and (c := crs.get(str(m.get("cr")))) is not None
         and c.status not in ENDED
-        and link_of(c.pr) is not None
-        and m.get("pr") == link_of(c.pr)
+        and followed_pr(c) is not None
+        and m.get("pr") == followed_pr(c)
     ]
     if not candidates:
         return []

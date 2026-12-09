@@ -14,6 +14,7 @@ from pathlib import Path
 from chantier.core import git
 from chantier.core.batch import check_epoch, find_cr_batch, require_epoch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
 from chantier.lifecycle.filing import slugify
@@ -143,7 +144,7 @@ def conflicts(args: argparse.Namespace) -> list[str]:
                 "another; a conflict there is the stack driver's anomaly"
             ]
         c = b.cr(cr)
-        if c.status != "ready" or not c.pr:
+        if c.status != "ready" or not c.pr or holds_no_place(c):
             raise ChantierError(
                 f"conflicts: {c.id} is {c.status}{'' if c.pr else ' with no PR'}: the check "
                 "runs at its ready hand-back with a PR; run conflicts "
@@ -154,7 +155,11 @@ def conflicts(args: argparse.Namespace) -> list[str]:
         others = [
             o
             for o in b.record.crs
-            if o.id != c.id and o.status == "ready" and o.pr and o.pr_base in (None, default)
+            if o.id != c.id
+            and o.status == "ready"
+            and o.pr
+            and not holds_no_place(o)
+            and o.pr_base in (None, default)
         ]
         if not others:
             return [f"conflicts: {c.id}: no other ready PR on {default} to check against"]

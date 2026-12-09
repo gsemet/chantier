@@ -28,7 +28,7 @@ export type ChantierRow = {
   label: string
   /** The step a working CR is at, or `waits for the user`; null when it shows none. Absent from an older file. */
   phase?: string | null
-  /** A ready CR's state: `ready locally`, `PR in draft` or `ready to merge`; null for any other. */
+  /** A ready CR's state: `ready locally`, `PR in draft`, `ready to merge` or `findings ready` (handed back with no PR); null for any other. */
   readiness: string | null
   round: number
   branch: string | null

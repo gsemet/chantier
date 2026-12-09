@@ -14,7 +14,7 @@ Run `$CHANTIER status --refresh` with no epoch: it records the current spend and
 - At each report of the Chief of Staff, every ask `$CHANTIER asks` still lists as unread is relayed or acted on in that turn. `asks --read A-<k>` runs in the same turn the ask is relayed to the user or acted on, not later; `--read all` only once every unread ask listed was relayed or acted on.
 - The batch's state in the header is copied from `status`'s first line and its `batch:` line. A CR named in **Notes** or **For you** as ready to merge or in draft is written from its `handed back:` line, the prefix dropped and the ask's local run added. The skeleton and the columns do not change.
 - A cost or a time chantier did not observe is written `unknown` (or as the CLI prints it: `-`, `never`, `not measured`), never 0; a 0 is only a measured zero.
-- The columns are fixed, the text around them is yours to judge, in the user's language. Say "MR" on a GitLab remote, in the column and in the text, "PR" elsewhere (the remote says which forge). Icons, each with its word beside it: ⚪ not started or dropped, 🟡 working, 🟠 waiting, 🟣 ready locally, 🟤 PR in draft, 🟢 ready to merge, 🔴 blocked, ✅ merged. Each icon is the one `status` draws in the CR's `label` (the Status column of the batch's `STATUS.md`, or `label` of its `STATUS.json`): copy it, never judge it. 🟠 waits for a thing already on its way, named (the stack driver, another CR, a fix of a release, a slot, the user's word on a release, the budget a queued CR cannot start on); ⚪ is a queued CR that could start now; 🔴 is a CR that nothing moves until someone decides or repairs it.
+- The columns are fixed, the text around them is yours to judge, in the user's language. Say "MR" on a GitLab remote, in the column and in the text, "PR" elsewhere (the remote says which forge). Icons, each with its word beside it: ⚪ not started or dropped, 🟡 working, 🟠 waiting, 🟣 ready locally, 🟤 PR in draft, 🟢 ready to merge, 🔵 findings ready (no PR: the user's `order accept`), 🔴 blocked, ✅ merged, ☑️ done (accepted with no PR). Each icon is the one `status` draws in the CR's `label` (the Status column of the batch's `STATUS.md`, or `label` of its `STATUS.json`): copy it, never judge it. 🟠 waits for a thing already on its way, named (the stack driver, another CR, a fix of a release, a slot, the user's word on a release, the budget a queued CR cannot start on); ⚪ is a queued CR that could start now; 🔴 is a CR that nothing moves until someone decides or repairs it.
 - Each CR's long gate shows in `STATUS.md` (a "Long gate" column of the tables), `status` and `STATUS.json` (one `gate` object) in the same words: `passed abc1234`, `carried from abc1234`, `queued`, `running`, `failed abc1234`, `waived → CR-k (#n)` (or `waived → follow-up <folder>`), `validates CR-a, CR-b`, `exempt: <rule>`, `-`. Copy the words when a report names a CR's long gate; a report adds no column for it.
 
 ## Progress
@@ -24,7 +24,7 @@ On a CR ready to merge or merged and on "status?", exactly this skeleton (angle 
 ```markdown
 **<batch> <name>** · <who steers> · <shape> · slots <live>/<slots> · <done> CRs done · spent <spent> of <budget>
 
-⚪ not started or dropped · 🟡 working · 🟠 waiting · 🟣 ready locally · 🟤 PR in draft · 🟢 ready to merge · 🔴 blocked · ✅ merged
+⚪ not started or dropped · 🟡 working · 🟠 waiting · 🟣 ready locally · 🟤 PR in draft · 🟢 ready to merge · 🔵 findings ready · 🔴 blocked · ✅ merged · ☑️ done
 
 | CR | Subject | State | PR | Cost |
 | --- | --- | --- | --- | ---: |

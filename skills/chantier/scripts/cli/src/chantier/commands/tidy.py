@@ -1,29 +1,71 @@
-"""The end-of-batch cleanup: the merged CRs' worktrees and branches, removed without `--force`.
-One function for every caller (the end of the batch's last CR, `pause`, `agents set stack -`);
-it imports neither `endpause` nor `closing`, which both use it."""
+"""The end-of-batch cleanup: the merged and done CRs' worktrees and branches, removed without
+`--force`. One function for every caller (the end of the batch's last CR, `pause`, `agents set
+stack -`); it imports neither `endpause` nor `closing`, which both use it."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from chantier.core.git import branch_exists, refusal
+from chantier.core.ended import DONE
+from chantier.core.git import branch_exists, git, refusal
+from chantier.core.heads import same_head
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 
-__all__ = ["KEPT", "clean_merged"]
+__all__ = ["KEPT", "clean_merged", "done_kept"]
 
 KEPT = (
     "kept: remove them once their Driver has ended, or on the user's word at "
     "`close`, which names them"
 )
+KEPT_DONE = (
+    "kept: a done CR's worktree and branch with commits of their own stay; check that nothing "
+    "in them is still wanted before removing them by hand"
+)
 
 
-def _cleanup(repo: Repo, c: CrEntry) -> tuple[str, bool]:
-    """One merged CR's worktree and branch, removed without `--force`; its line, and whether
-    something was left."""
+def _cwd(repo: Repo) -> Path:
+    return repo.clone if repo.external else repo.root
+
+
+def done_kept(repo: Repo, c: CrEntry) -> str | None:
+    """Why a done CR's worktree and branch both stay, or None: the hand-back recorded commits of
+    its own (or could not count them), or the branch's head is no longer the head it recorded.
+    The test is the record's, never the default branch at cleanup time; read before any
+    removal."""
+    seen = c.no_pr
+    if c.status != DONE or seen is None:
+        return None
+    if seen.commits or seen.uncounted:
+        n = len(seen.commits)
+        return (
+            "own commits not counted at its hand-back"
+            if seen.uncounted
+            else f"{n} commit{'' if n == 1 else 's'} of its own at its hand-back"
+        )
+    cwd = _cwd(repo)
+    at = f"handed back at {seen.head[:7] or '?'}"
+    if c.branch and branch_exists(c.branch, cwd):
+        head = git(
+            "rev-parse", "--verify", "--quiet", f"refs/heads/{c.branch}", cwd=cwd, check=False
+        )
+        if not same_head(seen.head, head):
+            return f"its branch moved after its hand-back ({head[:7]}, {at})"
+    if c.worktree and Path(c.worktree).is_dir():
+        head = git("rev-parse", "--verify", "--quiet", "HEAD", cwd=c.worktree, check=False)
+        if head and not same_head(seen.head, head):
+            return f"its worktree moved after its hand-back ({head[:7]}, {at})"
+    return None
+
+
+def _cleanup(repo: Repo, c: CrEntry, kept: str | None) -> tuple[str, bool]:
+    """One merged or done CR's worktree and branch, removed without `--force`; its line, and
+    whether something was left. `kept`: why a done CR's both stay (`done_kept`)."""
     if c.agent:
         return f"cleanup: {c.id} kept: agent {c.agent} still held", True
-    cwd = repo.clone if repo.external else repo.root
+    if kept:
+        return f"cleanup: {c.id} worktree {c.worktree} and branch {c.branch} kept: {kept}", True
+    cwd = _cwd(repo)
     gone: list[str] = []
     if c.worktree and Path(c.worktree).exists():
         why = refusal("worktree", "remove", c.worktree, cwd=cwd)
@@ -41,7 +83,14 @@ def _cleanup(repo: Repo, c: CrEntry) -> tuple[str, bool]:
 
 
 def clean_merged(repo: Repo, d: BatchRecord) -> tuple[list[str], list[str]]:
-    """Each merged CR of `d` cleaned: the `cleanup:` lines, and the one `kept:` line when
+    """Each merged or done CR of `d` cleaned: the `cleanup:` lines, and the `kept:` lines when
     something stayed (else none)."""
-    done = [_cleanup(repo, c) for c in d.crs if c.status == "merged"]
-    return [t for t, _ in done], [KEPT] if any(left for _, left in done) else []
+    lines: list[str] = []
+    left = kept_done = False
+    for c in (x for x in d.crs if x.status in {"merged", DONE}):
+        why = None if c.agent else done_kept(repo, c)  # before any removal
+        line, stayed = _cleanup(repo, c, why)
+        lines.append(line)
+        kept_done = kept_done or bool(why)
+        left = left or (stayed and not why)
+    return lines, [*([KEPT] if left else []), *([KEPT_DONE] if kept_done else [])]

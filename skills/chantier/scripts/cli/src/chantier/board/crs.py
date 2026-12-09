@@ -12,6 +12,7 @@ from chantier.board.times import cr_times
 from chantier.core import leases
 from chantier.core import waits as typed_waits
 from chantier.core.files import rel_in, subject
+from chantier.core.no_pr import holds_no_place, summary
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, round_limit
 from chantier.core.releases import fix_apart, merged_release, ranked, releases
 from chantier.core.repo import Repo
@@ -29,6 +30,12 @@ def link_of(url: str | None) -> str | None:
     return url if url and re.match(r"https?://", url) else None
 
 
+def followed_pr(c: CrEntry) -> str | None:
+    """The CR's PR link as chantier reads and waits for it: none for a CR that ends with no PR
+    (findings ready or done), whose recorded PR is only named, never read (`holds_no_place`)."""
+    return None if holds_no_place(c) else link_of(c.pr)
+
+
 def handed_back_at(events: list[EventRecord], cr: str) -> str | None:
     """The `t` of the CR's last `handback` with `result: ready`."""
     found = [e.t for e in events if e.kind == "handback" and e.cr == cr and e.result == "ready"]
@@ -37,7 +44,11 @@ def handed_back_at(events: list[EventRecord], cr: str) -> str | None:
 
 def _open_after(d: BatchRecord, c: CrEntry) -> list[CrEntry]:
     found = {x.id: x for x in d.crs}
-    return [found[i] for i in c.after if i in found and found[i].status not in ENDED]
+    return [
+        found[i]
+        for i in c.after
+        if i in found and found[i].status not in ENDED and not holds_no_place(found[i])
+    ]
 
 
 def _on(d: BatchRecord, repo: Repo, branch: str) -> str:
@@ -131,6 +142,8 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "cost_unpriced": c.cost_unpriced,
         "pr": c.shown_pr(),
         "pr_merged": not link_of(c.pr) and bool(link_of(c.merged_pr)),
+        # ends with no PR (findings ready, or done): its PR, if any, is named, never read
+        "no_pr": summary(c) if holds_no_place(c) else None,
         "blocked": c.blocked_reason if c.status == "blocked" else None,
         "waits": waiting,
         "open_waits": typed_waits.open_of(c.waits) if typed_waits.counted(c.status) else [],

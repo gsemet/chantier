@@ -5,4 +5,5 @@
 - Just before it, turn the PR ready (`gh pr ready`, `glab mr update --ready`) if its base is the default branch, then `ship <cr> <link>` again. On another base it stays a draft: `handback <cr> ready <link> draft on <base>: waits for <what>`.
 - When the body's Known gaps lists a gap, the text ends with `gaps: <gap>; <gap>`, each the first sentence of its bullet as written in the posted body, in order, none added, none missing: `handback <cr> ready <link> gaps: …`, or `… draft on <base>: waits for <what>; gaps: …`, or `handback <cr> ready <link> gaps: <gap> --no-gate "<rule>"`. Quote the text in the shell: it holds `;`.
 - The CLI prints the state the CR is in (ready to merge, PR in draft, ready locally).
+- A CR whose specification says it opens no PR: `help no-pr-handback`.
 - Blocked: `note <cr> "…"` first when your context is ending, then `handback <cr> blocked <reason>`; the forms are in `help handback-other`. Then end: ending frees your slot.

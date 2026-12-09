@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.board import prs
-from chantier.board.crs import link_of
+from chantier.board.crs import followed_pr
 from chantier.connectors import connector_for
 from chantier.connectors.base import Facts
 from chantier.core.batch import apply_batch_settings
@@ -65,19 +65,20 @@ def state_of(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
             "cr": c.id,
             "title": c.title,
             "kind": c.kind if c.kind in {"fix", "release"} else None,
-            "pr": link_of(c.pr),
+            "pr": followed_pr(c),
             "branch": c.branch,
             "to_review": ready_word(d, c, repo) == READY_TO_MERGE,
             "state": c.status,
         }
         for c in sorted(d.crs, key=lambda x: x.order)
-        if link_of(c.pr)
+        if followed_pr(c)
     ]
 
 
 def to_read(d: BatchRecord) -> bool:
-    """Whether a CR has a PR the record holds neither merged, cancelled nor abandoned."""
-    return any(link_of(c.pr) and c.status not in ENDED for c in d.crs)
+    """Whether a CR has a PR the record holds neither merged, done, cancelled nor abandoned (the
+    PR of a CR that ends with no PR is never read: `followed_pr`)."""
+    return any(followed_pr(c) and c.status not in ENDED for c in d.crs)
 
 
 def events_of(

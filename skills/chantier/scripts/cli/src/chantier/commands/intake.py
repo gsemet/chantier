@@ -87,20 +87,29 @@ def _arrived(repo: Repo, slug: str, before: dict[str, str], stage: str) -> None:
 
 
 def triage(args: argparse.Namespace) -> list[str]:
-    """Move a CR between the inbox, the priorities and `3-ready`, or mark it for the running
-    batch (`--running-batch`). `--ready` joins no batch: a CR joins one by `order add`."""
+    """Move a CR between the inbox, the priorities and `3-ready`, mark it for the running batch
+    (`--running-batch`), or archive it with the user's justification (`--done`). `--ready` joins
+    no batch: a CR joins one by `order add`."""
     marked = getattr(args, "running_batch", False)
+    done = getattr(args, "done", False)
     chosen = [
         args.priority,
         "3-ready" if args.ready else None,
         "inbox" if args.inbox else None,
         "running-batch" if marked else None,
+        "done" if done else None,
     ]
     if sum(c is not None for c in chosen) != 1:
         raise ChantierError(TRIAGE_USAGE, EXIT_USAGE)
+    if getattr(args, "note", None) is not None and not done:
+        raise ChantierError("--note goes with `triage <item> --done` alone", EXIT_USAGE)
     repo = Repo.find()
     if marked:
         return mark_running_batch(repo, args.item)
+    if done:
+        from chantier.commands.triage_done import triage_done  # noqa: PLC0415 - rare
+
+        return triage_done(repo, args.item, args.note)
     to = next(c for c in chosen if c)
     source = cr_folder_arg(repo, args.item)
     was = arrivals.stage_of(repo, source)

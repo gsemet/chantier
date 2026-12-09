@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 from chantier.commands.crs import carry_at
+from chantier.core.ended import DONE
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
@@ -105,7 +106,9 @@ def gate_view(
     }
     covered = waived_gate(d, c)
     top = validating_cr(d, c)
-    if handed is not None and handed.no_gate is not None:
+    if c.no_pr is not None and c.status in {"ready", DONE}:  # nothing delivered: no long gate
+        g.update(state="exempt", waiver="no PR: nothing is delivered")
+    elif handed is not None and handed.no_gate is not None:
         g.update(state="exempt", waiver=handed.no_gate)
     elif handed is not None and handed.gate_waiver and (c.status == "merged" or covered is None):
         by = handed.validated_by

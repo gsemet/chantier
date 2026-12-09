@@ -390,7 +390,7 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
   the cards (`svg.edges.top`, `z-index` 2, no pointer events), so an arrow can be followed end to
   end.
 - Only the open waits are drawn: the waits between CRs that are not finished (no arrow leaves or
-  reaches a merged, cancelled or abandoned CR), and of those only the transitive reduction
+  reaches a merged, done, cancelled or abandoned CR), and of those only the transitive reduction
   (`reducedEdges` over the CRs not finished); a closed batch's record draws no arrow. The Gantt
   keeps every declared wait.
 - A hover still lights every declared wait's card, the met and the implied ones included (a
@@ -402,7 +402,7 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
 ## The Batch graph's layout
 
 - One column of CRs, at every width, in up to three bands by state, top to bottom, each under its
-  heading: Finished (merged, cancelled, abandoned), In progress (an open CR that is not queued) and
+  heading: Finished (merged, done, cancelled, abandoned), In progress (an open CR that is not queued) and
   Coming (a queued CR); a band with no CR is not drawn. The mode (stack, series, parallel) changes
   nothing in the bands, and a closed batch's record draws its CRs in Finished.
 - Within a band a CR comes after the CRs it waits for (its dependency level over all the batch's
@@ -478,6 +478,17 @@ At 760px or less (`@media (max-width: 760px)`):
 - An abandoned release (the user's `order abandon`) is an ended state with its own word,
   `abandoned`, never merged or dropped; it has no colour of its own and takes the queued one, as a
   cancelled CR does.
+
+## A CR that ends with no PR
+
+- A CR whose work is its findings (its record's `no_pr`, the row's `no_pr` summary) is never a PR
+  to wait for: its PR, when it has one, is not shown as open, in the PR column or in a chain.
+- Handed back, it shows `findings ready` (`state.findings`), its own state with the ring-and-lines
+  icon; it has no colour of its own and takes the working one (blue), as its STATUS dot does.
+- Accepted (`order accept`), it ends `done` (`state.done`), never merged or dropped, with the
+  square-and-check icon (the CR board pane's ☑️); it takes the merged colour, and on Home's meter
+  merged's shade, as findings ready takes ready's. The kanban's dropped fold counts it apart
+  (`batch.fold_done`), and the event line says it was accepted with no PR (`ev.accepted`).
 
 ## Waits on a card
 
@@ -556,22 +567,22 @@ row with the project's mark (`mark`), and two filters, the kinds and the project
 which `js/views/history-filter.js` applies to the answer and whose figures it recounts; a click on a row of that
 page opens nothing in the panel (the CR's folder is another project's), the batch button goes to the project's Batch. Its address keys are `hp` (day, week, month) and `hd` (a date), each
 only when not the default. Its rows are words, the existing chip and one-line titles (the state
-chip's variants only: merged, blocked, draft, ready), five plain figures, and a day head; a row opens
+chip's variants only: merged, done, blocked, draft, ready), six plain figures, and a day head; a row opens
 its CR in the side panel, its batch name goes to the Batch view and its PR number is a link. There
 is no chart (charts are not this page's), and no new component or colour (the filters reuse the chip): `css/views/history.css`
 only lays things out. Its every word is an i18n key of `js/i18n/en-history.js` and `fr-history.js`.
 
 - **Chronological or by state.** A switch of two buttons in the head, "Chronological" and "By state"
   (`data-hv`, the period chips' shape: `.lab.lbtn`, `aria-pressed`). Chronological is one block per
-  day. By state shows the same events, after the same filters, under four groups in this order:
-  merged, PR opened, dropped (each headed by the state chip's word, `history.kind.*`) and Releases
+  day. By state shows the same events, after the same filters, under five groups in this order:
+  merged, done, PR opened, dropped (each headed by the state chip's word, `history.kind.*`) and Releases
   (`history.releases`), each with its count, its rows the same rows in the same order of time; a
   group with no event is not drawn. On "All projects" it acts on the whole answer, as the filters do.
 - **The switch's memory** is the device's preference `historyView` (`core/store.js`'s `pref` and
   `setPref`, the store's `historyView` so the page redraws): `state`, any other value reads as
   chronological. It is not an address key (`hp`, `hd` stay what they are) nor a session filter.
 - **On a phone** the page is tight: the head on two lines (the period's name, then the chips, the
-  switch and the moves), each filter on one line that scrolls sideways, the four counts on one row
+  switch and the moves), each filter on one line that scrolls sideways, the five counts on one row
   over the cost, and a row on two lines (time, chip, CR and the one-line title, then its facts).
 
 ## Triage: folded rows and the writes count

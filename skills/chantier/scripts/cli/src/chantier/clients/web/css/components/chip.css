@@ -164,6 +164,17 @@ button.tag {
   --c: var(--state-merged);
 }
 
+/* findings ready and done have no colour of their own: working's and merged's */
+.si.findings,
+.sb.findings {
+  --c: var(--state-working);
+}
+
+.si.done,
+.sb.done {
+  --c: var(--state-merged);
+}
+
 /* a state chip or badge: the state's tint behind its icon and its word */
 .tag.st.working {
   background: var(--state-working-tint);
@@ -189,8 +200,13 @@ button.tag {
   background: var(--state-waits-tint);
 }
 
-.tag.st.merged {
+.tag.st.merged,
+.tag.st.done {
   background: var(--state-merged-tint);
+}
+
+.tag.st.findings {
+  background: var(--state-working-tint);
 }
 
 .tag.st.queued,
@@ -248,8 +264,13 @@ button.tag {
   background: var(--state-waits-tint);
 }
 
-.sb.merged {
+.sb.merged,
+.sb.done {
   background: var(--state-merged-tint);
+}
+
+.sb.findings {
+  background: var(--state-working-tint);
 }
 
 /* a state icon in a PR row: it sits a little lower than in a chip */

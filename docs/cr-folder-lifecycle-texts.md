@@ -1,6 +1,6 @@
 # A CR is a folder that moves
 
-A change request is one folder of Markdown files in the planning folder (.agents/changes/ or an external surface); its life is that folder moving from stage to stage, never copied, and gaining files on the way. A request from the intake (a Jira issue, a GitLab or GitHub issue, the chat, a Markdown file, QA findings, or the retro points a read-only retro critic kept, filed on your word) is converted to Markdown and filed with chantier file into 1-inbox/<slug>/, with intake/ as received and 01-intent.md, the request summarised; 02-answers.md holds your answers if you are grilled, 03-change-spec.md the spec; they are written with you by the Chief of Staff, or by a Griller (optional, another session of yours). chantier triage moves a CR to 2-backlog/P1…P4/<slug>/; nothing new, you set its priority. chantier triage --ready moves a CR from 1-inbox or 2-backlog to 3-ready/<slug>/, where it waits for the next batch, specified or automatable. To start its implementation, chantier open moves it into the batch, 4-batch/1-pending/<number>-<slug>/, where it gains STATUS.md and STATUS.json, written by the CLI; chantier take moves it to 2-actives/ when a Driver takes it, where it gains work/, written while it runs: notes, gate logs, the PR body, and for a release CR retro.md and fix-<n>.md; and evidence/, the Verifier's proofs. Once its PR or MR is merged, chantier order merged moves it to 3-done/. When the batch is closed, chantier close moves it to 5-archives/<YYMMDD-HHMM>-<number>-<slug>/, where it gains a delivery.md (the PR and the merge time); the batch's record and retro are kept apart, in 5-archives/batches/batch-NN.json and batch-NN.md. In external mode, by the project setting, a cleaned copy of the archive (no work/, no logs) is also in the CR's PR. At any stage before the archive, chantier order drop moves it to 6-trash/, 2-backlog/Pn/ or 3-ready/ (the next batch), with its work.
+A change request is one folder of Markdown files in the planning folder (.agents/changes/ or an external surface); its life is that folder moving from stage to stage, never copied, and gaining files on the way. A request from the intake (a Jira issue, a GitLab or GitHub issue, the chat, a Markdown file, QA or CR findings, or the retro points a read-only retro critic kept, filed on your word) is converted to Markdown and filed with chantier file into 1-inbox/<slug>/, with intake/ as received and 01-intent.md, the request summarised; 02-answers.md holds your answers if you are grilled, 03-change-spec.md the spec; they are written with you by the Chief of Staff, or by a Griller (optional, another session of yours). chantier triage moves a CR to 2-backlog/P1…P4/<slug>/; nothing new, you set its priority. chantier triage --ready moves a CR from 1-inbox or 2-backlog to 3-ready/<slug>/, where it waits for the next batch, specified or automatable. When the grill already answered the request, chantier triage --done moves it, on your word, from 1-inbox/, 2-backlog/ or 3-ready/ straight to 5-archives/<YYMMDD-HHMM>-<slug>/, done, with a delivery.md that holds the reason. To start its implementation, chantier open moves it into the batch, 4-batch/1-pending/<number>-<slug>/, where it gains STATUS.md and STATUS.json, written by the CLI; chantier take moves it to 2-actives/ when a Driver takes it, where it gains work/, written while it runs: notes, gate logs, the PR body, and for a release CR retro.md and fix-<n>.md; and evidence/, the Verifier's proofs. Once its PR or MR is merged, chantier order merged moves it to 3-done/; a CR whose spec says it opens no PR (an analysis, a QA pass) is handed back with its findings, and on your word chantier order accept moves it to 3-done/, done; the findings you keep are filed back into the intake, one item each. When the batch is closed, chantier close moves it to 5-archives/<YYMMDD-HHMM>-<number>-<slug>/, where it gains a delivery.md (the PR and the merge time, or, for a done CR, its result, done without a PR, and the acceptance time); the batch's record and retro are kept apart, in 5-archives/batches/batch-NN.json and batch-NN.md. In external mode, by the project setting, a cleaned copy of the archive (no work/, no logs) is also in the CR's PR. At any stage before the archive, chantier order drop moves it to 6-trash/, 2-backlog/Pn/ or 3-ready/ (the next batch), with its work.
 
 ## Header
 
@@ -27,7 +27,7 @@ carried along
 🦊 GitLab · GitHub
 💬 chat
 📝 Markdown file
-📝 QA findings
+📝 QA · CR findings
 🔬 kept retro points
 filed on your word
 
@@ -43,7 +43,16 @@ chantier triage --ready      waiting for the next batch
 chantier open                start implem.
 chantier take                a Driver starts
 chantier order merged        PR/MR merged
+(or accept)
 chantier close               archive it
+```
+
+## Done from the grill (box above the 5-archives folder)
+
+```md
+chantier triage --done
+from 1-inbox/, 2-backlog/ or 3-ready/:
+the grill answered it; ☑️ done, on your word
 ```
 
 ## Stage headers
@@ -68,10 +77,10 @@ in the batch, queued
 taken by a Driver
 
 ### 3-done/
-merged, until close
+merged or done, until close
 
 ### 5-archives/
-merged, named by the merge time
+merged or done, named by that time
 ```
 
 ## 1-inbox folder (all new)
@@ -152,7 +161,7 @@ nothing new · the spec may be absent
 📁 work/
 📁 evidence/
 
-nothing new · merged
+nothing new · merged or done
 ```
 
 ## 5-archives folder (new: delivery.md)
@@ -169,14 +178,14 @@ nothing new · merged
   └ notes · gate logs · PR body
   └ retro.md · fix-<n>.md          release CR
 📁 evidence/                        Verifier proofs
-📄 delivery.md                     PR, merge time
+📄 delivery.md                     PR or done, time
 ```
 
 ## Archive, two places (box under the 5-archives folder)
 
 ```md
 The archive, in two places
-📄 delivery.md (PR, merge time) travels with it
+📄 delivery.md (PR or done, time) travels with it
 · the planning folder's 5-archives/
 · external: by project.md's setting, a cleaned copy
   in the CR's PR (no work/, no logs)

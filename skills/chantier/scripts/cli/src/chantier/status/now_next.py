@@ -74,6 +74,7 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         ),
         "Release": ("The Release driver follows the project's procedure.", "The next step of it."),
         "Merged": (f"Merged: {pr}.", "Nothing."),
+        "Done": ("Done with no PR, accepted on the user's word.", "The archive, at `close`."),
         "Dropped": ("Dropped on the user's word.", "Nothing."),
         "Abandoned": ("Abandoned on the user's word: what it did stands.", "Nothing."),
     }[step(c)]

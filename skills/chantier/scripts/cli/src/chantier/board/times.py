@@ -7,11 +7,13 @@ from typing import Any
 
 from chantier.core.cr_times import ended as _ended
 from chantier.core.cr_times import last_event as _last
+from chantier.core.ended import DONE
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import CrEntry, EventRecord
 
 END = "end"
 STATE_KINDS = {"take", "round", "handback", "pr-draft", "cancel"}
-ENDING_ORDERS = {"merged", "drop", "abandon"}
+ENDING_ORDERS = {"merged", "accept", "drop", "abandon"}
 
 
 def _moves(e: EventRecord) -> bool:
@@ -50,6 +52,11 @@ def _segments(own: list[EventRecord], ended: str | None) -> list[dict[str, Any]]
     return segments
 
 
+def _findings(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A CR handed back with no PR waits as `findings` (findings ready), never as a PR in draft."""
+    return [{**s, "state": "findings"} if s["state"] == "draft" else s for s in segments]
+
+
 def _rounds(own: list[EventRecord]) -> list[dict[str, Any]]:
     """One entry per round: its coder time and the first inspector phase before the next round."""
     rounds: list[dict[str, Any]] = []
@@ -77,7 +84,7 @@ def cr_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:
     take = next((e for e in own if e.kind == "take"), None)
     ended = _ended(own, c)
     moved = [e.t for e in own if _moves(e)]
-    if ended and c.status == "merged":
+    if ended and c.status in ("merged", DONE):
         moved.append(ended)
     verifier = _last(own, "phase", phase="verifier")
     verdict = _last(own, "verdict")
@@ -85,7 +92,9 @@ def cr_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:
         "started_at": take.t if take else None,
         "ended_at": ended,
         "state_at": max(moved) if moved else None,
-        "segments": _segments(own, ended),
+        "segments": _findings(_segments(own, ended))
+        if holds_no_place(c)
+        else _segments(own, ended),
         "rounds": _rounds(own),
         "verifier_at": verifier.t if verifier else None,
         "verdict": verdict.result if verdict else None,

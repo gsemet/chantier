@@ -8,6 +8,7 @@ Orders are the user's word. Each is one `$CHANTIER order`, applied to the state 
 - `order note <cr> --note "<one line: a change, an answer, a priority>"`
 
 - `order merged <cr>`: the user merged its PR, to `3-done`; on a CR already merged nothing is recorded and there is no line to send
+- `order accept <cr> --note "<the user's words>"`: a CR handed back `findings ready` (no PR) ends done, to `3-done`, after the user saw its verdict and warnings (`help no-pr-accept`); `order merged` and `order accept` each refuse the other's CR
 - `order slots --note <n>`: 0 holds, a number resumes
 - `order rounds <cr> --note <n>`: on the user's word, or under the rounds exception (`help rounds-exception`)
 - `order budget --note <usd>`

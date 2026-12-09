@@ -10,6 +10,7 @@ from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
 from chantier.commands.crs import carry_at, last_verdict
+from chantier.core import no_pr
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
 from chantier.core.releases import grant_of, releases
@@ -64,8 +65,9 @@ def _result(g: dict[str, Any]) -> str:
 def gate_owed(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], stopped: set[str]
 ) -> str | None:
-    """`<who>` of a ready CR whose long gate at its head is open, else None."""
-    if c.status != "ready" or not c.head:
+    """`<who>` of a ready CR whose long gate at its head is open, else None (none for a CR handed
+    back with no PR: nothing is delivered)."""
+    if c.status != "ready" or not c.head or no_pr.findings_ready(c):
         return None
     if gate_view(repo, d, c, events)["state"] not in OPEN_GATE:
         return None
@@ -75,8 +77,14 @@ def gate_owed(
 def verdict_owed(c: CrEntry, events: list[EventRecord]) -> bool:
     """A ready CR's head has no verdict VERIFIED: neither the last verdict recorded there is
     VERIFIED nor a verdict was carried to it (the test `next` makes). A release CR with a PR
-    needs none. Read from the events only: no git, no forge."""
-    if c.status != "ready" or not c.head or (c.kind == "release" and c.pr):
+    needs none, nor a CR handed back with no PR (its hand-back's verdict is shown, never owed).
+    Read from the events only: no git, no forge."""
+    if (
+        c.status != "ready"
+        or not c.head
+        or (c.kind == "release" and c.pr)
+        or no_pr.findings_ready(c)
+    ):
         return False
     mine = [e for e in events if e.cr == c.id]
     if last_verdict(mine, c.head) == "VERIFIED":
@@ -100,9 +108,32 @@ def owed(
     return items
 
 
+def findings_line(d: BatchRecord, c: CrEntry) -> str:
+    """The `handed back:` line of a CR handed back with no PR: where its findings are, the
+    verdict, the number of its own commits, the CRs above that hold them, the PR, and the order
+    that accepts it."""
+    name = f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip()
+    word = no_pr.findings_words(c)
+    seen = c.no_pr
+    findings = f" | findings: {seen.findings}" if seen and seen.findings else ""
+    items = [
+        f"{o.id} {o.kind} is applied ({_steering(d)})"
+        for o in d.orders
+        if o.cr == c.id and not o.done and not o.applied
+    ]
+    owes = f" | owed before the acceptance: {'; '.join(items)}" if items else ""
+    return (
+        f"handed back: {READY_ICON[no_pr.FINDINGS_READY]} {word} {name} no PR{findings} | "
+        f"{no_pr.summary(c)}{owes} | show the user the verdict and each warning, then "
+        f'`order accept {c.id} --note "<the user\'s words>"` (`help no-pr-accept`)'
+    )
+
+
 def _line(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], stopped: set[str]
 ) -> str:
+    if no_pr.findings_ready(c):
+        return findings_line(d, c)
     word = ready_word(d, c, repo) or PR_IN_DRAFT
     name = f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip()
     line = f"handed back: {READY_ICON.get(word, '🟤')} {word} {name} {c.shown_pr() or 'no PR yet'}"

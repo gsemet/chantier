@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from chantier.core.batch_records import Rec, open_record
 from chantier.core.cr_times import ended
-from chantier.core.ended import ABANDONED
+from chantier.core.ended import ABANDONED, DONE
 from chantier.core.records import TRASH, BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import releases
 from chantier.core.repo import Repo
@@ -32,6 +32,8 @@ def last_closed_text(record: Rec | None) -> str:
         f"{sum(c['result'] == 'merged' for c in crs)} merged, "
         f"{sum(c['result'] == 'dropped' for c in crs)} dropped"
     )
+    if done := sum(c["result"] == DONE for c in crs):
+        counts += f", {done} {DONE}"
     if abandoned := sum(c["result"] == ABANDONED for c in crs):
         counts += f", {abandoned} {ABANDONED}"
     when = f", closed {record['closed'][:10]}" if record.get("closed") else " (no close date)"
@@ -55,14 +57,14 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
     own = [e for e in events or [] if e.cr == c.id]
     ship = next((e for e in own if e.kind == "ship"), None)
     cost = by_cr.get(c.id)
-    result = c.status if c.status in {"merged", ABANDONED} else "dropped"
+    result = c.status if c.status in {"merged", DONE, ABANDONED} else "dropped"
     return {
         "cr": c.id,
         "title": c.title,
         "result": result,
         "archive": archive_of(c),
         **_fate(c, result),
-        "pr": c.shown_pr(),
+        "pr": None if result == DONE else c.shown_pr(),  # done: no PR delivered it
         "rounds": c.round,
         "cost_usd": group_usd(cost) if cost else None,
         "cost_unpriced": cost[2] if cost else {},
@@ -77,11 +79,24 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
 
 def _fate(c: CrEntry, result: str) -> Rec:
     """What a record adds for a CR not merged: where a dropped one went; the user's words and
-    what an abandoned release did, which stays done."""
+    what an abandoned release did, which stays done; the user's words and what the hand-back of
+    a done CR saw."""
     if result == "dropped":
         return {"to": c.left_to or TRASH}  # an older drop: trash
     if result == ABANDONED:
         return {ABANDONED: {"words": c.abandoned, "actions": list(c.release_actions)}}
+    if result == DONE and c.no_pr is not None:
+        seen = c.no_pr
+        return {
+            DONE: {
+                "words": seen.note,
+                "findings": seen.findings,
+                "verdict": seen.verdict,
+                "commits": list(seen.commits),
+                "above": list(seen.above),
+                "recorded_pr": seen.pr,
+            }
+        }
     return {}
 
 
@@ -172,17 +187,25 @@ def table_lines(crs: list[Rec]) -> list[str]:
         lines.append(
             f"| {cr} | {title} | {c['result']} | {c.get('pr') or '-'} | {rounds} | {price} |"
         )
-    return lines + _abandoned_lines(crs)
+    return lines + _words_lines(crs)
 
 
-def _abandoned_lines(crs: list[Rec]) -> list[str]:
-    """Under the table, each abandoned release: the user's words and what stays done."""
+def _words_lines(crs: list[Rec]) -> list[str]:
+    """Under the table, each abandoned release: the user's words and what stays done; each done
+    CR: the user's words and its findings."""
     lines = []
     for c in crs:
         if left := c.get(ABANDONED):
             done = "; ".join(str(x) for x in left.get("actions") or []) or "-"
             words = str(left.get("words") or "-")
             lines.append(f'- {c["cr"]} abandoned, "{words}". Stays done: {done}')
+        if accepted := c.get(DONE):
+            words = str(accepted.get("words") or "-")
+            findings = str(accepted.get("findings") or "-")
+            lines.append(
+                f'- {c["cr"]} done with no PR, "{words}". Findings: {findings}; verdict: '
+                f"{accepted.get('verdict') or '-'}"
+            )
     return ["", *lines] if lines else []
 
 

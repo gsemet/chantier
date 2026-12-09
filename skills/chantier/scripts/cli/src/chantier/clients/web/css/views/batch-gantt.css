@@ -75,7 +75,8 @@
   color: var(--state-blocked);
 }
 
-.batch .gt-svg .working {
+.batch .gt-svg .working,
+.batch .gt-svg .findings {
   color: var(--state-working);
 }
 
@@ -99,7 +100,8 @@
   color: var(--state-queued);
 }
 
-.batch .gt-svg .merged {
+.batch .gt-svg .merged,
+.batch .gt-svg .done {
   color: var(--state-merged);
 }
 

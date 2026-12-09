@@ -20,6 +20,7 @@ from typing import Any
 
 from chantier import connectors
 from chantier.core.ended import ENDED
+from chantier.core.no_pr import holds_no_place
 from chantier.core.repo import Repo
 from chantier.hub import autostart, journal
 from chantier.hub import times as hub_times
@@ -87,7 +88,8 @@ class Net:
     def _merges(self, repo: Repo, data: dict[str, Any]) -> list[str]:
         """The lines of the answer's rows `why: merged`, of CRs the record holds open, not told."""
         d = autostart.open_record(repo)
-        ended = {c.id for c in d.crs if c.status in ENDED} if d is not None else set()
+        crs = d.crs if d is not None else []
+        ended = {c.id for c in crs if c.status in ENDED or holds_no_place(c)}
         out: list[str] = []
         if not data.get("rows"):
             return out

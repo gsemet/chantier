@@ -57,12 +57,17 @@ export function kpi({ tone = '', label, value, sub = '', go = null, extra = '' }
   return html`<div class="kpi ${tone}"${attrs}><span class="l">${mark}${label}</span><b>${value}</b>${extra}<span class="sub">${sub}</span></div>`;
 }
 
-const STATE_COLOR = Object.fromEntries(
-  ['working', 'queued', 'waits', 'blocked', 'ready', 'draft', 'local', 'merged'].map((s) => [
-    s,
-    `var(--state-${s})`,
-  ]),
-);
+// Findings ready and done have no colour of their own: they take working's and merged's.
+const STATE_COLOR = {
+  ...Object.fromEntries(
+    ['working', 'queued', 'waits', 'blocked', 'ready', 'draft', 'local', 'merged'].map((s) => [
+      s,
+      `var(--state-${s})`,
+    ]),
+  ),
+  findings: 'var(--state-working)',
+  done: 'var(--state-merged)',
+};
 
 // The token colour of a state, by its name or by a CR.
 export const stateColor = (s) =>

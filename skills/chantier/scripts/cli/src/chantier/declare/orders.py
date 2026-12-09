@@ -18,7 +18,8 @@ def register(sub: Subparsers) -> None:
         "kind",
         help="add [--release], after (--note replaces, --add/--remove change one), "
         "drop (--note trash|ready|P1..P4; a release too, unless it did what cannot be undone), "
-        "merged, hold|unhold "
+        "merged, accept (a CR handed back with no PR: it ends done; the user's words in "
+        "--note), hold|unhold "
         "(a live CR, or a ready CR of a stack, out of the slots and the order, and back), note, "
         "rounds, slots, budget, qa, "
         "mode (any mode to any other), "
@@ -34,7 +35,7 @@ def register(sub: Subparsers) -> None:
         help="add: <folder>, or a release's fix file; drop: trash, P1..P4 or ready (the next "
         "batch, 3-ready), where the CR goes (the user's word; never a default); "
         "after: the CRs it waits for, replacing the list (ids, slugs or paths, comma separated), "
-        "or - for none; note: the line; abandon: the user's words; rounds, "
+        "or - for none; note: the line; abandon, accept: the user's words; rounds, "
         "slots, budget: the number; mode: parallel, series or stack; qa: what to test; "
         "approve: the action; grant: releases=N fixes=on|off budget=N (the release's amount); "
         "confirm: the user's word to run the release procedure, once its waits are merged",

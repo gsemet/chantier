@@ -46,6 +46,8 @@ const STATES = {
   blocked: `${RING}<path d="M5.6 18.4 18.4 5.6"/>`,
   queued: `${RING.replace('r="9"', 'r="3"')}`,
   local: `${RING}<circle cx="12" cy="12" r="2.5"/>`,
+  findings: `${RING}<path d="M8 9h8M8 12h8M8 15h5"/>`,
+  done: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12.5 3 3 5-6"/>',
 };
 
 export const iconNames = () => Object.keys(PATHS);

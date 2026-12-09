@@ -47,10 +47,12 @@ const lastPart = (path) =>
     .pop()
     .replace(/^\d{6}-\d{4}-/, '');
 
-// The state a closed record's CR reads as: merged, abandoned (a release that did what cannot be
-// undone) by its own word, any other dropped one as cancelled.
+// The state a closed record's CR reads as: merged, done (ended with no PR) and abandoned (a release
+// that did what cannot be undone) by their own words, any other dropped one as cancelled.
 export const recordState = (result) =>
-  result === 'merged' || result === 'abandoned' ? result : 'cancelled';
+  ['merged', 'done', 'abandoned'].includes(result) ? result : 'cancelled';
+
+export const doneOf = (record) => (record.crs ?? []).filter((c) => c.result === 'done').length;
 
 export const abandonedOf = (record) =>
   (record.crs ?? []).filter((c) => c.result === 'abandoned').length;

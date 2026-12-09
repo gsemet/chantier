@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from chantier.core.no_pr import holds_no_place
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import fix_apart
 from chantier.core.repo import Repo
@@ -23,7 +24,7 @@ def chain_below(
     their rules."""
     if d.mode not in {"stack", "series"} or fix_apart(d.crs, c):
         return None
-    if c.status in ENDED or c.id in landed or apart(c):
+    if c.status in ENDED or c.id in landed or apart(c) or holds_no_place(c):
         return None
     if d.mode == "stack":
         if c.kind != "release" and not c.stacked and not _live_start(d, c, landed):
@@ -35,7 +36,11 @@ def chain_below(
         (
             x
             for x in d.crs
-            if x.id != c.id and x.branch == base and x.status not in ENDED and x.id not in landed
+            if x.id != c.id
+            and x.branch == base
+            and x.status not in ENDED
+            and not holds_no_place(x)
+            and x.id not in landed
         ),
         None,
     )
