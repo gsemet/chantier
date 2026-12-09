@@ -10,13 +10,14 @@ from chantier.core.batch import Batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
-from chantier.core.records import AskRecord, BatchRecord, CrEntry
+from chantier.core.records import AskRecord, BatchRecord, CrEntry, read_events
 from chantier.core.release_records import ReleaseGrant
 from chantier.core.releases import grant_of, over_amount, release_of, waited_open
 from chantier.lifecycle.stages import done_cr
 from chantier.rails import check_amount, check_budget, over_budget, pending_fixes
 from chantier.stack_parts import grant_told
 from chantier.stack_shape import next_step, shape_blockers
+from chantier.stack_words import STACK_READINESS
 from chantier.stacks import chain
 
 MAX_GRANTED_FIXES = 3
@@ -194,7 +195,6 @@ def check_grant(grant: ReleaseGrant, budget: float | None) -> None:
 
 
 CR_READINESS = ("ready-to-merge", "pr-in-draft", "ready-locally", "findings-ready")
-STACK_READINESS = "stack-ready-to-merge"
 
 
 def readiness_key(text: str, crs: list[str]) -> tuple[str, str] | None:
@@ -266,13 +266,39 @@ def check_shape(d: BatchRecord, text: str, outside_stack: str | None) -> str | N
     return None
 
 
+def _marked(b: Batch, text: str) -> str:
+    """Under the `final` delivery, a stack's ask (or a CR's own `ready-to-merge`, for a CR of the
+    chain) sent while the one ask is not due ends with a mark saying so: recorded, not refused."""
+    from chantier.stack_final import holds, mark  # noqa: PLC0415 - it reads this module
+    from chantier.stack_words import is_final  # noqa: PLC0415 - it reads this module
+
+    d = b.record
+    key = readiness_key(text, [c.id for c in d.crs])
+    ready_word = text.split()[:1] == ["ready-to-merge"]
+    in_chain = key is not None and key[0] == "cr" and key[1] in [c.id for c in chain(d)]
+    if not is_final(d) or not (key == ("stack", "") or (ready_word and in_chain)):
+        return text
+    events = read_events(b.repo.store, b.repo.batch_dir(b.id))
+    if holds(d, events):
+        return text
+    return f"{text} {mark([c.id for c in chain(d) if c.status != 'ready'])}"
+
+
+def not_due_line(b: Batch, aid: str) -> list[str]:
+    """The line `asks` prints after an ask recorded with the `final` mark."""
+    from chantier.stack_final import SEND_ONLY, marked_not_due  # noqa: PLC0415 - as above
+
+    ask = next((a for a in b.record.asks if a.id == aid), None)
+    return [SEND_ONLY] if ask is not None and marked_not_due(ask.text) else []
+
+
 def record_ask(b: Batch, text: str, outside_stack: str | None = None) -> tuple[str, list[str]]:
     """What the Chief of Staff must hear stays in the state until it has read it, whatever
     becomes of the message. A readiness ask marks the earlier unread one of the same CR (of the
     stack) read. In a stack batch, `check_shape` refuses a per-CR ready ask that is not alone.
     Returns the ask's id and the ids it superseded."""
     reason = check_shape(b.record, text, outside_stack)
-    text = f"{text} outside the stack: {reason}" if reason else text
+    text = f"{text} outside the stack: {reason}" if reason else _marked(b, text)
     aid = f"A-{len(b.record.asks) + 1}"
     crs = [c.id for c in b.record.crs]
     key = readiness_key(text, crs)

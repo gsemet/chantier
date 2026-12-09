@@ -50,6 +50,10 @@ stands on another before that moment only by a dependency or a chain the Foreman
 turn off while the CR is queued. After a partial merge you report, it restacks the rest on the default
 branch.
 
+By default you are asked to merge as the stack grows (`continuous-stack`). Say "one ask at the end" and the
+batch is delivered `final`: you are asked once, when the stack is complete or nothing more can move, with
+the CRs left out and why; say "ask as it goes" to go back.
+
 ## Insert a change into a stack ready to merge
 
 > "Add this change to the stack, below the release."

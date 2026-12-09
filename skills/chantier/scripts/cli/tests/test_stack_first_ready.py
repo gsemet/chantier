@@ -12,7 +12,8 @@ import pytest
 from chantier.commands.judge import _no_ask
 from chantier.core.records import AskRecord, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
-from chantier.stack_upkeep import grown, names
+from chantier.stack_read import names
+from chantier.stack_upkeep import grown
 from chantier.status.due import due, stack_judges
 
 PR = "https://github.com/o/r/pull/"

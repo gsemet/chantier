@@ -19,10 +19,9 @@ def register(sub: Subparsers) -> None:
         help="add [--release], after (--note replaces, --add/--remove change one), "
         "drop (--note trash|ready|P1..P4; a release too, unless it did what cannot be undone), "
         "merged, accept (a CR handed back with no PR: it ends done; the user's words in "
-        "--note), hold|unhold "
-        "(a live CR, or a ready CR of a stack, out of the slots and the order, and back), note, "
-        "rounds, slots, budget, qa, "
-        "mode (any mode to any other), "
+        "--note), hold|unhold (a live CR, or a ready CR of a stack, out of the slots and the "
+        "order, and back), note, rounds, slots, budget, qa, "
+        "mode (any mode to any other), delivery (a stack's: continuous-stack|final), "
         "waive stack|<cr> [--follow-up] (the long gate; --note - withdraws); "
         "for a release CR: approve, grant, confirm, abandon (the user's words in --note: a "
         "release that did what cannot be undone ends where it is; `chantier abandon <folder>` "
@@ -36,7 +35,8 @@ def register(sub: Subparsers) -> None:
         "batch, 3-ready), where the CR goes (the user's word; never a default); "
         "after: the CRs it waits for, replacing the list (ids, slugs or paths, comma separated), "
         "or - for none; note: the line; abandon, accept: the user's words; rounds, "
-        "slots, budget: the number; mode: parallel, series or stack; qa: what to test; "
+        "slots, budget: the number; mode: parallel, series or stack; delivery: continuous-stack "
+        "or final; qa: what to test; "
         "approve: the action; grant: releases=N fixes=on|off budget=N (the release's amount); "
         "confirm: the user's word to run the release procedure, once its waits are merged",
     )

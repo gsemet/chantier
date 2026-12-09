@@ -5,23 +5,20 @@ from the record, the events and the clock only: no forge, no git."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from datetime import timedelta
-from itertools import takewhile
 
 from chantier.core import clock
-from chantier.core.ids import normalize_cr
 from chantier.core.records import AskRecord, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
-from chantier.rails_release import STACK_READINESS, readiness_key
+from chantier.rails_release import readiness_key
+from chantier.stack_read import mergeable, names, ready_at
 from chantier.stack_words import READY_TO_MERGE, pr_base_of, ready_word
 from chantier.stacks import chain, forming, needed, stack_due, standing
 from chantier.status.release_due import freed_since
 
 OVERDUE_MIN = 30  # minutes a due `take stack` waits before `status` calls the stack overdue
 TAKE_STACK = "`take stack --epoch <n>`"
-_PAIR = re.compile(r"(?:^|\s)([^\s=]+)=\S")
 
 
 def _named(crs: Sequence[CrEntry]) -> str:
@@ -34,12 +31,6 @@ def take_stack_words(due: Sequence[CrEntry]) -> str:
     """The words of a due `take stack`, as `status` (after `stack: `), `next` and `judge` print
     them, naming each CR's PR."""
     return f"take stack now: {_named(due)} ready with a PR, not stacked yet ({TAKE_STACK})"
-
-
-def _ready_at(events: list[EventRecord], cr: str) -> str | None:
-    """The time of the CR's latest ready hand-back, else None."""
-    found = [e.t for e in events if e.kind == "handback" and e.cr == cr and e.result == "ready"]
-    return found[-1] if found else None
 
 
 def _took_at(events: list[EventRecord]) -> str | None:
@@ -62,7 +53,7 @@ def unnoted(d: BatchRecord, events: list[EventRecord]) -> list[CrEntry]:
     if d.mode != "stack" or d.status != "running" or not d.stack_agent:
         return []
     took = _took_at(events) or ""
-    return [x for x in forming(d) if not x.stacked and (_ready_at(events, x.id) or "") > took]
+    return [x for x in forming(d) if not x.stacked and (ready_at(events, x.id) or "") > took]
 
 
 def step_lines(d: BatchRecord, events: list[EventRecord]) -> list[str]:
@@ -90,7 +81,7 @@ def overdue(
     due = stack_due(d)
     if not due:
         return None
-    times = sorted(_ready_at(events, x.id) or "" for x in due)
+    times = sorted(ready_at(events, x.id) or "" for x in due)
     since = max(times[needed(d) - 1], _cleared_at(events) or "")
     if not since:
         return None
@@ -104,14 +95,11 @@ def overdue_words(crs: Sequence[CrEntry], since: str) -> str:
     return f"stack overdue: {_named(crs)} ready since {clock.local_hhmm(since)}"
 
 
-def mergeable(repo: Repo, d: BatchRecord) -> list[CrEntry]:
-    """The longest prefix of `chain` whose CRs all read `ready to merge`, from the record."""
-    return list(takewhile(lambda x: ready_word(d, x, repo) == READY_TO_MERGE, chain(d)))
-
-
-def state_line(repo: Repo, d: BatchRecord) -> list[str]:
+def state_line(repo: Repo, d: BatchRecord, events: list[EventRecord] | None = None) -> list[str]:
     """The `status` line of a stack that stands, read from the record (not the forge): its
-    mergeable part and the PR to merge (the part's top), and the CRs to come; [] with none."""
+    mergeable part and the PR to merge (the part's top), and the CRs to come; [] with none. Under
+    `final` it names no PR to merge while the one ask is not due and the part holds a CR no ask has
+    named, and adds the PRs that wait for a release to be published."""
     if not standing(d):
         return []
     order = chain(d)
@@ -122,22 +110,18 @@ def state_line(repo: Repo, d: BatchRecord) -> list[str]:
         return [f"stack: {len(prs)} PRs stand, none mergeable yet {told}"]
     top = part[-1]
     rest = ", ".join(x.id for x in order[len(part) :]) or "none"
+    from chantier.stack_final import reading  # noqa: PLC0415 - it imports this module
+    from chantier.stack_words import is_final  # noqa: PLC0415 - it imports this module
+
+    if is_final(d) and not (r := reading(repo, d, events or [])).holds and r.unnamed:
+        return [
+            f"stack: {len(part)} of {len(prs)} PRs mergeable, held until the stack's one ask "
+            f"(delivery final: `help stack-final`); to come: {rest} {told}"
+        ]
     return [
         f"stack: {len(part)} of {len(prs)} PRs mergeable: merge {top.id} {top.shown_pr()} (the "
         f"top of the mergeable part); to come: {rest} {told}"
     ]
-
-
-def names(text: str, ids: list[str]) -> set[str]:
-    """The CRs an ask names: those of its `<cr>=<link>` pairs, the one after `stack-ready-to-merge`
-    (the short form) and the one after `ready-to-merge`, when it is a CR of the batch. The `merge
-    <cr> <link>` words of a full stack ask name nothing of their own."""
-    found = set(_PAIR.findall(text))
-    words = text.split()
-    cr = normalize_cr(words[1]) if len(words) > 1 else ""
-    if words[:1] and words[0] in (STACK_READINESS, "ready-to-merge") and cr in ids:
-        found.add(cr)
-    return found
 
 
 def single(repo: Repo, d: BatchRecord) -> CrEntry | None:
@@ -184,4 +168,8 @@ def status_lines(repo: Repo, d: BatchRecord, events: list[EventRecord], now: str
     out = [f"stack: {x}" for x in step_lines(d, events)]
     if late := overdue(d, events, now):
         out.append(overdue_words(*late))
-    return out + state_line(repo, d)
+    out += state_line(repo, d, events)
+    from chantier.stack_final import after_line, reading  # noqa: PLC0415 - as above
+    from chantier.stack_words import is_final  # noqa: PLC0415 - as above
+
+    return out + (after_line(reading(repo, d, events)) if is_final(d) else [])

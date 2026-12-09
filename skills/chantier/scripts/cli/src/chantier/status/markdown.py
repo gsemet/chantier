@@ -115,6 +115,8 @@ def batch_markdown(v: dict[str, Any]) -> str:
         "series": "a series of PRs, one after the other",
         "parallel": "independent PRs (parallel)",
     }.get(v.get("mode") or "", "shape unknown")
+    if v.get("delivery"):
+        shape += f", delivered {v['delivery']}"
     lines = [
         f"# {v['batch']}: {v['state']}",
         "",

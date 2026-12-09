@@ -25,7 +25,7 @@ from chantier.core.records import (
 )
 from chantier.core.repo import Repo
 from chantier.rails import held
-from chantier.stack_words import ready_word
+from chantier.stack_words import delivery_of, ready_word
 from chantier.status.gate import gate_view
 from chantier.status.now_next import now_next
 from chantier.status.steps import steps
@@ -173,6 +173,7 @@ def batch_view(repo: Repo, d: BatchRecord, folder: Path) -> dict[str, Any]:
         "folder": folder.name,
         "state": d.status,
         "mode": d.mode,
+        "delivery": delivery_of(d) if d.mode == "stack" else None,
         "steering": d.steering,
         "spent_usd": d.spent_usd,
         "spent_at": d.spent_at,

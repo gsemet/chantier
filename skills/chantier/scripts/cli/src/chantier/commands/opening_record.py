@@ -74,6 +74,7 @@ def new_record(
         status="running",
         host=host,
         mode=args.mode,
+        delivery=getattr(args, "delivery", None),
         slots=args.slots,
         budget_usd=args.budget,
         spent_usd=None,

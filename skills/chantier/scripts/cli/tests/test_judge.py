@@ -16,8 +16,9 @@ from test_ready_line import FROM, HEAD, PASS, REPO, URL, VERIFIED, _batch, _cr, 
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
 from chantier.core.records import EventRecord, OrderRecord
+from chantier.stack_read import gaps
 from chantier.status.judge_words import ask_text
-from chantier.status.ready_line import gaps, owed
+from chantier.status.ready_line import owed
 
 SLUG = "CR-1 the-slug"
 WAIT = {"id": "w1", "type": "merge", "ref": "CR-9", "since": "2026-11-15T10:00:00Z"}

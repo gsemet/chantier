@@ -16,6 +16,20 @@ READY_LOCALLY = "ready locally"
 PR_IN_DRAFT = "PR in draft"
 READY_TO_MERGE = "ready to merge"
 FINDINGS_READY = no_pr.FINDINGS_READY  # handed back with no PR: never one of the three above
+STACK_READINESS = "stack-ready-to-merge"  # the stack ask's word
+CONTINUOUS = "continuous-stack"  # a stack's delivery: asked as the mergeable part grows
+FINAL = "final"  # a stack's delivery: one ask, when everything to merge is ready
+DELIVERIES = (CONTINUOUS, FINAL)
+
+
+def delivery_of(d: BatchRecord) -> str:
+    """The batch's recorded delivery; none recorded reads `continuous-stack`."""
+    return d.delivery or CONTINUOUS
+
+
+def is_final(d: BatchRecord) -> bool:
+    """A stack batch whose delivery is `final`: on any other batch the word waits for a stack."""
+    return d.mode == "stack" and d.delivery == FINAL
 
 
 def held_for_grant(d: BatchRecord, c: CrEntry) -> bool:

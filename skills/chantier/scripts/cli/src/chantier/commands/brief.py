@@ -50,7 +50,7 @@ from chantier.plugin_files import (
 from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import first_line_template, role_contract_lines
 from chantier.roles_data import Role, load_roles
-from chantier.stack_shape import shape_line
+from chantier.stack_final import shape
 from chantier.status.views import shown_title
 
 STEERING_ROLES = ("foreman", "chief-of-staff")
@@ -241,7 +241,7 @@ def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) ->
         "project rules (above this card): $CHANTIER rules",
         f"batch: {batch}",
         f"epoch: {epoch if epoch is not None else d.foreman_epoch}",
-        *shape_line(d),
+        *shape(d, read_events(repo.store, repo.batch_dir(batch))),
         *team_lines(d),
         *timing_lines(recorded_timing(d), d.host),
         *(ln.strip() for ln in needs_line(d.playbook, "foreman")),

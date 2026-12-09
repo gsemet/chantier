@@ -52,9 +52,9 @@ from chantier.rails import (
     spent_text,
     usd_text,
 )
-from chantier.rails_release import record_ask
+from chantier.rails_release import not_due_line, record_ask
 from chantier.stack_apart import parked_lines
-from chantier.stack_shape import shape_line
+from chantier.stack_final import delivery_line, shape
 from chantier.stack_upkeep import status_lines
 from chantier.stacks import held_lines
 from chantier.status.due import stack_judges
@@ -213,9 +213,10 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     lines = [
         _batch_line(d, _heartbeat_text(d, prev)),
         batch_line(repo, d, events, stopped),
-        *(shape_line(d) if args.refresh else []),
+        *(shape(d, events) if args.refresh else []),
         *writer_lines(repo),
         *_other_batches_lines(repo),
+        *delivery_line(repo, d, events),
     ]
     lines += no_cr_lines(d)
     lines += running_batch_lines(repo, d.id)
@@ -256,6 +257,7 @@ def asks(args: argparse.Namespace) -> list[str]:
             return [
                 f"[foreman→chief-of-staff] ask {aid}: {text}",
                 *[f"{o} superseded by {aid} (marked read)" for o in old],
+                *not_due_line(b, aid),
             ]
         if args.read:
             hit = [a for a in b.record.asks if not a.read and (args.read in ("all", a.id))]
