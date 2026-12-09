@@ -183,3 +183,26 @@ def test_a_done_cr_with_commits_of_its_own_keeps_its_worktree(
     out = chantier("cancel", last, "--epoch", 1)[1]
     assert Path(wt).exists(), out
     assert any(line.startswith("kept: a done CR's worktree") for line in out), out
+
+
+def test_triage_done_names_the_pr_of_a_cr_restored_from_the_trash(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, _ = started(repo, chantier, monkeypatch)
+    pr = "https://github.com/o/r/pull/7"
+    patch(repo, first, pr=pr)
+    assert chantier("order", "drop", first, "--note", "trash")[0] == 0
+    data = record(repo)  # the Foreman's `order done`
+    write_record(
+        repo, {**data, "orders": [{**o, "done": "2026-01-01T00:00:00Z"} for o in data["orders"]]}
+    )
+    assert chantier("cancel", first, "--epoch", 1)[0] == 0
+    trashed = changes(repo) / cr(repo, first)["path"]
+    code, out, err = chantier("triage", trashed.as_posix(), "--restore")
+    assert code == 0, err
+    restored = repo / out[0].removeprefix("restored ")
+    code, out, err = chantier("triage", restored.name, "--done", "--note", "done elsewhere")
+    assert code == 0, err
+    assert any(pr in line for line in out), out
+    archived = next((changes(repo) / "5-archives").glob(f"*-{restored.name}"))
+    assert pr in (archived / "delivery.md").read_text(encoding="utf-8")

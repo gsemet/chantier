@@ -57,37 +57,48 @@ def _check_stage(paths: dict[str, Path], source: Path) -> None:
         )
 
 
+def _formerly(repo: Repo, source: Path) -> list[re.Match[str]]:
+    """The folder's `formerly CR-n of batch-NN` lines (a CR that left a batch)."""
+    store = repo.store
+    found: list[re.Match[str]] = []
+    for name in ("01-intent.md", "notes.md"):
+        rel = rel_in(store.root, source / name)
+        if store.is_file(rel):
+            found += _FORMERLY.finditer(store.read_text(rel))
+    return found
+
+
 def _claimed(repo: Repo, source: Path) -> tuple[str | None, str | None]:
     """Refused when a batch claims the folder; else the branch and PR the open batch's record
-    gives for it (a CR that left it)."""
+    gives for it (a CR that left it): by its path, else, for a folder restored from `6-trash`
+    (the record keeps the trash path), by its `formerly CR-n of batch-NN` line."""
+    left: tuple[str | None, str | None] = (None, None)
+    former = {(m[1], m[3]) for m in _formerly(repo, source)}
     for batch_dir in repo.batch_folders():
         record = read_batch_json(repo.store, batch_dir / "batch.json")
         for c in record.crs:
-            if not c.path or repo.planning_path(c.path, "recorded CR path") != source:
-                continue
-            if c.status not in ENDED:
+            here = c.path is not None and repo.planning_path(c.path, "recorded CR path") == source
+            if here and c.status not in ENDED:
                 raise ChantierError(
                     f"triage --done: {source.name} is {c.id} of {record.id}: `order accept` "
                     "there (after a hand-back with no PR), or `order drop` first",
                     EXIT_CONFLICT,
                 )
-            return c.branch, c.shown_pr()
-    return None, None
+            if here:
+                return c.branch, c.shown_pr()
+            if (c.id, record.id) in former and c.status in ENDED and left == (None, None):
+                left = (c.branch, c.shown_pr())
+    return left
 
 
 def _formerly_branches(repo: Repo, source: Path, cwd: Path) -> list[str]:
     """A folder restored from `6-trash` with only its `formerly CR-n of batch-NN` line: the local
     `chantier/batch-NN/cr-n-*` branches."""
-    store = repo.store
     found: list[str] = []
-    for name in ("01-intent.md", "notes.md"):
-        rel = rel_in(store.root, source / name)
-        if not store.is_file(rel):
-            continue
-        for m in _FORMERLY.finditer(store.read_text(rel)):
-            pattern = f"refs/heads/chantier/{m[3]}/cr-{m[2]}-*"
-            out = git("for-each-ref", "--format=%(refname:short)", pattern, cwd=cwd, check=False)
-            found += out.split()
+    for m in _formerly(repo, source):
+        pattern = f"refs/heads/chantier/{m[3]}/cr-{m[2]}-*"
+        out = git("for-each-ref", "--format=%(refname:short)", pattern, cwd=cwd, check=False)
+        found += out.split()
     return found
 
 

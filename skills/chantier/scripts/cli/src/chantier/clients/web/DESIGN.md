@@ -488,7 +488,9 @@ At 760px or less (`@media (max-width: 760px)`):
 - Accepted (`order accept`), it ends `done` (`state.done`), never merged or dropped, with the
   square-and-check icon (the CR board pane's ☑️); it takes the merged colour, and on Home's meter
   merged's shade, as findings ready takes ready's. The kanban's dropped fold counts it apart
-  (`batch.fold_done`), and the event line says it was accepted with no PR (`ev.accepted`).
+  (`batch.fold_done`), and the event line says it was accepted with no PR (`ev.accepted`). It sits in
+  the batch Kanban's `3-done` column with the merged CRs, after them (it has no `merged_at`), under
+  the subtitle "merged or done, last merged first" (`batch.kanban_done_sub`).
 
 ## Waits on a card
 
