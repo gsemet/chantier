@@ -56,7 +56,8 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   Foreman session holds the agents of its earlier batches: they are counted apart, not audited).
   A command is read as the shell runs it: the CLI through a variable (`$c rules`), or through a
   function or an alias that the same command defines to hold the call (`C() { uvx … chantier "$@";
-  }; C rules`; a help use, `C pause --help`, is no call), git past its
+  }; C rules`; a help use, `C pause --help`, is no call, and C9 asks no epoch of a command that holds
+  its own `--help` or `-h`), git past its
   global options (`git -C <dir> add -A;`), a file written with the shell in a CR's worktree (a
   cmdlet, .NET or a redirection) as a write; a throwaway repository the agent `git init`-ed is
   not the CR's. A here-doc's body is data (J26's moves skip it) unless the here-doc feeds a shell.
@@ -263,16 +264,20 @@ HERE_DOC = re.compile(r"(?<!<)<<(?!<)-?\s*(?P<q>['\"]?)(?P<word>\w+)(?P=q)")  # 
 SHELLS = re.compile(r"\b(?:bash|sh|zsh|dash|ksh|pwsh|powershell)(?:\.exe)?(?:\s+-\S+)*$", re.I)
 
 
-def without_data(c: str) -> str:
+def without_data(c: str, keep_places: bool = False) -> str:
     """The command as the shell runs it: a PowerShell here-string and the body of a here-doc (up to
     the line that closes it) are data, taken out; a here-doc fed to a shell is commands, so its
-    body stays."""
+    body stays. With `keep_places`, the data is blanked instead, so every position stays."""
+    gone = (lambda m: re.sub(r"[^\n]", " ", m[0])) if keep_places else "''"
+    text = HERE_STRING.sub(gone, c)
     out, closing = [], ""
-    for line in HERE_STRING.sub("''", c).splitlines():
+    for line in text.split("\n") if keep_places else text.splitlines():
         if closing:
             if line.strip() == closing:
                 closing = ""
                 out.append(line)
+            elif keep_places:
+                out.append(" " * len(line))
             continue
         out.append(line)
         m = HERE_DOC.search(line)
@@ -300,6 +305,7 @@ COMMENT = re.compile(rf"(?P<quoted>{QUOTED.pattern})|(?<![^\s;&|()])#[^\n]*", re
 CONTINUED = re.compile(r"(?<=[ \t])[\\`]\r?\n")  # a `\` or a backtick that ends a line
 ENDS = re.compile(r"[;|\n)]|(?<![<>])&(?!>)")  # where a simple command ends, `2>&1` aside
 HELP = re.compile(r"(?<!\S)(?:--help|-h)(?![^\s<>])")
+BACKTICKED = re.compile(r"(?<![^\s=])`[^`]*(?:`|\Z)")  # closed, or cut off by `ENDS`
 # what a body's command starts with when it runs the CLI, not one that only prints the call
 RUNNER = re.compile(rf"\s*(?:(?:exec|command|eval)\s+|timeout\s+(?:-\S+\s+)*\d+(?:\.\d+)?[smhd]?\s+"
                     rf"|\w+={ARG}\s+)*(?:\$"
@@ -341,12 +347,23 @@ def definitions(c: str, text: str):
             yield value.end(), m["name"], holds_cli(value[0].strip("\"'"), False), False
 
 
+def own_help(words: str) -> bool:
+    """`--help` or `-h` among a simple command's own words, not a substitution's: a backtick one that
+    opens a word is set aside, and nothing is read past a `(`."""
+    return HELP.search(BACKTICKED.sub(" ", words).split("(")[0]) is not None
+
+
+def joined(c: str) -> str:
+    """The command with its comments blanked and its continued lines joined, at the same positions."""
+    run = COMMENT.sub(lambda m: m["quoted"] or " " * len(m[0]), c)
+    return CONTINUED.sub(lambda m: " " * len(m[0]), run)
+
+
 def followed(c: str) -> str:
     """The command, with one more `chantier.py …` line for each use, where a command starts, of a
     function or an alias that it defines earlier to hold the chantier call. It only adds lines; a
     help use (`--help`, `-h`) adds none."""
-    run = COMMENT.sub(lambda m: m["quoted"] or " " * len(m[0]), without_data(c))
-    run = CONTINUED.sub(lambda m: " " * len(m[0]), run)
+    run = joined(without_data(c))
     text = blanked(run)
     found = sorted(definitions(run, text))
     uses = {}  # where the name ends -> the line added
@@ -369,9 +386,22 @@ def followed(c: str) -> str:
                 continue
             stop = ENDS.search(source, m.end("name"), limit)
             stop = stop.start() if stop else limit
-            if not HELP.search(source[m.end("name"):stop]):
+            if not own_help(source[m.end("name"):stop]):
                 uses[m.end("name")] = "chantier.py" + run[m.end("name"):stop]
     return "\n".join([c, *(uses[at] for at in sorted(uses))])
+
+
+def owes_epoch(c: str, commands: re.Pattern) -> bool:
+    """A shell call holds a command of `commands` that is no help read: the simple command that
+    holds it has no `--help` or `-h` of its own after the command's words. One quoted, in a comment
+    or in another simple command (a `$(…)` or a backtick substitution too) is not its own."""
+    read = followed(c)
+    shape = blanked(joined(without_data(read, keep_places=True)))
+    for m in commands.finditer(read):
+        end = ENDS.search(shape, m.end())
+        if not own_help(shape[m.end():end.start() if end else len(shape)]):
+            return True
+    return False
 
 
 def path_of(token: str, names: dict[str, str]) -> str:
@@ -1024,7 +1054,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
         check(not hand, f"{who_.id[:10]} never edits batch.json or events.jsonl by hand", "J21")
     epoch_re = DIRECT_EPOCH_COMMANDS if direct else EPOCH_COMMANDS
     no_epoch = [c for c in sum((f.bash(f.since) for f in steering), [])
-                if epoch_re.search(followed(c)) and "--epoch" not in c]
+                if owes_epoch(c, epoch_re) and "--epoch" not in c]
     check(not no_epoch, f"every steering {'' if direct else 'refresh, '}take, agents set, order done"
                         f"{'' if direct else ' or merged'}, cancel and pause carries its epoch"
                         f"{': ' + no_epoch[0][:80] if no_epoch else ''}", "C9")
