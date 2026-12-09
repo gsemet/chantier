@@ -636,6 +636,7 @@ list in effect, whatever its layer, stays in the page's `.eff`, and "overridden 
 when a stronger layer holds the key. When the project's file holds a list, the weaker layers' list
 shows greyed (`.inh`) with its layer and a "use the inherited value" `btn`. Every control sends the
 role's whole new list through the view's `judge` (a dry run, then Save); after a refusal the cell
-draws what the page still holds. At phone width the add controls stack in one column. The editor
-adds no component and no token. A new setting of the Models tab goes under the host's role table,
-its words through `t()`, its change sent through the view's `judge`.
+draws what the page still holds. At phone width the add controls stack in one column, each at its
+normal control height. The editor adds no component and no token. A new setting of the Models tab
+goes under the host's role table, its words through `t()`, its change sent through the view's
+`judge`.

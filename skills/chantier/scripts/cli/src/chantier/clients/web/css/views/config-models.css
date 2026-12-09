@@ -51,4 +51,11 @@
     flex-direction: column;
     align-items: stretch;
   }
+
+  /* In the column, the row's flex-basis would become a height: keep the control's own height. */
+  .config .madd select,
+  .config .madd input[type="text"] {
+    flex: 0 0 auto;
+    width: 100%;
+  }
 }
