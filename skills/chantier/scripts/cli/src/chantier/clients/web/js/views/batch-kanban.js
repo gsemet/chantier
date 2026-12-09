@@ -11,7 +11,7 @@ import { crCard } from './kanban-cards.js';
 
 const number = (c) => Number.parseInt(String(c.cr).replace(/\D/g, ''), 10) || 0;
 const byNumber = (a, b) => number(a) - number(b);
-// The last merged first; a tie or a missing `merged_at` falls back to the CR number.
+// The last merged first; a tie or a missing `merged_at` (a done CR) falls back to the CR number.
 const byMerged = (a, b) => {
   const [x, y] = [a.merged_at || '', b.merged_at || ''];
   return x === y ? byNumber(a, b) : x < y ? 1 : -1;

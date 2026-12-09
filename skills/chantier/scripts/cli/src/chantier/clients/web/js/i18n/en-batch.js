@@ -14,7 +14,7 @@ export default {
   'batch.kanban_done': '3-done',
   'batch.kanban_pending_sub': 'joined, not taken yet',
   'batch.kanban_actives_sub': 'taken: working, blocked or handed back',
-  'batch.kanban_done_sub': 'merged, last merged first',
+  'batch.kanban_done_sub': 'merged or done, last merged first',
   'batch.kanban_closed':
     'This batch is closed: its CRs are in 5-archives. The Graph tab shows them.',
   'batch.tab_graph': 'Graph',
