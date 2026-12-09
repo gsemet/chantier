@@ -39,7 +39,7 @@ from test_driver_prompt import brief_path
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_400,
-    "release-driver": 7_700,
+    "release-driver": 7_750,
     "stack-driver": 8_000,
     "qa-driver": 3_400,
     "coder": 4_300,
@@ -47,7 +47,7 @@ BRIEF_BYTES: dict[str, int] = {
     "debugger": 3_900,
     "inspector": 4_600,
     "investigator": 4_100,
-    "verifier": 6_500,
+    "verifier": 6_550,
     "spec-writer": 3_200,
     "spec-critic": 3_000,
     "board-griller": 2_900,
