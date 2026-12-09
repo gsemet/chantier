@@ -13,7 +13,8 @@ from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
 from chantier.rails_release import STACK_READINESS, readiness_key
-from chantier.stack_upkeep import grown, mergeable, step_lines
+from chantier.stack_shape import shape_blockers
+from chantier.stack_upkeep import grown, mergeable, single, single_owed, step_lines
 from chantier.stack_words import PR_IN_DRAFT, ready_word
 from chantier.stacks import chain
 from chantier.status.release_due import (
@@ -108,16 +109,45 @@ def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
             said = word + no_pr.qualifier(c)  # `findings-ready, NOT VERIFIED` when that is so
             text = f'{c.id} handed back {said}, no ask yet (`asks "{word} {c.id} …"`)'
             out.append(Due("judge", c.id, text))
+    return out + stack_judges(repo, d, events)
+
+
+def _one_ready(
+    repo: Repo, d: BatchRecord, events: list[EventRecord], pieces: list[CrEntry]
+) -> list[Due]:
+    """The one ready CR before the first stack (`stack_upkeep.single_owed`), asked at once: as a
+    one-PR stack ask when other CRs of the chain have PRs, else as its own `ready-to-merge`. It
+    replaces the complete stack's item when that names only it."""
+    c = single_owed(repo, d, events)
+    if c is None or (pieces and [x.id for x in pieces] != [c.id]):
+        return []
+    if shape_blockers(d, c.id):
+        text = (
+            f"{c.id} ready to merge, no stack yet, no ask yet "
+            f'(`asks "{STACK_READINESS} {c.id} {c.shown_pr()}"`)'
+        )
+        return [Due("judge", "stack", text)]
+    text = f'{c.id} handed back ready-to-merge, no ask yet (`asks "ready-to-merge {c.id} …"`)'
+    return [Due("judge", c.id, text)]
+
+
+def stack_judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+    """The ready part of the stack with no ask yet, as `next` and `status` word it: the one ready
+    CR before the first stack, the complete stack, the grown mergeable part; one item, never two."""
     pieces = _stack_pieces(d)
     drafts = {c for _, ids in done_releases(d, events) for c in ids}
     asks = pieces and not drafts & {c.id for c in pieces}  # the held PRs turn ready first
+    out = _one_ready(repo, d, events, pieces)
+    lone = single(repo, d)
+    if lone is not None and [x.id for x in pieces] == [lone.id]:
+        asks = False  # its own item above, asked or not
     if asks and not _asked(d, ("stack", ""), freed_since(d, events, pieces)):
         text = (
             f"{', '.join(c.id for c in pieces)} handed back {STACK_READINESS}, no ask yet "
             f'(`asks "{STACK_READINESS} …"`)'
         )
         out.append(Due("judge", "stack", text))
-    return out + _grown(repo, d, any(x.unit == "stack" for x in out))
+    return out + _grown(repo, d, bool(out))
 
 
 def _grown(repo: Repo, d: BatchRecord, asked: bool) -> list[Due]:

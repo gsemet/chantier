@@ -68,6 +68,7 @@ def refusal(blockers: str, nxt: str, cr_id: str = "CR-1") -> str:
 
 
 WAIT = "parallel until 2 ready with a PR"
+THROUGH = "through the stack's ask"
 BEHIND = [cr(1, status="working", pr=PR + "1"), cr(2)]
 REFUSED = [
     ([cr(1), cr(2)], "ready-to-merge CR-1 x", ("CR-2", "take stack")),
@@ -83,6 +84,7 @@ ACCEPTED = [
     ([cr(1), cr(2)], "pr-in-draft CR-1 x"),
     ([cr(1), cr(2)], "ready-locally CR-1"),
     ([cr(1), cr(2)], "stack-ready-to-merge https://x CR-1=https://y"),
+    ([cr(1), cr(2)], "stack-ready-to-merge CR-2 https://y"),
     ([cr(1), cr(2)], "question CR-1 which?"),
     ([cr(1), cr(2, pr=None)], "ready-to-merge CR-1 x"),
     ([cr(1)], "ready-to-merge CR-1 x"),
@@ -131,11 +133,11 @@ def shape(next_: str, driver: str, native: str, alone: str) -> str:
         ([], {}, shape(WAIT, "none", "absent", "allowed")),
         ([cr(1, pr=None)], {}, shape(WAIT, "none", "absent", "allowed")),
         ([cr(1)], {}, shape(WAIT, "none", "absent", "allowed for CR-1 only")),
-        ([cr(1), cr(2)], {}, shape("take stack", "none", "absent", "refused")),
+        ([cr(1), cr(2)], {}, shape("take stack", "none", "absent", THROUGH)),
         (
             [cr(1, **MERGED), cr(2, **MERGED), cr(3), cr(4)],
             {},
-            shape("take stack", "none", "absent", "refused"),
+            shape("take stack", "none", "absent", THROUGH),
         ),
         (
             [cr(1, stacked=True), cr(2, stacked=True)],
@@ -144,13 +146,13 @@ def shape(next_: str, driver: str, native: str, alone: str) -> str:
                 "take stack at the next ready CR or merge",
                 "none",
                 "present (CR-1, CR-2)",
-                "refused",
+                THROUGH,
             ),
         ),
         (
             [cr(1, stacked=True), cr(2)],
             {},
-            shape("take stack", "none", "present (CR-1)", "refused"),
+            shape("take stack", "none", "present (CR-1)", THROUGH),
         ),
         (
             [cr(1), cr(2, kind="fix"), cr(3, held="O-1")],
@@ -169,7 +171,7 @@ def shape(next_: str, driver: str, native: str, alone: str) -> str:
                 "take stack at the next ready CR or merge",
                 "none",
                 "present (CR-2)",
-                "refused",
+                THROUGH,
             ),
         ),
     ],

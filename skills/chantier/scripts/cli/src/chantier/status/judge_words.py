@@ -57,11 +57,14 @@ def stack_open(d: BatchRecord, c: CrEntry) -> list[CrEntry]:
     return shape_blockers(d, c.id)
 
 
-def stack_pairs(d: BatchRecord, events: list[EventRecord]) -> str:
-    """`<cr>=<link>[ gaps: <gaps>] …` for each ready CR of the chain with a PR, in chain order."""
+def stack_pairs(
+    d: BatchRecord, events: list[EventRecord], only: list[CrEntry] | None = None
+) -> str:
+    """`<cr>=<link>[ gaps: <gaps>] …` for each ready CR of the chain with a PR, in chain order
+    (`only`: those CRs alone)."""
     out = []
     for x in chain(d):
-        if x.status != "ready" or not x.pr:
+        if x.status != "ready" or not x.pr or (only is not None and x not in only):
             continue
         found = flat_gaps(events, x)
         out.append(f"{x.id}={x.shown_pr()}" + (f" gaps: {found}" if found else ""))

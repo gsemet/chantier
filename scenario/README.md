@@ -228,7 +228,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   test_next_stack_upkeep.py::test_next_names_the_stacks_step_only_when_there_is_one) (test:
   test_stack_due.py::test_the_crs_the_running_driver_was_not_told_of);
 - a stack batch's shape: `status --refresh` prints one `shape stack:` line (next step, stack driver,
-  native stack, alone asks, then the line naming `help stack`) and none in a parallel batch; a per-CR `ready-to-merge`
+  native stack, alone asks (`through the stack's ask`, `allowed`, `allowed for <cr> only`), then the line naming `help stack`) and none in a parallel batch; the one ready CR before the first stack is flagged by a `stack: … no ask yet` line until its ask is recorded; a per-CR `ready-to-merge`
   for a CR with another open PR in the chain is refused (exit 2, nothing recorded), `--outside-stack`
   without an open order on the CR is a usage error, and the Foreman waits for the stack (unit:
   stack, series-deps, qa-driver) (test: test_stack_shape.py::test_the_guard_refuses_a_cr_that_is_not_alone);

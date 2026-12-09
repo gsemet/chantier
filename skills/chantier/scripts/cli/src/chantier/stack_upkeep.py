@@ -11,11 +11,13 @@ from datetime import timedelta
 from itertools import takewhile
 
 from chantier.core import clock
+from chantier.core.ids import normalize_cr
 from chantier.core.records import AskRecord, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
-from chantier.rails_release import readiness_key
-from chantier.stack_words import READY_TO_MERGE, ready_word
+from chantier.rails_release import STACK_READINESS, readiness_key
+from chantier.stack_words import READY_TO_MERGE, pr_base_of, ready_word
 from chantier.stacks import chain, forming, needed, stack_due, standing
+from chantier.status.release_due import freed_since
 
 OVERDUE_MIN = 30  # minutes a due `take stack` waits before `status` calls the stack overdue
 TAKE_STACK = "`take stack --epoch <n>`"
@@ -126,17 +128,54 @@ def state_line(repo: Repo, d: BatchRecord) -> list[str]:
     ]
 
 
+def names(text: str, ids: list[str]) -> set[str]:
+    """The CRs an ask names: those of its `<cr>=<link>` pairs, the one after `stack-ready-to-merge`
+    (the short form) and the one after `ready-to-merge`, when it is a CR of the batch. The `merge
+    <cr> <link>` words of a full stack ask name nothing of their own."""
+    found = set(_PAIR.findall(text))
+    words = text.split()
+    cr = normalize_cr(words[1]) if len(words) > 1 else ""
+    if words[:1] and words[0] in (STACK_READINESS, "ready-to-merge") and cr in ids:
+        found.add(cr)
+    return found
+
+
+def single(repo: Repo, d: BatchRecord) -> CrEntry | None:
+    """The one ready CR of a stack batch before its first stack, asked at once (`continuous-stack`):
+    no stack stands, no stack driver is recorded, no `take stack` is due, and exactly one CR of
+    `chain` reads ready to merge, its PR based on the default branch. Asks not read."""
+    if d.mode != "stack" or d.stack_agent or standing(d) or stack_due(d):
+        return None
+    ready = [x for x in chain(d) if ready_word(d, x, repo) == READY_TO_MERGE]
+    if len(ready) != 1 or pr_base_of(d, ready[0], repo) != repo.config["default_branch"]:
+        return None
+    return ready[0]
+
+
+def single_owed(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> CrEntry | None:
+    """`single`, when no ask sent since the CR last became askable names it."""
+    c = single(repo, d)
+    if c is None:
+        return None
+    ids = [x.id for x in d.crs]
+    since = freed_since(d, events, [c])
+    named = any(
+        a.sent is not None and a.sent >= since and c.id in names(a.text, ids) for a in d.asks
+    )
+    return None if named else c
+
+
 def grown(repo: Repo, d: BatchRecord, asks: list[AskRecord]) -> bool:
     """The mergeable part holds a CR that the latest stack's ask (read or not) did not name in
-    its `<cr>=<link>` pairs, or no stack's ask was sent: growth only. A shrink, a changed top
-    after a restack and a merge of the stack's PRs are not growth. No stack standing, no growth:
-    a lone ready CR asks `ready-to-merge`, not the stack's ask."""
+    its `<cr>=<link>` pairs or short form, or no stack's ask was sent: growth only. A shrink, a
+    changed top after a restack and a merge of the stack's PRs are not growth. No stack standing,
+    no growth: the one ready CR of `single` has its own ask."""
     part = mergeable(repo, d) if standing(d) else []
     if not part:
         return False
     ids = [c.id for c in d.crs]
     stack_asks = [a for a in asks if a.sent and readiness_key(a.text, ids) == ("stack", "")]
-    named = set(_PAIR.findall(stack_asks[-1].text)) if stack_asks else set()
+    named = names(stack_asks[-1].text, ids) if stack_asks else set()
     return any(x.id not in named for x in part)
 
 
