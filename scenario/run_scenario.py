@@ -8257,8 +8257,14 @@ def stack_batch(w: World) -> None:
         w.ready(cr, w.cr(cr)["pr"])
         if i == 0:
             _, solo = w.chantier("status", "--refresh", "--epoch", 1, expect=None)
+            owed = [ln for ln in solo if ln.startswith("stack: ") and "no ask yet" in ln]
             w.chantier("asks", "--", "ready-to-merge", one, w.cr(one)["pr"])
             asks_before = w.batch()["asks"]
+            after = [ln for ln in w.chantier("status")[1] if "no ask yet" in ln]
+            check("the one CR with a PR, ready, is flagged `stack: <cr> handed back ready-to-merge, "
+                  "no ask yet` by `status` until its ask is recorded (CR-596)",
+                  len(owed) == 1 and one in owed[0] and not any(one in ln for ln in after),
+                  str(owed) + str(after))
             check("with exactly one open PR the shape line says `alone asks: allowed for <one> "
                   "only` and `asks ready-to-merge <one> <pr>` is accepted and recorded",
                   solo[2].endswith(f"alone asks: allowed for {one} only")
@@ -8276,10 +8282,10 @@ def stack_batch(w: World) -> None:
     ask = f"ready-to-merge {one} {w.cr(one)['pr']}"
     _, shape = w.chantier("status", "--refresh", "--epoch", 1, expect=None)
     check("`status --refresh` of a stack prints one shape line after the batch line: the next "
-          "step, no stack driver, no native stack, alone asks refused, then the `stack` topic's line",
+          "step, no stack driver, no native stack, alone asks through the stack's ask, then the `stack` topic's line",
           len([ln for ln in shape if ln.startswith("shape stack:")]) == 1
           and shape[2:4] == ["shape stack: next take stack; stack driver: none; native stack: "
-                             "absent; alone asks: refused", topic_line],
+                             "absent; alone asks: through the stack's ask", topic_line],
           str(shape))
     _, topic = w.chantier("help", "stack")
     check("the topic the shape's second line names prints",
@@ -8322,7 +8328,7 @@ def stack_batch(w: World) -> None:
     check("with the CRs marked the shape line names the native stack and the next step",
           shape[2].startswith("shape stack: next take stack at the next ready CR or merge; "
                               f"stack driver: none; native stack: present ({one}, {two}, {three}); "
-                              "alone asks: refused"), str(shape))
+                              "alone asks: through the stack's ask"), str(shape))
     forge_base(w, w.cr(two)["pr"], w.cr(one)["branch"])  # the stack driver retargets the PRs
     forge_base(w, w.cr(three)["pr"], w.cr(two)["branch"])
     three_head, shipped = w.cr(three).get("head"), len(ship_bases(three))

@@ -37,7 +37,7 @@ def shape_line(b_data: BatchRecord) -> list[str]:
     native = [x.id for x in order if x.stacked]
     with_pr = [x for x in order if x.pr]
     if native or len(with_pr) >= FORMING:
-        alone = "refused"
+        alone = "through the stack's ask"
     elif with_pr:
         alone = f"allowed for {with_pr[0].id} only"
     else:

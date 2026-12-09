@@ -57,6 +57,7 @@ from chantier.stack_apart import parked_lines
 from chantier.stack_shape import shape_line
 from chantier.stack_upkeep import status_lines
 from chantier.stacks import held_lines
+from chantier.status.due import stack_judges
 from chantier.status.figures import status_block
 from chantier.status.ready_line import batch_line, ready_lines
 
@@ -229,6 +230,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     ]
     lines += ready_lines(repo, d, events, stopped)
     lines += status_lines(repo, d, events, now())
+    lines += [f"stack: {x.text}" for x in stack_judges(repo, d, events)]
     lines += held_lines(d, repo)
     lines += parked_lines(d)
     lines += stack_driver_lines(d, repo)

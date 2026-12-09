@@ -17,7 +17,7 @@ from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.rails_release import record_ask
 from chantier.stack_parts import part_tops
-from chantier.stack_upkeep import step_lines
+from chantier.stack_upkeep import single, step_lines
 from chantier.stacks import chain
 from chantier.status.advice import next_line
 from chantier.status.judge_words import (
@@ -55,6 +55,17 @@ def _no_ask(
         )
         return "blocked", [f"no ask: {why}", *([f"blocked: {notes[-1].note}"] if notes else [])]
     ids = ", ".join(x.id for x in stack_open(d, c))
+    if (
+        one := single(repo, d)
+    ) is not None and one.id == c.id:  # the first ready CR before any stack: a one-PR stack ask
+        why = (
+            f"{c.id} is in {d.id}'s stack, not alone (open: {ids}) and no stack stands; it is "
+            f'asked now as a one-PR stack ask: `asks "stack-ready-to-merge {c.id} {c.shown_pr()}"`'
+        )
+        out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events, [c])}"]
+        if local_gate:
+            out.append(local_gate_clause(c, events))
+        return "in the stack", out
     why = (
         f"{c.id} is in {d.id}'s stack and not alone (open: {ids}); its readiness goes up with the "
         f'stack\'s: `forge-stack show`, then `asks "stack-ready-to-merge …"`'

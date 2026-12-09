@@ -40,11 +40,11 @@ take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=286
 local-gate=1415 orders=1368 drop=1235 cleanup=1679 chain=2821 escalation=1331 lost-driver=7283
 lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
 conflict-check=1619 release-take=1961 release-tag=2089 retro=4629 retro-critic=2618 wakes=3836
-handover=1111 writer-off=530 stack=2285 stack-grows=4030 stack-deliver=1128 stack-drop=2525
-stack-checks=1715 stack-merge=1636 refused-answer=1135 refused-rebase=2171
-refused-push-judgement=2410 refused-push-route=2561 stack-asks=1608 stack-ends=925
+handover=1111 writer-off=530 stack=2616 stack-grows=4030 stack-deliver=1128 stack-drop=2525
+stack-checks=1793 stack-merge=1636 refused-answer=1135 refused-rebase=2171
+refused-push-judgement=2410 refused-push-route=2561 stack-asks=2031 stack-ends=925
 wakes-forge=2205 refused-push-run=1310 refused-push-gate=1344 retro-critic-write=742
-stack-takes=1121 lost-silent=1241 stack-outside=1149 refused-rebase-run=994 release-stale=1132
+stack-takes=1121 lost-silent=1241 stack-outside=1284 refused-rebase-run=994 release-stale=1132
 long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1376
 grill-backlog=2524 grill-restate=1310 grill-specify=1953 grill-critic=1596
 grill-critic-steps=1691 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
@@ -58,7 +58,7 @@ batch-plan-show=2021 batch-plan-mode=4110 batch-plan-cut=2358 foreman-start=3145
 steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
 refused-rebase-chief=1403 ask-lines=1475 order-verbs=2870 order-drop=2257 chain-conflict=1292
 rounds-exception=1043 driver-question=1498 merge-words=2350 merge-gaps=2963 merge-recorded=1611
-merge-series-stack=2906 merge-stack-ready=3728 stack-changes-chief=2411 batch-pause=1554
+merge-series-stack=3075 merge-stack-ready=3921 stack-changes-chief=2411 batch-pause=1554
 retro-route=2517 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
 recovery=1592 direct-mode=7485 direct-mode-switch=5805 direct-mode-epoch=1113
 direct-mode-accept=2250 release-chief=4010 release-chief-approve=1823 release-chief-auto=2380
