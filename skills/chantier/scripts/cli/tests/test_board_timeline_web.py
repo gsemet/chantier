@@ -65,3 +65,11 @@ def test_the_running_point_pulses_and_holds_still_when_motion_is_reduced() -> No
     reduced = re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\n\}", sheet, re.S)
     assert reduced and "animation: none" in reduced[1] and ".nowdot" in reduced[1]
     assert 'class="nowdot" data-vars=' in read("js/views/batch-timeline-lanes.js")
+
+
+def test_the_running_block_has_square_corners_where_it_meets_the_now_line() -> None:
+    sheet = read("css/views/batch-timeline-blocks.css")
+    rule = re.search(r"\.blk\.run \{(.*?)\n\}", sheet, re.S)
+    assert rule and re.search(
+        r"border-radius:\s*var\(--radius-off-4\) 0 0 var\(--radius-off-4\);", rule[1]
+    )

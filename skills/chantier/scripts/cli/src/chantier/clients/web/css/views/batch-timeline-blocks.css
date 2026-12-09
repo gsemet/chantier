@@ -32,6 +32,7 @@
 }
 
 .batch .tl .blk.run {
+  border-radius: var(--radius-off-4) 0 0 var(--radius-off-4);
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 4px,
