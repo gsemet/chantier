@@ -2,7 +2,9 @@
 data only, light, importable by the parser. `status/advice.py` walks them; the rails keep their
 refusals. The fields: `{cr}`, `{n}` (the CR's lease), `{h}` (the head's 7 characters), `{pr}`,
 `{worktree}`, `{gate}` and `{named}` (the long gate's name, and the names when there are several),
-`{remote}`, `{branch}`, `{pushed}`, `{to}` (who hears the hand-back) and `{no_gate}`."""
+`{remote}`, `{branch}`, `{pushed}`, `{to}` (who hears the hand-back), `{no_gate}`, and, for a head
+off the chain, `{below}`, `{below_branch}` and `{rec}` (the CR below, its branch and its recorded
+head's 7 characters)."""
 
 from __future__ import annotations
 
@@ -10,12 +12,13 @@ from typing import NamedTuple
 
 
 class Step(NamedTuple):
-    """One step: its name, its words while it is not done, and its other words (a failure, or no
-    PR yet), empty when it has none."""
+    """One step: its name, its words while it is not done, its other words (a failure, or no PR
+    yet) and its third words, each empty when it has none."""
 
     name: str
     text: str
     other: str = ""
+    third: str = ""
 
 
 NEW_ROUND = "a new round (`round {cr} --lease {n}`)"
@@ -31,6 +34,12 @@ DRIVER_STEPS = (
         "the round's Coder, then its reviews; commit in {worktree}; then the hand-back: " + NO_GATE,
     ),
     Step("dirty", "commit the worktree's changes: a gate, a push and a verdict bind to a commit"),
+    Step(  # the head off the chain (`ship` would refuse it): lacks, moved, unreadable
+        "chain",
+        "rebase onto {below_branch} (the head lacks {below}'s head {rec})",
+        "wait for {below}'s ship",
+        "fetch (git cannot read {below}'s head {rec})",
+    ),
     Step(
         "gate",
         "the long gate at {h}: "

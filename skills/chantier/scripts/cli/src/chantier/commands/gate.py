@@ -13,6 +13,7 @@ from typing import Any
 
 from chantier import procs
 from chantier.commands.carry import base_keys, head_base
+from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, dirty_files, short_head, work
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.gate_lock import LongGateLock
@@ -235,6 +236,7 @@ def _finish(g: _Gate, ran: list[tuple[str, int]]) -> tuple[list[str], int]:
             f"head moved during the gate, from {short_head(g.start)} to {short_head(end)}: "
             "no pass at either head"
         )
+    lines += off_chain_now(g.repo, g.batch, g.cr)  # the stack may have moved during the run
     if failed or moved:
         # gates write in the console's code page: never fail on their bytes
         tail = (
@@ -303,7 +305,9 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     once as `chantier.yaml` allows (the others wait), logged in the work folder, recorded with its
     head. `--first` (the steering session's) moves a waiting gate to the head of the queue.
     `--stop` stops this CR's running gate (its suite and the lock): recorded `stopped`, no pass,
-    no failure; the stopped gate exits 4; nothing else of the CR changes."""
+    no failure; the stopped gate exits 4; nothing else of the CR changes. A head off the chain of
+    a stack batch is told (`off chain:`) when the first command starts, in the log too, and again
+    at the end on the record then; the run, its exit code and its events do not change."""
     repo = Repo.find()
     batch, data, c = batch_cr(repo, args.cr, args.batch)
     wt = cr_worktree(c)
@@ -333,6 +337,9 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     _record_step(repo, batch, c.id, args.lease, names)  # no refusal is left: it starts or queues
     with LongGateLock(repo, args.cr, log, found.parallel) as lock:
         lock.slot.stop.unlink(missing_ok=True)  # a stale ask is not this gate's
+        for line in off_chain_now(repo, batch, c.id):  # said at once; the gate runs as asked
+            g.note(f"{line}\n")
+            print(line, flush=True)
         run_write(lock.slot, g.record(command=""))
         ran, stopped = _run_commands(g, cmds, lock)
         lock.slot.run.unlink(missing_ok=True)

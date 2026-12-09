@@ -9,6 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
+from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, short_head
 from chantier.commands.driver_notes import record_own_phase
 from chantier.core import leases
@@ -60,7 +61,8 @@ def push(args: argparse.Namespace) -> list[str]:
             f"{what}: pushed {c.branch} at {short_head(head)} but nothing was recorded: {e}",
             EXIT_CONFLICT,
         ) from e
-    return [done]
+    # the CR's own push: whether its head is on the chain, before it opens or ships the PR
+    return [done, *(off_chain_now(repo, batch, c.id) if args.unit is None else [])]
 
 
 def _unit(d: BatchRecord, c: CrEntry, unit: str | None) -> str:

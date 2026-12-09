@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chantier.commands import no_pr as no_pr_commands
 from chantier.commands.carry import head_base
+from chantier.commands.chain_check import off_chain_lines
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
 from chantier.commands.context_size import record_limits
 from chantier.commands.crs import (
@@ -247,7 +248,8 @@ def round_(args: argparse.Namespace) -> list[str]:
         repo.store.make_folder(repo.rel(work(repo, c)), True)
         facts = cr_facts(repo, batch, b.record, c)
         context = context_line(repo, b.record, c.agent)
-    return [f"round {c.round} of {limit} for {c.id}", *facts, context, *fresh]
+    off = off_chain_lines(repo, b.record, c)  # a CR placed in the stack while it works hears it
+    return [f"round {c.round} of {limit} for {c.id}", *facts, *off, context, *fresh]
 
 
 def handback(args: argparse.Namespace) -> list[str]:
