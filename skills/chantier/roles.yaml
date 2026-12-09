@@ -329,7 +329,7 @@ roles:
     description: 'Runs one chantier batch for the Chief of Staff: starts its Drivers and records their ends. Started by the Chief of Staff.'
     unit: none
     rows: null
-    commands: [foreman, next, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, board watch, host, help]
+    commands: [foreman, next, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, board watch, host, help]
     hosts:
       claude:
         wrapper: null
