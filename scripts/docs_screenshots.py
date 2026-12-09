@@ -240,10 +240,10 @@ def views(page: Page, url: str, size: str) -> None:
     goto(page, url, "batch", "shop-api")
     shot(page, "batch", size)
     # on a phone the page opens on the Graph tab (batch-phone.png); the other tabs at pc size only
-    for tab in ("graph", "gantt", "cards") if size == "pc" else ():
+    for tab in ("graph", "timeline", "gantt", "cards") if size == "pc" else ():
         goto(page, url, "batch&t=" + tab, "shop-api")
         page.wait_for_selector(
-            ".gt-svg *, .tcards .card, .graph svg.edges path.head", state="attached"
+            ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head", state="attached"
         )
         settle(page)
         shot(page, "batch-" + tab, size)

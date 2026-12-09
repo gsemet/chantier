@@ -1,0 +1,243 @@
+/* The Batch Timeline: one canvas that scrolls sideways, the axis on top, the lead's lane, one lane per
+   agent. Blocks, waits and labels are placed by `--x` and `--w` (set from `data-vars`); a lane's colour
+   is its class (`l1` to `l6`, `l0` for the lead), read as `currentColor`. The lane heads stick to the
+   left edge while the canvas scrolls. Never a state colour here: a lane's colour says who, not how. */
+.batch .tl {
+  position: relative;
+}
+
+.batch .tl-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.batch .tl-canvas {
+  position: relative;
+  width: var(--w);
+  min-width: 100%;
+  padding-bottom: var(--space-2);
+}
+
+/* a lane's pair: `--lane-c` the ink, `--tint` the fill; every lane part takes its ink as `color` */
+.batch .tl .l0 {
+  --lane-c: var(--accent);
+  --tint: var(--accent-tint);
+}
+
+.batch .tl .l1 {
+  --lane-c: var(--lane-1);
+  --tint: var(--lane-1-tint);
+}
+
+.batch .tl .l2 {
+  --lane-c: var(--lane-2);
+  --tint: var(--lane-2-tint);
+}
+
+.batch .tl .l3 {
+  --lane-c: var(--lane-3);
+  --tint: var(--lane-3-tint);
+}
+
+.batch .tl .l4 {
+  --lane-c: var(--lane-4);
+  --tint: var(--lane-4-tint);
+}
+
+.batch .tl .l5 {
+  --lane-c: var(--lane-5);
+  --tint: var(--lane-5-tint);
+}
+
+.batch .tl .l6 {
+  --lane-c: var(--lane-6);
+  --tint: var(--lane-6-tint);
+}
+
+.batch .tl .lane,
+.batch .tl .curve,
+.batch .tl .join {
+  color: var(--lane-c);
+}
+
+/* the SVG: grid, now line, the lead's line, the curves */
+.batch .tl-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.batch .tl-svg .tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.batch .tl-svg .tick.h {
+  stroke: var(--accent-line);
+}
+
+.batch .tl-svg .now {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.batch .tl-svg .rail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.batch .tl-svg .rail.idle {
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.batch .tl-svg .curve {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.batch .tl-svg.lighting .curve {
+  opacity: 0.18;
+}
+
+.batch .tl-svg .curve.lit {
+  opacity: 1;
+  stroke-width: 2.5;
+}
+
+.batch .tl-svg .fork {
+  fill: var(--accent);
+}
+
+.batch .tl-svg .join {
+  fill: currentcolor;
+}
+
+/* pauses */
+.batch .tl .pause {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--w);
+  z-index: 0;
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px);
+  background-color: var(--accent-tint);
+}
+
+.batch .tl .pause .pl {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  color: var(--ink2);
+  font-size: var(--text-badge);
+  white-space: nowrap;
+  background: var(--panel);
+  border-radius: var(--radius-off-3);
+  padding: 0 var(--space-1);
+}
+
+/* the axis */
+.batch .tl .axis {
+  position: relative;
+  z-index: 2;
+  height: 30px;
+}
+
+.batch .tl .tk {
+  position: absolute;
+  top: 8px;
+  left: var(--x);
+  transform: translateX(-50%);
+  color: var(--ink3);
+  font-size: var(--text-badge);
+  white-space: nowrap;
+}
+
+.batch .tl .tk.h {
+  color: var(--ink2);
+}
+
+.batch .tl .tk.nowp {
+  top: 2px;
+  z-index: 1;
+  padding: var(--space-off-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--panel);
+  font-weight: 600;
+}
+
+/* lanes */
+.batch .tl .lane {
+  position: relative;
+  z-index: 2;
+  height: 62px;
+  pointer-events: none;
+}
+
+.batch .tl .lane.lead {
+  height: 52px;
+}
+
+.batch .tl .hrow {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: 28px;
+  pointer-events: none;
+}
+
+.batch .tl .hrow .gap {
+  flex: none;
+  width: var(--w);
+  height: 1px;
+}
+
+.batch .tl .lhead {
+  position: sticky;
+  left: 4px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(380px, calc(100vw - 60px));
+  padding: var(--space-off-2) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.batch .tl .lhead[role="link"] {
+  cursor: pointer;
+}
+
+.batch .tl .lhead .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.batch .tl .lhead .sub {
+  color: var(--ink3);
+}
+
+.batch .tl .sw {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-off-2);
+  background: var(--lane-c);
+}

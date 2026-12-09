@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from chantier.board.times import cr_times
+from chantier.board.times import cr_times, timeline
 from chantier.core.records import CrEntry, EventRecord
 
 
@@ -162,3 +162,128 @@ def test_cr_times(name: str) -> None:
     events, entry, expected = CASES[name]
     times = cr_times(events, entry)
     assert {k: times[k] for k in expected} == expected
+
+
+def other(t: str, kind: str, cr: str | None, **fields: Any) -> EventRecord:
+    return EventRecord(t=at(t), actor="x", kind=kind, cr=cr, **fields)
+
+
+def step(kind: str, a: str, b: str | None, n: int | None = None, d: str | None = None) -> Any:
+    return {"kind": kind, "round": n, "start": at(a), "end": at(b) if b else None, "detail": d}
+
+
+def run(a: str, b: str | None, result: str | None, steps: list[Any]) -> dict[str, Any]:
+    return {"start": at(a), "end": at(b) if b else None, "result": result, "steps": steps}
+
+
+TIMELINES: dict[str, tuple[list[EventRecord], list[CrEntry], list[Any], list[Any]]] = {
+    "start-steps-return": (
+        [
+            ev("09:00:00", "take"),
+            ev("09:02:00", "round", round=1),
+            ev("09:02:00", "phase", phase="coder"),
+            ev("09:10:00", "phase", phase="gate", note="long"),
+            ev("09:20:00", "handback", result="ready"),
+        ],
+        [CrEntry(id="CR-1", status="ready")],
+        [
+            {
+                "unit": "CR-1",
+                "ended": None,
+                "runs": [
+                    run(
+                        "09:00:00",
+                        "09:20:00",
+                        "ready",
+                        [
+                            step("coder", "09:02:00", "09:10:00", 1),
+                            step("gate", "09:10:00", "09:20:00", d="long"),
+                        ],
+                    )
+                ],
+            }
+        ],
+        [],
+    ),
+    "open-run-open-step": (
+        [ev("09:00:00", "take"), ev("09:05:00", "phase", phase="inspector")],
+        [CrEntry(id="CR-1", status="working")],
+        [
+            {
+                "unit": "CR-1",
+                "ended": None,
+                "runs": [run("09:00:00", None, None, [step("inspector", "09:05:00", None)])],
+            }
+        ],
+        [],
+    ),
+    "second-take-after-blocked": (
+        [
+            ev("09:00:00", "take"),
+            ev("09:10:00", "handback", result="blocked"),
+            ev("09:30:00", "take"),
+            ev("09:31:00", "phase", phase="rebase"),
+        ],
+        [CrEntry(id="CR-1", status="working")],
+        [
+            {
+                "unit": "CR-1",
+                "ended": None,
+                "runs": [
+                    run("09:00:00", "09:10:00", "blocked", []),
+                    run("09:30:00", None, None, [step("rebase", "09:31:00", None)]),
+                ],
+            }
+        ],
+        [],
+    ),
+    "cancelled-no-handback": (
+        [ev("09:00:00", "take"), ev("09:05:00", "phase", phase="coder"), ev("09:30:00", "cancel")],
+        [CrEntry(id="CR-1", status="cancelled")],
+        [
+            {
+                "unit": "CR-1",
+                "ended": at("09:30:00"),
+                "runs": [
+                    run("09:00:00", "09:30:00", None, [step("coder", "09:05:00", "09:30:00")])
+                ],
+            }
+        ],
+        [],
+    ),
+    "stack-and-qa-runs": (
+        [
+            other("09:00:00", "agent", "stack", agent="a1"),
+            other("09:07:00", "agent", "stack", agent=None),
+            other("09:10:00", "agent", "O-1", agent="q1"),
+            other("09:12:00", "agent", "stack", agent="a2"),
+        ],
+        [],
+        [
+            {
+                "unit": "stack",
+                "ended": None,
+                "runs": [run("09:00:00", "09:07:00", None, []), run("09:12:00", None, None, [])],
+            },
+            {"unit": "O-1", "ended": None, "runs": [run("09:10:00", None, None, [])]},
+        ],
+        [],
+    ),
+    "pauses": (
+        [
+            other("09:00:00", "pause", None),
+            other("09:50:00", "reopen", None),
+            other("10:00:00", "pause", None),
+        ],
+        [],
+        [],
+        [{"from": at("09:00:00"), "to": at("09:50:00")}, {"from": at("10:00:00"), "to": None}],
+    ),
+    "no-event": ([], [CrEntry(id="CR-1")], [], []),
+}
+
+
+@pytest.mark.parametrize("name", TIMELINES)
+def test_timeline(name: str) -> None:
+    events, entries, lanes, pauses = TIMELINES[name]
+    assert timeline(events, entries) == {"lanes": lanes, "pauses": pauses}

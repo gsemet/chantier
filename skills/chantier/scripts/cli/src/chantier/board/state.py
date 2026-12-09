@@ -18,6 +18,7 @@ from chantier.board.backlog import backlog_items
 from chantier.board.forge_kind import forge_of
 from chantier.board.journal import since_rescan
 from chantier.board.needs import needs_you
+from chantier.board.times import timeline
 from chantier.core.batch import apply_batch_settings
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
@@ -125,6 +126,7 @@ def _batch(repo: Repo, d: BatchRecord, folder: Path, events: list[EventRecord]) 
         "slots": {"taken": len(held(d)), "total": d.slots},
         "cost_at": costs[-1] if costs else None,
         "crs": rows,
+        "timeline": timeline(events, d.crs),
         "merge_order": crs.merge_order(d, rows),
         "stack_lease": crs.lease_view(repo, "stack", d.stack_lease),
     }

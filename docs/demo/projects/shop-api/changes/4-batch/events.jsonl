@@ -23,6 +23,7 @@
 {"t": "2026-06-18T08:53:50Z", "actor": "driver", "kind": "phase", "cr": "CR-142", "phase": "inspector"}
 {"t": "2026-06-18T08:55:02Z", "actor": "driver", "kind": "ship", "cr": "CR-141", "pr": "https://github.com/example/shop-api/pull/12", "base": "main", "head": "a1f03c9d2e7b45668e0f19b3c4d5a6e7f8091a2b"}
 {"t": "2026-06-18T08:56:17Z", "actor": "driver", "kind": "phase", "cr": "CR-141", "phase": "verifier"}
+{"t": "2026-06-18T09:02:00Z", "actor": "foreman", "kind": "agent", "cr": "stack", "agent": "af3b19"}
 {"t": "2026-06-18T09:02:17Z", "actor": "driver", "kind": "verdict", "cr": "CR-141", "result": "VERIFIED", "head": "a1f03c9d2e7b45668e0f19b3c4d5a6e7f8091a2b"}
 {"t": "2026-06-18T09:03:00Z", "actor": "driver", "kind": "handback", "cr": "CR-141", "result": "ready", "note": "https://github.com/example/shop-api/pull/12"}
 {"t": "2026-06-18T09:12:40Z", "actor": "chief-of-staff", "kind": "order", "cr": "CR-141", "order": "O-4", "order_kind": "merged", "note": "https://github.com/example/shop-api/pull/12"}
@@ -31,6 +32,8 @@
 {"t": "2026-06-18T09:30:00Z", "actor": "chief-of-staff", "kind": "order", "cr": "CR-145", "order": "O-2", "order_kind": "rounds", "note": "3"}
 {"t": "2026-06-18T09:33:31Z", "actor": "driver", "kind": "phase", "cr": "CR-142", "phase": "inspector"}
 {"t": "2026-06-18T09:35:00Z", "actor": "foreman", "kind": "take", "cr": "CR-144"}
+{"t": "2026-06-18T09:38:00Z", "actor": "foreman", "kind": "agent", "cr": "stack", "agent": null}
+{"t": "2026-06-18T09:40:00Z", "actor": "foreman", "kind": "agent", "cr": "stack", "agent": "af3b19"}
 {"t": "2026-06-18T09:41:12Z", "actor": "driver", "kind": "round", "cr": "CR-143", "round": 1, "note": "round 1: ranking by stock, then by relevance"}
 {"t": "2026-06-18T09:49:02Z", "actor": "driver", "kind": "round", "cr": "CR-145", "round": 1, "note": "round 1: the date from the carrier's lead time"}
 {"t": "2026-06-18T09:50:12Z", "actor": "driver", "kind": "phase", "cr": "CR-143", "phase": "inspector"}

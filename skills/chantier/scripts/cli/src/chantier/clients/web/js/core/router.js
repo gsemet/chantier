@@ -19,7 +19,7 @@ export const PRS_SORTS = ['opened', 'activity', 'cr']; // its sort (absent: the 
 export const DASH_TABS = ['productivity', 'spending']; // the Dashboard's tabs, the first is the default
 export const DASH_RANGES = ['10', '20', 'all']; // its range of closed batches, the first is the default
 export const HISTORY_PERIODS = ['day', 'week', 'month']; // the History view's periods, the first is the default
-export const TABS = ['kanban', 'graph', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
+export const TABS = ['kanban', 'graph', 'timeline', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
 
 // A `YYYY-MM-DD` that is a real calendar date.
 const isDate = (text) => {

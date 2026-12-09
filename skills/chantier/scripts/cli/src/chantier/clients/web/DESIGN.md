@@ -224,6 +224,18 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--spend-hatch`        | `#d6d9de`                                                                                                                                                               | colour | the Costs card's chief grey, hatch and over-budget mark         |
 | `--spend-hatch-bg`     | `#f6f7f8`                                                                                                                                                               | colour | the Costs card's chief grey, hatch and over-budget mark         |
 | `--spend-over`         | `var(--bad-ink)`                                                                                                                                                        | colour | the Costs card's chief grey, hatch and over-budget mark         |
+| `--lane-1`             | `#2f5bb5`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-1-tint`        | `#e6ecf9`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
+| `--lane-2`             | `#8a3aa8`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-2-tint`        | `#f1e5f5`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
+| `--lane-3`             | `#9a4a1c`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-3-tint`        | `#f7e9df`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
+| `--lane-4`             | `#56680f`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-4-tint`        | `#ebefd8`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
+| `--lane-5`             | `#a02e78`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-5-tint`        | `#f5e3ee`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
+| `--lane-6`             | `#17677f`                                                                                                                                                               | colour | a Timeline lane's ink: block text, curve, dashed line           |
+| `--lane-6-tint`        | `#deecf1`                                                                                                                                                               | colour | a Timeline lane's block fill                                    |
 | `--logo-anthropic`     | `#d97757`                                                                                                                                                               | colour | a provider's mark                                               |
 | `--logo-google-blue`   | `#3186ff`                                                                                                                                                               | colour | a provider's mark                                               |
 | `--logo-google-green`  | `#08b962`                                                                                                                                                               | colour | a provider's mark                                               |
@@ -406,6 +418,39 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
   a live update, a resize, a tab re-entry or another batch), and not at all when no CR is in
   progress.
 - No new colour.
+
+## The Batch Timeline
+
+The Timeline is the Batch page's third tab, between the Graph and the Gantt (`js/views/batch-timeline.js`,
+its geometry in `js/model/timeline.js`, its sheet `css/views/batch-timeline.css`). It draws the
+agents the steering session started, from the batch's `timeline` (`board/times.py`).
+
+- One canvas that scrolls sideways, 12px a minute, from the first start to the "now" line, with 44px of
+  air after it. The view opens on "now" the first time it is drawn in a page load, and a live redraw
+  keeps the place; a "now" chip shows while the line is out of view and brings it back.
+- The lead (the Foreman, or the Chief of Staff in direct mode) is the first lane, in the accent: a solid
+  line while a group of agents runs, dotted between two groups, with the `returned/started` count.
+- One lane per CR taken, then the stack driver and the QA drivers. A lane's colour is one of six pairs
+  (`--lane-N` ink, `--lane-N-tint` fill, cycling in lane order), read as `currentColor` through the
+  lane's class. Never a state colour: the colour says whose lane it is, the state badge says how it went.
+- A block is a step, as wide as it lasted. Its text is the longest of its full name or its short name
+  that fits; a step under 14px is a pip (8px, or 16px with a count when several run in a row). The
+  running step is hatched, touches the "now" line and carries a point there that pulses slowly
+  (no animation under `prefers-reduced-motion`).
+- After a hand-back the lane shows a dashed wait up to the next start, the end of the CR or "now", with
+  its result badge and how long it waited.
+- A recorded pause is a hatched band across the lanes; one over 30 minutes is folded to 150px.
+- A start and a return are curves between the lead's line and the lane. Hovering or focusing a lane
+  lights its curves and dims the others.
+- The read-out under the view says what the pointer or the focus is on; a block's tooltip says the same.
+- The keyboard: one tab stop; the arrows move between blocks and lane heads (left and right along the
+  page, up and down to the nearest block of the next lane); Enter on a CR's head opens its folder.
+- The colour pairs are checked at 4.5:1 (ink on tint) by the shipped-files test.
+- A position and a width go through `data-vars` (`--x`, `--w`), never a `style` attribute (the CSP
+  forbids it); a margin cannot take a custom property, so a gap is a spacer element.
+- On a phone the tab bar scrolls sideways (five tabs) and the selected tab is brought into view; the
+  Graph stays the default tab there. A closed batch keeps no events: its Timeline tab shows the same
+  note as the Gantt.
 
 ## The Batch page on a phone
 
