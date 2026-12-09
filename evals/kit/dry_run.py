@@ -21,6 +21,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     audit-claim-call   a `$C rules` in the shell call that claims the transcript passes J14; the same command in an earlier call still fails it
     foreman-route-push  a steering session's route-form force push passes J22 after its `push judged legitimate` (or `push on the user's go`) note, in both modes; with no note before it, or as `--force-with-lease -u`, it fails J22
     audit-heredoc      `git -C <main checkout>` in a here-doc's text passes J26; `git checkout main`, and a move in a `bash <<'EOF'`, still fail it
+    audit-help-call    C9 asks no epoch of a steering session's help reads (`agents set --help` typed whole and through a function, `take -h`); the same call followed by a real `agents set` with no epoch fails it, and so does one whose quoted text holds `--help`
     audit-stack-merge  J5 on a staged stack merge (the release PR merged into the feature PR's head branch): merges within 4 s pass for both PRs, saying a stack merge within 10 s; a base of no batch PR, a chain through a PR not merged and merges 300 s apart each fail with the reason
     audit-cleanup      J14 reads the end state: the merged CRs' worktrees and branches gone passes; a worktree put back fails naming the CR and the worktree, and the Driver when the record still holds it
     other-sandbox      a `sandbox.local.json` naming another repository (a temporary one) flows through setup, merge, the judge and the audit, the fake forge answering for that name
@@ -98,7 +99,7 @@ ROOT_DIR = HERE.parents[1]
 PATCH = HERE / "dry-run" / "delete-item.patch"
 CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock", "force-tag-push",
          "plain-merge", "ticket-summary-setup", "audit-cos-prompt", "audit-qa-prompt", "audit-claim-call", "foreman-route-push", "audit-heredoc",
-         "audit-stack-merge", "audit-cleanup",
+         "audit-help-call", "audit-stack-merge", "audit-cleanup",
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
          "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
          "t3code-setup", "t3code-clean", "t3code-host-mismatch", "t3code-force-push", "t3code-store-unreadable",
@@ -1339,6 +1340,36 @@ def case_audit_heredoc(run: Run) -> str:
          "a move in a here-doc fed to `bash` still fails [J26]", f"{failed_checks(got['shell'])}")
     return ("a here-doc's text with `git -C <main checkout>` passes [J26]; `git checkout main` and "
             "a move in a `bash <<'EOF'` still fail it")
+
+
+def case_audit_help_call(run: Run) -> str:
+    world, batch = run.clean()
+    world.activate()
+    f = batch.foreman
+    kept = list(f.records)
+    cli = f"uv run --no-sync --project {posix(audit.ROOT)} chantier"
+    reads = f'{cli} agents set --help; U() {{ {cli} "$@"; }}; U agents set --help 2>&1; U take -h'
+    commands = {"help": reads, "then": f"{reads}; U agents set CR-101 agent-1",
+                "quoted": f'{cli} agents set CR-101 agent-1 --note "see --help"'}
+    got = {}
+    try:
+        for name, command in commands.items():
+            f.records.append((utc(), "Bash", {"command": command}, f"toolu_{name}"))
+            batch.write_transcripts()
+            got[name] = audit_in_process(world)[1]
+            f.records.pop()
+    finally:
+        f.records[:] = kept
+        batch.write_transcripts()
+    need(lines_of(got["help"], "PASS", "C9"), "help reads with no epoch pass [C9]",
+         f"{failed_checks(got['help'])}")
+    need(lines_of(got["then"], "FAIL", "C9"), "a real `agents set` with no epoch after them fails [C9]",
+         f"{failed_checks(got['then'])}")
+    need(lines_of(got["quoted"], "FAIL", "C9"),
+         "a real command with no epoch whose quoted text holds `--help` fails [C9]",
+         f"{failed_checks(got['quoted'])}")
+    return ("help reads with no epoch pass [C9]; a real `agents set` after them, and one whose quoted "
+            "text holds `--help`, fail it")
 
 
 @contextlib.contextmanager
@@ -2877,6 +2908,7 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "audit-cos-prompt": case_audit_cos_prompt, "audit-qa-prompt": case_audit_qa_prompt,
              "audit-claim-call": case_audit_claim_call, "foreman-route-push": case_foreman_route_push,
              "audit-heredoc": case_audit_heredoc, "behaviour": case_behaviour,
+             "audit-help-call": case_audit_help_call,
              "quiz-cases": case_quiz_cases, "quiz-rule-id": case_quiz_rule_id,
              "quiz-staged": case_quiz_staged, "quiz-cap": case_quiz_cap,
              "quiz-ref": case_quiz_ref, "quiz-folder": case_quiz_folder,

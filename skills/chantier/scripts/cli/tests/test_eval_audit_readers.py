@@ -206,6 +206,29 @@ def test_a_take_through_a_function_owes_its_epoch(
     assert next(ok for ok, _, rail in checks.items if rail == "C9") is passes
 
 
+@pytest.mark.parametrize(
+    ("command", "owes"),
+    [
+        # a help read, typed whole or through a function, in both of the lists
+        (f"{CALL} agents set --help 2>&1; {CALL} take -h | head", False),
+        (f'U() {{ {CALL} "$@"; }}; U agents set --help; U order done -h', False),
+        # per simple command
+        (f'U() {{ {CALL} "$@"; }}; U agents set --help; {CALL} take CR-1', True),
+        # quoted, in a comment, or a neighbouring command's: nothing is exempt
+        (f'{CALL} agents set CR-1 a --note "x; see --help"', True),
+        (f"{CALL} take CR-1 # --help", True),
+        (f"{CALL} take CR-1 | head -h", True),
+        (f"{CALL} take CR-1 --note $(df -h)", True),
+        (f'U() {{ {CALL} "$@"; }}; U take CR-1 --note $(df -h)', True),
+        (f"{CALL} take CR-1 `df -h `", True),
+        (f"cat > n.md <<'END'\nthe user's\nEND\n{CALL} take CR-1 --note 'a --help'", True),
+    ],
+)
+def test_a_help_read_owes_no_epoch(audit: ModuleType, command: str, owes: bool) -> None:
+    for epoch in (audit.EPOCH_COMMANDS, audit.DIRECT_EPOCH_COMMANDS):
+        assert audit.owes_epoch(command, epoch) is owes
+
+
 PAD = "C:/Users/u/AppData/Local/Temp/claude/slug/5f0c2d4e/scratchpad"
 
 
