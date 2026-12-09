@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
 from chantier.core import leases
@@ -40,7 +41,7 @@ def note(args: argparse.Namespace) -> list[str]:
             text = text or f"draft: {draft}"
         _record_note(b, c, args.cr, text)
         context = context_line(repo, b.record, c.agent)
-    return ["ok", context]
+    return ["ok", *off_chain_lines(repo, b.record, c), context]
 
 
 def _record_note(b: Batch, c: CrEntry, cr: str, text: str) -> None:
@@ -80,7 +81,9 @@ def record_own_phase(  # noqa: PLR0913 - the command's claim and what it starts
 def phase(args: argparse.Namespace) -> list[str]:
     """A Driver records the step its CR is at, shown by the status, the board and the pane.
     `--note` records a note first, as `note` does; `--hold` also holds the lease, as `lease hold`
-    does. Prints `ok`; `--note` and `phase <cr> release` add the Driver's `context:` line."""
+    does. Prints `ok`, then, for `rebase`, the CR's chain base (`chain_base_lines`), and an
+    `off chain:` line when its head is not on the chain; `--note` and `phase <cr> release` add
+    the Driver's `context:` line."""
     repo = Repo.find()
     detail = " ".join(args.detail).strip()
     if len(detail) > PHASE_DETAIL_MAX:
@@ -105,7 +108,7 @@ def phase(args: argparse.Namespace) -> list[str]:
         _record_phase(b, c, args.phase, detail)
         hold_claimed(b, c.id, claimed, args.hold)
         # the release Driver, which writes few notes, is measured at its phase too
-        if args.phase != "release" and note_text is None:
-            return ["ok"]
-        context = context_line(repo, b.record, c.agent)
-    return ["ok", context]
+        measured = args.phase == "release" or note_text is not None
+        context = [context_line(repo, b.record, c.agent)] if measured else []
+    base = chain_base_lines(repo, b.record, c) if args.phase == "rebase" else []
+    return ["ok", *base, *off_chain_lines(repo, b.record, c), *context]

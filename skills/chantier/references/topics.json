@@ -371,7 +371,7 @@
       "roles": [
         "cr-driver"
       ],
-      "trigger": "a CR placed on another CR's branch"
+      "trigger": "a CR placed on another CR's branch, an `off chain:` line"
     },
     "retake-notes": {
       "readings": [

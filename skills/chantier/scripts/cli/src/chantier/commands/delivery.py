@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from chantier.commands.carry import _ancestor, base_keys, head_base, ship_carry
-from chantier.commands.chain_check import check_chain, refuse_off_chain
+from chantier.commands.chain_check import check_chain, rebase_messages, refuse_off_chain
 from chantier.commands.crs import (
     batch_cr,
     carry_at,
@@ -323,7 +323,7 @@ def stack(args: argparse.Namespace) -> list[str]:
         for i, cr in enumerate(rest, len(args.crs) + 1):  # not placed: above, in their order
             b.touch(b.cr(cr), order=i)
         b.log("stack-order", None, crs=args.crs)
-    return [f"stack order: {' → '.join(args.crs)}"]
+    return [f"stack order: {' → '.join(args.crs)}", *rebase_messages(repo, b.record, args.crs)]
 
 
 def _record_drafts(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:

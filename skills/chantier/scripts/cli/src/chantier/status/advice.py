@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import NamedTuple
 
+from chantier.commands.chain_check import OffChain, off_chain
 from chantier.commands.crs import carry_at, cr_events, last_verdict
 from chantier.core.driver_steps import DRIVER_STEPS, HANDED_BACK, Step
 from chantier.core.errors import ChantierError
@@ -27,17 +28,20 @@ NO_RULE = ' --no-gate "<the project\'s rule>"'
 
 class Facts(NamedTuple):
     """What the worktree says: its head ("" with no worktree), uncommitted changes, the head of
-    the remote-tracking branch ("" when not pushed), the remote's name and the long gate's names."""
+    the remote-tracking branch ("" when not pushed), the remote's name, the long gate's names,
+    and a head off the chain of a stack batch (`chain_check.off_chain`), None when on it."""
 
     head: str
     dirty: bool
     pushed: str
     remote: str
     gates: tuple[str, ...]
+    off: OffChain | None = None
 
 
-def read_facts(repo: Repo, c: CrEntry) -> Facts:
-    """The reads `verdict` and `handback_refusals` make, with no fetch and no network."""
+def read_facts(repo: Repo, c: CrEntry, d: BatchRecord | None = None) -> Facts:
+    """The reads `verdict` and `handback_refusals` make, and, with the record `d`, `ship`'s chain
+    check read early; no fetch and no network."""
     remote, gates = str(repo.config["remote"]), tuple(load_long_gate(repo).commands)
     wt, none = c.worktree, Facts("", False, "", remote, gates)
     try:  # git refuses a folder that is not there: no worktree yet
@@ -49,7 +53,8 @@ def read_facts(repo: Repo, c: CrEntry) -> Facts:
     dirty = bool(git("status", "--porcelain", "--untracked-files=normal", cwd=wt, check=False))
     ref = f"{remote}/{c.branch}"
     pushed = git("rev-parse", "--verify", "--quiet", ref, cwd=wt, check=False) if c.branch else ""
-    return Facts(head, dirty, pushed, remote, gates)
+    off = off_chain(repo, d, c) if d is not None else None
+    return Facts(head, dirty, pushed, remote, gates, off)
 
 
 def to_whom(d: BatchRecord) -> str:
@@ -100,6 +105,7 @@ DONE: dict[str, Callable[[_At], bool]] = {
     "round": lambda a: a.c.round >= 1,
     "in-round": _in_round,
     "dirty": lambda a: not a.f.dirty,
+    "chain": lambda a: a.f.off is None,
     "gate": _gated,
     "push": lambda a: bool(a.f.head) and same_head(a.f.pushed, a.f.head),
     "ship": lambda a: bool(a.c.pr) and same_head(a.c.head, a.f.head),
@@ -107,6 +113,14 @@ DONE: dict[str, Callable[[_At], bool]] = {
     "verdict": _verified,
     "handback": lambda a: a.c.status != "working",
 }
+
+
+def _words(a: _At, s: Step) -> str:
+    """The step's words: its third for a head off the chain that git cannot read, its other
+    (`_other`), else its first."""
+    if s.name == "chain" and a.f.off is not None:
+        return {"moved": s.other, "unreadable": s.third}.get(a.f.off.case, s.text)
+    return s.other if s.other and _other(a, s) else s.text
 
 
 def _other(a: _At, s: Step) -> bool:
@@ -122,7 +136,11 @@ def _other(a: _At, s: Step) -> bool:
 def fields(d: BatchRecord, c: CrEntry, f: Facts) -> dict[str, str]:
     """The values the steps' words take."""
     several = len(f.gates) > 1
+    below = f.off.below if f.off else None
     return {
+        "below": below.id if below else "",
+        "below_branch": below.branch if below else "",
+        "rec": f.off.rec[:7] if f.off else "",
         "cr": c.id,
         "n": str(c.lease.n) if c.lease else "<n>",
         "h": f.head[:7],
@@ -142,8 +160,7 @@ def driver_step(d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts)
     """The words of the first step of `DRIVER_STEPS` not done."""
     a = _At(d, c, events, f)
     s = next((s for s in DRIVER_STEPS if not DONE[s.name](a)), DRIVER_STEPS[-1])
-    text = s.other if s.other and _other(a, s) else s.text
-    return text.format(**fields(d, c, f))
+    return _words(a, s).format(**fields(d, c, f))
 
 
 def cr_step(
@@ -155,7 +172,7 @@ def cr_step(
         return now_next(repo, d, c, waits(d, c))[1]
     if c.kind == "release":
         return now_next(repo, d, c, waits(d, c))[0]
-    return driver_step(d, c, events, f or read_facts(repo, c))
+    return driver_step(d, c, events, f or read_facts(repo, c, d))
 
 
 NOTHING_DUE = "nothing due: wait"
