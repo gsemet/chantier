@@ -21,7 +21,7 @@ CR-576 raised the stack driver's and the Chief
 of Staff's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
 name. CR-581 raised the Chief of Staff's by the rule that no start takes another model than the
 configured one without the user's yes, and the Foreman's by its pointer to that yes.
-CR-584 raised nine by floor 3's list rule
+CR-584 raised eleven by floor 3's list rule
 and the start block's words that replaced the `fallback` list and `playbook`'s lines.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
@@ -41,12 +41,12 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 7_700,
     "stack-driver": 8_000,
     "qa-driver": 3_400,
-    "coder": 4_200,
+    "coder": 4_300,
     "conflict-resolver": 4_100,
     "debugger": 3_900,
     "inspector": 4_600,
     "investigator": 4_100,
-    "verifier": 6_400,
+    "verifier": 6_500,
     "spec-writer": 3_200,
     "spec-critic": 3_000,
     "board-griller": 2_900,
