@@ -15,11 +15,14 @@ from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
-from chantier.rails_release import record_ask
+from chantier.rails_release import not_due_line, record_ask
+from chantier.stack_final import clauses, holds, not_due_lines, reading
 from chantier.stack_parts import part_tops
 from chantier.stack_upkeep import single, step_lines
+from chantier.stack_words import is_final
 from chantier.stacks import chain
 from chantier.status.advice import next_line
+from chantier.status.due import final_judges
 from chantier.status.judge_words import (
     ask_text,
     local_gate_clause,
@@ -65,7 +68,7 @@ def _no_ask(
         out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events, [c])}"]
         if local_gate:
             out.append(local_gate_clause(c, events))
-        return "in the stack", out
+        return "in the stack", out + _final_clauses(repo, d, events)
     why = (
         f"{c.id} is in {d.id}'s stack and not alone (open: {ids}); its readiness goes up with the "
         f'stack\'s: `forge-stack show`, then `asks "stack-ready-to-merge …"`'
@@ -73,7 +76,21 @@ def _no_ask(
     out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events)}"]
     if local_gate:  # one per part of the stack: each part's top runs it
         out += [local_gate_clause(x, events) for x in part_tops(d) or chain(d)[-1:]]
-    return "in the stack", out
+    return "in the stack", out + _final_clauses(repo, d, events)
+
+
+def _final_clauses(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[str]:
+    """Under `final`, once the ask is due: the PRs to merge after a release is published and the
+    CRs left out, the words of the `due:` line."""
+    return clauses(events, reading(repo, d, events)) if is_final(d) and holds(d, events) else []
+
+
+def _final_next(repo: Repo, d: BatchRecord, events: list[EventRecord], out: list[str]) -> list[str]:
+    """The `next:` line of a final-delivery stack's one ask, when it is due."""
+    final = final_judges(repo, d, events)
+    if not final:
+        return []
+    return next_line(out, final[0].text.replace("--epoch <n>", f"--epoch {d.foreman_epoch}"))
 
 
 def judge(args: argparse.Namespace) -> list[str]:
@@ -94,6 +111,8 @@ def judge(args: argparse.Namespace) -> list[str]:
             "shows the batch",
             EXIT_PRECONDITION,
         )
+    if c.status == "ready" and is_final(d) and c in chain(d) and not holds(d, events):
+        return not_due_lines(repo, d, events)  # `--record` records nothing: there is no ask
     stopped = stopped_agents(repo, d, events)
     text = ask_text(repo, d, c, events, stopped, args.local_gate)
     out: list[str] = []
@@ -106,11 +125,9 @@ def judge(args: argparse.Namespace) -> list[str]:
     if (waits := wait_line(repo, d, c)) is not None:
         out.append(waits)
     if args.record is None:
+        out += _final_next(repo, d, events, out)
         if text is not None:
-            decide = DECIDE.format(cr=cr, n=args.epoch)
-            if no_pr.findings_ready(c):  # no merge: the user's `order accept` ends it
-                decide = decide.replace("the merge is the user's", "the acceptance is the user's")
-            out.append(decide)
+            out.append(_decide(c, args))
         elif why == "in the stack" and (step := step_lines(d, events)):
             out += next_line(out, step[0].replace("--epoch <n>", f"--epoch {d.foreman_epoch}"))
         return out
@@ -120,6 +137,13 @@ def judge(args: argparse.Namespace) -> list[str]:
             EXIT_PRECONDITION,
         )
     return _record(repo, batch, args)  # the lines `asks` prints, in place of the ask and facts
+
+
+def _decide(c: CrEntry, args: argparse.Namespace) -> str:
+    decide = DECIDE.format(cr=args.cr, n=args.epoch)
+    if no_pr.findings_ready(c):  # no merge: the user's `order accept` ends it
+        decide = decide.replace("the merge is the user's", "the acceptance is the user's")
+    return decide
 
 
 def _record(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:
@@ -141,4 +165,5 @@ def _record(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:
         return [
             f"[foreman→chief-of-staff] ask {aid}: {b.record.asks[-1].text}",
             *[f"{o} superseded by {aid} (marked read)" for o in old],
+            *not_due_line(b, aid),
         ]

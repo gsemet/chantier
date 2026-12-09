@@ -201,6 +201,7 @@ class BatchRecord(Record):
     status: str = "running"
     host: str = ""
     mode: str | None = None
+    delivery: str | None = None  # a stack's: `continuous-stack` (absent reads so) or `final`
     slots: int = 4
     budget_usd: float | None = None
     spent_usd: float | None = None

@@ -969,6 +969,16 @@
       ],
       "trigger": "a stack driver's `hand-back ready to merge <stack link>`"
     },
+    "stack-final": {
+      "readings": [
+        "topics/stack-final.md"
+      ],
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "trigger": "a stack batch delivered `final`: a `no ask:`, a `delivery final, not due` ask or an `after <release> is published:` clause"
+    },
     "stack-ends": {
       "readings": [
         "topics/stack-ends.md"

@@ -18,3 +18,4 @@ Orders are the user's word. Each is one `$CHANTIER order`, applied to the state 
 - `order approve <release-cr> --note "<the action>"`
 - `order grant <release-cr> --note "releases=<n> fixes=on|off budget=<usd>"`: that release's grant; `budget` is its own amount, for it and its fixes; a grant needs it or the batch's budget
 - `order confirm <release-cr> --note "<the user's word to run the release procedure>"`, once the CRs it waits for are merged
+- `order delivery --note continuous-stack|final`: when a stack batch asks the user to merge, on the user's word ("passe en continu" is `continuous-stack`; "une seule fois à la fin" is `final`); a value already in force records nothing (`help stack-final`)

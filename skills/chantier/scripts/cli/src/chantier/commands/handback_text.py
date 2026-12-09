@@ -11,7 +11,7 @@ from chantier.commands.crs import work
 from chantier.core.files import read_text
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
-from chantier.status.ready_line import GAPS
+from chantier.stack_read import GAPS
 
 _DRAFT = re.compile(r"\bdraft on \S+: waits for\s+(?!;|gaps:)\S")
 _COMMENT = re.compile(r"<!--.*?-->", re.S)

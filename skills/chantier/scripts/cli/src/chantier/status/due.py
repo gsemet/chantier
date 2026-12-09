@@ -12,10 +12,12 @@ from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, Orde
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
-from chantier.rails_release import STACK_READINESS, readiness_key
+from chantier.rails_release import readiness_key
+from chantier.stack_final import Final, clauses, reading
+from chantier.stack_read import mergeable
 from chantier.stack_shape import shape_blockers
-from chantier.stack_upkeep import grown, mergeable, single, single_owed, step_lines
-from chantier.stack_words import PR_IN_DRAFT, ready_word
+from chantier.stack_upkeep import grown, single, single_owed, step_lines
+from chantier.stack_words import PR_IN_DRAFT, STACK_READINESS, is_final, ready_word
 from chantier.stacks import chain
 from chantier.status.release_due import (
     done_releases,
@@ -112,6 +114,19 @@ def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     return out + stack_judges(repo, d, events)
 
 
+def one_item(d: BatchRecord, c: CrEntry) -> Due:
+    """The ask of the one ready CR before the first stack: a one-PR stack ask when other CRs of
+    the chain have PRs, else its own `ready-to-merge`."""
+    if shape_blockers(d, c.id):
+        text = (
+            f"{c.id} ready to merge, no stack yet, no ask yet "
+            f'(`asks "{STACK_READINESS} {c.id} {c.shown_pr()}"`)'
+        )
+        return Due("judge", "stack", text)
+    text = f'{c.id} handed back ready-to-merge, no ask yet (`asks "ready-to-merge {c.id} …"`)'
+    return Due("judge", c.id, text)
+
+
 def _one_ready(
     repo: Repo, d: BatchRecord, events: list[EventRecord], pieces: list[CrEntry]
 ) -> list[Due]:
@@ -121,19 +136,40 @@ def _one_ready(
     c = single_owed(repo, d, events)
     if c is None or (pieces and [x.id for x in pieces] != [c.id]):
         return []
-    if shape_blockers(d, c.id):
+    return [one_item(d, c)]
+
+
+def final_judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+    """`final`: no stack ask until the predicate holds (`stack_final`), then the one ask while the
+    mergeable part holds a CR no ask has named: the one ready CR as `continuous-stack` words it,
+    else the stack's, each with the PRs for after a publication and the CRs left out."""
+    r = reading(repo, d, events)
+    if not r.due:
+        return []
+    lone = single(repo, d)
+    if lone is not None and [x.id for x in r.part] == [lone.id]:
+        item = one_item(d, lone)
+    else:
         text = (
-            f"{c.id} ready to merge, no stack yet, no ask yet "
-            f'(`asks "{STACK_READINESS} {c.id} {c.shown_pr()}"`)'
+            f"{', '.join(c.id for c in r.part)} handed back {STACK_READINESS}, no ask yet "
+            f'(`asks "{STACK_READINESS} …"`)'
         )
-        return [Due("judge", "stack", text)]
-    text = f'{c.id} handed back ready-to-merge, no ask yet (`asks "ready-to-merge {c.id} …"`)'
-    return [Due("judge", c.id, text)]
+        item = Due("judge", "stack", text)
+    return [item._replace(text="; ".join([item.text, *clauses(events, r)]))]
+
+
+def final_due(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> Final | None:
+    """The reading of a `final` batch whose one ask is due, else None."""
+    r = reading(repo, d, events) if is_final(d) else None
+    return r if r is not None and r.due else None
 
 
 def stack_judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The ready part of the stack with no ask yet, as `next` and `status` word it: the one ready
-    CR before the first stack, the complete stack, the grown mergeable part; one item, never two."""
+    CR before the first stack, the complete stack, the grown mergeable part; one item, never two.
+    Under `final`: the one ask, once the predicate holds."""
+    if is_final(d):
+        return final_judges(repo, d, events)
     pieces = _stack_pieces(d)
     drafts = {c for _, ids in done_releases(d, events) for c in ids}
     asks = pieces and not drafts & {c.id for c in pieces}  # the held PRs turn ready first

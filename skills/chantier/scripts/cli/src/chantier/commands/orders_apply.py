@@ -31,6 +31,7 @@ from chantier.commands.orders_word import Word, target
 from chantier.commands.release_waits import arrive, leave_waits
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.records import read_events
 from chantier.core.releases import own_grant
 from chantier.gate_slots import slot_of
 from chantier.rails import ENDED
@@ -41,8 +42,11 @@ from chantier.rails_release import (
     parse_grant,
     release_merged,
 )
+from chantier.stack_final import TOPIC
 from chantier.stack_parts import grant_told
-from chantier.status.due import restack_line
+from chantier.stack_read import mergeable
+from chantier.stack_words import DELIVERIES, FINAL, delivery_of
+from chantier.status.due import restack_line, stack_judges
 
 CR_ORDERS = {
     "abandon",
@@ -277,6 +281,49 @@ def _mode(w: Word) -> list[str]:
     ]
 
 
+def _delivery(w: Word) -> list[str]:
+    """`order delivery --note continuous-stack|final`: when a stack batch asks the user to merge,
+    either way, at any time before the batch closes; applied at once, no resume of a pause."""
+    b = w.b
+    to, now_ = w.note.strip(), delivery_of(b.record)
+    if to not in DELIVERIES:
+        raise ChantierError("order delivery --note continuous-stack|final", EXIT_USAGE)
+    if b.record.closing:
+        raise ChantierError(f"order delivery: {b.id} is closing", EXIT_PRECONDITION)
+    if to == now_:
+        w.unchanged = True
+        return [f"{b.id} already delivers {to}"]
+    b.record.delivery = to
+    b.log("delivery", None, delivery=to, previous=now_)
+    if b.record.mode != "stack":
+        return [
+            f"{b.id} delivers {to} once it is a stack (it is a {b.record.mode or 'parallel'} now)"
+        ]
+    if to == FINAL:
+        return [
+            f"{b.id} delivers final now: no further partial ask; the one ask comes when the stack "
+            "is complete or nothing more can move; PRs already asked stay mergeable and a merge "
+            f"the user makes is recorded as any merge (`help {TOPIC}`)"
+        ]
+    return [
+        f"{b.id} delivers continuous-stack now: asked as the mergeable part grows",
+        *_due_at_once(b),
+    ]
+
+
+def _due_at_once(b: Batch) -> list[str]:
+    """After a switch to `continuous-stack`: the mergeable part not asked yet, named by its top."""
+    events = read_events(b.repo.store, b.repo.batch_dir(b.id))
+    part = mergeable(b.repo, b.record)
+    if not part or not stack_judges(b.repo, b.record, events):
+        return []
+    top = part[-1]
+    return [
+        f"a part is mergeable and not asked yet: it ends at {top.id} {top.shown_pr()}; "
+        "`next` lists the ask as due at once"
+    ]
+
+
 def _qa(w: Word) -> list[str]:
     return [
         f"QA folder: {w.cr_id}; the Foreman starts its QA driver, which holds a slot "
@@ -299,6 +346,7 @@ HANDLERS: dict[str, Callable[[Word], list[str]]] = {
     "grant": _grant,
     "confirm": _confirm,
     "mode": _mode,
+    "delivery": _delivery,
     "waive": _waive,
     "qa": _qa,
     "hold": hold,

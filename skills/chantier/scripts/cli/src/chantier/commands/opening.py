@@ -257,6 +257,16 @@ def _slots_from(args: argparse.Namespace, limits: dict[str, Any]) -> str:
     return "" if entry["layer"] == "defaults" else f" [{entry['layer']}]"
 
 
+def delivery_words(data: Any) -> str:
+    """`, delivery <word>` of an `open --delivery`, with what it waits for on a batch that is not
+    a stack; empty when none was given."""
+    if not data.delivery:
+        return ""
+    return f", delivery {data.delivery}" + (
+        "" if data.mode == "stack" else " (applies once the batch is a stack)"
+    )
+
+
 START_FOREMAN = "start the Foreman: its first step is `brief foreman --batch <b> --epoch <n>`"
 
 
@@ -267,7 +277,7 @@ def _empty_lines(
     host, data, brief, where = shape
     return [
         f"opened {b.id} on {host}: no CR, paused, {args.slots} slots{where}, "
-        f"{data.mode}, steering {data.steering}",
+        f"{data.mode}, steering {data.steering}{delivery_words(data)}",
         f"next: complete the brief {shown(repo, brief)}, then {START_FOREMAN} (direct mode: "
         f"steer it yourself); each CR joins it by `order add --note <folder> --batch {b.id}`",
     ]
@@ -327,7 +337,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
         return _empty_lines(repo, b, args, (host, data, brief, where)) + warned
     lines = [
         f"opened {b.id} on {host}: {len(args.items)} CRs, {args.slots} slots{where}, "
-        f"{data.mode}, steering {data.steering}"
+        f"{data.mode}, steering {data.steering}{delivery_words(data)}"
     ]
     # the next step comes before the CR list: past ten lines it is the list that is cut
     lines.append(

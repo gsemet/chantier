@@ -64,6 +64,13 @@ def register(sub: Subparsers) -> None:
         "one after the other, in the order given, each on the previous one's "
         "branch; stack: independent CRs, then a stack driver stacks the PRs",
     )
+    s.add_argument(
+        "--delivery",
+        choices=["continuous-stack", "final"],
+        help="a stack's: when the user is asked to merge. continuous-stack (the default): as "
+        "soon as a bottom part of the stack is mergeable; final: once, when everything the user "
+        "has to merge is ready (`order delivery` changes it later)",
+    )
     _release_options(s)
     s.add_argument(
         "--direct",

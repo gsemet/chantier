@@ -4,7 +4,6 @@ the events and the host's view of the Drivers; the agent copies them and judges 
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -19,12 +18,12 @@ from chantier.lifecycle.stages import cr_slug
 from chantier.plugin_files import skill_dir
 from chantier.rails import held, spent_text
 from chantier.stack_parts import grant_told
+from chantier.stack_read import gaps
 from chantier.stack_words import PR_IN_DRAFT, do_not_merge, held_reason, ready_word
 from chantier.status.gate import gate_view
 from chantier.status.words import READY_ICON, shape_word, steering_word
 
 OPEN_GATE = ("none", "queued", "running", "failed")
-GAPS = re.compile(r"\bgaps: (.*)$", re.S)
 GRANT = "; under the grant: the release/fix PR of {} (steering session)"
 
 
@@ -38,13 +37,6 @@ def _driver_live(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> b
     if not c.agent or d.host in ("copilot", "t3code") or c.agent in stopped:
         return False
     return not ended_unrecorded(repo, d, c.agent)
-
-
-def gaps(events: list[EventRecord], c: CrEntry) -> str:
-    """The text after `gaps: ` of the CR's last `handback ready` note, unchanged."""
-    found = [e for e in events if e.cr == c.id and e.kind == "handback" and e.result == "ready"]
-    m = GAPS.search(str(found[-1].note or "")) if found else None
-    return m[1].strip() if m else ""
 
 
 def _result(g: dict[str, Any]) -> str:
