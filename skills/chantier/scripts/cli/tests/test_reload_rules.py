@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from batch_helpers import host, open_batch
 from conftest import SKILL, Chantier
+from test_driver_prompt import brief_path
 
 from chantier.core.records import BatchRecord
 from chantier.plugin_files import skill_dir
@@ -32,7 +33,7 @@ def test_a_foreman_is_given_the_command_that_reads_the_project_rules(
     open_batch(repo, chantier, monkeypatch, "One")
     code, out, err = chantier("brief", "foreman", "--epoch", "1")
     assert code == 0, err
-    brief = Path(out[-1].removeprefix("Read ").removesuffix(" whole, first."))
+    brief = brief_path(out)
     facts = brief.read_text(encoding="utf-8").split("\n=== facts\n", 1)[1].splitlines()
     assert "project rules (above this card): $CHANTIER rules" in facts
     card = (SKILL / "references" / "foreman.md").read_text(encoding="utf-8")
