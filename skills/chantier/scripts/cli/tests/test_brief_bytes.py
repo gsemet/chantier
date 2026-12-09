@@ -23,7 +23,9 @@ name. CR-581 raised the Chief of Staff's by the rule that no start takes another
 configured one without the user's yes, and the Foreman's by its pointer to that yes.
 CR-584 raised eleven by floor 3's list rule
 and the start block's words that replaced the `fallback` list and `playbook`'s lines. CR-592 raised
-the Foreman's by the `$CHANTIER rules` command its start step and its facts now give.
+the Foreman's by the `$CHANTIER rules` command its start step and its facts now give. CR-598 raised
+the QA driver's and the demo explorer's by the card line that points at the project's screenshot
+guideline.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -41,7 +43,7 @@ BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_400,
     "release-driver": 7_750,
     "stack-driver": 8_000,
-    "qa-driver": 3_400,
+    "qa-driver": 3_500,
     "coder": 4_300,
     "conflict-resolver": 4_100,
     "debugger": 3_900,
@@ -52,7 +54,7 @@ BRIEF_BYTES: dict[str, int] = {
     "spec-critic": 3_000,
     "board-griller": 2_900,
     "retro-critic": 2_900,
-    "demo-explorer": 2_900,
+    "demo-explorer": 3_000,
     "chief-of-staff": 10_100,
     "griller": 5_800,
     "foreman": 7_300,
