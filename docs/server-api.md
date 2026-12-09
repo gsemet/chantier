@@ -118,7 +118,7 @@ refused (400).
 | `journal.get` | `project` | the board's journal, as `rescan` reads it |
 | `journal.rescan` | `project` | the board's journal emptied |
 | `config.get` | `project` | the configuration page's data: each role's agent, model and escalation, per host (`model` and `escalation` carry `list`, the models in order as `[{id, name}]`, and `effective`, the first of it; `layers[<layer>]` is a list when that layer holds several), each host's `fallback` (kept for the protocol, always empty), the limits (`specifying.parallel`, `batch.slots`, `context.autocompact`, `context.maximum`), `context_warnings` (the context limits' warnings, one line each, never a refusal), and the file's `sha256` |
-| `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}` (`value` one text, or `null` to inherit) or `{key, value}` for a limit; 409 when `base_sha256` is stale, or for a change `{host, key: "fallback", value}`, a key that is gone; a save's `lines` say when each changed limit applies (a context limit: `applies from each Driver's next take`) and end with the `context_warnings` |
+| `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}` (`value` one text, a list of one or more texts for `model` or `escalation`, or `null` to inherit; an empty list is a bad request, and the text or entry `default` is refused, `inherit` being the model `inherit`) or `{key, value}` for a limit; 409 when `base_sha256` is stale, or for a change `{host, key: "fallback", value}`, a key that is gone; a save's `lines` say when each changed limit applies (a context limit: `applies from each Driver's next take`) and end with the `context_warnings` |
 | `writer.sync` | none | the writer's state after one sync round |
 | `server.stop` | none | `{stopping, pid}`, then the board stops by Ctrl-C's path (its writer's last cycle runs first); refused while a client's `cli.run` command runs (private key only) |
 | `cli.run` | `argv`, `project`?, `env`?, `stdin`? | one chantier command run on the server's machine: `code`, `stdout`, `stderr`, `version`, `launch` (private key only; see Remote commands, below) |
@@ -141,7 +141,8 @@ refused.
 
 The writes are the ones the web board always had, through the same role-free commands, and they
 refuse what those refuse. Each backlog write appends its `board@1` line, and each `config.put`
-its `config@1` lines, to the project's `forge-journal.jsonl`, as before. A `running-batch` write
+its `config@1` lines, to the project's `forge-journal.jsonl`, as before (a list's `old` and `new`
+are its whole entries joined by ", ", so a reorder is a change). A `running-batch` write
 appends a `board@1` line with the action `running-batch`.
 
 A backlog item (`project.state`'s `backlog`) carries `running_batch`: the open batch's id when the

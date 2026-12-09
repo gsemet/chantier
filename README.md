@@ -37,8 +37,9 @@ To see all of it from outside, without asking an agent, open the board
   only configuration. Everything
   chantier writes is Markdown and JSON in the planning folder: `.agents/changes/` in your project,
   or the project's folder of an [external planning surface](docs/planning-modes.md) (and, from the
-  board, a project's `chantier.yaml` in its planning surface, and the project's `chantier.yaml` that
-  `/chantier:configure` edits after your yes); in a planning surface, the surface
+  board or `chantier models set`, a project's `chantier.yaml` in its planning surface, or, with no
+  surface, your repository's root `chantier.yaml`, which you commit, and the project's
+  `chantier.yaml` that `/chantier:configure` edits after your yes); in a planning surface, the surface
   server commits and pushes the plan.
 
 ## How Chantier works
@@ -357,7 +358,7 @@ Talk to the Chief of Staff in plain language:
 | "add a security review with `sec-reviewer`" | a new review step the Driver runs after the Inspector |
 | "our long gate is `npm test`" | the Chief of Staff proposes the `AGENTS.md` line and the root `chantier.yaml` entry (`long_gate.commands`) that makes the gate runnable, and writes both on your yes (see [Your gates](docs/gates.md)) |
 | "which agents and models?" | the team: each role, its agent, its model (`chantier playbook`) |
-| "run the inspector on Opus" | a `model` for the role under `hosts.<host>.roles` in `chantier.yaml` (one, or an ordered list), which the CLI resolves to the exact model (or refuses an unknown or ambiguous name) |
+| "run the inspector on Opus" | a `model` for the role under `hosts.<host>.roles` in `chantier.yaml` (one, or an ordered list; `chantier models set` writes it), which the CLI resolves to the exact model (or refuses an unknown or ambiguous name) |
 
 ## More
 

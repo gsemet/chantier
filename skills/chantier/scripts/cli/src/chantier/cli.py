@@ -34,6 +34,7 @@ from chantier.declare import (
     journal,
     judge,
     live,
+    models,
     msg,
     next,
     opening,
@@ -83,6 +84,7 @@ FULL_OUTPUT = {
     "status",
     "cost",
     "playbook",
+    "models",
     "preflight",
     "watch",
     "validate",
@@ -130,6 +132,7 @@ _MODULES = (
     conflicts,
     host,
     rules,
+    models,
     help,
     facts,
     gate,
@@ -279,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.cmd,
                 getattr(args, "kind", None) if args.cmd == "order" else None,
                 getattr(args, "action", None) if args.cmd == "summary" else None,
+                "set" if args.cmd == "models" and args.words[:1] == ["set"] else None,
             ),
         )
     )

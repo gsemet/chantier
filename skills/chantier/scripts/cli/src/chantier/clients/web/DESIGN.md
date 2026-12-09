@@ -623,9 +623,19 @@ A row the view marks `session` (a session with a configurable model, no agent) k
 columns: its agent and escalation cells are empty, its model is edited like any other, and "Starts
 as" says it is a session.
 
-A model or an escalation of several entries (in the list that applies, or in the project's own
-file) shows as that list in its order (`.mlist`, a plain `ol`) with its layer in the page's `.eff`,
-and no control: the list is edited in `chantier.yaml`. A value of one entry keeps its select, or its
-text field on an open-model host, and shows a model the catalogue does not list as written. It adds
-no component and no token. A new setting of the Models tab goes under the host's role table, its
-words through `t()`, its change sent through the view's `judge`.
+Each `model` cell, and each `escalation` cell the view allows, is an ordered list editor
+(`js/views/config-models.js`, laid out by `css/views/config-models.css`), a one-entry value
+included: a plain `ol` (`.medit`), one line per entry with its position, the model (cut with an
+ellipsis, its id in `title`) and three plain `btn` controls (move up, move down, remove), each with
+an `aria-label` and a `title` that name the model and its position; remove is disabled on the last
+entry. Under the list, the host's add control: a select of the catalogue's models not listed
+(Claude Code), a typed identifier with an add `btn` (T3 Code), or both (Copilot); on T3 Code only,
+a `btn` worded as the parent's model writes the list `inherit`. Editing starts from the project
+file's own list, else the weaker layers' (`surface`, else `defaults`), never the repository's; the
+list in effect, whatever its layer, stays in the page's `.eff`, and "overridden by <path>" (`.over`)
+when a stronger layer holds the key. When the project's file holds a list, the weaker layers' list
+shows greyed (`.inh`) with its layer and a "use the inherited value" `btn`. Every control sends the
+role's whole new list through the view's `judge` (a dry run, then Save); after a refusal the cell
+draws what the page still holds. At phone width the add controls stack in one column. The editor
+adds no component and no token. A new setting of the Models tab goes under the host's role table,
+its words through `t()`, its change sent through the view's `judge`.

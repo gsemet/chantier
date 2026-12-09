@@ -35,7 +35,10 @@
   packages, except the server's read of a batch's PRs, the forge hub, the surface server's writer, whose fetch and push need it, the board's Griller run (the host CLI's calls to its model), and the forge calls of `ship`, `take`, `round`, `handoff` and `forge-stack`, made with the user's own `gh` or `glab` (below), `chantier push`'s push to the remote, and a command run through a profile (`chantier login`), which reaches the profile's server), and on a batch recorded on T3 Code the commands that price its spend (`cost`, `close`, and `status --refresh`, `pause` and the board's live figure with them) read T3 Code's store, read-only (its SQLite file in T3 Code's user data folder, `$CHANTIER_T3CODE_DATA` else `~/.t3/userdata`), for the Claude transcript of each of the batch's threads, and write nothing there (the user's answer budget-Q1, 2026-12-01), and chantier writes only in the planning folder (`.agents/changes/`, or the project's folder of an
   external planning surface), as plain JSON and Markdown, and, through the launcher's `--sync` in
   the dev mode, uv's sync of chantier's own checkout's `.venv`, and the project's `chantier.yaml` in an
-  external planning surface's project folder, from the board's Configuration page, and a
+  external planning surface's project folder, from the board's Configuration page and from
+  `chantier models set`, and, with no external planning surface, the code repository's root
+  `chantier.yaml`, from `chantier models set`, which chantier neither commits nor pushes (through a
+  profile, the same file on the server's machine), and a
   `/chantier:configure` session's own edit of the project's `chantier.yaml`, after the user's yes (an
   agent's file edit, not the CLI's), and a CR's
   cleaned archive in its PR when the project asks for it, and fast-forwards a clean main checkout
@@ -95,7 +98,7 @@
   and the web client's files (another folder's with
   `--ui <folder>`, none with `--ui none`), one client among others, and it
   edits the backlog (the inbox, `2-backlog/P1`...`P4`, `3-ready`: files and folder moves) and
-  each role's agent, model and escalation, per host, and the limits (`specifying.parallel`,
+  each role's agent and its model and escalation lists, per host, and the limits (`specifying.parallel`,
   `batch.slots`, `context.autocompact`, `context.maximum`), in the project's configuration file in the planning
   surface (`projects/<name>/chantier.yaml`), only through the CLI's role-free commands and its
   own reading, checking and writing of that file, and the board's Griller's
@@ -113,7 +116,8 @@
   fourth exception, which passes the words a holder of the private key typed to a run the server started for
   the key's holder, and is not a message of the board to an agent); a third, from a configuration save (the web client's Configuration page, or any client's `config.put`): a save
   appends one `config@1` line to the same journal (`source: board`) for each key whose effective value it
-  changes (the limits, and each role's agent, model and escalation), which `status` and the
+  changes (the limits, and each role's agent and its model and escalation lists, a list's whole
+  entries joined), which `status` and the
   watcher carry to the Chief of Staff; and each write it makes to the backlog also appends one
   `board@1` line to that project's `forge-journal.jsonl`, which the Chief of Staff's watcher reads;
   a drop of a `3-ready` CR on the running batch writes no file in the CR's folder and appends
@@ -297,6 +301,12 @@
   the configuration, the planning folder and, for the Retro critic, the points file `--points` names (in the planning folder or the
   working folder, or at its absolute path), and records nothing; built on the user's answer simplify-cards-Q22 (F1,
   F10, F19) and the measured start readings (a Driver 44 KB, the Foreman 144 KB).
+  `models`: it prints each role's model and escalation lists per host and the layer that set
+  each, and `models set` writes one role's whole list on one host (`--host` required, `--reset`
+  removes the key) in the project's `chantier.yaml` (the surface's project file, else the code
+  repository's root file), with the board's own checks, and appends no journal line; an agent runs
+  `models set` only on the user's word; built on the user's answers model-lists-Q2, Q6 and
+  models-Q1 to Q5 (2026-12-08), with no measured cost.
   `host`: read-only, it prints how the host does a capability: the row of the plugin's
   `references/hosts/<host>.json` (the batch's recorded host, else the session's), whose means end,
   on a row not marked proved, with one sentence saying the path was never tried for real here; it

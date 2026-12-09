@@ -1,0 +1,54 @@
+/* The Models tab's list editor: one line per entry (its position, the model, move up, move down,
+   remove), then the add control and, on T3 Code, the parent's model action; it wraps at phone width. */
+.config .medit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.config .medit li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.config .medit .pos {
+  min-width: 1.5em;
+  color: var(--ink3);
+  font-size: var(--text-small);
+}
+
+.config .medit .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config .mact,
+.config .madd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+
+.config .madd select,
+.config .madd input[type="text"] {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+@media (max-width: 760px) {
+  .config .mact,
+  .config .madd {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

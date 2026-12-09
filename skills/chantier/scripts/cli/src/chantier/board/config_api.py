@@ -17,7 +17,7 @@ from chantier.core.files import rel_in
 from chantier.core.records import read_batch_json
 from chantier.core.repo import Repo
 from chantier.hub import journal as forge_journal
-from chantier.playbook import edit
+from chantier.playbook import edit, edit_write
 from chantier.playbook.limits_check import LIMIT_KEYS
 
 APPLIES = "applies at the next batch"  # an agent
@@ -37,9 +37,12 @@ def _applies(changes: list[dict[str, Any]]) -> list[str]:
 
 
 def _word(change: dict[str, Any], view: dict[str, Any]) -> str:
-    """One change as the journal says it: `coder.model = gpt-6.1-terra (copilot)`, and where the
-    code repository's file overrides it, `, overridden by <path>`."""
+    """One change as the journal says it: `coder.model = gpt-6.1-terra (copilot)` (a list's
+    entries joined by ", "), and where the code repository's file overrides it, `, overridden by
+    <path>`."""
     value = change["value"] if change["value"] is not None else "inherited"
+    if isinstance(value, list):
+        value = ", ".join(value)
     if "host" not in change:
         held = view["limits"][change["key"]]
         overridden = f", overridden by {held['overridden_by']}" if held["overridden_by"] else ""
@@ -98,7 +101,7 @@ def _held(view: dict[str, Any], change: dict[str, Any]) -> Any:
         (r for r in view["hosts"][change["host"]]["roles"] if r["role"] == change["role"]), {}
     )
     held = row.get(change["key"]) or {}
-    if len(held.get("list") or []) > 1:
+    if held.get("list"):  # the whole list: a reorder moves it
         return ", ".join(str(_printable(m)) for m in held["list"])
     return _printable(held.get("effective"))
 
@@ -143,7 +146,7 @@ def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
     if not isinstance(dry, bool):
         raise ChantierError("'dry_run' is true or false", EXIT_USAGE)
     before = edit.config_view(repo)
-    view = edit.edit_surface_file(repo, data.get("changes"), base, dry)
+    view = edit_write.edit_surface_file(repo, data.get("changes"), base, dry)
     body: dict[str, Any] = {
         "ok": True,
         "dry_run": dry,

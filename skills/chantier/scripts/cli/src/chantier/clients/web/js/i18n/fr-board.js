@@ -52,7 +52,17 @@ export default {
     "Modifiez `chantier.yaml` à la racine du projet à la main : le tableau de bord n'écrit que le fichier d'une surface de planification",
   'config.next_batch':
     "Un batch est ouvert ({batch}) : un changement de modèle ou d'escalade vaut au prochain démarrage ; un changement d'agent, au prochain batch.",
-  'config.list_layer': 'dans cet ordre ({layer})',
+  'config.list.up': 'monter {model} (position {n})',
+  'config.list.down': 'descendre {model} (position {n})',
+  'config.list.remove': 'retirer {model} (position {n})',
+  'config.list.add': 'ajouter',
+  'config.list.add_pick': 'ajouter un modèle',
+  'config.list.add_typed': 'ou saisir un identifiant',
+  'config.list.add_open': '<modèle> ou <fournisseur>/<modèle>',
+  'config.list.parent': 'utiliser le modèle du parent',
+  'config.list.from':
+    'de {layer} : une modification écrit toute la liste dans le fichier du projet',
+  'config.list.none': "aucun modèle : celui du fichier de l'agent",
   'config.save': 'Enregistrer',
   'config.cancel': 'Annuler',
   'config.unreadable': 'La configuration est illisible pour le moment.',

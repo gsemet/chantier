@@ -1,10 +1,11 @@
 """The configuration as the board's Configuration page shows and edits it, role-free: `config_view`
 reads the layers (`layers.py`) and says, for each host and role, the value of `agent`, `model` and
 `escalation` in each layer, the one that applies (a model or an escalation as its ordered list), its
-layer, how the role starts and whether the repository's file overrides what the page writes;
-`edit_surface_file` changes those keys (one value each) in the surface's
-`projects/<name>/chantier.yaml`, keeping the rest. It also gives the Limits tab's limits and the
-context limits' warnings (`context_warnings`, never a refusal)."""
+layer, how the role starts and whether the repository's file overrides what the page writes, and
+the file a write changes (`Target`): the board's, the surface's `projects/<name>/chantier.yaml`, or
+for `models set` with no surface the code repository's root file. The writing is `edit_write.py`'s.
+It also gives the Limits tab's limits and the context limits' warnings (`context_warnings`, never a
+refusal)."""
 
 from __future__ import annotations
 
@@ -13,13 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import retry
 from chantier.core.repo import Repo
-from chantier.lifecycle.stages import changes_lock
 from chantier.playbook import (
     config,
-    edit_text,
     edit_views,
     escalation,
     layers,
@@ -35,11 +34,8 @@ from chantier.store import READ_ONLY
 
 KEYS = ("agent", "model", "escalation")
 PROJECT_LABEL = "surface project"
-LABELS = ("defaults", "surface", PROJECT_LABEL, "repository")
-DEFAULT_TEXT = (
-    'no agent or model is named "default": to take the value back, choose "inherited" '
-    "(the key is removed from the file)"
-)
+REPOSITORY_LABEL = "repository"
+LABELS = ("defaults", "surface", PROJECT_LABEL, REPOSITORY_LABEL)
 TOOLS_FILE = "the agent file's"
 TOOLS_CALLER = "the caller's, not restricted"
 
@@ -55,23 +51,33 @@ def _sha(data: bytes | None) -> str | None:
 
 @dataclass
 class Target:
-    """The file the page writes: the project's folder's existing one, else `chantier.yaml`."""
+    """The file a write changes, its folder's existing one, else `chantier.yaml`, and the layer it
+    is judged as: the surface's project file, or the code repository's root file."""
 
     path: Path
     shown: str
     both: str | None  # the line of Q1's refusal when both names are present
+    label: str = PROJECT_LABEL
 
 
-def _target(repo: Repo) -> Target:
-    folder = repo.project_folder
+def _target(repo: Repo, label: str = PROJECT_LABEL) -> Target:
+    folder = repo.project_folder if label == PROJECT_LABEL else repo.root
     found = [folder / n for n in config.FILES if (folder / n).is_file()]
-    path = repo.store.config_path
+    path = (
+        repo.store.config_path if label == PROJECT_LABEL else (found or [folder / config.FILE])[0]
+    )
     if path is None:
         raise ChantierError(READ_ONLY, EXIT_PRECONDITION)
     both = None
     if len(found) > 1:
         both = f"{' and '.join(layers.display(repo, p) for p in found)} are both present: keep one"
-    return Target(path, layers.display(repo, path), both)
+    return Target(path, layers.display(repo, path), both, label)
+
+
+def command_target(repo: Repo) -> Target:
+    """The file `models set` writes: the surface's project file, the one the board writes; with
+    no surface, the code repository's root file, in its main checkout."""
+    return _target(repo) if repo.external else _target(repo, REPOSITORY_LABEL)
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -288,111 +294,3 @@ def config_view(repo: Repo) -> dict[str, Any]:
     target = _writable(repo)
     data = _read_bytes(target.path) if target else None
     return _view(repo, user, defaults, [*problems, *found], (target, data))
-
-
-# --- writing ------------------------------------------------------------------------------------
-
-
-def _limit_one(one: dict[str, Any]) -> None:
-    value = one.get("value")
-    if isinstance(value, bool) or not (value is None or isinstance(value, (int, float, str))):
-        raise ChantierError(
-            f"'value' of {one['key']} is a whole number, or null to inherit", EXIT_USAGE
-        )
-
-
-def _one(one: object) -> None:
-    if not isinstance(one, dict):
-        raise ChantierError("each change is {host, role, key, value} or {key, value}", EXIT_USAGE)
-    if "host" not in one and "role" not in one and one.get("key") in LIMIT_KEYS:
-        _limit_one(one)
-        return
-    if one.get("host") not in HOSTS:
-        raise ChantierError(f"'host' is one of {', '.join(HOSTS)}", EXIT_USAGE)
-    if "role" not in one and one.get("key") == "fallback":
-        raise ChantierError(config.FALLBACK_GONE.format(host=one["host"]), EXIT_PRECONDITION)
-    if one.get("key") not in KEYS:
-        raise ChantierError(f"'key' is one of {', '.join(KEYS)}", EXIT_USAGE)
-    if not isinstance(one.get("role"), str) or not one["role"]:
-        raise ChantierError("'role' is the role's name", EXIT_USAGE)
-    value = one.get("value")
-    if value is not None and not isinstance(value, str):
-        raise ChantierError("'value' is a text, or null to inherit", EXIT_USAGE)
-
-
-def _shape(changes: object) -> list[dict[str, Any]]:
-    """The changes' shape: a list of `{host, role, key, value}` or, for a limit, `{key, value}` (a
-    400 otherwise); a value named `default`, or a change of a host's `fallback`, is refused
-    (409)."""
-    if not isinstance(changes, list) or not changes:
-        raise ChantierError(
-            "'changes' is a list of {host, role, key, value} or {key, value}", EXIT_USAGE
-        )
-    for one in changes:
-        _one(one)
-    if "default" in [one.get("value") for one in changes]:
-        raise ChantierError(DEFAULT_TEXT, EXIT_PRECONDITION)
-    return changes
-
-
-def _candidate(
-    repo: Repo,
-    target: Target,
-    text: str,
-    roles_by_host: dict[str, list[str]],
-    defaults: Node | None,
-) -> tuple[list[layers.Layer], list[str], list[str]]:
-    """The layers as they would be with the new text, the problems of that text and of the merge
-    (a start refused on a host is the user's configuration: it blocks nothing), and the problems
-    of the other files, which the write neither causes nor blocks on."""
-    tree, problems = layers.read_text(text, target.shown, PROJECT_LABEL, roles_by_host)
-    others, found = layers.read_user(repo, roles_by_host)
-    user = [layer for layer in others if layer.label != PROJECT_LABEL]
-    if tree is not None:
-        user.append(layers.Layer(PROJECT_LABEL, target.path, target.shown, tree))
-    user.sort(key=lambda layer: LABELS.index(layer.label))
-    if tree is not None:
-        for host in HOSTS:
-            judged = layers.judge(user, host, roles_by_host, defaults, tolerate=True)
-            problems += [p for p in judged.problems if p not in problems]
-    elsewhere = [p for p in found if not p.startswith(f"{target.shown}:")]
-    return user, problems, elsewhere
-
-
-def _refuse_early(repo: Repo, target: Target | None) -> Target:
-    if target is None:
-        raise ChantierError(READ_ONLY, EXIT_PRECONDITION)
-    if target.both:
-        raise ChantierError(target.both, EXIT_PRECONDITION)
-    return target
-
-
-def edit_surface_file(
-    repo: Repo, changes: object, base_sha256: str | None, dry_run: bool
-) -> dict[str, Any]:
-    """Set (a text) or remove (None) each role's `agent`, `model` or `escalation` for a host, or a
-    limit (`LIMIT_KEYS`: a whole number), in the surface's project file, and return the view it
-    then gives. Refuses, writing nothing, with a reason: no surface, a file changed since read,
-    both file names, a value the checks refuse (the problem lines, the file, the new text's line
-    numbers). With `dry_run` it writes nothing."""
-    wanted = _shape(changes)
-    target = _refuse_early(repo, _writable(repo))
-    if not dry_run:
-        repo.check_publish([], config=True)
-    roles_by_host = _by_host()
-    defaults, _ = layers.read_defaults(_defaults_path(), roles_by_host)
-    with changes_lock(repo):
-        old = _read_bytes(target.path)
-        if _sha(old) != (base_sha256.lower() if base_sha256 else None):
-            raise ChantierError(
-                f"{target.shown} changed since you read it: reload it", EXIT_CONFLICT
-            )
-        text = edit_text.new_text(old, target.shown, wanted)
-        user, problems, elsewhere = _candidate(repo, target, text, roles_by_host, defaults)
-        if problems:
-            raise ChantierError("\n".join(problems), EXIT_PRECONDITION)
-        data = old
-        if not dry_run:
-            data = edit_text.file_bytes(text, old)
-            repo.store.write_config(data)
-    return _view(repo, user, defaults, elsewhere, (target, data))
