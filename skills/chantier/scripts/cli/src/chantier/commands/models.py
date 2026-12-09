@@ -1,0 +1,134 @@
+"""`chantier models`: each role's model lists as configured now, with the layer that set them, and
+`models set`, which writes one role's whole list on one host in the user's configuration: the
+surface's project file (the board's), or with no surface the code repository's root file, which
+the user commits. The checks and the write are the board's (`playbook/edit_write.py`); the command
+appends no journal line and records nothing in a batch. Roles are read as data."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from typing import Any
+
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.repo import Repo
+from chantier.playbook import edit, edit_write
+from chantier.plugin_files import HOSTS, detect_host, user_files
+
+STARTS_APPLIES = "applies at the next start"
+TO_COMMIT = (
+    "{file} is in the code repository: it is yours to commit; until it is committed, the main "
+    "checkout may not be fast-forwarded after a merge"
+)
+SET_FORMS = (
+    "`models set <role> <model> [<model> ...] --host <host>`, "
+    "or `models set <role> --reset --host <host>`"
+)
+
+
+def models(args: argparse.Namespace) -> tuple[list[str], int]:
+    """Read (`models [<role>]`) or set (`models set <role> ...`)."""
+    words = list(args.words)
+    if words[:1] == ["set"]:
+        return _set(args, words[1:])
+    if len(words) > 1:
+        raise ChantierError(f"models reads one role; to set a list: {SET_FORMS}", EXIT_USAGE)
+    if args.reset or args.escalation:
+        raise ChantierError(f"--reset and --escalation go with set: {SET_FORMS}", EXIT_USAGE)
+    return _read(args.host, words[0] if words else None)
+
+
+def _hosts(explicit: str | None) -> list[str]:
+    """`--host`, else the detected host; with none detected, every host."""
+    if explicit or os.environ.get("CHANTIER_HOST"):
+        return [detect_host(explicit)]
+    try:
+        return [detect_host()]
+    except ChantierError:
+        return list(HOSTS)
+
+
+def _listed(held: dict[str, Any]) -> str:
+    ids = ", ".join(str(m["id"]) for m in held.get("list") or [])
+    return f"{ids} ({held['layer']})" if ids else "(its file's)"
+
+
+def _role_lines(row: dict[str, Any]) -> list[str]:
+    """A role's model list and, on a role that has one, its escalation list, with their layers,
+    then the line of a start the configuration refuses."""
+    out = [f"{row['role']}: {_listed(row['model'])}"]
+    held = row["escalation"]
+    if held.get("allowed") and held.get("applies") and held.get("list"):
+        out.append(f"{row['role']} escalation: {_listed(held)}")
+    return out + [x for x in (row.get("refusal"), held.get("refusal")) if x]
+
+
+def _invalid(repo: Repo, problems: list[str]) -> tuple[list[str], int]:
+    return [
+        f"models: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
+        f"is not valid ({len(problems)} problems)",
+        *problems,
+    ], EXIT_PRECONDITION
+
+
+def _read(host: str | None, role: str | None) -> tuple[list[str], int]:
+    repo = Repo.find(readonly=True)
+    view = edit.config_view(repo)
+    if view["problems"]:
+        return _invalid(repo, view["problems"])
+    hosts = _hosts(host)
+    lines: list[str] = []
+    for each in hosts:
+        rows = [r for r in view["hosts"][each]["roles"] if role in (None, r["role"])]
+        if rows:
+            lines += [f"models ({each})", *(x for r in rows for x in _role_lines(r))]
+    if not lines:
+        on = "any host" if len(hosts) > 1 else view["hosts"][hosts[0]]["name"]
+        raise ChantierError(f"no role `{role}` on {on}", EXIT_USAGE)
+    return lines, 0
+
+
+def _change(args: argparse.Namespace, words: list[str]) -> dict[str, Any]:
+    """The one change `set` asks for, its usage refused first."""
+    if not args.host:
+        raise ChantierError(
+            f"models set needs --host (one of {', '.join(HOSTS)}): it writes one host's list",
+            EXIT_USAGE,
+        )
+    if not words:
+        raise ChantierError(f"models set names a role: {SET_FORMS}", EXIT_USAGE)
+    role, chosen = words[0], words[1:]
+    if bool(chosen) == bool(args.reset):
+        both = "models and --reset together" if chosen else "neither models nor --reset"
+        raise ChantierError(f"models set takes {both}: {SET_FORMS}", EXIT_USAGE)
+    if "default" in chosen:
+        raise ChantierError(
+            f'no model is named "default": to take the value back, run '
+            f"`models set {role} --reset --host {args.host}`",
+            EXIT_PRECONDITION,
+        )
+    key = "escalation" if args.escalation else "model"
+    return {"host": args.host, "role": role, "key": key, "value": chosen or None}
+
+
+def _set(args: argparse.Namespace, words: list[str]) -> tuple[list[str], int]:
+    change = _change(args, words)
+    repo = Repo.find()
+    edited = edit_write.edit_file(repo, [change])
+    view, key = edited.view, change["key"]
+    shown = view["file"]
+    dotted = f"hosts.{change['host']}.roles.{change['role']}.{key}"
+    row = next(r for r in view["hosts"][change["host"]]["roles"] if r["role"] == change["role"])
+    listed = f"{change['role']}{' escalation' if key == 'escalation' else ''}: {_listed(row[key])}"
+    if not edited.written:
+        held = "holds no" if view["sha256"] else "does not exist, so it holds no"
+        return [f"nothing written: {shown} {held} {dotted}", listed, *view["problems"]], 0
+    lines = [f"wrote {shown}", listed]
+    if repo.external and key in row["overridden_keys"]:
+        lines.append(f"overridden by {row['overridden_by']}")
+    if not repo.external:
+        lines.append(TO_COMMIT.format(file=shown))
+    refusal = row["refusal"] if key == "model" else row["escalation"].get("refusal")
+    lines += [refusal] if refusal else []
+    lines.append(STARTS_APPLIES)
+    return lines + view["problems"], 0

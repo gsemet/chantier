@@ -151,6 +151,10 @@ ROWS = [
         (("triage", "1-inbox/beta", "--ready"),),
     ),
     Row("board config", "backlog", ["PUT config"], "board config", body={}),
+    Row(
+        "models set", "backlog", ["models", "set", "coder", TERRA, "--host", "copilot"],
+        "models set",
+    ),
 ]
 # fmt: on
 
@@ -266,7 +270,7 @@ def test_every_published_write_of_a_command_is_checked_first_through_the_store(
         if name in WRITES and name != "write_config":
             for rel in rels:
                 assert not spy.real.published(rel) or _covered(rel, checked), (name, rel, checked)
-    if row.name == "board config":
+    if row.name in ("board config", "models set"):
         assert any(c[2]["config"] for c in checks)
         assert "write_config" in names
     changed = _published(spy, surface.project, before)

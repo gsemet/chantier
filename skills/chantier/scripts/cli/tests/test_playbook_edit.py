@@ -9,7 +9,7 @@ from conftest import Surface
 
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
-from chantier.playbook import edit
+from chantier.playbook import edit, edit_write
 
 COPILOT_HEAD = "hosts:\n  copilot:\n    roles:\n      coder:\n"
 A = "        "  # a role's key
@@ -39,7 +39,7 @@ def test_the_surface_file_edit_keeps_comments_and_removes_what_it_empties(
     repo = Repo.find(project="demo", readonly=True)
     view = edit.config_view(repo)
     change = [{"host": "copilot", "role": "coder", "key": "model", "value": None}]
-    edit.edit_surface_file(repo, change, view["sha256"], False)
+    edit_write.edit_surface_file(repo, change, view["sha256"], False)
     assert path.read_text(encoding="utf-8") == end
 
 
@@ -50,7 +50,7 @@ def test_the_surface_file_edit_writes_lf_onto_a_crlf_file(surface: Surface, bom:
     repo = Repo.find(project="demo", readonly=True)
     view = edit.config_view(repo)
     set_model = [{"host": "copilot", "role": "coder", "key": "model", "value": "gpt-6.1-terra"}]
-    view = edit.edit_surface_file(repo, set_model, view["sha256"], False)
+    view = edit_write.edit_surface_file(repo, set_model, view["sha256"], False)
     data = path.read_bytes()
     assert b"\r" not in data
     assert data.startswith(bom)
@@ -60,7 +60,7 @@ def test_the_surface_file_edit_writes_lf_onto_a_crlf_file(surface: Surface, bom:
     assert "model: gpt-6.1-terra" in text
     assert view["sha256"] == hashlib.sha256(data).hexdigest()
     reset = [{"host": "copilot", "role": "coder", "key": "model", "value": None}]
-    edit.edit_surface_file(repo, reset, view["sha256"], False)  # the new hash is the disk's
+    edit_write.edit_surface_file(repo, reset, view["sha256"], False)  # the new hash is the disk's
     assert "model:" not in path.read_text(encoding="utf-8")
 
 
@@ -75,14 +75,14 @@ def test_the_config_view_carries_the_escalation_of_a_role_that_has_one_and_write
     assert rows["coder"]["escalation"]["effective"]["id"] == "claude-opus-5-5"
     assert rows["coder"]["escalation"]["layer"] == "defaults"
     change = [{"host": "claude", "role": "coder", "key": "escalation", "value": "sonnet"}]
-    view = edit.edit_surface_file(repo, change, view["sha256"], False)
+    view = edit_write.edit_surface_file(repo, change, view["sha256"], False)
     assert "escalation: sonnet" in path.read_text(encoding="utf-8")
     row = next(r for r in view["hosts"]["claude"]["roles"] if r["role"] == "coder")
     assert row["escalation"]["effective"]["id"] == "claude-sonnet-5-5"
     assert row["escalation"]["layer"] == "surface project"
     bad = [{"host": "claude", "role": "inspector", "key": "escalation", "value": "opus"}]
     with pytest.raises(ChantierError, match="set only on a role whose shipped defaults"):
-        edit.edit_surface_file(repo, bad, view["sha256"], False)
+        edit_write.edit_surface_file(repo, bad, view["sha256"], False)
 
 
 def test_the_view_shows_a_list_in_order_and_a_save_judges_it_and_refuses_a_fallback(
@@ -102,12 +102,12 @@ def test_the_view_shows_a_list_in_order_and_a_save_judges_it_and_refuses_a_fallb
     assert host["fallback"]["effective"] == [] and host["fallback"]["layer"] is None
     gone = [{"host": "claude", "key": "fallback", "value": ["opus"]}]
     with pytest.raises(ChantierError, match=r"^hosts\.claude\.fallback is gone: write each role"):
-        edit.edit_surface_file(repo, gone, view["sha256"], False)
+        edit_write.edit_surface_file(repo, gone, view["sha256"], False)
     path.write_text(head + "[sonnet, sonnet]\n", "utf-8", newline="\n")
     before, view = path.read_bytes(), edit.config_view(repo)
     change = [{"host": "claude", "role": "coder", "key": "model", "value": "haiku"}]
     with pytest.raises(
         ChantierError, match=r':5: role "inspector": "model" names the model .* twice'
     ):
-        edit.edit_surface_file(repo, change, view["sha256"], False)
+        edit_write.edit_surface_file(repo, change, view["sha256"], False)
     assert path.read_bytes() == before

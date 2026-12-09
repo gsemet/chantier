@@ -1,5 +1,6 @@
-"""The text of the planning surface's project file, changed in place: a role's `agent`, `model` or
-`escalation`, or one of the limits (`specifying.parallel`,
+"""The text of a user's configuration file (the planning surface's project file, or the code
+repository's root file for `models set`), changed in place: a role's `agent`, `model` or
+`escalation` (a model list as a block sequence), or one of the limits (`specifying.parallel`,
 `batch.slots`, `context.autocompact`, `context.maximum`) set or removed, the comments and the other
 keys kept, the file's byte-order mark kept, the line endings LF. The checks and the write are
 `edit.py`'s."""
@@ -53,6 +54,19 @@ def _remove(data: Any, change: dict[str, Any]) -> None:
         del chain[depth - 1][names[depth - 1]]
 
 
+def _value(value: Any) -> Any:
+    """A list of several as a block sequence (one entry per line), a list of one as its value."""
+    from ruamel.yaml.comments import CommentedSeq
+
+    if not isinstance(value, list):
+        return value
+    if len(value) == 1:
+        return value[0]
+    seq = CommentedSeq(value)
+    seq.fa.set_block_style()
+    return seq
+
+
 def _set(data: Any, change: dict[str, Any]) -> None:
     from ruamel.yaml.comments import CommentedMap
 
@@ -62,7 +76,21 @@ def _set(data: Any, change: dict[str, Any]) -> None:
         if not _is_map(node.get(key)):  # absent, or a reset the new value replaces
             node[key] = CommentedMap()
         node = node[key]
-    node[names[-1]] = change["value"]  # one value: it replaces a list the key held, whole
+    node[names[-1]] = _value(change["value"])  # it replaces what the key held, whole
+
+
+def holds(old: bytes | None, change: dict[str, Any]) -> bool:
+    """Whether the file's text holds the key a change names (a reset included)."""
+    from ruamel.yaml.error import YAMLError
+
+    text = (old or b"").decode("utf-8-sig")
+    try:
+        data = _yaml().load(text) if text.strip() else None
+    except YAMLError:
+        return True  # `new_text` says what is wrong with it
+    names = _path(change)
+    chain = _walk(data, names) if _is_map(data) else None
+    return chain is not None and names[-1] in chain[-1]
 
 
 def _yaml() -> Any:

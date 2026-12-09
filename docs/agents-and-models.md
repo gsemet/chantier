@@ -186,6 +186,41 @@ those the batch opened with.
 To set the lists from the chat, with recommendations from what your host offers, run
 `/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.
 
+### The `models` command
+
+`chantier models` prints, for the detected host (every host when none is detected, T3 Code
+included), each role's `model` list and, for the roles that have one, its `escalation` list, with
+the layer that set it, one line each:
+
+```text
+models (claude)
+coder: claude-opus-5-5, claude-sonnet-5-5 (defaults)
+coder escalation: claude-opus-5-5 (defaults)
+```
+
+`chantier models <role>` prints that role only. A role running your own agent with no model shows
+`(its file's)`. An invalid configuration prints its problems and exits 2; a read writes nothing.
+
+`chantier models set <role> <model>… --host <host>` writes that role's whole list on that host,
+first choice first; `--escalation` writes its escalation list instead; `--reset` removes the key,
+so the weaker layers' list applies again. `--host` is always required. `--reset` is not the model
+`inherit`: `models set coder inherit --host t3code` writes `model: inherit` (the parent's model),
+which `--reset` would remove. No model is named `default`: the command refuses it and names
+`--reset`. It writes, with the same checks as the board, a single file:
+
+- with an external planning surface, the project's `projects/<name>/chantier.yaml` in the surface,
+  which the surface's writer commits and pushes; it is refused while that writer is not running;
+- with none, the `chantier.yaml` (or `chantier.yml`) at the code repository's root in the main
+  checkout, which chantier neither commits nor pushes: commit it yourself, since until it is
+  committed the main checkout may not be fast-forwarded after a merge.
+
+It keeps the file's comments, its BOM if it has one, and writes LF line endings, a list of several
+as a block sequence. It prints `wrote <file>`, the list now in effect with its layer, `overridden by
+<file>` when a stronger layer (the code repository's file) holds the same key, and `applies at the
+next start`. `--reset` on a key the file does not hold writes nothing and says so. It appends no
+journal line. A list you set replaces the shipped one: later releases' changes to that role's list
+no longer reach it until you `--reset` it. Agents run `models set` only on your word.
+
 ## The Drivers' context limits
 
 Two settings say how large a Driver's context grows (the CR, stack, release and QA Drivers alike):

@@ -1,6 +1,6 @@
 // The Configuration view: the roles of each host with their agent, model and escalation, editable
-// in the planning surface's project file (a list of several models is shown, not edited), the rest
-// read-only. A change is judged by a dry run first (its refusals shown), then written by Save.
+// in the planning surface's project file (each model and escalation an ordered list,
+// `config-models.js`), the rest read-only. A change is judged by a dry run first (its refusals shown), then written by Save.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
 import { changeConfig, readConfig } from '../api/config.js';
@@ -10,6 +10,7 @@ import { snapshot } from '../core/store.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
 import { limitChange, limitsTab, mineOf } from './config-limits.js';
+import { clearAdders, listCell, listChange, mine, modelLabel } from './config-models.js';
 import { tabAddress, tabOf, tabs, timingTab } from './config-timing.js';
 
 const local = {
@@ -35,43 +36,6 @@ async function load(root, project) {
   redraw(root);
 }
 
-const options = (host, row, key) => {
-  const current = mine(row, key);
-  const known = host.catalog.some((m) => m.id === current);
-  const list = [...host.catalog.map((m) => ({ id: m.id, label: modelLabel(m) }))];
-  if (current && !known) list.push({ id: current, label: current });
-  return list;
-};
-
-const PLANS = {
-  pro: 'Pro',
-  pro_plus: 'Pro+',
-  max: 'Max',
-  business: 'Business',
-  enterprise: 'Enterprise',
-};
-
-// The plans that include a model, from GitHub's table: plans is { pro: true, ... }, or null for
-// a model the table does not list.
-function plansOf(model) {
-  if (!('plans' in model)) return '';
-  if (!model.plans) return t('config.no_plans');
-  return Object.entries(PLANS)
-    .filter(([key]) => model.plans[key] !== false && model.plans[key] != null)
-    .map(([key, name]) => (model.plans[key] === true ? name : `${name}: ${model.plans[key]}`))
-    .join(', ');
-}
-function modelLabel(model) {
-  const plans = plansOf(model);
-  return `${model.id} (${model.name})${plans ? ` - ${plans}` : ''}`;
-}
-
-// What the planning surface's project file holds for a key; a held reset counts as nothing.
-const mine = (row, key) => {
-  const held = row[key].layers['surface project'];
-  return held === 'reset' ? null : held;
-};
-
 const effective = (row, key) => {
   const value = row[key].effective;
   const text = (value && typeof value === 'object' ? value.id : value) ?? '-';
@@ -95,36 +59,8 @@ function inherited(row, key) {
   return lines.map((l) => html`<div class="inh">${l}</div>`);
 }
 
-function modelCell(host, row, writable, key = 'model') {
-  const value = mine(row, key) ?? '';
-  if (host.open_models) {
-    return html`<input type="text" data-field data-key="${key}" value="${value}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />`;
-  }
-  const choices = options(host, row, key);
-  const items = [
-    html`<option value=""${value === '' ? ' selected' : ''}>${t('config.inherited')}</option>`,
-    ...choices.map(
-      (c) => html`<option value="${c.id}"${c.id === value ? ' selected' : ''}>${c.label}</option>`,
-    ),
-  ];
-  return html`<select data-field data-key="${key}" ${writable ? '' : 'disabled'}>${items}</select>`;
-}
-
-// Several models, applying or in the project's file: shown in order, edited in `chantier.yaml`.
-const isList = (row, key) => (row[key].list?.length ?? 0) > 1 || Array.isArray(mine(row, key));
-
-function listValue(row, key) {
-  const items = row[key].list.map((m) => html`<li>${m.id}</li>`);
-  return html`<ol class="mlist">${items}</ol><div class="eff">${t('config.list_layer', { layer: row[key].layer })}</div>`;
-}
-
-function modelValue(host, row, writable, key) {
-  if (isList(row, key)) return listValue(row, key);
-  return html`${modelCell(host, row, writable, key)}${inherited(row, key)}<div class="eff">${t('config.effective')} ${effective(row, key)}</div>`;
-}
-
 // The escalation cell, only where the defaults carry one: generic on a host that cannot do better.
-function escalationCell(host, row, writable) {
+function escalationCell(hostId, host, row, writable) {
   const esc = row.escalation;
   if (!esc.allowed) return html`<td class="esc"></td>`;
   const notes = [];
@@ -132,21 +68,21 @@ function escalationCell(host, row, writable) {
   if (!esc.applies) notes.push(t('config.esc_not_applied'));
   const lines = notes.map((n) => html`<div class="inh">${n}</div>`);
   const bad = esc.refusal ? html`<div class="note bad">${esc.refusal}</div>` : '';
-  return html`<td class="esc">${modelValue(host, row, writable, 'escalation')}${lines}${bad}</td>`;
+  return html`<td class="esc">${listCell(hostId, host, row, 'escalation', writable)}${lines}${bad}</td>`;
 }
 
 function agentCell(row, writable) {
   if (row.session) return html`<td></td>`; // a session runs no agent (the page names no role)
-  return html`<td><input type="text" data-field data-key="agent" value="${mine(row, 'agent') ?? ''}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div></td>`;
+  const over = (row.overridden_keys ?? []).includes('agent')
+    ? html`<div class="over">${t('config.overridden', { path: row.overridden_by })}</div>`
+    : '';
+  return html`<td><input type="text" data-field data-key="agent" value="${mine(row, 'agent') ?? ''}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div>${over}</td>`;
 }
 
 const startWord = (row) => (row.refusal ? row.refusal : t(`config.start_${row.start}`));
 
 function roleRow(hostId, host, row, writable) {
-  const over = row.overridden_by
-    ? html`<div class="over">${t('config.overridden', { path: row.overridden_by })}</div>`
-    : '';
-  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${modelValue(host, row, writable, 'model')}${over}</td>${escalationCell(host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
+  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${listCell(hostId, host, row, 'model', writable)}</td>${escalationCell(hostId, host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
 }
 
 function hostBlock(hostId, host, writable) {
@@ -235,6 +171,7 @@ function showKept(root, change) {
     if (el && limit) el.value = mineOf(limit) ?? '';
     return;
   }
+  if (change.key !== 'agent') return clearAdders(root, change);
   const row = local.view.hosts[change.host]?.roles.find((r) => r.role === change.role);
   const tr = [...root.querySelectorAll('tr[data-role]')].find(
     (r) => r.dataset.host === change.host && r.dataset.role === change.role,
@@ -253,6 +190,11 @@ async function save(root) {
   if (done || stale) local.view = await readConfig(local.project);
   if (stale) local.saved = [];
   redraw(root);
+}
+
+function listAction(root, el) {
+  const asked = listChange(local.view, el);
+  return asked ? judge(root, asked) : undefined;
 }
 
 function change(root, el) {
@@ -275,6 +217,13 @@ export function mount(root, state) {
   load(root, state.project);
   const offs = [
     delegate(root, 'change', '[data-field]', (_, el) => change(root, el)),
+    delegate(root, 'click', '[data-list]', (_, el) => listAction(root, el)),
+    delegate(root, 'change', '[data-list-pick]', (_, el) => listAction(root, el)),
+    delegate(root, 'keydown', '[data-list-typed]', (event, el) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      listAction(root, el.closest('.madd').querySelector('[data-list="add"]'));
+    }),
     delegate(root, 'change', '[data-limit]', (_, el) =>
       judge(root, limitChange(el.dataset.limit, el.value)),
     ),

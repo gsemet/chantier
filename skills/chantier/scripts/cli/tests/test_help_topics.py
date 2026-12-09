@@ -52,7 +52,7 @@ ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-su
 seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1561 griller-worktree=1350 board=1728
 board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
 watcher-pull=1014 remote-login=1158 allow-rules=1529 allow-rules-more=1965
-forge-permissions=2726 forge-permissions-say=974 config=3296 project-rules=2332
+forge-permissions=2726 forge-permissions-say=974 config=3395 project-rules=2332
 refusals-to-say=2446 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
 batch-plan-show=2021 batch-plan-mode=4110 batch-plan-cut=2358 foreman-start=3145
 steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577

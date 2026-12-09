@@ -127,7 +127,18 @@ def add_command(  # noqa: PLR0913, PLR0917 - the command's words
 GROUPS = (
     (
         "session",
-        ("preflight", "init", "seat", "rules", "playbook", "host", "help", "brief", "access"),
+        (
+            "preflight",
+            "init",
+            "seat",
+            "rules",
+            "playbook",
+            "models",
+            "host",
+            "help",
+            "brief",
+            "access",
+        ),
     ),
     ("backlog", ("file", "triage", "summary", "validate")),
     ("batch", ("open", "order", "status", "asks", "cost", "retro", "close", "cancel")),

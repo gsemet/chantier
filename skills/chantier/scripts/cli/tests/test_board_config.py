@@ -302,3 +302,37 @@ def test_a_config_line_says_when_a_roles_key_applies(key: str, end: str) -> None
         f"config changed on the board: {key} inherited -> a, b; applies {end}; "
         "for the Chief of Staff: tell the user, act on nothing"
     )
+
+
+def test_a_save_writes_a_model_list_and_a_reorder_keeping_the_first_entry_is_a_config_line(
+    surface: Surface, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    call = _on_surface(monkeypatch)
+    found = Repo.find(project="demo", readonly=True)
+    path = surface.project / "chantier.yaml"
+
+    def put(value: Any, dry: bool = False) -> Any:
+        sha = call("GET")[1]["sha256"]
+        body = {"changes": [_change("coder", "model", value)], "base_sha256": sha, "dry_run": dry}
+        return call("PUT", body)
+
+    code, answer = put([TERRA, "gpt-6.1-sol"], dry=True)
+    assert code == OK and not path.exists()
+    assert _row(answer["view"], "copilot", "coder")["model"]["layers"]["surface project"] == [
+        TERRA,
+        "gpt-6.1-sol",
+    ]
+    assert put([])[0] == BAD and put(["default"])[0] == CONFLICT and not path.exists()
+    for value in ([TERRA, "gpt-6.1-sol", "gpt-5.6-luna"], [TERRA, "gpt-5.6-luna", "gpt-6.1-sol"]):
+        code, answer = put(value)
+        assert code == OK, answer
+        assert answer["journal"][0]["text"] == f"coder.model = {', '.join(value)} (copilot)"
+    assert path.read_text(encoding="utf-8").endswith(
+        f"model:\n          - {TERRA}\n          - gpt-5.6-luna\n          - gpt-6.1-sol\n"
+    )
+    told = [e for e in forge_journal.read(found.store, found.changes)[0] if e["type"] == "config@1"]
+    assert [e["new"] for e in told] == [
+        f"{TERRA}, gpt-6.1-sol, gpt-5.6-luna",
+        f"{TERRA}, gpt-5.6-luna, gpt-6.1-sol",
+    ]
+    assert told[1]["old"] == told[0]["new"]
