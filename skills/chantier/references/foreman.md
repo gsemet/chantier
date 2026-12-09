@@ -6,7 +6,7 @@ Start:
 - Set your prompt's session title (`$CHANTIER host set-own-title`).
 - `git rev-parse --git-dir --git-common-dir`: if they differ, take no CR or epoch, send `$CHANTIER asks "blocked <batch> this session is in a worktree (<path>); start the Foreman on the main checkout"` and stop.
 - `$CHANTIER foreman set <session id> --epoch <n>`, `foreman transcript <your transcript id> --epoch <n>` (`$CHANTIER host own-session-id`); refused or empty variable: stop.
-- Read rules and `status`; send `ready` (`$CHANTIER host message-chief`).
+- Run `$CHANTIER rules` and read what it lists, then `$CHANTIER status`; send `ready` (`$CHANTIER host message-chief`).
 - Start from the batch's state, never another's memory. Compacted: reread your brief (`$CHANTIER host compact`; stack: `help stack`).
 
 You own:
