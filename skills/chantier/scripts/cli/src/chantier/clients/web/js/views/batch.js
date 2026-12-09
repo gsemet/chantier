@@ -1,8 +1,8 @@
-// The Batch view: four figures, four tabs on the same batch (the Kanban of its three folders, the
-// graph of the CRs in bands by state, the Gantt, the time cards) and the PR column. The mode and the
+// The Batch view: four figures, five tabs on the same batch (the Kanban of its three folders, the
+// graph of the CRs in bands by state, the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
 // view. The graph's arrows are
-// measured, so they are drawn in `after` and on a resize. The Gantt and the time cards are modules
+// measured, so they are drawn in `after` and on a resize. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
@@ -33,6 +33,7 @@ const panelOf = (tab, content) =>
 // The modules of the Gantt and the time cards, each imported on its tab's first opening. An entry
 // holds the module once there, or `failed` after a failed import (the next opening tries again).
 const LOADERS = {
+  timeline: () => import('./batch-timeline.js'),
   gantt: () => import('./batch-gantt.js'),
   cards: () => import('./batch-timecards.js'),
 };
@@ -95,13 +96,14 @@ function recordFigures(rec) {
 const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };
 
 // The Batch page on a closed batch: its graph from the record, all its CRs finished, so with no
-// arrow (a hover still lights a CR's waits); no PR column. Its record keeps no events, so the Gantt and the time cards show only a note (nothing is imported).
+// arrow (a hover still lights a CR's waits); no PR column. Its record keeps no events, so the Timeline, the Gantt and the time cards show only a note (nothing is imported).
 function recorded(rec, state) {
   const line = DEPS_LINE[rec.after_source];
   const note = line ? html`<p class="note">${t(line)}</p>` : '';
   const graph = graphBlock(recordRows(rec), rec, state.now, true);
   const closed = {
     kanban: 'batch.kanban_closed',
+    timeline: 'batch.times_none',
     gantt: 'batch.times_none',
     cards: 'batch.times_none',
   };
@@ -208,6 +210,16 @@ function arrows(event, tab) {
   button?.focus();
 }
 
+// In a bar that scrolls sideways (a phone), the open tab is brought to the middle.
+function centerTab(tab) {
+  const bar = tab?.parentElement;
+  if (!bar) return;
+  const gap = tab.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+  bar.scrollLeft += gap - (bar.clientWidth - tab.offsetWidth) / 2;
+}
+
+let lastTab = null; // the tab last shown, to bring a new one into view in a scrolling bar
+
 let mounted = null; // the module whose `mount` is live
 let unmount = null;
 
@@ -237,4 +249,8 @@ export function after(root, state) {
   for (const [tab, entry] of entries)
     if (entry.failed && tab !== state.batchTab) entries.delete(tab);
   module?.after?.(root, state);
+  if (lastTab !== state.batchTab) {
+    lastTab = state.batchTab;
+    centerTab($('[role="tab"][aria-selected="true"]', root));
+  }
 }

@@ -91,3 +91,92 @@ def cr_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:
         "verdict": verdict.result if verdict else None,
         "verdict_at": verdict.t if verdict else None,
     }
+
+
+STEP_DETAIL_KINDS = {"gate", "review"}
+
+
+def _step(e: EventRecord) -> dict[str, Any] | None:
+    """The step an event starts in a Driver's lane, or `None`: a round is the coder's."""
+    if e.kind == "round":
+        return {"kind": "coder", "round": e.round, "start": e.t, "end": None, "detail": None}
+    if e.kind == "phase" and e.phase:
+        detail = e.note if e.phase in STEP_DETAIL_KINDS and e.note else None
+        return {"kind": e.phase, "round": None, "start": e.t, "end": None, "detail": detail}
+    return None
+
+
+def _close(run: dict[str, Any], at: str, result: str | None = None) -> None:
+    """End a run, and the step it holds open, at `at`."""
+    run["end"] = at
+    run["result"] = result
+    if run["steps"] and run["steps"][-1]["end"] is None:
+        run["steps"][-1]["end"] = at
+
+
+def _driver_runs(own: list[EventRecord], ended: str | None) -> list[dict[str, Any]]:
+    """A CR's Driver runs: from a `take` to its `handback`, or to the CR's end with none; a step
+    lasts until the next one of the run, or its return."""
+    runs: list[dict[str, Any]] = []
+    for e in own:
+        open_ = runs[-1] if runs and runs[-1]["end"] is None else None
+        if e.kind == "take":
+            if open_:
+                _close(open_, e.t)
+            runs.append({"start": e.t, "end": None, "result": None, "steps": []})
+        elif e.kind == "handback" and open_:
+            _close(open_, e.t, e.result)
+        elif open_ and (step := _step(e)):
+            last = open_["steps"][-1] if open_["steps"] else None
+            if last and e.kind == "phase" and e.phase == "coder" and last["kind"] == "coder":
+                continue  # the round event already started this coder step
+            if last and last["end"] is None:
+                last["end"] = e.t
+            open_["steps"].append(step)
+    if ended and runs and runs[-1]["end"] is None:
+        _close(runs[-1], ended)
+    return runs
+
+
+def _agent_runs(own: list[EventRecord]) -> list[dict[str, Any]]:
+    """The runs of the stack driver or a QA driver: an `agent` event sets one, the next ends it."""
+    runs: list[dict[str, Any]] = []
+    for e in own:
+        if e.kind != "agent":
+            continue
+        open_ = runs[-1] if runs and runs[-1]["end"] is None else None
+        if e.agent and not open_:
+            runs.append({"start": e.t, "end": None, "result": None, "steps": []})
+        elif not e.agent and open_:
+            _close(open_, e.t)
+    return runs
+
+
+def _pauses(events: list[EventRecord]) -> list[dict[str, Any]]:
+    pauses: list[dict[str, Any]] = []
+    for e in events:
+        open_ = pauses[-1] if pauses and pauses[-1]["to"] is None else None
+        if e.kind == "pause" and not open_:
+            pauses.append({"from": e.t, "to": None})
+        elif e.kind == "reopen" and open_:
+            open_["to"] = e.t
+    return pauses
+
+
+def timeline(events: list[EventRecord], crs: list[CrEntry]) -> dict[str, Any]:
+    """The Timeline tab's data: one lane per CR taken, the stack driver and each QA driver, in the
+    order of their first start, each with its runs and steps; and the batch's pauses. Nothing
+    but times, kinds and a step's detail leaves here: no agent, session or path."""
+    lanes: list[dict[str, Any]] = []
+    for c in crs:
+        own = [e for e in events if e.cr == c.id]
+        runs = _driver_runs(own, _ended(own, c))
+        if runs:
+            lanes.append({"unit": c.id, "runs": runs, "ended": _ended(own, c)})
+    units = dict.fromkeys(e.cr for e in events if e.kind == "agent" and e.cr)
+    for unit in units:
+        runs = _agent_runs([e for e in events if e.cr == unit])
+        if runs:
+            lanes.append({"unit": unit, "runs": runs, "ended": None})
+    lanes.sort(key=lambda lane: lane["runs"][0]["start"])
+    return {"lanes": lanes, "pauses": _pauses(events)}

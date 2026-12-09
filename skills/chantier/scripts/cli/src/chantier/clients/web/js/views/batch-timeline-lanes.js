@@ -1,0 +1,260 @@
+// The Timeline's lanes: a lane's head, its blocks, the waits between its runs, and the curves and
+// points it adds to the SVG. Pure functions of the batch's `timeline` and its scale; the words are
+// fitted to the width a block has (measured at the board's own font).
+
+import { html, vars } from '../core/dom.js';
+import { hhmm, title } from '../core/format.js';
+import { crKey } from '../model/targets.js';
+import { blocksOf, isAgentLane, MINUTE, stepsOf } from '../model/timeline.js';
+import { t } from '../model/words.js';
+import { stateIcon, tag } from '../ui/parts.js';
+import { badge } from './batch-graph.js';
+
+export const AXIS = 30; // the axis band's height
+export const LEAD_H = 52;
+export const LANE_H = 62;
+export const RAIL_Y = AXIS + 38; // the lead's line, from the canvas top
+const TRACK_Y = 43; // the middle of a lane's track, from the lane's top
+export const HEAD_MAX = 380; // a lane head's widest (the sheet's `max-width`)
+export const FORK = 10; // a start's curve falls this far before the block
+const COLORS = 6; // the lane colours cycle through six pairs
+const BLOCK_PAD = 16; // a block's room around its text
+const TIGHT_PAD = 6;
+const MIN_WAIT_ROOM = 24;
+const ICON_ROOM = 36; // a state badge's icon, gap and padding, beside its word
+const CURVE_R = 8; // the radius of a curve's bend
+
+export const num = (n) => Math.round(n * 10) / 10;
+export const pos = (x, w) =>
+  vars({ '--x': `${num(x)}px`, ...(w == null ? {} : { '--w': `${num(w)}px` }) });
+const iso = (at) => new Date(at).toISOString();
+export const at = (ms) => hhmm(iso(ms));
+
+let canvas = null;
+let family = null;
+
+// The width of a text at the board's own font, in pixels.
+export function measure(text, size = 12) {
+  canvas ??= document.createElement('canvas').getContext('2d');
+  family ??= getComputedStyle(document.body).fontFamily;
+  canvas.font = `500 ${size}px ${family}`;
+  return canvas.measureText(text).width;
+}
+
+// The time between two instants: "under 1 min", "36 min", "1 h 44".
+export function dur(span) {
+  const m = Math.floor(span / MINUTE);
+  if (m < 1) return t('batch.tl_under_min');
+  if (m < 60) return t('time.min', { n: m });
+  return t('batch.tl_hm', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') });
+}
+
+// The name of a step: its full form, or its short one.
+function stepName(s, short = false) {
+  const form = short ? 'short' : 'step';
+  if (s.kind === 'coder' && s.round == null) return t(`batch.tl_${form}_coder_plain`);
+  return t(`batch.tl_${form}_${s.kind}`, { n: s.round });
+}
+
+export const laneName = (unit) =>
+  unit === 'stack' ? t('batch.tl_stack') : isAgentLane(unit) ? `${t('batch.tl_qa')} ${unit}` : unit;
+
+// ----- blocks -----
+
+// The text a lone block shows, the longest form that fits (the time run so far, for a running one),
+// and its form: '' (the full width), 'tight' (the short name) or 'pip' (no text).
+function textOf(g, width, span) {
+  const [s] = g.steps;
+  if (g.pip) return ['', 'pip'];
+  const run = s.kind === 'run';
+  const full = run ? span : stepName(s);
+  const soFar = g.open && !run ? t('batch.tl_so_far', { step: full, d: span }) : '';
+  const short = run ? span : stepName(s, true);
+  if (soFar && measure(soFar) + BLOCK_PAD <= width) return [soFar, ''];
+  if (measure(full) + BLOCK_PAD <= width) return [full, ''];
+  if (measure(short) + TIGHT_PAD <= width) return [short, 'tight'];
+  return ['', 'pip'];
+}
+
+// What the read-out and the tooltip say of a block.
+function readOf(g, who, span) {
+  if (g.steps.length > 1) {
+    const list = g.steps
+      .map((k) => t('batch.tl_read_item', { step: stepName(k), at: at(k.start) }))
+      .join(', ');
+    return t('batch.tl_read_many', { who, list, d: span });
+  }
+  const [s] = g.steps;
+  const read = t('batch.tl_read', {
+    who,
+    step: s.kind === 'run' ? t('batch.tl_step_run') : stepName(s),
+    from: at(g.start),
+    to: g.open ? t('batch.tl_now') : at(g.end),
+    d: span,
+  });
+  const note = s.kind === 'run' && !g.open ? ` · ${t('batch.tl_run_note')}` : '';
+  return `${read}${s.detail ? ` · ${s.detail}` : ''}${note}`;
+}
+
+// The block of a step group: a button, so the keyboard reaches it.
+function block(g, who, key, tab) {
+  const width = Math.max(g.x2 - g.x1 - 2, 4);
+  const span = dur(g.end - g.start);
+  const many = g.steps.length > 1;
+  const [text, form] = many ? [String(g.steps.length), 'pip'] : textOf(g, width, span);
+  const label = readOf(g, who, span);
+  const cls = `blk${g.open ? ' run' : ''}${form ? ` ${form}` : ''}`;
+  return html`<button type="button" class="${cls}" data-key="${key}" data-nav tabindex="${tab(key)}" data-vars="${pos(g.x1, width)}" title="${label}" aria-label="${label}"><span>${text}</span></button>`;
+}
+
+// ----- waits -----
+
+// A state's badge: the icon and the word.
+const stateBadge = (state, word) =>
+  html`<span class="sb ${state}">${stateIcon(state)}<span class="sbw">${word}</span></span>`;
+
+// How a CR ended: the word and the badge's state (merged green, cancelled or abandoned grey).
+const endedBadge = (row) => [t(`state.${row.state}`), row.state === 'merged' ? 'merged' : 'queued'];
+
+// Where a CR's wait ends: the next start, the CR's end, or "now"; `over` when it is over.
+function waitEnd(lane, next, scale) {
+  const stop = next?.start ?? lane.ended;
+  if (!stop) return { until: scale.now, xe: scale.xNow, over: false };
+  const until = Date.parse(stop);
+  return { until, xe: scale.x(until) - (next ? FORK : 0), over: true };
+}
+
+// The dashed line after a hand-back, with its result badge and how long it lasted, as room allows.
+function waitLine(run, end, scale) {
+  const xr = scale.x(Date.parse(run.end));
+  const gap = end.xe - xr;
+  if (gap <= 0) return [];
+  const word = t(`state.${run.result}`);
+  const since = Date.parse(run.end);
+  const tip = t('batch.tl_wait_tip', {
+    result: word,
+    from: at(since),
+    to: end.over ? at(end.until) : t('batch.tl_now'),
+    d: dur(end.until - since),
+  });
+  const out = [html`<div class="wait" data-vars="${pos(xr, gap)}" title="${tip}"></div>`];
+  let from = xr + FORK + 8;
+  const room = measure(word, 11) + ICON_ROOM;
+  if (gap > room + MIN_WAIT_ROOM + FORK) {
+    out.push(
+      html`<span class="tlm" data-vars="${pos(from)}">${stateBadge(run.result, word)}</span>`,
+    );
+    from += room + FORK;
+  }
+  const label = t(end.over ? 'batch.tl_waited' : 'batch.tl_waiting', { d: dur(end.until - since) });
+  const free = end.xe - from;
+  if (free > measure(label, 11) + MIN_WAIT_ROOM) {
+    out.push(html`<span class="wlabel" data-vars="${pos(from + free / 2)}">${label}</span>`);
+  }
+  return out;
+}
+
+// After a CR's return: the wait, and at the CR's end the badge of how it ended.
+function wait({ run, lane, next, scale, row }) {
+  const end = waitEnd(lane, next, scale);
+  const out = ['ready', 'blocked'].includes(run.result) ? waitLine(run, end, scale) : [];
+  if (!next && lane.ended && row) {
+    const [word, kind] = endedBadge(row);
+    out.push(
+      html`<span class="tlm" data-vars="${pos(end.xe + 4)}">${stateBadge(kind, word)}</span>`,
+    );
+  }
+  return out;
+}
+
+// A stack driver's or a QA driver's wait between two runs: dashed, no result.
+function idle(run, next, scale) {
+  const xr = scale.x(Date.parse(run.end));
+  const xe = scale.x(Date.parse(next.start)) - FORK;
+  if (xe <= xr) return '';
+  const tip = t('batch.tl_idle_tip', {
+    from: at(Date.parse(run.end)),
+    to: at(Date.parse(next.start)),
+    d: dur(Date.parse(next.start) - Date.parse(run.end)),
+  });
+  return html`<div class="wait" data-vars="${pos(xr, xe - xr)}" title="${tip}"></div>`;
+}
+
+// ----- the head and the lane -----
+
+// The head of a lane: a square in its colour, then the CR's chip, title and badge (it opens the CR's
+// folder), or the agent's name.
+function head({ lane, row, scale, key, tab, index }) {
+  const first = scale.x(Date.parse(lane.runs[0].start));
+  const sw = html`<i class="sw"></i>`;
+  let body;
+  if (row) {
+    const name = title(row.title);
+    const label = t('batch.tl_head_open', { cr: row.cr });
+    body = html`<span class="lhead" role="link" data-open="${crKey(row)}" data-key="${key}" data-nav tabindex="${tab(key)}" aria-label="${label}">${sw}${tag('cr', row.cr)}<span class="nm" title="${name}">${name}</span>${badge(row)}</span>`;
+  } else {
+    const sub = lane.unit === 'stack' ? '' : html`<span class="sub">${lane.unit}</span>`;
+    const name = lane.unit === 'stack' ? t('batch.tl_stack') : t('batch.tl_qa');
+    body = html`<span class="lhead plain" data-key="tlh-${index}">${sw}<span class="nm">${name}</span>${sub}</span>`;
+  }
+  // A head never ends past the canvas: a lane that starts near "now" has its head set back, so it
+  // can stay at the left edge to the end of the scroll.
+  const left = Math.min(first - 4, scale.width - HEAD_MAX - 4);
+  const gap = vars({ '--w': `${num(Math.max(left, 0))}px` });
+  return html`<div class="hrow"><i class="gap" data-vars="${gap}"></i>${body}</div>`;
+}
+
+// The curves that leave the lead's line at a start and come back at a return, and their points.
+function curves(run, yc, color, i, scale) {
+  const xs = scale.x(Date.parse(run.start)) - FORK;
+  const d = (path) => html`<path class="curve ${color}" data-lane="${i}" d="${path}"></path>`;
+  const out = {
+    paths: [
+      d(
+        `M${num(xs)},${RAIL_Y} L${num(xs)},${yc - CURVE_R} Q${num(xs)},${yc} ${num(xs + FORK - 2)},${yc} L${num(xs + FORK)},${yc}`,
+      ),
+    ],
+    points: [html`<circle class="fork" cx="${num(xs)}" cy="${RAIL_Y}" r="4"></circle>`],
+  };
+  if (!run.end) return out;
+  const xr = scale.x(Date.parse(run.end)) + FORK;
+  out.paths.push(
+    d(
+      `M${num(xr - FORK - 2)},${yc} Q${num(xr)},${yc} ${num(xr)},${yc - CURVE_R} L${num(xr)},${RAIL_Y}`,
+    ),
+  );
+  out.points.push(
+    html`<circle class="join ${color}" cx="${num(xr)}" cy="${RAIL_Y}" r="4"></circle>`,
+  );
+  return out;
+}
+
+// The parts of one run of a lane: its blocks, then the wait or the idle line after it.
+function runParts(lane, n, i, ctx) {
+  const { scale, rows, tab } = ctx;
+  const run = lane.runs[n];
+  const next = lane.runs[n + 1];
+  const yc = AXIS + LEAD_H + i * LANE_H + TRACK_Y;
+  const found = curves(run, yc, `l${(i % COLORS) + 1}`, i, scale);
+  ctx.curves.push(...found.paths);
+  ctx.points.push(...found.points);
+  const who = laneName(lane.unit);
+  const parts = blocksOf(stepsOf(lane.unit, run, scale.now), scale).map((g, b) =>
+    block(g, who, `tlb-${i}-${n}-${b}`, tab),
+  );
+  // The running block's point, on the "now" line.
+  for (const g of blocksOf(stepsOf(lane.unit, run, scale.now), scale)) {
+    if (g.open) parts.push(html`<i class="nowdot" data-vars="${pos(g.x2)}"></i>`);
+  }
+  if (!run.end) return parts;
+  if (isAgentLane(lane.unit)) return [...parts, next ? idle(run, next, scale) : ''];
+  return [...parts, ...wait({ run, lane, next, scale, row: rows.get(lane.unit) })];
+}
+
+// One lane, and (in `ctx`) the curves and points it adds to the SVG.
+export function laneOf(lane, i, ctx) {
+  const { scale, rows, tab } = ctx;
+  const parts = [head({ lane, row: rows.get(lane.unit), scale, key: `tlh-${i}`, tab, index: i })];
+  for (let n = 0; n < lane.runs.length; n++) parts.push(...runParts(lane, n, i, ctx));
+  return html`<div class="lane l${(i % COLORS) + 1}" data-lane="${i}">${parts}</div>`;
+}

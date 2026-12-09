@@ -159,6 +159,21 @@
   --spend-hatch-bg: #f6f7f8;
   --spend-over: var(--bad-ink);
 
+  /* the Batch Timeline's lanes: an ink (block text, curve, dashed line, square) and a tint (block
+     fill) per lane, six pairs cycling in lane order; the lead lane takes --accent. Never a state. */
+  --lane-1: #2f5bb5;
+  --lane-1-tint: #e6ecf9;
+  --lane-2: #8a3aa8;
+  --lane-2-tint: #f1e5f5;
+  --lane-3: #9a4a1c;
+  --lane-3-tint: #f7e9df;
+  --lane-4: #56680f;
+  --lane-4-tint: #ebefd8;
+  --lane-5: #a02e78;
+  --lane-5-tint: #f5e3ee;
+  --lane-6: #17677f;
+  --lane-6-tint: #deecf1;
+
   /* the providers' marks (Lobe Icons, see js/ui/logos-LICENSE.txt); the mono marks use the ink */
   --logo-anthropic: #d97757;
   --logo-google-blue: #3186ff;

@@ -1,0 +1,151 @@
+/* The Batch Timeline's blocks, waits and labels, the lead's counts and what sits below the view.
+   Their place and width come from `--x` and `--w`; their colour is the lane's, as `currentColor`. */
+
+/* blocks */
+.batch .tl .blk {
+  position: absolute;
+  top: 31px;
+  left: var(--x);
+  width: var(--w);
+  height: 24px;
+  z-index: 3;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-off-4);
+  background: var(--tint);
+  color: currentcolor;
+  font: inherit;
+  font-size: var(--text-badge);
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: default;
+  pointer-events: auto;
+}
+
+.batch .tl .blk > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.batch .tl .blk.run {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    color-mix(in srgb, currentcolor 22%, transparent) 4px 8px
+  );
+}
+
+.batch .tl .blk.pip {
+  border-radius: var(--radius-off-3);
+  background: currentcolor;
+  color: currentcolor;
+}
+
+.batch .tl .blk.pip > span {
+  color: var(--panel);
+}
+
+/* the running block's point, on the "now" line: it pulses slowly, and holds still when the
+   reader asks for less motion */
+.batch .tl .nowdot {
+  position: absolute;
+  top: 38px;
+  left: calc(var(--x) - 5px);
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: currentcolor;
+  box-shadow: 0 0 0 2px var(--panel);
+  pointer-events: none;
+  animation: tl-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes tl-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .batch .tl .nowdot {
+    animation: none;
+  }
+}
+
+/* waits and their labels */
+.batch .tl .wait {
+  position: absolute;
+  top: 37px;
+  left: var(--x);
+  width: var(--w);
+  height: 12px;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.batch .tl .wait::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed currentcolor;
+  opacity: 0.6;
+}
+
+.batch .tl .tlm {
+  position: absolute;
+  top: 34px;
+  left: var(--x);
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.batch .tl .wlabel {
+  position: absolute;
+  top: 56px;
+  left: var(--x);
+  transform: translateX(-50%);
+  color: var(--ink3);
+  font-size: var(--text-badge);
+  white-space: nowrap;
+}
+
+/* the lead's counts */
+.batch .tl .tlc {
+  position: absolute;
+  top: 24px;
+  left: var(--x);
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.batch .tl .tlc.open {
+  right: var(--r);
+  left: auto;
+}
+
+/* below the view */
+.batch .readout {
+  min-height: 20px;
+  margin: var(--space-2) 0 0;
+  color: var(--ink2);
+  font-size: var(--text-small);
+}
+
+.batch .tl-jump {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+}
+
+.batch .tl-jump[hidden] {
+  display: none;
+}
