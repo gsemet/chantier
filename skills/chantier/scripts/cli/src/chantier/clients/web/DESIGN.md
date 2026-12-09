@@ -435,7 +435,7 @@ agents the steering session started, from the batch's `timeline` (`board/times.p
   lane's class. Never a state colour: the colour says whose lane it is, the state badge says how it went.
 - A block is a step, as wide as it lasted. Its text is the longest of its full name or its short name
   that fits; a step under 14px is a pip (8px, or 16px with a count when several run in a row). The
-  running step is hatched, touches the "now" line and carries a point there that pulses slowly
+  running step is hatched, has square right corners where it touches the "now" line and carries a point there that pulses slowly
   (no animation under `prefers-reduced-motion`).
 - After a hand-back the lane shows a dashed wait up to the next start, the end of the CR or "now", with
   its result badge and how long it waited.
