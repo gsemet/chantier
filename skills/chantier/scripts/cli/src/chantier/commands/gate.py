@@ -94,8 +94,12 @@ class _Gate:
     names: list[str] = field(default_factory=list)  # each command's name, in order
 
     def note(self, text: str) -> None:
-        with open(self.log, "a", encoding="utf-8") as f:
-            f.write(text)
+        # a `cancel` moves the CR's folder, log and all, while the gate runs: nothing to write to
+        try:
+            with open(self.log, "a", encoding="utf-8") as f:
+                f.write(text)
+        except FileNotFoundError:
+            pass
 
     def record(self, **fields: Any) -> RunRecord:
         return RunRecord(
@@ -147,8 +151,7 @@ def _run_commands(
 def _finish_stopped(
     g: _Gate, ran: list[tuple[str, int]], stopped: tuple[str, str]
 ) -> tuple[list[str], int]:
-    if g.log.exists():
-        g.note(f"result: stopped at {g.start}: no pass\n")
+    g.note(f"result: stopped at {g.start}: no pass\n")
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
         for (cmd, rc), name in zip(ran, g.names, strict=False):
             b.log(
@@ -223,8 +226,7 @@ def _finish(g: _Gate, ran: list[tuple[str, int]]) -> tuple[list[str], int]:
     end = git("rev-parse", "HEAD", cwd=g.wt)
     moved = end != g.start  # a gate command committed: the run is no pass at either head
     failed = ran[-1][1]
-    if g.log.exists():  # a `cancel` moves the CR's folder, log and all, while the gate runs
-        g.note(f"result: {_verdict_text(g, ran, end)}\n")  # the log's last line
+    g.note(f"result: {_verdict_text(g, ran, end)}\n")  # the log's last line
     _log_results(g, ran, end)
     lines = [
         f"{'pass' if rc == 0 and not moved else 'FAIL'} {cmd}"
@@ -239,11 +241,10 @@ def _finish(g: _Gate, ran: list[tuple[str, int]]) -> tuple[list[str], int]:
     lines += off_chain_now(g.repo, g.batch, g.cr)  # the stack may have moved during the run
     if failed or moved:
         # gates write in the console's code page: never fail on their bytes
-        tail = (
-            g.log.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]
-            if g.log.exists()
-            else []
-        )
+        try:
+            tail = g.log.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]
+        except FileNotFoundError:
+            tail = []
         return [*lines, f"log {g.log}", *tail], EXIT_EXTERNAL
     return [*lines, f"log {g.log}"], 0
 
