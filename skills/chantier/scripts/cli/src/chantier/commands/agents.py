@@ -52,7 +52,7 @@ def agents(args: argparse.Namespace) -> list[str]:
         else:
             b.touch(b.cr(args.cr), agent=args.agent)
         if args.agent is None:  # the steering session cleared it after the agent's reported end
-            _end_live_lease(b, args.cr)
+            _end_lease(b, args.cr)
         b.log("agent", args.cr, agent=args.agent)
     if args.cr == "stack" and args.agent is None:
         return [f"{args.cr} → {args.agent}", *_stack_ended(repo, batch)]
@@ -70,11 +70,14 @@ def _stack_ended(repo: Repo, batch: str) -> list[str]:
     return [*lines, *kept]
 
 
-def _end_live_lease(b: Batch, unit: str) -> None:
+def _end_lease(b: Batch, unit: str) -> None:
     """A lease that is live ends with the agent it belonged to; a not confirmed one stays, for the
-    host check and `--reclaim`."""
+    host check and `--reclaim`. The stack's ends in both states: `-` is recorded once the host
+    showed the stack driver ended, which is that check."""
     lease = leases.lease_of(b.record, unit)
-    if lease is not None and leases.liveness(b.repo, unit, lease).state == leases.LIVE:
+    if lease is None:
+        return
+    if unit == "stack" or leases.liveness(b.repo, unit, lease).state == leases.LIVE:
         leases.end(lease)
 
 

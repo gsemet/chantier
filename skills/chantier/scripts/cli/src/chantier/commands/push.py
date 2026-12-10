@@ -55,11 +55,12 @@ def push(args: argparse.Namespace) -> list[str]:
             leases.claim(b, unit, args.lease, what=what, required=True)
             b.log("push", c.id, unit=unit, branch=c.branch, head=head, expected=expected)
     except ChantierError as e:
-        if e.code != EXIT_CONFLICT:
+        # a lease that ended during the push: `claim lost`, or the stack's number's own refusal
+        if e.code not in (EXIT_CONFLICT, EXIT_PRECONDITION):
             raise
         raise ChantierError(
             f"{what}: pushed {c.branch} at {short_head(head)} but nothing was recorded: {e}",
-            EXIT_CONFLICT,
+            e.code,
         ) from e
     # the CR's own push: whether its head is on the chain, before it opens or ships the PR
     return [done, *(off_chain_now(repo, batch, c.id) if args.unit is None else [])]

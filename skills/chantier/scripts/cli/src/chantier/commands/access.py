@@ -8,7 +8,7 @@ import argparse
 from chantier.board import running
 from chantier.board.projects import project_name
 from chantier.commands.take_checks import check_take_all
-from chantier.core import leases
+from chantier.core import lease_stack, leases
 from chantier.core.batch import find_cr_batch, read_batch
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
@@ -149,7 +149,7 @@ def _push_lines(
             f"push: allowed: {c.id} is working; no lease in this batch; push {c.branch} "
             f"without force; {REWRITE}"
         ]
-    if lost := _lease_lost(lease, args.lease):
+    if lost := _lease_lost(found[0], c, lease, args.lease):
         return [f"push: refused: {lost}"]
     push = f"push {c.branch} without force; {REWRITE}"
     if leases.liveness(repo, c.id, lease).state == leases.LIVE:
@@ -160,11 +160,16 @@ def _push_lines(
     ]
 
 
-def _lease_lost(lease: Lease, given: int | None) -> str | None:
+def _lease_lost(d: BatchRecord, c: CrEntry, lease: Lease, given: int | None) -> str | None:
     """Why a `--lease` is no claim on the CR's current lease, else None."""
     if given is None:
         return f"no --lease given (lease {lease.n} is current)"
     if given != lease.n or lease.ended:
         ended = f", ended at {leases.hm(lease.ended)}" if lease.ended else ""
+        if lease_stack.stacks_number(d, c.id, given):  # no claim of the CR's is lost
+            stacks = f"lease {given} is the stack's"
+            if lease.ended and given == lease.n:  # also the CR's own: its old Driver stops
+                return f"{stacks}; it was also {c.id}'s lease{ended}: stop if it was yours"
+            return f"{stacks}, not {c.id}'s"
         return f"claim lost (lease {lease.n} is current){ended}"
     return None

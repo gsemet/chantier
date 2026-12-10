@@ -60,7 +60,8 @@ def _cr_next(repo: Repo, args: argparse.Namespace) -> str:
     stale_epoch(d.id, d.foreman_epoch, args.epoch)
     lease = leases.lease_of(d, cr)
     if args.lease is not None and lease is not None and (lease.n != args.lease or lease.ended):
-        raise leases.lost(cr, args.lease, lease)  # as `round` would; no claim is made
+        # as `round` would; no claim is made
+        raise leases.refusal(repo, d, cr, args.lease, lease, what=f"next {cr}")
     return cr_step(repo, d, c, cr_events(repo, batch, cr))
 
 

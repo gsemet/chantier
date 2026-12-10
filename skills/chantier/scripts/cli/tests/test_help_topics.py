@@ -27,15 +27,15 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 _FIGURES = """
 session-shell=2942 worker-shell=1933 verifier-scratch=2786 verifier-description=2000
 verifier-delta-matrix=1623 verifier-before-after=1850 inspector-audit=1120
-spec-writer-extras=1467 lease=3052 refused-push=3283 refused-push-answer=1241 restart=1319
+spec-writer-extras=1467 lease=3269 refused-push=3283 refused-push-answer=1241 restart=1319
 steering-messages=1537 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
 trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=4927
 conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=2002 pr-extras=1723 pr-images=2028 retake=7309
 retake-stack=2183 retake-notes=2697 cr-workers=3347 cr-rounds=2854 cr-review-step=997
-cr-ship=3705 cr-handback=1960 stack-restack=3778 stack-make=3321 stack-joins=2020
+cr-ship=3705 cr-handback=1960 stack-restack=3778 stack-make=3365 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=3069 release-merged=2956
-release-end=1278 qa-results=1118 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
+release-end=1278 qa-results=1118 cr-prompt=1522 stack-record=1456 stack-gate=1521 merge=1668
 take-back=1647 main-checkout=3257 sync=7222 merge-under-grant=2865 long-gate=2864
 local-gate=1415 orders=1368 drop=1235 cleanup=1679 chain=2821 escalation=1331 lost-driver=7283
 lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462

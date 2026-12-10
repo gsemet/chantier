@@ -5,5 +5,6 @@ Your lease on your unit (the CR, `stack`, or a QA order `O-k`) is 10 minutes, re
 - A long gate of yours, running or queued, keeps the lease live with no `hold`.
 - `not confirmed`: it ran out while you waited, a hold included; no failure: your next command with the current number is accepted (logged `lease-late`) while nobody took the unit again; read it with `lease <unit>`. A running gate is never stopped for it.
 - `claim lost`: your lease ended (your hand-back or the order's end, a `--reclaim`, `cancel`, `order drop`, `order hold`, `agents set <cr> -`). Stop at once, record nothing more, tell the steering session.
+- A CR's command given the stack's number is refused with what to run: the stack driver runs `ship`, `gate` and `note` of a CR with no `--lease`; an old Driver whose own ended number it was stops as for `claim lost`.
 - `take --reclaim` is the steering session's, after it checked with the host that the Driver ended, or on the user's word for a live lease. A Driver never reclaims.
 - A refusal you do not understand (a write, a `take`, a push): `access <unit> --lease <n>` explains it and changes nothing.
