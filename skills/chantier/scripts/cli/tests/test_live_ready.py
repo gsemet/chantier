@@ -199,7 +199,12 @@ def _interactive(m: Model) -> str:
 
     out = io.StringIO()
     console = Console(
-        file=out, force_terminal=True, color_system="truecolor", width=WIDE, legacy_windows=False
+        file=out,
+        force_terminal=True,
+        color_system="truecolor",
+        width=WIDE,
+        legacy_windows=False,
+        no_color=False,
     )
     console.print(screen.render(m, WIDE, HIGH))
     return out.getvalue()
@@ -210,8 +215,9 @@ def _interactive(m: Model) -> str:
     [("https://github.com/o/r/pull/7", True), ("file:///etc/pull/7", False)],
 )
 def test_the_interactive_screen_links_the_pr_and_colours_the_state_words(
-    url: str, linked: bool
+    url: str, linked: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("NO_COLOR", "1")
     m = _lone()
     rows = [{**crs()[1], "cr": f"CR-{i}", "title": f"Title {i}"} for i in (5, 6)]
     _state(m, crs=rows, merge_order=["CR-5", "CR-6"])
