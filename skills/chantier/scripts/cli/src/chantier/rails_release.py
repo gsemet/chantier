@@ -21,6 +21,11 @@ from chantier.stack_words import STACK_READINESS
 from chantier.stacks import chain
 
 MAX_GRANTED_FIXES = 3
+# said with each answer that turns a Driver back, so a `release go` for one of these goes no further
+NO_GO_NEEDED = (
+    "; pushing the branch, opening or updating the release PR and attaching its images are not "
+    "irreversible: no `release go` for them"
+)
 
 
 def merge_done(b: Batch, c: CrEntry) -> list[str]:
@@ -61,7 +66,7 @@ def _unmerged(d: BatchRecord, c: CrEntry, open_: list[CrEntry]) -> str:
     held = [x.id for x in open_ if x.kind == "release"]
     crs = [x.id for x in open_ if x.kind != "release"]
     why = [f"{x} is not finished: releases run one at a time" for x in held] + (
-        [f"{' '.join(crs)} not merged: every irreversible step waits for their merge"]
+        [f"{' '.join(crs)} not merged: every irreversible step waits for their merge{NO_GO_NEEDED}"]
         if crs
         else []
     )
@@ -96,7 +101,7 @@ def release_go(b: Batch, c: CrEntry, action: str) -> tuple[str, str]:
         return "merge", _unmerged(b.record, c, open_)
     if c.pr and not granted:
         b.log("release-go", c.id, action=action, result="merge", pr=c.pr)
-        return "merge", f"the release PR {c.pr} is the user's to merge"
+        return "merge", f"the release PR {c.pr} is the user's to merge{NO_GO_NEEDED}"
     if c.pr:  # the grant alone answers for the PR's merge: an approval stays
         why = granted_why
     elif c.merged_pr:

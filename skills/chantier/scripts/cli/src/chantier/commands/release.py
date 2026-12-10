@@ -20,7 +20,7 @@ from chantier.lifecycle.moveout import check_drop_free, leave_batch, pr_clause
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
 from chantier.rails import over_budget, spent_text
-from chantier.rails_release import fix_go, release_go
+from chantier.rails_release import NO_GO_NEEDED, fix_go, release_go
 
 
 def release(args: argparse.Namespace) -> tuple[list[str], int]:
@@ -113,7 +113,7 @@ def _answer(
             (f"no grant for: {note}; the user merges it", EXIT_PRECONDITION)
             if is_fix
             else (
-                f"no approval for: {note}; the user's word comes as `order approve`",
+                f"no approval for: {note}; the user's word comes as `order approve`{NO_GO_NEEDED}",
                 EXIT_PRECONDITION,
             )
         ),
