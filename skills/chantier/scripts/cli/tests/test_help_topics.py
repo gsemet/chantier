@@ -4,6 +4,7 @@ files are read at the head under test; the prepared files cover only what none o
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,57 +23,12 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 REFERENCES = SKILL / "references"
 SRC = Path(chantier.__file__).resolve().parent
 ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yaml
-# The guard of CR-577 (help-cut-Q5, Q8): each topic's printed size in bytes (`help <topic> --host
-# claude`, LF), at most this figure; a topic that grows changes its figure in the same PR.
-_FIGURES = """
-session-shell=2956 worker-shell=1508 verifier-scratch=2786
-verifier-delta-matrix=1623 verifier-before-after=1850
-spec-writer-extras=1655 lease=3283 refused-push=3283 refused-push-answer=1241 restart=1319
-steering-messages=1551 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
-trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=5073
-conflicts-early-push=1052 conflicts-local-gate=1479 handback-other=5180 handback-refused=1515
-handback-gate-draft=1691 pr-extras=1723 pr-images=2028 retake=7412
-retake-stack=2183 retake-notes=2697 cr-path=10974 commits=569 stack-restack=3920
-stack-make=3427 stack-joins=2020
-stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=3069 release-merged=2956
-release-end=1278 qa-results=1118 stack-record=1598 stack-gate=1583 merge=1668
-take-back=1647 main-checkout=3257 sync=7222 merge-under-grant=2865 long-gate=2864
-local-gate=1580 orders=1368 drop=1235 cleanup=1679 chain=2821 escalation=1331 lost-driver=7283
-lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
-conflict-check=1619 release-take=2154 release-tag=2089 retro=4629 retro-critic=2618 wakes=3836
-handover=1111 writer-off=530 stack=2616 stack-grows=4030 stack-deliver=1128 stack-drop=2525
-stack-checks=1793 stack-merge=1636 refused-answer=1135 refused-rebase=2171
-refused-push-judgement=2410 refused-push-route=2561 stack-asks=2201 stack-ends=925
-wakes-forge=2205 refused-push-run=1310 refused-push-gate=1344 retro-critic-write=742
-stack-takes=1121 lost-silent=1241 stack-outside=1284 refused-rebase-run=994 release-stale=1132
-long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1625
-grill-backlog=2524 grill-restate=1310 grill-specify=1953 grill-critic=1596
-grill-critic-steps=1691 where-cr-goes=1837 grill-surface=1204 grill-outside-pr=1550
-ticket-summary=2751 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
-seat=2756 first-turn=2249 reload=1189 titles=1742 writer=1669 griller-offline=1510
-griller-worktree=1350 board=1852
-board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
-watcher-pull=1014 remote-login=1158 allow-rules=1546 allow-rules-more=1965
-forge-permissions=2726 forge-permissions-say=974 config=3446 project-rules=2332
-refusals-to-say=2452 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
-batch-plan-show=2296 batch-plan-mode=4444 batch-plan-cut=2358 foreman-start=3145
-steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
-refused-rebase-chief=1403 ask-lines=1475 order-verbs=3127 order-drop=2257 chain-conflict=1292
-rounds-exception=1043 driver-question=1498 merge-words=2350 merge-gaps=2963 merge-recorded=1611
-merge-series-stack=3252 merge-stack-ready=4068 stack-changes-chief=2411 batch-pause=1637
-retro-route=2517 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
-recovery=1592 direct-mode=7456 direct-mode-switch=5805 direct-mode-epoch=1113
-direct-mode-accept=2250 release-chief=4121 release-chief-approve=1934 release-chief-auto=2380
-release-chief-after=2392 seat-handover=1526 demo=1493 host-allow-broad=1534 host-allow-add=1511
-host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
-host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
-host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
-release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=2755 stack-final=2156
-issues=5689 factory=5137 pr-template=5133 pr-audit=1247
-"""
-TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
-# The topics CR-577 cut that are still pages, printed at 58942c0.
-CUT_FROM = {"session-shell": 3_190, "pr-extras": 3_964}
+# The two totals (CR-617): the bytes of every file of `references/topics/`, and of the whole of
+# `references/` (`topics/`, `topics.json`, `hosts/` and `forges/` included). A CR that grows the
+# cards raises a figure in the same PR, or removes as much text elsewhere. Each figure is its
+# measure rounded up to the next 100 bytes, made by CR-617 on its base, a80a694e, with its edits.
+TOPICS_TOTAL = 362_000
+REFERENCES_TOTAL = 679_900
 
 
 def _run(
@@ -98,7 +54,6 @@ def test_every_topic_resolves_on_every_host(host: str) -> None:
                 else (REFERENCES / file).read_text("utf-8")
             )
             assert body.strip(), (t.name, form)
-        assert t.review_by is None or re.fullmatch(r"\d+\.\d+\.\d+", t.review_by), t.name
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "chief-of-staff"])
@@ -132,6 +87,12 @@ def test_help_lists_them_all(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = _run(capsys, "help")
     assert code == 0 and out[0].startswith(f"topics: {len(load_topics())};")
     assert len(out) == 1 + len(load_topics())
+
+
+def test_a_shipped_topic_holds_its_three_keys_only() -> None:
+    """No review mark on a topic, so the one CR-617 removed does not come back."""
+    raw = json.loads((REFERENCES / "topics.json").read_text(encoding="utf-8"))["topics"]
+    assert [n for n, t in raw.items() if set(t) != {"readings", "roles", "trigger"}] == []
 
 
 @pytest.mark.parametrize("topic", ["lease", "wake-status"])
@@ -226,20 +187,23 @@ def test_help_topics_lists_them_as_help_does(capsys: pytest.CaptureFixture[str])
     assert _run(capsys, "help", "topics") == _run(capsys, "help")
 
 
-def test_every_topic_stays_within_its_figure(capsys: pytest.CaptureFixture[str]) -> None:
-    topics = load_topics()
-    assert set(TOPIC_BYTES) == set(topics)
-    grown = {}
-    for name in topics:
-        code, out, err = _run(capsys, "help", name, "--host", "claude")
-        size = len(("\n".join(out) + "\n").encode("utf-8"))
-        assert code == 0, err
-        if size > TOPIC_BYTES[name]:
-            grown[name] = size
-    assert not grown, f"topics past their figure (set it in this PR): {grown}"
-    assert all(TOPIC_BYTES[n] < was for n, was in CUT_FROM.items()), CUT_FROM
-    assert TOPIC_BYTES["worker-shell"] < CUT_FROM["session-shell"]  # a worker's half of it
-    assert "verifier-review-box" not in topics
+def test_the_cards_stay_within_their_totals() -> None:
+    grown = []
+    for folder, figure in (
+        ("references/topics", TOPICS_TOTAL),
+        ("references", REFERENCES_TOTAL),
+    ):
+        size = sum(  # CRLF counted as LF: one figure for Linux, macOS and Windows
+            len(p.read_bytes().replace(b"\r\n", b"\n"))
+            for p in (SKILL / folder).rglob("*")
+            if p.is_file()
+        )
+        if size > figure:
+            grown.append(
+                f"{folder}: {size:,} bytes, past its figure {figure:,}: raise the figure in this "
+                "PR, or remove as much text elsewhere"
+            )
+    assert not grown, "\n".join(grown)
 
 
 # The audit list as `pr-template.md` held it before CR-615 moved it to `pr-audit.md`.
@@ -335,7 +299,7 @@ MOVED_RULES = {
 
 def test_the_audit_and_description_pages_are_in_their_cards() -> None:
     topics = load_topics()
-    for name in ("inspector-audit", "verifier-description"):
+    for name in ("inspector-audit", "verifier-description", "verifier-review-box"):
         assert name not in topics and not (REFERENCES / "topics" / f"{name}.md").exists(), name
     for card, phrases in MOVED_RULES.items():
         text = (REFERENCES / card).read_text(encoding="utf-8")

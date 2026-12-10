@@ -16,7 +16,6 @@ from chantier import plugin_files, roles_data
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 
 HOSTS = ("claude", "copilot", "t3code")
-VERSION = re.compile(r"\d+\.\d+\.\d+")
 
 
 class Topic(NamedTuple):
@@ -24,7 +23,6 @@ class Topic(NamedTuple):
     readings: list[Any]  # a str, or {"claude": str, "copilot": str}
     roles: list[str]
     trigger: str
-    review_by: str | None
 
 
 def _bad(name: str, problem: str) -> ChantierError:
@@ -100,13 +98,10 @@ def _topic(base: Path, name: str, t: Any) -> Topic:
         raise _bad(name, "roles: a non-empty list of names expected")
     if not isinstance(trigger, str) or not trigger.strip():
         raise _bad(name, "trigger: a non-empty text expected")
-    review = t.get("review_by")
-    if review is not None and not (isinstance(review, str) and VERSION.fullmatch(review)):
-        raise _bad(name, f"review_by: X.Y.Z expected, not {review!r}")
     for reading in readings:
         for form in _forms(name, reading):
             _check_reading(base, name, form)
-    return Topic(name, readings, roles, trigger, review)
+    return Topic(name, readings, roles, trigger)
 
 
 def _print_topic(topic: Topic, explicit: str | None, base: Path) -> list[str]:

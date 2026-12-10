@@ -203,36 +203,30 @@ def test_no_shared_card_says_a_commands_end_wakes_you(card: str) -> None:
         assert "`help ci`" in text and "host end-turn-background" in text, card
 
 
-def _topics_file(tmp_path: Path, reading: Any, **more: Any) -> Path:
+def _topics_file(tmp_path: Path, reading: Any) -> Path:
     (tmp_path / "a.md").write_text("# A\n\n## One\n\ntext\n\n## Two\n\nmore\n", encoding="utf-8")
     (tmp_path / "b.md").write_text("# B\n\nother\n", encoding="utf-8")
-    topic = {"readings": [reading], "roles": ["foreman"], "trigger": "when", **more}
+    topic = {"readings": [reading], "roles": ["foreman"], "trigger": "when"}
     path = tmp_path / "topics.json"
     path.write_text(json.dumps({"version": 1, "topics": {"t": topic}}), encoding="utf-8")
     return path
 
 
 @pytest.mark.parametrize(
-    ("reading", "more", "problem"),
+    ("reading", "problem"),
     [
-        ("@driver:session", {}, "@action form is not allowed"),
-        ("a.md#Three", {}, "no level-2 heading"),
-        ("a.md#One", {"review_by": "next"}, "review_by"),
+        ("@driver:session", "@action form is not allowed"),
+        ("a.md#Three", "no level-2 heading"),
     ],
-    ids=["prepared @action", "prepared missing heading", "prepared bad review_by"],
+    ids=["prepared @action", "prepared missing heading"],
 )
-def test_prepared_topics_are_refused(
-    tmp_path: Path, reading: Any, more: dict[str, Any], problem: str
-) -> None:
+def test_prepared_topics_are_refused(tmp_path: Path, reading: Any, problem: str) -> None:
     with pytest.raises(ChantierError, match=problem):
-        load_topics(_topics_file(tmp_path, reading, **more))
+        load_topics(_topics_file(tmp_path, reading))
 
 
 def test_prepared_host_map_reading_is_resolved_per_host(tmp_path: Path) -> None:
-    path = _topics_file(
-        tmp_path, {"claude": "a.md#One", "copilot": "b.md", "t3code": "b.md"}, review_by="0.16.0"
-    )
-    assert load_topics(path)["t"].review_by == "0.16.0"
+    path = _topics_file(tmp_path, {"claude": "a.md#One", "copilot": "b.md", "t3code": "b.md"})
     from chantier.commands import help as help_command  # noqa: PLC0415
 
     topic = load_topics(path)["t"]
