@@ -63,7 +63,9 @@ def _unit(d: BatchRecord, agent: str | None) -> tuple[str, Record | None]:
     if agent:
         for c in d.crs:
             if c.agent == agent:
-                return ("release-driver" if c.kind == "release" else "cr-driver"), c
+                return {"release": "release-driver", "study": "study-driver"}.get(
+                    c.kind, "cr-driver"
+                ), c
         if d.stack_agent == agent:
             return "stack-driver", d
         for o in d.orders:

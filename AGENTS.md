@@ -299,7 +299,9 @@
   the git folder and prints the short prompt that points at it, then the `=== start` block (the
   agent, models, escalation models and effort of this start, read from the configuration now; never
   part of the prompt), choosing from each list what `--offered <provider>/<model>` and
-  `--provider` say the host offers (T3 Code only; the CLI queries no host); it reads the record,
+  `--provider` say the host offers (T3 Code only; the CLI queries no host); the Chief of
+  Staff passes `--offered` limited to one entry of the study reviewer's list when the user picked
+  that entry at a study's review ask, the pick being the yes for that model and that review; it reads the record,
   the configuration, the planning folder and, for the Retro critic, the points file `--points` names (in the planning folder or the
   working folder, or at its absolute path), and records nothing; built on the user's answer simplify-cards-Q22 (F1,
   F10, F19) and the measured start readings (a Driver 44 KB, the Foreman 144 KB).
@@ -438,7 +440,8 @@
 - No model outside the role's list without the user's yes to that model; no look-alike tool or
   agent. A role's `model` and `escalation` are ordered lists, shipped or written by the user in a
   `chantier.yaml`; the next entry is taken only when the host does not offer the model before, or
-  refuses it as unavailable or unknown, or for a limit. No look-alike model, tool or agent chosen
+  refuses it as unavailable or unknown, or for a limit; or, for a study's review, the entry the
+  user picked at the ask (on T3 Code only, by `--offered`). No look-alike model, tool or agent chosen
   by chantier and no workaround in the skill or the CLI; an agent judges freely within what it has.
 - Repository text in English. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

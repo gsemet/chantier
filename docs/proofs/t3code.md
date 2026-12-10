@@ -260,6 +260,10 @@ Untested. Intended path: `delegate_task(role="review", mode="async", isolation="
 
 Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="shared", ...)`.
 
+## start-study-reviewer
+
+Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="shared", ...)`.
+
 ## message-driver
 
 Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")`.

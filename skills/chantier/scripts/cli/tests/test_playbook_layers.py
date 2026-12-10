@@ -80,7 +80,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
             assert items(node.value["model"][1])[0].value == declared, role
 
 
-def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_retro_critic() -> None:
+def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_two_critics() -> None:
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     held = {
@@ -91,7 +91,7 @@ def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_retro_critic()
         }
         for host_name, (_, block) in tree.value["hosts"][1].value.items()
     }
-    medium = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic"], "medium")
+    medium = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer"], "medium")
     assert held == {"claude": medium, "copilot": {}, "t3code": medium}
     for host_name in ("claude", "copilot"):
         assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
@@ -140,7 +140,7 @@ def test_playbook_and_a_batch_read_each_effort_now_and_no_team_line_carries_it(
     surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch)
-    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic"], "medium")
+    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer"], "medium")
     assert _efforts(plain(chantier("playbook"))[1]) == shipped
     own = surface.project / "chantier.yaml"
     put(own, "effort: low")
@@ -168,7 +168,7 @@ def test_the_driver_agent_files_carry_the_shipped_autocompact_and_the_others_200
     windows = {r: _front(agent_file(r, "claude"))[0].get("autoCompactWindow") for r in ALL_ROLES}
     assert {r: windows[r] for r in DRIVER_ROLES} == dict.fromkeys(DRIVER_ROLES, str(shipped))
     others = {r: w for r, w in windows.items() if r not in DRIVER_ROLES and w is not None}
-    assert set(others.values()) == {"200000"} and len(others) == 10, others  # noqa: PLR2004
+    assert set(others.values()) == {"200000"} and len(others) == 11, others  # noqa: PLR2004
     assert windows["board-griller"] is None
     assert all(agent_window(r) == shipped for r in DRIVER_ROLES)
 

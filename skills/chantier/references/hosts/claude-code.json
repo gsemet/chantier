@@ -120,6 +120,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -137,6 +138,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -155,6 +157,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "griller"
       ],
@@ -173,6 +176,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -190,6 +194,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -254,6 +259,19 @@
       "mark": "untested"
     },
     {
+      "capability": "start-study-reviewer",
+      "name": "Start the Study reviewer",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`Agent` with `subagent_type: chantier:study-reviewer`; `effort`: see `effort-at-start`.",
+        "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
+        "The `model` parameter from `brief`'s start block: `fable`, then `opus`, with the shipped list."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-driver",
       "name": "Message a Driver",
       "roles": [
@@ -286,6 +304,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -303,6 +322,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -356,6 +376,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "verifier"
       ],
@@ -412,7 +433,7 @@
         "foreman"
       ],
       "means": [
-        "The Spec-writer runs Opus 5.5, the two critics Fable 5.2 (then Opus 5.5); the Foreman, every Driver and the workers run Sonnet 5.5.",
+        "The Spec-writer runs Opus 5.5, the three critics Fable 5.2 (then Opus 5.5); the Foreman, every Driver and the workers run Sonnet 5.5.",
         "Each role has an ordered list, `hosts.<host>.roles.<role>.model` (`foreman` too), above `config/chantier.defaults.yml`'s; `brief` prints it.",
         "A task under escalation runs the role's `escalation` model, printed in `brief`'s start block (`coder`, `debugger`, `conflict-resolver`).",
         "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2` (Claude Fable 5.2); names work too."
@@ -613,6 +634,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -705,7 +727,7 @@
         "The plugin's mod reads the `writes: <folder>; <folder>` line of a spawn's prompt and starts the agent in the first folder (a `worktree:` line wins).",
         "That agent's Write, Edit or NotebookEdit outside every folder is refused: `refused: <path> is outside the folders this agent may write in (...); write there`.",
         "Its shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `Set-Content`, `Out-File`) follow the same rule; `git`, `gh`, `glab` and the chantier CLI pass.",
-        "Not guarded: the main session, the Release, stack and QA drivers, the Spec agents, the Griller, the Demo explorer, any agent with no `writes:` line."
+        "Not guarded: the main session, the Release, stack, QA and study Drivers, the Spec agents, the Griller, the Demo explorer, any agent with no `writes:` line."
       ],
       "mark": "untested"
     },

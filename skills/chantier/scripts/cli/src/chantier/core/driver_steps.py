@@ -66,4 +66,11 @@ DRIVER_STEPS = (
     ),
     Step("handback", "`handback {cr} ready {pr}{no_gate} --lease {n}`, then send its line to {to}"),
 )
+# A study's two steps (`next <cr>` on a CR of kind `study`): `{report}` is its report's path and
+# `{name}` the report's file name.
+STUDY_WRITE = "answer the question in your detached worktree, then write the report {report}"
+STUDY_HANDBACK = (
+    'remove your worktree, then `handback {cr} ready "{name}" --no-pr --lease {n}`, then '
+    "send its line to {to}"
+)
 HANDED_BACK = "send the hand-back line above to {to}; nothing else is due from you"

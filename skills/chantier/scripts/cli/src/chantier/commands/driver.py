@@ -33,6 +33,7 @@ from chantier.core import leases
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import refuse_study
 from chantier.core.records import LIVE, BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm
@@ -233,6 +234,7 @@ def round_(args: argparse.Namespace) -> list[str]:
     fresh = refresh_for_check(repo, batch, "driver")  # the budget is checked on the real spend
     with changes_lock(repo), RenderedBatch(repo, batch, actor="driver") as b:
         c = b.cr(args.cr)
+        refuse_study(c)
         if c.status not in LIVE:
             raise ChantierError(f"{args.cr} is {c.status}: no Driver to run a round")
         leases.claim(b, c.id, args.lease, what=f"round {c.id}", required=True)
@@ -291,6 +293,8 @@ def _handback_locked(
     ):
         c = live_cr(b, args.cr, args.result)
         _check_not_held(c)
+        if args.result == "ready" and not getattr(args, "no_pr", False):
+            refuse_study(c)
         was_blocked = c.status == "blocked"  # a ready hand-back from the Driver that blocked
         if not was_blocked:  # a blocked hand-back ended the lease already
             leases.claim(b, c.id, args.lease, what=f"handback {c.id}", required=True)

@@ -106,6 +106,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
 
+## start-study-reviewer
+
+Mark: untested (card: the row for the study's review)
+
+No trial recorded on this host.
+
 ## message-driver
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

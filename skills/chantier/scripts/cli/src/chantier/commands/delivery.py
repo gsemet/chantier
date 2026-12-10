@@ -227,8 +227,7 @@ def _refuse_foreign(
 
 
 def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | None, list[str]]:
-    """Whether the PR's head holds the CR's archive (None when the project asks for none), and
-    what is off when it does not."""
+    """Whether the head holds the CR's archive (None when none is asked), and what is off if not."""
     where = archive_path(repo, c)
     if not where:
         return None, []
@@ -249,6 +248,7 @@ def ship(args: argparse.Namespace) -> list[str]:
     left or abandoned release's changes (`release_rail.py`). No flag skips any."""
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
+    no_pr.refuse_study(c)
     what = f"ship {c.id}"
     refuse_hold(c.id, what, args.lease, args.hold)
     leases.require(repo, d, c.id, args.lease, what, ended_ok=True)

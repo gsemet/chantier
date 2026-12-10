@@ -25,11 +25,12 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
     table = driver_table()
     assert sorted(cells[0].strip("`") for cells in table) == sorted(DRIVERS)
     started = [BACKTICKED.findall(cells[1]) for cells in table]
-    assert sorted(t[0] for t in started) == ["order qa", "take <cr>", "take <cr>", "take stack"]
+    assert sorted(t[0] for t in started) == ["order qa", *["take <cr>"] * 3, "take stack"]
     assert sorted(k for t in started if t[0] == "take <cr>" for k in t[1:]) == [
         "change",
         "fix",
         "release",
+        "study",
     ]
     for cells in table:
         role = cells[0].strip("`")
@@ -38,7 +39,7 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
         assert (SKILL / "references" / card).is_file()
         assert cells[3].strip("`") == "none" or role == "cr-driver"
         assert cells[4] in {"yes", "none"}
-        assert (cells[5] == "none") == (role == "qa-driver")
+        assert (cells[5] == "none") == (role in {"qa-driver", "study-driver"})
         assert cells[5] in {"own branch", "batch branches", "none"}
         head = _front(agent_file(role, host))[0]["description"]
         assert "Started by the steering session" in head

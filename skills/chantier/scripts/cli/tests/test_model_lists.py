@@ -26,10 +26,11 @@ LOOK = ["claude-sonnet-5-5", "gemini-4-hydrogen", "gpt-5.6-luna"]
 CRITIC = ["claude-fable-5-2", "gemini-4-neon", "gpt-6.2-astra", "claude-opus-5-5", "gpt-6.1-sol"]
 COPILOT_CRITIC = [m.replace("5-5", "5.5").replace("5-2", "5.2") for m in CRITIC]
 ESCALATED = ("coder", "debugger", "conflict-resolver")
-CRITICS = ("retro-critic", "spec-critic")
+CRITICS = ("retro-critic", "spec-critic", "study-reviewer")
 T3 = {
     **dict.fromkeys(["spec-writer", "board-griller"], BIG),
     **dict.fromkeys(["foreman", "cr-driver", "stack-driver", "release-driver"], STEER),
+    "study-driver": STEER,
     **dict.fromkeys(["qa-driver", "conflict-resolver", "debugger", "verifier"], STEER),
     **dict.fromkeys(["coder", "inspector"], CODE),
     **dict.fromkeys(["investigator", "demo-explorer"], LOOK),
@@ -37,7 +38,7 @@ T3 = {
 }
 COPILOT = {
     "claude-opus-5.5": "board-griller spec-writer release-driver stack-driver",
-    "claude-sonnet-5.5": "cr-driver foreman qa-driver",
+    "claude-sonnet-5.5": "cr-driver foreman qa-driver study-driver",
     "gpt-6.1-sol": "coder inspector",
     "gpt-6.1-terra": "conflict-resolver debugger verifier",
     "gpt-5.6-luna": "demo-explorer investigator",

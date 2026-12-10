@@ -11,6 +11,7 @@
         "release-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "chief-of-staff",
         "foreman",
         "griller"
@@ -32,7 +33,8 @@
         "demo-explorer",
         "spec-writer",
         "spec-critic",
-        "retro-critic"
+        "retro-critic",
+        "study-reviewer"
       ],
       "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English",
       "review_by": "0.16.0"
@@ -86,6 +88,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "foreman",
         "chief-of-staff"
@@ -135,7 +138,8 @@
       "roles": [
         "cr-driver",
         "stack-driver",
-        "release-driver"
+        "release-driver",
+        "study-driver"
       ],
       "trigger": "a message from or to the steering session"
     },

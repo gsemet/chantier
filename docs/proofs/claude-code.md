@@ -107,6 +107,12 @@ Mark: untested (card: the agent: unproved until a retro is cut this way. Trial: 
 
 Card row: Start the Retro critic (Foreman, Chief of Staff).
 
+## start-study-reviewer
+
+Mark: untested (card: the agent: unproved until a study's report is reviewed this way. Trial: the first study CR a batch holds, the Chief of Staff's transcript showing the agent and its model)
+
+Card row: Start the Study reviewer (Chief of Staff).
+
 ## message-driver
 
 Mark: proved (card: proved, same)

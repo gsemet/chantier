@@ -20,9 +20,9 @@ from chantier.cli import main as chantier_main
 from chantier.roles_data import KINDS, WRITES, load_roles
 
 CHECK = load_script("roles_check", PLUGIN_ROOT / "scripts" / "roles_check.py")
-AGREE = "roles: 18 roles, 15 wrappers on 2 hosts agree"
+AGREE = "roles: 20 roles, 17 wrappers on 2 hosts agree"
 STEERING = ("chief-of-staff", "griller", "foreman")
-ROLE_COUNT = 18
+ROLE_COUNT = 20
 CLAUDE, COPILOT = "agents/coder.md", "com.github.copilot/agents/chantier-coder.agent.md"
 DATA = "skills/chantier/roles.yaml"
 

@@ -37,6 +37,7 @@ ROLES = (
     "stack-driver",
     "qa-driver",
     "release-driver",
+    "study-driver",
     "investigator",
     "coder",
     "inspector",
@@ -47,6 +48,7 @@ ROLES = (
     "spec-writer",
     "spec-critic",
     "retro-critic",
+    "study-reviewer",
 )
 EVENTS = ("subagent.started", "subagent.completed", "subagent.failed")
 ENDED = ("subagent.completed", "subagent.failed")

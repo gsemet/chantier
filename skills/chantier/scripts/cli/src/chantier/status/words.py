@@ -203,8 +203,9 @@ def notify(repo: Repo, d: BatchRecord, c: CrEntry, pr: str) -> tuple[str, str]:
     """The now and next lines of a ready CR, by the word it reads."""
     word = ready_word(d, c, repo)
     if word == FINDINGS_READY:
+        verdict = no_pr.verdict_words(c) or "a study"
         return (
-            f"{no_pr.findings_words(c).capitalize()}: no PR; {no_pr.verdict_words(c)}; "
+            f"{no_pr.findings_words(c).capitalize()}: no PR; {verdict}; "
             "it waits for the user's acceptance.",
             "The user's `order accept`, then the archive.",
         )

@@ -7,7 +7,7 @@ from typing import Any
 from chantier.core import ended
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import holds_no_place
+from chantier.core.no_pr import holds_no_place, is_study
 from chantier.core.records import (
     LIVE,
     BatchRecord,
@@ -105,6 +105,7 @@ def _open_owner(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
             and x.id != c.id
             and x.status not in ENDED
             and not holds_no_place(x)
+            and not is_study(x)
         ),
         None,
     )
@@ -112,12 +113,14 @@ def _open_owner(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
 
 def candidates(crs: list[CrEntry], c: CrEntry, mode: str | None) -> list[CrEntry]:
     """A dependent's candidates, in this order: in a series batch the open CR whose branch its
-    `start_on` names (once it left `queued`), then its open `after` CRs in the order of `after`."""
+    `start_on` names (once it left `queued`), then its open `after` CRs in the order of `after`;
+    no study (it has no branch to stand on)."""
     found = {x.id: x for x in crs}
     out: list[CrEntry] = []
     if mode == "series" and c.status != "queued" and (owner := _open_owner(crs, c)):
         out.append(owner)
-    out += [found[i] for i in c.after if i in found and found[i].status not in ENDED]
+    after = [found[i] for i in c.after if i in found]
+    out += [x for x in after if x.status not in ENDED and not is_study(x)]
     return out
 
 
@@ -151,10 +154,12 @@ def base_owner(crs: list[CrEntry], c: CrEntry, mode: str | None) -> CrEntry | No
 
 def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
     """In a series, the nearest CR below `c` in the order (`releases.ranked`), a release
-    included, that is no fix of a release that stays, not cancelled or abandoned, not out of
-    order and not handed back with no PR (it holds no place); a merged one counts, it is met. None
-    for a release (its waits say what is under it) and for such a fix."""
-    if not is_change(crs, c):
+    included, that is no fix of a release that stays, no study, not cancelled or abandoned, not
+    out of order and not handed back with no PR (it holds no place); a merged one counts, it is
+    met. None
+    for a release (its waits say what is under it), for such a fix and for a study (no place in
+    the order)."""
+    if not is_change(crs, c) or is_study(c):
         return None
     order = ranked(crs)
     ids = [x.id for x in order]
@@ -166,6 +171,7 @@ def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
             if not fix_apart(crs, x)
             and x.status not in {"cancelled", ABANDONED}
             and not holds_no_place(x)
+            and not is_study(x)
             and not out_of_order(crs, x, "series")
         ),
         None,

@@ -7,7 +7,13 @@ from collections.abc import Callable
 
 from chantier.commands.crs import filed_fix, fix_folder, grant_line
 from chantier.commands.gate_run import stop_gate, stopped_line
-from chantier.commands.joining import add_cr, check_joins, join_cr, join_paths
+from chantier.commands.joining import (
+    add_cr,
+    check_joins,
+    check_study_file,
+    join_cr,
+    join_paths,
+)
 from chantier.commands.opening import declare_dependencies
 from chantier.commands.orders_abandon import abandon
 from chantier.commands.orders_accept import accept
@@ -94,6 +100,7 @@ def _add_fix(w: Word, release: str) -> list[str]:
     if (folder := fix_folder(b, rel, w.note)) is None:
         check_joins(b.repo, [w.note], kinds=["fix"])
     else:  # the filing and the join, before the first change
+        check_study_file(b.repo, b.repo.planning_path(w.note, "fix"), folder)
         made = [folder, folder / "intake" / "request.md", folder / "03-change-spec.md"]
         b.repo.check_publish([*made, *join_paths(b.repo, [folder])])
     fix = add_cr(b, filed_fix(b, rel, w.note), kind="fix")

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import out_of_place
+from chantier.core.no_pr import is_study, out_of_place
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import (
     fix_apart,
@@ -52,12 +52,14 @@ def in_order(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> list[
     """The open CRs that stand in the order of a stack or a series, bottom first
     (`releases.ranked`: each release above every CR it waits for, below every other). Outside it:
     a fix of a release that stays, a release whose PR is merged (for the order it counts as
-    merged), a CR held, parked or depending on one, and a CR `out_of_place` (ended, of `landed`:
-    seen merged on the forge, see `hub.journal.seen_merged`, or handed back with no PR)."""
+    merged), a CR held, parked or depending on one, a study (in any state: it has no branch), and
+    a CR `out_of_place` (ended, of `landed`: seen merged on the forge, see
+    `hub.journal.seen_merged`, or handed back with no PR)."""
     return [
         x
         for x in ranked(b_data.crs)
         if not out_of_place(x, landed)
+        and not is_study(x)
         and not fix_apart(b_data.crs, x)
         and not merged_release(x)
         and not out_of_order(b_data.crs, x, b_data.mode)
@@ -203,7 +205,8 @@ def _nearest_open(
     """The open dependency of `c` that sits highest in `chain`, whatever its place in `after`,
     with that place; a dependency outside the chain (a fix CR) ranks below every CR of it (-1)."""
     ids = [x.id for x in chain(b_data)]
-    ranked = [(ids.index(x.id) if x.id in ids else -1, x) for x in _open_after(b_data, c, landed)]
+    open_ = [x for x in _open_after(b_data, c, landed) if not is_study(x)]  # no branch of theirs
+    ranked = [(ids.index(x.id) if x.id in ids else -1, x) for x in open_]
     return max(ranked, key=lambda r: r[0], default=None)
 
 
@@ -217,7 +220,9 @@ def start_on_for(
     series rule gives). None in a parallel batch and for any other CR; a stack CR with an open
     dependency gets none, its base follows its dependencies' places. A CR of `landed` (its PR seen
     merged on the forge) reads as ended, and no CR starts on the branch of one that carries a
-    release's changes."""
+    release's changes. None for a study: it has no branch."""
+    if is_study(c):
+        return None
     if b_data.mode == "series":
         pred = series_predecessor(b_data.crs, c)
         on = pred is not None and _open_pred(pred, landed) and not marked(pred)
@@ -240,6 +245,7 @@ def _start_owner(b_data: BatchRecord, c: CrEntry, landed: frozenset[str]) -> CrE
     owner = next((x for x in b_data.crs if x.branch == c.start_on), None) if c.start_on else None
     live = (
         owner is not None
+        and not is_study(owner)
         and not out_of_place(owner, landed)
         and not merged_release(owner)
         and not out_of_order(b_data.crs, owner, b_data.mode)
@@ -268,9 +274,10 @@ def _dependent_base(b_data: BatchRecord, c: CrEntry) -> str | None:
 
 
 def _outside_base(b_data: BatchRecord, c: CrEntry, default: str) -> str | None:
-    """The base of a CR out of order, before the series and stack rules: an apart CR is on the
-    default branch, a dependent on its base owner's branch; None for any other CR."""
-    return default if apart(c) else _dependent_base(b_data, c)
+    """The base of a CR out of order, before the series and stack rules: an apart CR and a study
+    (it has no branch) are on the default branch, a dependent on its base owner's branch; None for
+    any other CR."""
+    return default if apart(c) or is_study(c) else _dependent_base(b_data, c)
 
 
 def stack_start(
@@ -312,7 +319,8 @@ def start_base(
     under it, with none or once its PR is merged the default branch. A series batch: the previous
     CR's branch. A stack batch, for a change CR: `stack_start`. Otherwise (a parallel batch, a
     release's fix): the branch of its last open dependency in the order of `after`, else the
-    default branch. `landed`: the CRs seen merged on the forge, read as ended."""
+    default branch; a study's is the default branch, and no CR's is a study's. `landed`: the CRs
+    seen merged on the forge, read as ended."""
     default: str = repo.config["default_branch"]
     if c.kind == "release":
         top = None if merged_release(c) else top_cr(b_data, c, landed)
@@ -333,7 +341,7 @@ def start_base(
     if stackable and not held_owner and (not c.stacked or c.start_on):  # an owner out of order
         return stack_start(b_data, c, repo, landed)
     if c.after and not apart_fix:
-        open_ = _open_after(b_data, c, landed)
+        open_ = [x for x in _open_after(b_data, c, landed) if not is_study(x)]
         if open_:
             return open_[-1].branch
     return default
@@ -354,7 +362,7 @@ def stack_base(
     place, the default branch). `landed`: the CRs seen merged on the forge, read as ended (the
     stacked rule skips them, `stack_start` and `start_base` take them as they are)."""
     default: str = repo.config["default_branch"]
-    if c.kind == "release":
+    if c.kind == "release" or is_study(c):
         return start_base(b_data, c, repo, landed)
     if (outside := _outside_base(b_data, c, default)) is not None:
         return outside

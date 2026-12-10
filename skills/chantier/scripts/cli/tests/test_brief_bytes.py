@@ -28,7 +28,9 @@ the QA driver's and the demo explorer's by the card line that points at the proj
 guideline. CR-611 raised
 the Chief of Staff's by its factory lines and the Foreman's by the factory batch's retro rule.
 CR-614 raised the Inspector's and the Verifier's by the audit and description pages their cards
-now hold, and the other cards' by the words of their `Shell:` line.
+now hold, and the other cards' by the words of their `Shell:` line. CR-612 added the study
+Driver's and the study reviewer's figures, and raised the Chief of Staff's, the Foreman's and both
+Grillers' by the lines on a study.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -47,6 +49,7 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 7_750,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
+    "study-driver": 4_600,
     "coder": 4_400,
     "conflict-resolver": 4_200,
     "debugger": 4_000,
@@ -55,12 +58,13 @@ BRIEF_BYTES: dict[str, int] = {
     "verifier": 8_600,
     "spec-writer": 3_300,
     "spec-critic": 3_000,
-    "board-griller": 2_900,
+    "board-griller": 3_000,
     "retro-critic": 3_000,
+    "study-reviewer": 2_400,
     "demo-explorer": 3_000,
-    "chief-of-staff": 10_500,
-    "griller": 6_300,
-    "foreman": 7_500,
+    "chief-of-staff": 11_100,
+    "griller": 6_600,
+    "foreman": 7_600,
 }
 
 

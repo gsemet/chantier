@@ -3,9 +3,11 @@ says, and its words. One definition, for every reader."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from chantier.core.ended import DONE, ENDED
+from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import CrEntry
 
@@ -19,6 +21,30 @@ NOT_VERIFIED = "NOT VERIFIED"
 NO_VERDICT = "no verdict"
 FINDINGS_READY = "findings ready"  # a CR handed back ready with no PR, in every ready CR's place
 WARNING = "warning: "
+STUDY = "study"  # the kind of a CR whose result is a report, never a PR
+STUDY_REPORT = "04-study-report.md"  # a study's report, in its CR's folder
+STUDY_LINE = re.compile(r"^kind:[ \t]*study[ \t\r]*$", re.MULTILINE)
+
+
+def says_study(text: str) -> bool:
+    """A specification marked a study: its `kind: study` line, under the title, before the first
+    section."""
+    header = re.split(r"^##\s", text, maxsplit=1, flags=re.MULTILINE)[0]
+    return STUDY_LINE.search(header) is not None
+
+
+def is_study(c: CrEntry) -> bool:
+    return c.kind == STUDY
+
+
+def refuse_study(c: CrEntry) -> None:
+    """Refuse a step that ships a PR: a study opens none."""
+    if is_study(c):
+        raise ChantierError(
+            f"refused: {c.id} is a study: it opens no PR; its Driver hands back with "
+            f"handback {c.id} ready <report> --no-pr",
+            EXIT_PRECONDITION,
+        )
 
 
 def findings_ready(c: CrEntry) -> bool:
@@ -39,7 +65,10 @@ def out_of_place(c: CrEntry, landed: frozenset[str] = frozenset()) -> bool:
 
 
 def qualifier(c: CrEntry) -> str:
-    """`, NOT VERIFIED` or `, no verdict` after the word, when that is so."""
+    """`, NOT VERIFIED` or `, no verdict` after the word, when that is so. A study has no Verifier
+    by design: it has none."""
+    if is_study(c):
+        return ""
     verdict = c.no_pr.verdict if c.no_pr is not None else VERIFIED
     return "" if verdict == VERIFIED else f", {verdict}"
 
@@ -49,9 +78,9 @@ def findings_words(c: CrEntry) -> str:
 
 
 def verdict_words(c: CrEntry) -> str:
-    """The verdict as the hand-back saw it, with the head it was read at."""
+    """The verdict as the hand-back saw it, with the head it was read at; none for a study."""
     seen = c.no_pr
-    if seen is None:
+    if seen is None or is_study(c):
         return ""
     at = f" at {seen.head[:7]}" if seen.head else ""
     older = f" (VERIFIED at {seen.verified[:7]}, an older head)" if seen.verified else ""
@@ -67,6 +96,8 @@ def summary(c: CrEntry) -> str:
     n = len(seen.commits)
     commits = f"{n} commit{'' if n == 1 else 's'} of its own"
     parts = [verdict_words(c), "own commits not counted" if seen.uncounted else commits]
+    if is_study(c):
+        parts = ["a study: its report is its result"]
     if seen.above:
         parts.append(f"held above by {', '.join(seen.above)}")
     if seen.pr:
@@ -74,12 +105,15 @@ def summary(c: CrEntry) -> str:
     return "; ".join(parts)
 
 
+def warnings_of(c: CrEntry) -> list[str]:
+    """Each warning the hand-back recorded, as a line."""
+    return [] if c.no_pr is None else [f"{WARNING}{w}" for w in c.no_pr.warnings]
+
+
 def warning_lines(c: CrEntry) -> list[str]:
     """The verdict and each warning the hand-back recorded, as lines to show the user."""
-    seen = c.no_pr
-    if seen is None:
-        return []
-    return [verdict_words(c), *(f"{WARNING}{w}" for w in seen.warnings)]
+    verdict = verdict_words(c)
+    return [*([verdict] if verdict else []), *warnings_of(c)]
 
 
 DONE_RESULT = "- Result: done without a PR"  # the line of `delivery.md` that says a CR ended done
@@ -115,7 +149,7 @@ def accepted_trace(c: CrEntry) -> list[str]:
     kept = seen.commits or seen.uncounted
     return [
         *([f"Findings: {seen.findings}"] if seen.findings else []),
-        f"Verdict: {verdict_words(c).removeprefix('verdict: ')}",
+        *([] if is_study(c) else [f"Verdict: {verdict_words(c).removeprefix('verdict: ')}"]),
         *([f"Branch kept: {c.branch} at {seen.head[:7] or '?'}"] if kept and c.branch else []),
         *(f"Own commit: {x}" for x in seen.commits),
         *(["Own commits: not counted"] if seen.uncounted else []),

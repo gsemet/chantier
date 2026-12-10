@@ -22,6 +22,7 @@ from chantier.core import leases
 from chantier.core.batch import check_epoch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
+from chantier.core.no_pr import refuse_study
 from chantier.core.records import RunRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import move_first
@@ -311,6 +312,7 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     at the end on the record then; the run, its exit code and its events do not change."""
     repo = Repo.find()
     batch, data, c = batch_cr(repo, args.cr, args.batch)
+    refuse_study(c)
     wt = cr_worktree(c)
     if args.first:
         return _gate_first(args, repo, batch)
