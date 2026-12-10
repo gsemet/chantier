@@ -177,12 +177,17 @@ def _reminder(repo: Repo, number: str, held: issue_claims.Entry) -> str | None:
 
 def reminders(repo: Repo) -> list[str]:
     """One line per issue whose label or state comment is behind its CR, while listening. It
-    never fails the command that prints it."""
+    never fails the command that prints it, and an issue it cannot read hides no other."""
     try:
         if not listening.listening(repo):
             return []
         found = issue_claims.entries(issues_file.read(repo)[0])
-        lines = [_reminder(repo, n, held) for n, held in sorted(found.items())]
     except (ChantierError, OSError, ValueError) as e:
         return [f"issue: reminders not read: {e}"]
+    lines: list[str | None] = []
+    for number, held in sorted(found.items()):
+        try:
+            lines.append(_reminder(repo, number, held))
+        except (ChantierError, OSError, ValueError) as e:
+            lines.append(f"issue: #{number} reminder not read: {e}")
     return [x for x in lines if x]

@@ -18,6 +18,7 @@ from conftest import Chantier, sh
 from watch_fakes import FakeBoard, served
 
 from chantier import __version__
+from chantier.board.seats import SEAT_CHECK_S
 from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
@@ -26,7 +27,7 @@ from chantier.hub import issue_claims, issue_comments, issues_file, journal, lis
 from chantier.hub import lock as hub_lock
 from chantier.hub.watch import EVENTS, Watch
 from chantier.hub.watch_cmd import run
-from chantier.hub.watch_reads import Rules
+from chantier.hub.watch_reads import Rules, seat_moved
 from chantier.plugin_sessions import session_roles
 from chantier.roles_data import load_roles, roles_file
 
@@ -228,6 +229,23 @@ def test_the_issue_griller_s_watcher_ends_once_its_claim_is_gone_or_old(
     clock.fix(at)
     reason = w.poll(100.0)
     assert reason is not None and w.lines(reason)[-1].startswith(line)
+    w.close()
+
+
+@pytest.mark.parametrize("served_too", [True, False])
+def test_the_issue_griller_s_watcher_never_ends_on_another_session_s_seat(
+    repo: Path, listened: Repo, served_too: bool
+) -> None:
+    write_seat(repo, "sess-chief")
+    assert seat_moved(listened, SESSION)  # what ends any other session's watcher
+    enter(listened, session=SESSION, last_at=NOW)
+    board = served(listened) if served_too else FakeBoard(listened)
+    w = griller(listened, board)
+    reason = [w.poll(t) for t in (0.0, SEAT_CHECK_S, 3 * 3600.0)][-1]
+    if served_too:
+        assert reason is None
+    else:  # with no board it says so, never that the seat moved
+        assert reason is not None and "no board running" in w.lines(reason)[-1]
     w.close()
 
 

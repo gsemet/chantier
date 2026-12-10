@@ -95,6 +95,17 @@ def test_status_reminds_of_an_issue_behind_its_cr_while_listening(
     assert reminded(chantier, *command) == []
 
 
+def test_an_issue_that_cannot_be_read_hides_no_other_reminder(
+    repo: Path, chantier: Chantier, listened: Repo
+) -> None:
+    folder(repo, "2-backlog/P2/x")
+    enter(listened, "1", cr="/outside/the/planning/folder")
+    enter(listened, cr="2-backlog/P2/x")
+    broken, line = reminded(chantier)
+    assert broken.startswith("issue: #1 reminder not read: path must be inside")
+    assert line.startswith("issue: #42 (2-backlog/P2/x) shows nothing, now backlog, P2")
+
+
 def test_sync_prints_the_commands_records_them_and_reminds_when_the_cr_moves(
     repo: Path, chantier: Chantier, listened: Repo
 ) -> None:
