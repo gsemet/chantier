@@ -70,6 +70,7 @@ def set_summary(args: argparse.Namespace) -> list[str]:
     """Store the title and summary an agent gives, refresh the origin from the `issue:` line, and
     record the covered files' checksums when the summary is set or confirmed."""
     repo = Repo.find()
+    repo.store.take_unpublished(args.unpublished)
     folder = _cr_folder(repo, stage_layout(repo), args.folder)
     title = None if args.title is None else one_line(args.title, "title", TITLE_MAX)
     text = None if args.summary is None else one_line(args.summary, "summary", SUMMARY_MAX)

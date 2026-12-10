@@ -12130,6 +12130,25 @@ def surface_writer(tmp: Path) -> None:
     check("the board stopped, `file` is refused with the writer's text and the folder is unchanged",
           "the surface's writer is not running: nothing written" in w.last_stderr and before == after,
           w.last_stderr)
+    # an isolated Griller, with no server: it files and records an answer, unpublished
+    _, out = w.chantier("file", "Isolated idea", "--unpublished")
+    item = w.surface / out[0].removeprefix("filed ").split(";", 1)[0]
+    (item / "02-answers.md").write_text("# Decisions\n\nAn answer recorded with no server.\n")
+    _, said = w.chantier("summary", "set", item, "--title", "Isolated idea", "--summary",
+                         "Filed with no server.", "--unpublished")
+    check("with no server, `file` and `summary set --unpublished` write and say `not published`",
+          all(any(x.startswith("writer: ") and "not published" in x for x in lines)
+              for lines in (out, said)), f"{out} {said}")
+    rel = item.relative_to(w.surface).as_posix()
+    kept = [f"{rel}/{name}" for name in ("intake/request.md", "02-answers.md", "summary.json")]
+    bp = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
+    try:
+        Link(bp.line())
+        check("a server started later publishes the filed CR and its recorded answer, once",
+              until(lambda: all(origin_files().splitlines().count(f) == 1 for f in kept)),
+              origin_files())
+    finally:
+        bp.stop()
 
 
 def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None:

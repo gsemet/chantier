@@ -230,5 +230,6 @@ instructions, with a missing agent, a refused tool or an unknown model. Foreman 
 the Claude Desktop app, the Copilot App or a T3 Code thread ([supported hosts](hosts.md)); with no argument, direct mode is used where the host
 cannot start a Foreman session, and a forced `foreman` there is refused with the reason. On a planning surface, a command that
 writes the plan is refused while no surface server runs, and nothing is written: it says to start
-the surface server. It tells you which condition failed and what you can do; it
+the surface server (a Griller with no Chief of Staff on this machine still files and grills the
+inbox and the backlog, kept there unpublished). It tells you which condition failed and what you can do; it
 never offers a workaround.

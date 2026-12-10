@@ -11,6 +11,7 @@ from chantier.store.base import (
     LOCAL_FILES,
     PUBLISHES,
     REFUSES_WITHOUT_PUBLISHER,
+    is_local_stage,
     is_published,
 )
 from chantier.store.folder import FolderStore
@@ -20,7 +21,8 @@ from chantier.writer import lines
 class SurfaceStore(FolderStore):
     """The same files as `FolderStore`, the project's configuration file beside them, and the
     refusal of a published write while the surface's writer does not run (its `writer` entry in
-    the surface's git folder)."""
+    the surface's git folder), but a write of the inbox or the backlog asked with
+    `--unpublished`."""
 
     features = frozenset({PUBLISHES, LOCAL_FILES, REFUSES_WITHOUT_PUBLISHER})
 
@@ -28,20 +30,34 @@ class SurfaceStore(FolderStore):
         super().__init__(changes)
         self.project = project
         self.git_dir = git_dir
+        self.unpublished: bool | None = None  # None: the command declares no `--unpublished`
+
+    def take_unpublished(self, asked: bool) -> None:
+        self.unpublished = asked
 
     def check_publish(
         self, rels: list[str], *, config: bool = False, command: str | None = None
     ) -> None:
         """The paths stay in the folder; a published path, or the configuration, needs a live
-        writer: with none, exit 2 and nothing changes. One look at the entry per call."""
+        writer: with none, exit 2 and nothing changes, but with `--unpublished` and every path in
+        the inbox or the backlog. One look at the entry per call."""
         super().check_publish(rels, config=config, command=command)
-        if not (config or any(is_published(rel) for rel in rels)):
+        published = [rel for rel in rels if is_published(rel)]
+        if not (config or published):
             return
-        if lines.refused(self.git_dir):
-            raise ChantierError(
-                lines.refusal(command or "chantier", self.git_dir), EXIT_PRECONDITION
-            )
-        lines.wrote(self.git_dir)  # the command's output says whether the writer pushed it
+        if not lines.refused(self.git_dir):
+            lines.wrote(self.git_dir)  # the command's output says whether the writer pushed it
+            return
+        local = not config and all(is_local_stage(rel) for rel in published)
+        if local and self.unpublished:
+            lines.wrote_unpublished(self.git_dir)
+            return
+        raise ChantierError(
+            lines.refusal(
+                command or "chantier", self.git_dir, hint=local and self.unpublished is False
+            ),
+            EXIT_PRECONDITION,
+        )
 
     @property
     def config_path(self) -> Path:

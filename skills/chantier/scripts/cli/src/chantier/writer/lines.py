@@ -1,6 +1,7 @@
 """The texts of the writer (the spec's C.10 and C.8), written once: the `writer:` line by state,
 the refusal of a write with no writer, and the line a command adds when its write is not pushed
-yet. It imports no module that imports `core.repo`, so the store can use it."""
+yet or is made unpublished. It imports no module that imports `core.repo`, so the store can use
+it."""
 
 from __future__ import annotations
 
@@ -18,6 +19,12 @@ START = (
     "command), or, on a host that cannot run the watcher, $CHANTIER serve --seat <session id> "
     "--forge-always"
 )
+REFUSED = (  # what a `writer:` line says while no writer runs
+    "writes to the surface are refused (but the inbox's and the backlog's, written with "
+    "`--unpublished`, kept on this machine unpublished; for an isolated Griller: `help "
+    "griller-offline`)"
+)
+HINT = "; an isolated Griller: add `--unpublished` (`help griller-offline`)"
 LIVE_STATES = ("synced", "pending", "syncing")  # the writer publishes: P13 is `ok`
 FAILING_STATES = ("blocked", "stopped")  # P13 `FAIL`s; offline, conflict and off `warn`
 
@@ -56,8 +63,13 @@ def stopped_text(entry: dict[str, Any]) -> str:
     )
 
 
-def refusal(command: str, git_dir: Path) -> str:
-    """The error text of a published write with no live writer (C.8), without `error: `."""
+def refusal(command: str, git_dir: Path, hint: bool = False) -> str:
+    """The error text of a published write with no live writer (C.8), without `error: `; `hint`
+    for a write `--unpublished` would have let through."""
+    return _refusal(command, git_dir) + (HINT if hint else "")
+
+
+def _refusal(command: str, git_dir: Path) -> str:
     entry = state.live_entry(git_dir, state.WRITER)
     if entry is not None and entry.get("state") == "stopped":
         return f"{command}: {stopped_text(entry)}: nothing written"
@@ -140,19 +152,17 @@ def state_line(entry: dict[str, Any], older: dict[str, Any] | None = None) -> st
         return "writer: syncing"
     if kind == "stopped":
         return (
-            f"writer: stopped: {entry.get('text') or 'unknown'}; writes to the surface are "
-            f"refused; for the Chief of Staff: restart: {START}"
+            f"writer: stopped: {entry.get('text') or 'unknown'}; {REFUSED}; "
+            f"for the Chief of Staff: restart: {START}"
         )
     if kind in lines:
         return lines[kind](entry)
     if older is not None:
         return (
-            f"writer: not running: {older_text(older)}; writes to the surface are refused; "
+            f"writer: not running: {older_text(older)}; {REFUSED}; "
             f"for the Chief of Staff: {_then(older)}"
         )
-    return (
-        f"writer: not running: writes to the surface are refused; for the Chief of Staff: {START}"
-    )
+    return f"writer: not running: {REFUSED}; for the Chief of Staff: {START}"
 
 
 def pending_why(entry: dict[str, Any]) -> str | None:
@@ -177,6 +187,7 @@ def note(entry: dict[str, Any]) -> str | None:
 
 
 _WROTE: set[Path] = set()  # the git folders of the surfaces this command wrote to (published)
+_UNPUBLISHED: set[Path] = set()  # and those it wrote to with no writer (`--unpublished`)
 
 
 def wrote(git_dir: Path) -> None:
@@ -185,16 +196,33 @@ def wrote(git_dir: Path) -> None:
     _WROTE.add(git_dir)
 
 
+def wrote_unpublished(git_dir: Path) -> None:
+    """A write passed the store's check with no live writer: the command's output says so."""
+    _UNPUBLISHED.add(git_dir)
+
+
+def unpublished_line(entry: dict[str, Any] | None) -> str:
+    """The line of a write kept on this machine: `entry` is the stopped writer's, or None."""
+    kind = "not running" if entry is None else f"stopped: {entry.get('text') or 'unknown'}"
+    return (
+        f"writer: {kind}: written on this machine, not published; a surface server started "
+        "later publishes it"
+    )
+
+
 def forget() -> None:
     _WROTE.clear()
+    _UNPUBLISHED.clear()
 
 
 def notes() -> list[str]:
-    """The `not pushed yet` lines of the surfaces this command wrote to, then forgotten."""
-    found = [
+    """The `not published` and `not pushed yet` lines of the surfaces this command wrote to,
+    then forgotten."""
+    found = [unpublished_line(state.live_entry(g, state.WRITER)) for g in sorted(_UNPUBLISHED)]
+    found += [
         n
         for g in sorted(_WROTE)
         if (n := note(state.live_entry(g, state.WRITER) or {})) is not None
     ]
-    _WROTE.clear()
+    forget()
     return found

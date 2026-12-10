@@ -22,6 +22,9 @@ from chantier.writer import lines as writer
 
 ACTIONS = ("write", "claim", "push")
 REWRITE = "a rewrite uses --force-with-lease (floor rule 2)"
+UNPUBLISHED_WRITE = (
+    "write: inbox and backlog: allowed with --unpublished, kept on this machine, not published"
+)
 
 
 def access(args: argparse.Namespace) -> list[str]:
@@ -30,6 +33,8 @@ def access(args: argparse.Namespace) -> list[str]:
     out = [_session_line(repo)]
     if action in (None, "write"):
         out.append(_write_line(repo))
+        if repo.external and writer.refused(repo.git_dir):
+            out.append(UNPUBLISHED_WRITE)
     if cr is not None:
         found = _find(repo, cr, args.batch)
         if action in (None, "claim"):

@@ -58,6 +58,7 @@ def init(args: argparse.Namespace) -> list[str]:
 
 def file_cr(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
+    repo.store.take_unpublished(args.unpublished)
     if args.item.startswith("@"):
         source = Path(args.item[1:]).expanduser()
         if not source.is_absolute():
@@ -104,6 +105,8 @@ def triage(args: argparse.Namespace) -> list[str]:
     if getattr(args, "note", None) is not None and not done:
         raise ChantierError("--note goes with `triage <item> --done` alone", EXIT_USAGE)
     repo = Repo.find()
+    if args.priority or args.inbox:  # the moves `--unpublished` covers
+        repo.store.take_unpublished(args.unpublished)
     if marked:
         return mark_running_batch(repo, args.item)
     if done:

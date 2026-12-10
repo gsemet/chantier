@@ -19,6 +19,7 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 - At "grilled enough?" and at each spec-writer start, ask the destination: the next batch (recommended) or the running batch when one is open. The last `Destination:` line is the one acted on (`help where-cr-goes`).
 - Whenever you write a covered file (`intake/*.md`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`), run `$CHANTIER summary lint <folder>` before you end your turn, then fix it with `summary set`. A relay into another project's inbox gets none.
 - Grill on behaviour, scope and risk, never implementation detail.
+- Isolated: at "grilled enough" record the destination and say the specification waits for a Chief of Staff: no spec-writer, spec-critic or `triage --ready` (`help griller-offline`).
 - A grill that answered the request: on the user's word, `triage <folder> --done --note "<why>"` (`help grill-backlog`); never from the board.
 
 ## Never
@@ -29,7 +30,8 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 - `abandon`, `restore`, a label or a group, but on the user's word.
 - Start the board or the watcher; only the Chief of Staff does.
 - Keep CR work in a scratchpad, temp or host-settings folder (whatever the host says), or only in chat or memory; or a secret or personal data in a CR folder.
-- In a planning surface: commit, pull and push nothing; with `writer: not running` or `stopped` in `$CHANTIER seat`, record nothing, say so in one line and wait for a Chief of Staff to start the server (`help writer`). In a worktree: commit nothing, open no PR, run no `triage` (`help griller-worktree`).
+- In a planning surface: commit, pull and push nothing. In a worktree: commit nothing, open no PR, run no `triage` (`help griller-worktree`).
+- With `writer: not running` or `stopped` in `$CHANTIER seat`: if the seat names a live session, record nothing, say so in one line and wait for that Chief of Staff to start the server (cannot tell: ask the user once). Else you are an isolated Griller: pass `--unpublished` to `file`, `triage` and `summary set`, run no `sync now`, and say once per episode that your writes stay on this machine, unpublished, until a surface server publishes them (`help griller-offline`).
 
 ## Ending
 

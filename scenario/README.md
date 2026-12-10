@@ -407,7 +407,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   sides gives `writer: conflict` and `sync-conflict@1`, and the Chief of Staff's resolution is pushed
   with `sync-resumed@1`; `sync now` commits and pushes the configuration file a save left; with the
   board stopped `file` is refused with "the surface's writer is not running: nothing written" and
-  nothing changes; an in-project board has `writer == {"state":"off"}`, no `autosync` key and a
+  nothing changes, while an isolated Griller's `file` and `summary set --unpublished` write and say
+  `not published`, and a server started later publishes the CR and its recorded answer once; an
+  in-project board has `writer == {"state":"off"}`, no `autosync` key and a
   route of the versions before protocol 1 (`/api/autosync`) answers 404 (unit: surface-board);
 - the live terminal view (CR-418): with the real `serve --seat` running over a batch with a working
   CR, `chantier live --once` and `chantier live --once --transport http` each exit 0 with the CR in

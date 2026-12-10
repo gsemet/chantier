@@ -1299,6 +1299,15 @@
       ],
       "trigger": "a `writer:` line, a journal `sync-*` line"
     },
+    "griller-offline": {
+      "readings": [
+        "topics/griller-offline.md"
+      ],
+      "roles": [
+        "griller"
+      ],
+      "trigger": "the surface's writer not running or stopped, in a Griller"
+    },
     "griller-worktree": {
       "readings": [
         "topics/griller-worktree.md"
