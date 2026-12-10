@@ -124,15 +124,34 @@ def foreman_batch(repo: Repo) -> BatchRecord | None:
 STREAM_HOSTS = frozenset({"claude"})  # the hosts whose reference runs the watcher streaming
 
 
-def watch_command(repo: Repo, n: int, streaming: bool = False) -> str:
+def watch_command(repo: Repo, n: int, streaming: bool = False, seatless: bool = False) -> str:
     """The watcher's command from cursor `n`: streaming (`--stream`) when the watcher that prints
     it runs so (`streaming`), whatever the host, and on a host whose reference runs it so (Claude
-    Code, through `Monitor`); else the plain form, with no host too."""
+    Code, through `Monitor`); else the plain form, with no host too. `seatless`: with `--no-seat`,
+    the seatless watcher's own."""
     try:
         stream = streaming or detect_host() in STREAM_HOSTS
     except ChantierError:  # no host known (a bare terminal): the plain form
         stream = False
-    return f"{cli_command(repo)} watch --after {n}" + (" --stream" if stream else "")
+    mode = " --no-seat" if seatless else ""
+    return f"{cli_command(repo)} watch{mode} --after {n}" + (" --stream" if stream else "")
+
+
+NO_SEAT_LINE = (
+    "watch (no seat): for an isolated Griller, on the user's yes, in the background: {watch}"
+)
+
+
+def no_seat_line(repo: Repo, transcript: str | None) -> list[str]:
+    """What `seat` adds for a session that does not hold the seat (`transcript`: the seat's) while
+    no surface server runs, so no writer either: the seatless watcher's command. A server with no
+    live writer gets none: the watcher would only link to it."""
+    if not repo.external or holds_seat(transcript):
+        return []
+    if any(state.live_entry(repo.git_dir, name) for name in (state.SERVER, state.WRITER)):
+        return []
+    n = journal.last_seq(journal.read(repo.store, repo.changes)[0])
+    return [NO_SEAT_LINE.format(watch=watch_command(repo, n, seatless=True))]
 
 
 def other_sessions(repo: Repo, project: str) -> list[str]:

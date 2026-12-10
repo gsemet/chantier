@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.board.api import times
+from chantier.board.restart import SEATED, SEATLESS
 from chantier.board.watch_files import FileWatchThread
 from chantier.core import clock
 from chantier.core.errors import EXIT_USAGE, ChantierError
@@ -38,12 +39,16 @@ def ui_of(arg: Path | str) -> Path | None:
 
 def extra_of(args: argparse.Namespace, files: FileWatchThread) -> dict[str, Any]:
     """The `server` entry's fields beyond the address: the file watch's mode, the idle stop, the
-    forge always."""
+    forge always, a seatless watcher's mark or a seat holder's."""
     extra: dict[str, Any] = {"files": files.mode}
     if args.stop_idle:
         extra["stop_idle"] = int(times.IDLE_STOP_S)
     if args.forge_always:
         extra["forge"] = "always"
+    if args.seatless:
+        extra[SEATLESS] = True
+    if args.seat:
+        extra[SEATED] = True
     return extra
 
 

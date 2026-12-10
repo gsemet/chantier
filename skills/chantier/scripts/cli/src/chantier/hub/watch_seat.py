@@ -1,20 +1,24 @@
-"""The watcher's seat rule (with no server running, the seat's session it starts a board for),
-that board's start, and the seat's registration on a board already running."""
+"""What a watcher reads of the seat: the seat rule (with no server running, the seat's session it
+starts a board for), that board's start, the seat this session holds and its registration on a
+board already running, its take-over of a seatless watcher's server, and whether a seat of the
+surface names a session."""
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from typing import Any
 
-from chantier.board import running
 from chantier.board.projects import project_name
+from chantier.board.restart import takes_over
 from chantier.core.errors import ChantierError
-from chantier.core.repo import Repo
+from chantier.core.repo import Repo, surface_projects
 from chantier.core.seat import read_seat
 from chantier.hub import autostart
 from chantier.hub.feed import Board, serve_argv
+from chantier.hub.watch_confirm import started_board
 from chantier.hub.watch_lines import (
-    BAD_KEY,
     NO_KEY,
     NO_SEAT,
     NO_TRANSCRIPT,
@@ -24,10 +28,11 @@ from chantier.hub.watch_lines import (
     Ended,
 )
 from chantier.plugin_files import cli_command
+from chantier.store.folder import FolderStore
 
 START_S = 20.0  # a board the watcher starts answers within this, else the watcher ends
-STEP_S = 0.5  # the wait between two looks at a starting board
 Found = tuple[dict[str, Any], str]  # a recorded board: its `server.json` entry and its key
+Plan = tuple[list[str], str]  # a board to start: its command, and the line when it does not start
 
 
 def seat_rule(repo: Repo, session: str, texts: dict[str, str]) -> str:
@@ -48,50 +53,80 @@ def seat_rule(repo: Repo, session: str, texts: dict[str, str]) -> str:
     raise Ended(SEAT_LINE.format(**texts), 0)
 
 
-def where(texts: dict[str, str], entry: dict[str, Any]) -> dict[str, str]:
-    """The texts of an end line that names the board of `entry` and how to stop it."""
-    pid = entry.get("pid")
-    return {
-        **texts,
-        "where": f"{entry.get('host')}:{entry.get('port')}",
-        "stop": running.stop_command(pid) if isinstance(pid, int) else "its stop command",
-    }
+def plan_start(repo: Repo, session: str, build: str, texts: dict[str, str]) -> Plan | None:
+    """With no server running: the board to start for the seat's session, the end when the seat
+    rule gives none, or None while a chantier dev session of the surface holds its seat with
+    another build than `build`: that build serves the surface, and the watcher links when its
+    board runs."""
+    seated = seat_rule(repo, session, texts)
+    if autostart.other_dev_build(repo, build) is not None:
+        return None
+    return serve_argv(repo, seated), NOT_STARTED.format(cli=cli_command(repo), session=seated)
 
 
 def start_board(
-    repo: Repo, board: Board, build: str, session: str, texts: dict[str, str]
-) -> tuple[int | None, Found] | None:
-    """Start the board for the seat's `session`, detached, and wait for `server.json` to name a
-    live one that answers the probe with its key: the PID spawned and the board. None, with
-    nothing spawned, while a chantier dev session of the surface holds its seat with another
-    build than `build`: that build serves the surface, and the watcher links when its board
-    runs."""
-    if autostart.other_dev_build(repo, build) is not None:
-        return None
-    spawned = board.spawn(serve_argv(repo, session), repo.root)
-    deadline = board.clock() + START_S
-    while True:
-        found = board.recorded(repo.git_dir)
-        if found is not None:
-            answer = board.probe(found[0]["host"], found[0]["port"], found[1])
-            if isinstance(answer, dict):
-                return spawned, found
-            if answer == "another-key":
-                raise Ended(BAD_KEY.format(**where(texts, found[0])))
-        if board.clock() >= deadline:
-            if found is not None:
-                raise Ended(f"watch: {running.silent_text(found[0])}")
-            raise Ended(NOT_STARTED.format(cli=cli_command(repo), session=session))
-        board.sleep(STEP_S)
+    repo: Repo, board: Board, plan: Plan, texts: dict[str, str], ends: dict[str, str]
+) -> tuple[int | None, Found]:
+    """Start the planned board, detached, and wait for it (`watch_confirm.started_board`): the
+    PID spawned and the board."""
+    argv, not_started = plan
+    spawned = board.spawn(argv, repo.root)
+    return spawned, started_board(board, repo.git_dir, texts, not_started, START_S, ends)
 
 
-def register(repo: Repo, board: Board, session: str, found: Found) -> None:
+def register_seat(repo: Repo, board: Board, session: str, found: Found) -> None:
     """On a board already running: this session's seat registered, so it follows it too."""
+    if held := held_session(repo, session):
+        board.register(*found, project_name(repo), held)
+
+
+def taken_over(
+    repo: Repo, board: Board, session: str, entry: dict[str, Any], key: str
+) -> tuple[bool, int | None]:
+    """For a run that holds the seat and a seatless watcher's server: whether that server has
+    ended, so the record is read again, and its PID when this run's stop ended it."""
+    if held_session(repo, session) is None or not takes_over(repo, entry):
+        return False, None
+    try:
+        stopped = board.stop(repo.git_dir, entry, key)
+    except ChantierError as e:
+        raise Ended(f"watch: {e}") from None
+    return True, entry.get("pid") if stopped else None
+
+
+def held_session(repo: Repo, session: str) -> str | None:
+    """The seat's session when this run holds the seat (its transcript is `session`'s), else
+    None: never with the key `none`, an unreadable or no seat."""
     if session == autostart.NONE:
-        return
+        return None
     try:
         seat = read_seat(repo)
     except ChantierError:
-        return
-    if seat is not None and seat.session and autostart.holds_seat(seat.transcript):
-        board.register(*found, project_name(repo), seat.session)
+        return None
+    if seat is None or not seat.session or not autostart.holds_seat(seat.transcript):
+        return None
+    return seat.session
+
+
+def seat_named(repo: Repo) -> bool:
+    """Whether a seat of the surface (this project's, in-project) names a session, alive or not:
+    another project's Chief of Staff serves the same surface. An unreadable one counts as naming
+    one."""
+    if not repo.external:
+        return _names(repo.changes)
+    base = repo.surface_root / "projects"
+    names = surface_projects(repo.surface_root)
+    return any(_names(base / n / "changes") for n in names)
+
+
+def _names(changes: Path) -> bool:
+    """`seat_named` for one project's planning folder, read through a store of its own: a sibling
+    project's is outside this one's."""
+    store = FolderStore(changes)
+    if not store.is_file("seat.json"):
+        return False
+    try:
+        data = json.loads(store.read_text("seat.json"))
+    except (OSError, ValueError):
+        return True
+    return not isinstance(data, dict) or bool(data.get("session"))

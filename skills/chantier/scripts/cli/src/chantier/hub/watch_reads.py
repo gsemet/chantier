@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from chantier.core.errors import EXIT_USAGE, ChantierError
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import read_batch_json, read_events
 from chantier.core.repo import Repo
@@ -44,9 +44,15 @@ def seat_moved(repo: Repo, session: str) -> bool:
     return bool(kept) and kept != session
 
 
-def foreman_lines(lines: list[dict[str, Any]], batch: str) -> list[dict[str, Any]]:
-    """The Foreman's watcher reads only the lines of its batch that the Foreman acts on."""
-    return [e for e in lines if e.get("type") in FOREMAN_TYPES and e.get("batch") == batch]
+def own_lines(
+    lines: list[dict[str, Any]], subscribed: list[str], foreman: str | None
+) -> list[dict[str, Any]]:
+    """The lines for a watcher; the Foreman's reads only those of its batch (`foreman`) that the
+    Foreman acts on."""
+    mine = [e for e in lines if journal.for_subscription(e, subscribed)]
+    if foreman is None:
+        return mine
+    return [e for e in mine if e.get("type") in FOREMAN_TYPES and e.get("batch") == foreman]
 
 
 def foreman_end(repo: Repo, batch: str, session: str) -> Ended | None:
@@ -127,6 +133,14 @@ def checked(repo: Repo, args: argparse.Namespace) -> int:
             )
     if args.once and args.stream:
         raise ChantierError("watch: --stream and --once do not go together", EXIT_USAGE)
+    if args.once and args.no_seat:
+        raise ChantierError("watch: --no-seat and --once do not go together", EXIT_USAGE)
+    if args.no_seat and autostart.foreman_batch(repo) is not None:
+        raise ChantierError(
+            "watch: --no-seat is an isolated Griller's, and a batch records this session as its "
+            "Foreman: run the Foreman's watcher, without --no-seat",
+            EXIT_PRECONDITION,
+        )
     if args.once and args.after is None:
         raise ChantierError("watch --once needs --after SEQ", EXIT_USAGE)
     last = journal.last_seq(journal.read(repo.store, repo.changes)[0])

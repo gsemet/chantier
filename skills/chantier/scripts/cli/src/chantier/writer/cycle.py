@@ -320,7 +320,7 @@ class Writer(Episode, Late, Pulled):
 
     def _conflict(self, local: str, theirs: str, files: list[str]) -> None:
         """C.7: the rebase was aborted; state `conflict`, one line per project that holds a
-        conflicted path (else to those with a seat)."""
+        conflicted path (else to those someone reads)."""
         r = self.record
         r["conflict"] = {"upstream": theirs, "local": local, "files": files}
         self._set(rec.CONFLICT)

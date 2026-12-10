@@ -92,6 +92,16 @@ class FakeBoard(Board):
         self.answer_prs: tuple[int, dict[str, Any]] | Exception = NO_ROWS
         self.hub_entry: dict[str, Any] | None = None
         self.asked: list[float] = []
+        self.stopped: list[int] = []
+        self.replaced: dict[str, Any] | None = None  # another start's server, at a stop
+
+    def stop(self, git_dir: Path, entry: dict[str, Any], key: str) -> bool:
+        if self.replaced is not None:  # another start stopped it and serves
+            self.running = self.replaced
+            return False
+        self.stopped.append(int(entry["pid"]))
+        self.running = None
+        return True
 
     def recorded(self, git_dir: Path) -> tuple[dict[str, Any], str] | None:
         return None if self.running is None else (self.running, KEY)

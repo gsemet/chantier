@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from chantier import __version__
-from chantier.board import address
+from chantier.board import address, restart
 from chantier.board.command import BEYOND, NO_NETWORK, files_line
 from chantier.clients.tui.link import Idle, Item, Link, Linked, Refusal
 from chantier.core.repo import Repo
@@ -80,9 +80,12 @@ class LinkFeed:
         self.closed.set()
 
 
-def serve_argv(repo: Repo, session: str) -> list[str]:
-    """The server a watcher starts: this CLI's `serve --seat <session> --stop-idle`."""
-    return [*shlex.split(cli_command(repo)), "serve", "--seat", session, "--stop-idle"]
+def serve_argv(repo: Repo, session: str | None) -> list[str]:
+    """The server a watcher starts: this CLI's `serve --seat <session> --stop-idle`, or, for a
+    seatless watcher (no session), `serve --stop-idle --seatless`, which follows no seat."""
+    seat = ["--seat", session] if session else []
+    mark = [] if session else ["--seatless"]
+    return [*shlex.split(cli_command(repo)), "serve", *seat, "--stop-idle", *mark]
 
 
 # Windows: the launcher `spawn` runs, which starts the board with the flags it is given, prints the
@@ -165,6 +168,11 @@ class Board:
 
     def spawn(self, argv: list[str], cwd: Path) -> int | None:
         return spawn(argv, cwd)
+
+    def stop(self, git_dir: Path, entry: dict[str, Any], key: str) -> bool:
+        """The take-over of a seatless watcher's server: its clean stop, and its end. False when
+        another start stopped it."""
+        return restart.take_over(git_dir, entry, key)
 
     def hub(self, git_dir: Path) -> dict[str, Any] | None:
         """The live `hub` entry of `server.json` (the hub's last reads), else None."""

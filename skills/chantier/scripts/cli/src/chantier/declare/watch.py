@@ -26,7 +26,10 @@ HELP = (
     "issue, it is that issue Griller's watcher: it reads only the comments addressed to it, "
     "starts no server, never ends on the seat nor after 2 h, and ends when its claim is gone "
     "or 24 h old; the server alone reads the forge, every 20 s while observed; "
-    "--once --after SEQ prints the journal's lines for it past SEQ and exits"
+    "--once --after SEQ prints the journal's lines for it past SEQ and exits; with "
+    "--no-seat, an isolated Griller's seatless watcher (`help griller-offline`): it takes no "
+    "seat, starts a server when none runs, and tells only the publication problems, the "
+    "take-over of its server and its own end"
 )
 
 
@@ -60,4 +63,10 @@ def register(sub: Subparsers) -> None:
         help="run through several events: print each block with a still watching line and run "
         "on, ending only on another session's seat, the 2 h with no batch in flight or a lost "
         "board (the form the CLI prints on Claude Code); not with --once",
+    )
+    s.add_argument(
+        "--no-seat",
+        action="store_true",
+        help="the seatless watcher of an isolated Griller (`help griller-offline`): take no seat; "
+        "not with --once",
     )

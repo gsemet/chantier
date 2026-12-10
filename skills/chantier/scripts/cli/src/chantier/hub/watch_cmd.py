@@ -1,5 +1,5 @@
 """The `watch` command's handler: its arguments checked, then the watcher (`watch.py`) run, or
-the pull path (`watch --once --after SEQ`)."""
+the pull path (`watch --once --after SEQ`); with `--no-seat`, the seatless watcher."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from chantier.hub import times as hub_times
 from chantier.hub.watch import EVENTS, Watch
 from chantier.hub.watch_lines import Ended
 from chantier.hub.watch_reads import Rules, checked, once
+from chantier.hub.watch_seatless import SeatlessWatch
 from chantier.plugin_files import read_wake_rules
 
 
@@ -27,8 +28,9 @@ def watch(args: argparse.Namespace) -> list[str] | tuple[list[str], int]:
             f"watch: {rules['events_problems'][0]}: fix it, then start the watcher again",
             EXIT_PRECONDITION,
         )
+    kind = SeatlessWatch if args.no_seat else Watch
     return run(
-        Watch(
+        kind(
             repo,
             last if args.after is None else args.after,
             rules=Rules(

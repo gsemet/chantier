@@ -581,13 +581,14 @@
       "name": "Run the watcher",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "griller"
       ],
       "means": [
-        "The host's background shell with the command the `watch: not running` or `still running` line prints, as is (no `--stream`: it ends after each block).",
-        "Its end must start a turn of the idle Chief of Staff session; its output is read from the task.",
+        "The host's background shell with the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is: no `--stream`.",
+        "Its end must start a turn of the idle session; its output is read from the task. A Griller: no heartbeat, and no pull path (`--once` is refused).",
         "Until then the Chief of Staff also runs the printed `watch --once` command at each user message.",
-        "With no background command, or an end that starts no turn, no watcher starts and one line says so: no workaround."
+        "No background command, or an end that starts no turn: no watcher, one line says so, no workaround (a Griller: its local path)."
       ],
       "mark": "untested"
     },

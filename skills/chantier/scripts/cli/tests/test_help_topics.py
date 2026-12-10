@@ -27,8 +27,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # `references/` (`topics/`, `topics.json`, `hosts/` and `forges/` included). A CR that grows the
 # cards raises a figure in the same PR, or removes as much text elsewhere. Each figure is its
 # measure rounded up to the next 100 bytes, made by CR-617 on its base, a80a694e, with its edits.
-TOPICS_TOTAL = 362_000
-REFERENCES_TOTAL = 679_900
+# CR-618 raised both by its lines on the surface server an isolated Griller starts and its watcher.
+TOPICS_TOTAL = 364_600
+REFERENCES_TOTAL = 683_500
 
 
 def _run(
