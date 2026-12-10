@@ -304,15 +304,6 @@
       ],
       "trigger": "`--no-gate`, a waived long gate, a PR in draft"
     },
-    "closing": {
-      "readings": [
-        "topics/closing.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "the pushed-head `VERIFIED`, the closing"
-    },
     "pr-extras": {
       "readings": [
         "topics/pr-extras.md"
@@ -385,53 +376,25 @@
       ],
       "trigger": "a note `unhold:`, `rebase: <cr> dropped`, `rebase: mode`, `folded:`"
     },
-    "cr-workers": {
+    "cr-path": {
       "readings": [
-        "topics/cr-workers.md",
-        "topics/cr-prompt.md"
+        "topics/cr-path.md",
+        "topics/commits.md"
       ],
       "roles": [
         "cr-driver"
       ],
-      "trigger": "starting a worker, its prompt, its reply"
+      "trigger": "your path: workers, a round, a review step, the commit, the PR and `ship`, the closing, the ready hand-back"
     },
-    "cr-rounds": {
+    "commits": {
       "readings": [
-        "topics/cr-rounds.md"
+        "topics/commits.md"
       ],
       "roles": [
-        "cr-driver"
-      ],
-      "trigger": "a round, a matrix, the board's write paths, an `APPROVE`, a `FIX-REQUIRED`"
-    },
-    "cr-review-step": {
-      "readings": [
-        "topics/cr-review-step.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "an extra review step of `Team:` to brief"
-    },
-    "cr-ship": {
-      "readings": [
-        "topics/cr-ship.md"
-      ],
-      "roles": [
-        "cr-driver",
         "stack-driver",
         "release-driver"
       ],
-      "trigger": "the commit, the checks before the first push, a matrix probe, the PR, `ship`, the `verifier`"
-    },
-    "cr-handback": {
-      "readings": [
-        "topics/cr-handback.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "the ready hand-back"
+      "trigger": "a commit message"
     },
     "no-pr-handback": {
       "readings": [
@@ -538,15 +501,6 @@
         "qa-driver"
       ],
       "trigger": "the result file, a screenshot, the worktree"
-    },
-    "cr-prompt": {
-      "readings": [
-        "topics/cr-prompt.md"
-      ],
-      "roles": [
-        "cr-driver"
-      ],
-      "trigger": "a worker's prompt lines, `phase`, a reply to check"
     },
     "stack-record": {
       "readings": [

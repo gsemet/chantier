@@ -81,7 +81,7 @@ The parent starts an agent by its host's means (`$CHANTIER host start-driver`, `
 - No model outside the list without the user's yes: a parent starts an agent or a session on a model that is in neither its role's `model` list nor its `escalation` list only after a direct question to the user naming the role, the model and the effect on cost, and an explicit yes for that role and model; a vague phrase, a grant of autonomy, a notice after the start or silence is none. An entry of the list, shipped or the user's, taken in order, needs no question. A parent that cannot ask the user (a Driver, a Foreman with no way to them) starts within the list or sends the question to the session that can.
 - A start the host refuses with a model is reported with its exact text: never retried without the model or with another, but for the next entry of the role's list (below).
 - A `Needs:` line is copied as printed; an agent lacking a skill or tool says so in a note and works without it, never without `$CHANTIER`.
-- An extra review step (a review of the project's `AGENTS.md` `chantier` section) gets no brief from the CLI: the Driver writes its prompt (`help cr-review-step`), with `Read <skill>/references/review-step.md;` and a `Your review:` line.
+- An extra review step (a review of the project's `AGENTS.md` `chantier` section) gets no brief from the CLI: the Driver writes its prompt (`help cr-path`), with `Read <skill>/references/review-step.md;` and a `Your review:` line.
 
 The role's list: only the parent that started an agent moves it along (the Chief of Staff for the Foreman and its own subagents, the steering session for a Driver, a Driver for its workers); the agent never switches itself.
 

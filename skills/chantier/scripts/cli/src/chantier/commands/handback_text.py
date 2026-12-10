@@ -1,4 +1,4 @@
-"""The texts a ready hand-back owes beside its link (`topics/cr-handback.md`): `draft on <base>:
+"""The texts a ready hand-back owes beside its link (`topics/cr-path.md`): `draft on <base>:
 waits for <what>` for a PR left a draft on a base that is not the default branch, and `gaps: …`
 when the PR body's Known gaps lists one. Presence only: nothing is compared with the body or the
 record, and no forge is read."""

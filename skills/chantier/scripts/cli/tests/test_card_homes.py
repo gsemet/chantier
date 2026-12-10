@@ -75,7 +75,7 @@ HOMES = {
         ],
     ),
     "test_stack_chain_cards": (
-        "cr-handback refused-push release-ship retake stack-record stack-restack",
+        "cr-path refused-push release-ship retake stack-record stack-restack",
         [
             "card cr-driver.md",
             "card stack-driver.md",
@@ -369,7 +369,7 @@ def test_an_eval_launch_is_a_sync_moment_and_its_build_check_the_one_uvx_excepti
 STARTERS = [
     "foreman.md",
     "stack-driver.md",
-    "topics/cr-workers.md",
+    "topics/cr-path.md",
     "topics/retro-critic.md",
     "topics/retro-route.md",
     "chief-of-staff.md",
