@@ -7313,7 +7313,7 @@ def driver_liveness(w: World) -> None:
     foreman = "\n".join(f.read_text(encoding="utf-8") for f in
                         [cards / "foreman.md", *sorted(cards.glob("topics/lost-*.md"))])
     driver = "\n".join((cards / name).read_text(encoding="utf-8") for name in
-                       ("cr-driver.md", "topics/closing.md", "topics/handback-other.md",
+                       ("cr-driver.md", "topics/cr-path.md", "topics/handback-other.md",
                         "topics/restart.md"))
     flat_driver, flat_foreman = " ".join(driver.split()), " ".join(foreman.split())
     check("the Foreman's card and lost-Driver topics name the suspect rule, the proof of death, the "

@@ -194,7 +194,7 @@ def _card(name: str) -> str:
     return (SKILL / "references" / name).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", ["cr-driver.md", "topics/cr-prompt.md", "topics/lease.md"])
+@pytest.mark.parametrize("name", ["cr-driver.md", "topics/cr-path.md", "topics/lease.md"])
 def test_a_card_asks_for_no_phase_a_command_records_and_no_renewal_at_every_wake(
     name: str,
 ) -> None:
@@ -208,7 +208,7 @@ def test_a_card_asks_for_no_phase_a_command_records_and_no_renewal_at_every_wake
             assert "QA driver" in sentence, sentence
 
 
-@pytest.mark.parametrize("name", ["topics/cr-prompt.md", "topics/cr-ship.md"])
+@pytest.mark.parametrize("name", ["topics/cr-path.md"])
 def test_every_gate_a_card_names_carries_the_lease(name: str) -> None:
     named = re.findall(r"gate <cr>[^`\n]*", _card(name))
     assert named
