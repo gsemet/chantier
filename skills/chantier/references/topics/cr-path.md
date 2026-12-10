@@ -14,14 +14,14 @@
 
 ## A round
 
-- Unfamiliar code before round 1: an `investigator`; validate and correct the evidence plan its report ends in (none: write it; no host and default matrix while the CR plainly depends on them: add one). A matrix: a checklist line per cell from round 1 (cell, result it must show, flow that proves it), the whole matrix in every Inspector prompt. Your own reading of the code, before round 1 or between rounds, is an `investigator` or a `debugger`, never you.
+- Unfamiliar code before round 1: an `investigator`; validate and correct the evidence plan its report ends in (none: write it; no host and default matrix while the CR plainly depends on the host or shipped defaults: add one). A matrix: a checklist line per cell from round 1 (cell, result it must show, flow that proves it), the whole matrix in every Inspector prompt. Your own reading of the code, before round 1 or between rounds, is an `investigator` or a `debugger`, never you.
 - `round <cr> --note "<one line>" --lease <n>` before each Coder only. Refused past the limit (exit 5): hand back `blocked rounds: <what is still wrong>`; budget spent (exit 5, a budget message): `blocked budget: …`.
 - Each round: `coder` (brief; checklist when the specification names files: a line per "What changes" edit, card edits too, in the prompt only; from round 2 only what `r<n>.md` marks `open` or leaves unmarked, and what a review sent back), then you write or update `pr-body.md`, then an `inspector` on the round's diff (uncommitted and untracked too) and `pr-body.md`, each `Team:` review step in order.
-- Board write paths: each Coder's brief has the coder card's scratch-folder rule, each Verifier's the `scratch:` folder and the verifier card's rule; the evidence plan names each role's scratch folder.
+- Board write paths: each Coder's brief has the coder card's scratch-folder rule, each Verifier's the `scratch:` folder and the verifier card's rule (its own repository, every call naming it); the evidence plan names each role's scratch folder.
 - `FIX-REQUIRED` is the next round, but one whose blocking items are all on `pr-body.md` (`pr-body.md: …`) is not: fix it and start a new `inspector` in the same round, no `round`, no `coder`. Blocking items on code or another project file, from any review: a `coder` in a round, then a new review. A `minor` one on `pr-body.md`: apply it, no new `inspector`, after recording its `APPROVE`.
 - Record each `APPROVE` before any other step: `r<n> inspector approved at <head>`, `r<n> body re-inspection approved at <head>`, `r<n> <review step> approved at <head>`, `move <old7>..<new7> (<kind>) inspector approved at <head>` (JSON `head`); a `FIX-REQUIRED` needs none.
 - A Review box (`pr-body.md`, the posted description) cites the recorded note's SHA (`committed as <sha>`, the move's head); no recorded pass, unchecked; carried over a clean rebase: `at <head7> (carried from <sha7>)`.
-- No `checkout -- <path>`, `restore`, `clean`, no deleted file; `git rebase --abort` is allowed.
+- Never discard the worktree's work: no `checkout -- <path>`, `restore`, `clean`, no deleted file; `git rebase --abort` is allowed.
 
 ## A review step
 
@@ -54,7 +54,7 @@ No `writes:` line. Before it, `phase <cr> review <review step> --hold --lease <n
 Carry it out yourself, one note as each step ends; a fresh Driver resumes at the first step with no note.
 1. Update Deliverables' evidence and the Test plan boxes (SHAs per the PR template; a claim the Verifier could not prove is `UNVERIFIED` or narrowed in `pr-body.md` first), run the pre-post audit, apply the full pass's `Wording:` lines, post (`gh pr edit --body-file`): `closing: body posted at <sha7>`.
 2. A short `verifier` pass on the posted description alone: `closing: description pass VERIFIED at <sha7>`. `VERIFIED` with `Wording:` lines: apply, post again, no new pass; `NOT VERIFIED` (those lines included): fix the description, a new short `verifier`, never a message to the one that replied.
-3. Base the default branch: turn the PR ready (`gh pr ready`, `glab mr update --ready`), `closing: PR ready`; else it stays draft, `closing: PR kept draft on <base>`. Then `ship <cr> <link>`.
+3. When the base is the default branch: turn the PR ready (`gh pr ready`, `glab mr update --ready`), `closing: PR ready`; else it stays draft, `closing: PR kept draft on <base>`. Then `ship <cr> <link>`.
 4. `handback <cr> ready <link>` (a draft kept on another base adds `draft on <base>: waits for <what>`), gaps below.
 
 - Once after `VERIFIED` (unless the log holds a `closing: VERIFIED at` note): `closing: VERIFIED at <sha7>; PR <link>; base <branch>; pr-body.md posted at <sha7 or not yet>; evidence: <files verify.md names>; UNVERIFIED: <claims or none>; next: <the steps>`. A matrix probe's `VERIFIED` and a verdict carried by `ship` need none.
