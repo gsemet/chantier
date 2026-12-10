@@ -7859,6 +7859,7 @@ def gate_carry(w: World) -> None:
         and carry[0]["head"] == new
         and carry[0]["gate_from"] == old
         and carry[0]["verdict_from"] == old
+        and "gate_across" not in carry[0]  # onto a moved main: no CR of the batch came across
         and bool(carry[0]["base"])
         and bool(gate_ev.get("base"))
         and bool(verdict_ev.get("base")),
@@ -8056,6 +8057,15 @@ def gate_carry_stack(w: World) -> None:
         and w.cr(over)["status"] == "ready"
         and gates == len([e for e in log() if e["kind"] == "gate" and e["cr"] == over]),
         str(carry),
+    )
+    _, facts = w.chantier("handoff", over)
+    check(
+        "the CR under it moved since the run, and no CR is above: the `carry` holds it in "
+        "`gate_across`, and `handoff` shows the long gate box `[ ]` with `run owed across` it",
+        len(carry) == 1
+        and carry[0].get("gate_across") == [under]
+        and f"  [ ] long gate passed (carried from {old[:7]}; run owed across {under})" in facts,
+        str(facts),
     )
     w.env.pop("CHANTIER_BATCH", None)
     w.reset()

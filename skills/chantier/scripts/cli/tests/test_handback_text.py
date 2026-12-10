@@ -3,13 +3,14 @@ PR left a draft on another base, and `gaps:` when the body's Known gaps lists on
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from batch_helpers import record
+from batch_helpers import changes, record, write_record
 from conftest import SKILL, Chantier, sh
 from test_carry_ship import (  # noqa: F401  (stack is a fixture)
     PR,
@@ -175,3 +176,36 @@ def test_a_refused_hand_back_writes_nothing_and_the_whole_text_is_then_accepted(
     assert code == 0, err
     assert out[0].endswith(text) and record(repo)["crs"][1]["status"] == "ready"
     assert [e["note"] for e in events(repo, "handback")] == [text]
+
+
+@pytest.mark.parametrize("case", ["no PR above", "a PR stacked on it", "a release CR"])
+def test_a_no_gate_hand_back_is_recorded_and_reminds_of_the_local_run(
+    stack: tuple[Path, Chantier, list[dict[str, Any]]],  # noqa: F811
+    case: str,
+) -> None:
+    repo, chantier, (a, b) = stack
+    cr, at = (a, 0) if case == "a PR stacked on it" else (b, 1)
+    wt = Path(cr["worktree"])
+    remote(repo, "main", sh("git", "rev-parse", "HEAD", cwd=repo))
+    head = commit(wt, "x.txt", "x\n", "X")
+    remote(repo, cr["branch"], head)
+    assert chantier("ship", cr["id"], PR)[0] == 0
+    data = record(repo)
+    if case == "a PR stacked on it":
+        data["crs"][1] |= {"pr": PR, "pr_base": cr["branch"]}
+    if case == "a release CR":
+        data["crs"][at]["kind"] = "release"
+    write_record(repo, data)
+    verdict = {"t": "t", "actor": "driver", "kind": "verdict", "cr": cr["id"], "head": head}
+    log = changes(repo) / "4-batch" / "events.jsonl"
+    with log.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(verdict | {"result": "VERIFIED"}) + "\n")
+    code, out, err = chantier("handback", cr["id"], "ready", PR, "--no-gate", "docs only")
+    assert code == 0, err
+    assert record(repo)["crs"][at]["status"] == "ready" and events(repo, "handback")
+    owed = [ln for ln in out if ln.startswith("owed: ")]
+    want = (
+        f"owed: if the project's rules ask a local run, local gate {cr['id']} at {head[:7]}: "
+        "not run; --no-gate (docs only) does not stand for it (help local-gate)"
+    )
+    assert owed == ([want] if case == "no PR above" else [])

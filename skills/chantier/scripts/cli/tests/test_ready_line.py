@@ -18,7 +18,8 @@ from chantier.core.records import (
     OrderRecord,
 )
 from chantier.core.release_records import ReleaseGrant
-from chantier.status import ready_line
+from chantier.playbook.long_gate import LongGate
+from chantier.status import gate, ready_line
 from chantier.status.ready_line import batch_line, ready_lines
 from chantier.status.words import state_label
 
@@ -26,6 +27,16 @@ HEAD = "abc1234" + "0" * 33
 FROM = "def5678" + "0" * 33
 URL = "https://github.com/o/r/pull/11"
 REPO: Any = SimpleNamespace(config={"default_branch": "main"}, session_root=Path("."))
+
+
+def name_long_gate(monkeypatch: pytest.MonkeyPatch, **commands: str) -> None:
+    """The long gate the project's `chantier.yaml` names: none with no command."""
+    monkeypatch.setattr(gate, "load_long_gate", lambda repo: LongGate(1, commands, [], []))
+
+
+@pytest.fixture(autouse=True)
+def no_long_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    name_long_gate(monkeypatch)
 
 
 def _cr(n: int = 1, **kw: Any) -> CrEntry:
@@ -111,6 +122,14 @@ def test_the_gaps_are_the_last_hand_backs_unchanged(note: str, expect: str | Non
     [
         ([PASS], "passed"),
         ([_ready(gate_from=FROM)], "passed (carried from def5678)"),
+        (
+            [_ready(gate_from=FROM, gate_across=["CR-9", "CR-8"])],
+            "not run (carried from def5678 across CR-9, CR-8)",
+        ),
+        (
+            [_ready(gate_from=FROM, gate_across_unread="def5678 cannot be read")],
+            "not run (carried from def5678; what it crossed could not be read)",
+        ),
         ([_event(head=HEAD, result="fail", run=1)], "failed"),
         ([], "not run"),
         ([_ready(no_gate="docs only")], "exempt: docs only"),
@@ -150,6 +169,43 @@ def test_an_open_long_gate_is_owed_by_the_one_the_host_shows(
     assert f" | owed before the merge: its long gate passes at abc1234 ({who}) | " in line
     assert "do not merge before" not in line
     assert f"long gate owed: CR-1 ({who})" in batch_line(REPO, d, [], set())
+
+
+def test_a_carried_pass_that_crossed_a_cr_is_still_owed() -> None:
+    d = _batch(_cr())
+    events = [VERIFIED, _ready(gate_from=FROM, gate_across=["CR-9"])]
+    owed = " | owed before the merge: its long gate passes at abc1234 (the Foreman) | "
+    assert owed in _one(d, events)
+    assert "long gate owed: CR-1 (the Foreman)" in batch_line(REPO, d, events, set())
+    # a stack CR under its part's top: the top's run covers it
+    low = _batch(_cr(), _cr(2, status="working"), mode="stack")
+    line = _one(low, events)
+    assert "owed before" not in line
+    assert line.endswith(": carried from def5678 (across CR-9) | `help merge`")
+    assert "long gate owed: none" in batch_line(REPO, low, events, set())
+
+
+@pytest.mark.parametrize(
+    ("second", "kind", "owes"),
+    [
+        ({}, "change", True),  # planned above, no PR stacked on it
+        ({"pr_base": "b1"}, "change", False),
+        ({}, "release", False),
+    ],
+)
+def test_a_no_gate_hand_back_owes_the_local_run_unless_a_pr_is_stacked_on_it(
+    monkeypatch: pytest.MonkeyPatch, second: dict[str, Any], kind: str, owes: bool
+) -> None:
+    name_long_gate(monkeypatch, scenario="just scenario")
+    one = _cr(branch="b1", kind=kind if kind == "release" else "change")
+    d = _batch(one, _cr(2, status="working", **second), mode="stack")
+    events = [VERIFIED, _ready(no_gate="docs only")]
+    line = _one(d, events)
+    item = "its local run at abc1234, if the project's rules ask one (handed back --no-gate)"
+    assert (f" | owed before the merge: {item} | " in line) is owes
+    assert " | long gate CR-1 at abc1234: exempt: docs only | " in line
+    owed = "CR-1 (the Foreman)" if owes else "none"
+    assert f"long gate owed: {owed}" in batch_line(REPO, d, events, set())
 
 
 def test_a_driver_the_host_reports_stopped_is_not_live(monkeypatch: pytest.MonkeyPatch) -> None:

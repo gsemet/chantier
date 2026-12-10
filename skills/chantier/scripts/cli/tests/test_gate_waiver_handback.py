@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from chantier.commands import driver_checks, handback_text
+from chantier.commands.crs import Across
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord, CrEntry, GateWaiver
 
@@ -32,7 +33,9 @@ def clean_pushed_verified(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(driver_checks, "dirty_files", lambda wt: [])
     monkeypatch.setattr(driver_checks, "cr_events", lambda *a: [])
     monkeypatch.setattr(driver_checks, "last_verdict", lambda events, head: "VERIFIED")
-    monkeypatch.setattr(driver_checks, "_gate_missing", lambda *a: ("refused: no long gate", ""))
+    monkeypatch.setattr(
+        driver_checks, "_gate_missing", lambda *a: ("refused: no long gate", "", Across())
+    )
     monkeypatch.setattr(handback_text, "body_text", lambda *a: "")
 
 

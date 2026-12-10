@@ -12,12 +12,25 @@ from typing import Any
 import pytest
 from batch_helpers import changes
 from conftest import Chantier
-from test_ready_line import FROM, HEAD, PASS, REPO, URL, VERIFIED, _batch, _cr, _event, _ready
+from test_ready_line import (
+    FROM,
+    HEAD,
+    PASS,
+    REPO,
+    URL,
+    VERIFIED,
+    _batch,
+    _cr,
+    _event,
+    _ready,
+    name_long_gate,
+    no_long_gate,  # noqa: F401 - the autouse fixture
+)
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
 from chantier.core.records import EventRecord, OrderRecord
 from chantier.stack_read import gaps
-from chantier.status.judge_words import ask_text
+from chantier.status.judge_words import ask_text, local_gate_clause
 from chantier.status.ready_line import owed
 
 SLUG = "CR-1 the-slug"
@@ -82,12 +95,29 @@ CASES: list[Any] = [
         f"{LOCAL}: failed owed before the merge: its long gate passes at abc1234 (the Foreman)",
     ),
     (
+        "local carried across",
+        {},
+        {},
+        [_ready(gate_from=FROM, gate_across=["CR-9"])],
+        True,
+        f"{LOCAL}: not run (carried from def5678 across CR-9)"
+        " owed before the merge: its long gate passes at abc1234 (the Foreman)",
+    ),
+    (
         "local not run",
+        {},
+        {},
+        [_ready()],
+        True,
+        f"{LOCAL}: not run owed before the merge: its long gate passes at abc1234 (the Foreman)",
+    ),
+    (
+        "no-gate, no long gate named",
         {},
         {},
         [_ready(no_gate="x")],
         True,
-        f"{BASE} no long gate: x local gate CR-1 at abc1234: not run",
+        f"{BASE} no long gate: x",
     ),
     (
         "local no head",
@@ -126,8 +156,37 @@ def test_the_ask_is_worded_whole_and_drops_no_gap_or_owed_item(
     c = d.crs[0]
     events = [VERIFIED, *events]
     assert ask_text(REPO, d, c, events, set(), local) == ask
-    items = [*gaps(events, c).split("; "), *owed(REPO, d, c, events, set())]
+    items = [*gaps(events, c).split("; "), *owed(REPO, d, c, events, set(), local_run=False)]
     assert all(" ".join(i.split()) in ask for i in items if i)
+
+
+@pytest.mark.parametrize(
+    ("cr", "above", "clause"),
+    [
+        ({}, None, True),
+        ({}, {}, True),  # planned above, no PR stacked on it
+        ({}, {"pr_base": "b1"}, False),
+        ({"kind": "release"}, None, False),
+        ({"pr": None, "pr_draft": None}, None, False),
+        ({"no_pr": {"findings": "x"}}, None, False),
+    ],
+)
+def test_a_no_gate_cr_that_owes_the_local_run_gets_its_clause_once(
+    monkeypatch: pytest.MonkeyPatch,
+    cr: dict[str, Any],
+    above: dict[str, Any] | None,
+    clause: bool,
+) -> None:
+    name_long_gate(monkeypatch, scenario="just scenario")
+    second = [] if above is None else [_cr(2, status="working", **above)]
+    d = _batch(_cr(branch="b1", **cr), *second, mode="stack" if second else "parallel")
+    c, events = d.crs[0], [_ready(no_gate="x")]
+    want = "local gate CR-1 at abc1234: not run (handed back --no-gate)"
+    assert local_gate_clause(REPO, d, c, events) == (want if clause else None)
+    if not second and not c.no_pr:
+        ask = str(ask_text(REPO, d, c, events, set(), True))
+        assert ask.count("not run (handed back --no-gate)") == int(clause)
+        assert "--no-gate)" not in str(ask_text(REPO, d, c, events, set(), False))
 
 
 def test_no_local_gate_clause_without_the_flag() -> None:
@@ -235,6 +294,16 @@ def test_a_stacks_top_gets_the_pairs_and_no_record_while_others_are_open(
     code, out, err = bare(chantier, "judge", "CR-3", "--record", "--epoch", 1)
     assert code == EXIT_PRECONDITION and out == [] and "no ask to record (in the stack)" in err
     assert files(repo) == before
+
+
+def test_a_stacks_top_whose_carry_crossed_a_cr_reads_not_run_in_the_facts(
+    repo: Path, chantier: Chantier
+) -> None:
+    hand = {**HAND, "cr": "CR-3", "gate_from": FROM, "gate_across": ["CR-1"]}
+    put(repo, stacked("ready", "ready", "ready"), [hand], mode="stack")
+    code, out, err = bare(chantier, "judge", "CR-3", "--local-gate", "--epoch", 1)
+    assert code == 0, err
+    assert out[2] == "local gate CR-3 at abc1234: not run (carried from def5678 across CR-1)"
 
 
 def test_a_stacks_top_alone_gets_a_per_cr_ask_with_the_local_gate(

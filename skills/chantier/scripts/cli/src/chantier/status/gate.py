@@ -9,13 +9,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from chantier.commands.crs import carry_at
+from chantier.commands.crs import Across, across_of, carried_pass
+from chantier.core import no_pr
 from chantier.core.ended import DONE
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import gate_state
-from chantier.stack_parts import validated_ids, validating_cr, waived_gate
+from chantier.playbook.long_gate import load_long_gate
+from chantier.stack_parts import owes_run, validated_ids, validating_cr, waived_gate
+from chantier.stacks import chain
 
 STATES = ("none", "queued", "running", "passed", "carried", "failed", "waived", "exempt")
 
@@ -37,15 +40,24 @@ def _validator(d: BatchRecord, cr: str | None) -> dict[str, str | None] | None:
     return {"cr": cr, "pr": c.pr if c else None} if cr else None
 
 
+def carried_suffix(across: Across, owes: bool) -> str:
+    """What follows the head a pass was carried from: the CRs it came across, and that the run
+    is owed there when this CR runs it; empty for a carry that crossed none."""
+    if not across:
+        return ""
+    return f"; run owed ({across.words()})" if owes else f" ({across.words()})"
+
+
 def gate_text(g: dict[str, Any]) -> str:
     """The words of the "Long gate" column and step, from a `gate` object."""
     state, head = g["state"], g["head"] or ""
+    across = Across(tuple(g.get("owed_across") or ()), g.get("across_unread") or "")
     word = {
         "none": "-",
         "queued": "queued",
         "running": "running",
         "passed": f"passed {head}",
-        "carried": f"carried from {head}",
+        "carried": f"carried from {head}{carried_suffix(across, bool(g.get('owes_run')))}",
         "failed": f"failed {head}",
         "exempt": f"exempt: {g['waiver']}",
     }.get(state, "")
@@ -84,7 +96,11 @@ def event_step(d: BatchRecord, e: EventRecord) -> str | None:
             "follow_up": e.follow_up,
         }
         return step_text(g, str(e.gate_waiver))
-    return f"carried from {str(e.gate_from)[:7]}" if e.gate_from else None
+    if not e.gate_from:
+        return None
+    c = next((x for x in d.crs if x.id == e.cr), None)
+    owes = c is not None and owes_run(d, c)
+    return f"carried from {str(e.gate_from)[:7]}{carried_suffix(across_of(e), owes)}"
 
 
 def gate_view(
@@ -103,6 +119,9 @@ def gate_view(
         "validated_by": None,
         "follow_up": None,
         "validates": validated_ids(d, c),
+        "owed_across": [],
+        "across_unread": None,
+        "owes_run": False,
     }
     covered = waived_gate(d, c)
     top = validating_cr(d, c)
@@ -122,11 +141,34 @@ def gate_view(
         g["state"] = "running" if state.startswith("gate running") else "queued"
     elif c.head and gate_passed(mine, c.head):
         g.update(state="passed", head=c.head[:7])
-    elif c.head and (carried := carry_at(mine, c.head, "gate_from")):
-        g.update(state="carried", head=str(carried.gate_from)[:7])
-    elif handed is not None and handed.gate_from:
-        g.update(state="carried", head=str(handed.gate_from)[:7])
+    elif found := carried_pass(mine, c.head, handed):
+        g.update(state="carried", head=found.origin[:7])
+        g.update(owed_across=list(found.across.crs), across_unread=found.across.unread or None)
+        g["owes_run"] = bool(found.across) and owes_run(d, c)
     elif c.head and any(e.kind == "gate" and same_head(e.head, c.head) for e in mine):
         g.update(state="failed", head=c.head[:7])
     g["text"] = gate_text(g)
     return g
+
+
+def _stacked_on(d: BatchRecord, c: CrEntry) -> bool:
+    """A PR above `c` in the chain stands on its branch, and its CR runs a local long gate."""
+    ids = [x.id for x in chain(d)]
+    above = chain(d)[ids.index(c.id) + 1 :] if c.id in ids else []
+    return any(x.pr and x.pr_base == c.branch and x.kind != "release" for x in above)
+
+
+def owes_local_run(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> bool:
+    """Whether `c`, handed back with `--no-gate`, still owes the local run: a change CR with a PR,
+    none stacked on it, in a project that names a long gate, with no run at its head, nor a pass
+    carried there over no CR. Whether the project's rules ask a local run is the reader's."""
+    if c.status != "ready" or c.kind == "release" or not c.pr or no_pr.findings_ready(c):
+        return False
+    mine = [e for e in events if e.cr == c.id]
+    handed = _handback(mine, c)
+    if handed is None or handed.no_gate is None or gate_passed(mine, c.head):
+        return False
+    found = carried_pass(mine, c.head)
+    if (found is not None and not found.across) or _stacked_on(d, c):
+        return False
+    return bool(load_long_gate(repo).commands)

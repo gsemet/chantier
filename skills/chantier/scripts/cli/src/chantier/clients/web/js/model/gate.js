@@ -11,6 +11,15 @@ function waivedWords(g) {
   return g.follow_up ? t('gate.waived_follow', { folder: g.follow_up }) : t('gate.waived');
 }
 
+// A carried pass, with what it came across and whether the run is owed over it.
+function carriedWords(g) {
+  const crs = g.owed_across ?? [];
+  const unread = g.across_unread ? t('gate.across_unread') : '';
+  const what = crs.length ? t('gate.across', { crs: crs.join(', ') }) : unread;
+  if (!what) return t('gate.carried', { head: g.head });
+  return t(g.owes_run ? 'gate.carried_owed' : 'gate.carried_across', { head: g.head, what });
+}
+
 // Empty for a CR with no gate to say (none, and no stack to validate).
 export function gateWords(c) {
   const g = c.gate;
@@ -19,7 +28,7 @@ export function gateWords(c) {
     queued: t('gate.queued'),
     running: t('gate.running'),
     passed: t('gate.passed', { head: g.head }),
-    carried: t('gate.carried', { head: g.head }),
+    carried: carriedWords(g),
     failed: t('gate.failed', { head: g.head }),
     exempt: t('gate.exempt', { rule: g.waiver }),
     waived: waivedWords(g),

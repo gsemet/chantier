@@ -7,33 +7,20 @@ from pathlib import Path
 
 from chantier.board.crs import link_of
 from chantier.commands import wait_view
-from chantier.commands.carry import carry_reason, head_base
-from chantier.commands.crs import (
-    batch_cr,
-    carry_at,
-    cr_events,
-    cr_worktree,
-    grant_line,
-    judged_gate,
-    judged_verdict,
-    last_verdict,
-    short_head,
-    work,
-)
+from chantier.commands.crs import batch_cr, cr_events, grant_line, short_head, work
+from chantier.commands.facts_gate import gate_lines
 from chantier.commands.forge_base import is_stacked, stacked_read
 from chantier.commands.stack_rows import branch_ref, shown_pr
 from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC0414 - re-exported
 from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
 from chantier.core import leases, no_pr
 from chantier.core.batch import stale_epoch
-from chantier.core.heads import gate_passed
-from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
+from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
 from chantier.hub import journal
 from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.lines import ci_lines, team_lines, timing_lines
-from chantier.playbook.long_gate import load_long_gate
 from chantier.plugin_files import (
     archive_path,
     cli_command,
@@ -42,7 +29,6 @@ from chantier.plugin_files import (
 )
 from chantier.rails import ENDED
 from chantier.roles_data import load_roles
-from chantier.stack_parts import validated_ids, validating_cr, waived_gate
 from chantier.stack_words import state_word
 from chantier.stacks import stack_base, start_base
 from chantier.status.views import shown_title
@@ -201,7 +187,7 @@ def _cr_facts_head(
     if wait_text := wait_view.wait_line(repo, d, c):
         lines.append(wait_text)
     if c.kind != "release":
-        lines += _gate_lines(repo, batch, d, c)
+        lines += gate_lines(repo, batch, d, c)
     lines += _gate_log(folder)
     return lines
 
@@ -253,89 +239,6 @@ def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:
         )
     lines += ["notes:"] + [f"  {n}" for n in c.notes[-10:]] if c.notes else ["notes: none"]
     return lines
-
-
-def _waiver_line(d: BatchRecord, c: CrEntry) -> str | None:
-    """The one `gate:` line a waiver sets: covered, or the part's top that validates."""
-    w = waived_gate(d, c)
-    if w is not None:
-        top = validating_cr(d, c)
-        by = f"validated by {top.id}" if top else f"follow-up {w.follow_up}"
-        return f"gate: waived ({w.order}, {w.scope}): run no long gate; {by}"
-    covers = validated_ids(d, c)
-    if covers:
-        return f"gate: this CR's long gate validates the stack ({', '.join([*covers, c.id])})"
-    return None
-
-
-def _carried_lines(
-    repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]
-) -> tuple[str, str]:
-    """For the gate box and the verdict box, `carried from <sha7> (clean rebase onto <base>)`
-    when the pass or the verdict at an older head carries to this head (proved by git, as the
-    hand-back does), else an empty string. Read only."""
-    head = c.head
-    if not head or not (c.worktree and Path(c.worktree).is_dir()):
-        return "", ""
-    wt = cr_worktree(c)
-    mine = head_base(repo, d, c, wt, head)
-    base = mine.branch if mine else stack_base(d, c, repo)
-    out = []
-    for key, j, have in (
-        ("gate_from", judged_gate(events), gate_passed(events, head)),
-        ("verdict_from", judged_verdict(events), last_verdict(events, head) == "VERIFIED"),
-    ):
-        done = carry_at(events, head, key)
-        if done and not have:
-            out.append(
-                f"carried from {short_head(str(getattr(done, key)))} (clean rebase onto {base})"
-            )
-            continue
-        what = "pass" if key == "gate_from" else "verdict"
-        ok = j is not None and not have and carry_reason(wt, j, head, mine, what) is None
-        out.append(
-            f"carried from {short_head(j.origin)} (clean rebase onto {base})" if ok and j else ""
-        )
-    return out[0], out[1]
-
-
-def _gate_lines(repo: Repo, batch: str, d: BatchRecord, c: CrEntry) -> list[str]:
-    events = cr_events(repo, batch, c.id)
-    head = c.head
-    verdict = last_verdict(events, head)
-    waiver = _waiver_line(d, c)
-    waived = waived_gate(d, c) is not None
-    gate = load_long_gate(repo)
-    named = " ".join(gate.commands) if gate.commands and not gate.problems else ""
-    form = (
-        f"gate {c.id} {named} --lease <n>"
-        if named
-        else f"gate {c.id} <name> --lease <n> (none in chantier.yaml: ask the steering session)"
-    )
-    long_gate = (
-        [
-            f"  [{'x' if gate_passed(events, head) else ' '}] long gate passed ({form}; none in "
-            f'the project\'s rules: handback {c.id} ready --no-gate "<rule>")'
-        ]
-        if not waived
-        else ["  [-] long gate waived (see the gate: line)"]
-    )
-    carried = _carried_lines(repo, d, c, events)
-    if carried[0] and not gate_passed(events, head) and not waived:
-        long_gate = [f"  [x] long gate passed {carried[0]}"]
-    verdict_box = (
-        f"  [x] verdict VERIFIED {carried[1]}"
-        if carried[1] and verdict != "VERIFIED"
-        else f"  [{'x' if verdict == 'VERIFIED' else ' '}] verdict "
-        f"{verdict if verdict == 'NOT VERIFIED' else 'VERIFIED'}"
-    )
-    return [
-        *([waiver] if waiver else []),
-        f"gates before handback ready, at the PR's head {head or 'not shipped yet'} "
-        "(full SHA: gate log's first line):",
-        *long_gate,
-        f'{verdict_box} (the Verifier: verdict {c.id} VERIFIED|"NOT VERIFIED")',
-    ]
 
 
 def _gate_log(folder: Path) -> list[str]:

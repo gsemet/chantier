@@ -23,6 +23,7 @@ from chantier.stack_words import is_final
 from chantier.stacks import chain
 from chantier.status.advice import next_line
 from chantier.status.due import final_judges
+from chantier.status.gate import owes_local_run
 from chantier.status.judge_words import (
     ask_text,
     local_gate_clause,
@@ -66,16 +67,18 @@ def _no_ask(
             f'asked now as a one-PR stack ask: `asks "stack-ready-to-merge {c.id} {c.shown_pr()}"`'
         )
         out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events, [c])}"]
-        if local_gate:
-            out.append(local_gate_clause(c, events))
+        if local_gate and (clause := local_gate_clause(repo, d, c, events)):
+            out.append(clause)
         return "in the stack", out + _final_clauses(repo, d, events)
     why = (
         f"{c.id} is in {d.id}'s stack and not alone (open: {ids}); its readiness goes up with the "
         f'stack\'s: `forge-stack show`, then `asks "stack-ready-to-merge …"`'
     )
     out = [f"no ask: {why}", f"for the stack's ask: {stack_pairs(d, events)}"]
-    if local_gate:  # one per part of the stack: each part's top runs it
-        out += [local_gate_clause(x, events) for x in part_tops(d) or chain(d)[-1:]]
+    if local_gate:  # one per part of the stack (its top runs it), and per `--no-gate` CR owing it
+        tops = part_tops(d) or chain(d)[-1:]
+        runs = [x for x in chain(d) if x in tops or owes_local_run(repo, d, x, events)]
+        out += [text for x in runs if (text := local_gate_clause(repo, d, x, events))]
     return "in the stack", out + _final_clauses(repo, d, events)
 
 

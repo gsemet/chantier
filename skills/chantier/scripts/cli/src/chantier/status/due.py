@@ -7,6 +7,7 @@ from __future__ import annotations
 from itertools import takewhile
 from typing import NamedTuple
 
+from chantier.commands.crs import Across
 from chantier.core import lease_stack, leases, no_pr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
@@ -14,11 +15,13 @@ from chantier.core.repo import Repo
 from chantier.rails import held, qa_open, slot_free
 from chantier.rails_release import readiness_key
 from chantier.stack_final import Final, clauses, reading
+from chantier.stack_parts import part_tops
 from chantier.stack_read import mergeable
 from chantier.stack_shape import shape_blockers
 from chantier.stack_upkeep import grown, single, single_owed, step_lines
 from chantier.stack_words import PR_IN_DRAFT, STACK_READINESS, is_final, ready_word
 from chantier.stacks import chain
+from chantier.status.gate import gate_view
 from chantier.status.release_due import (
     done_releases,
     freed_since,
@@ -30,7 +33,7 @@ from chantier.status.words import next_to_start
 
 
 class Due(NamedTuple):
-    kind: str  # take, judge, order, restack, reclaim
+    kind: str  # take, judge, gate, order, restack, reclaim
     unit: str
     text: str  # the line, without its `due: `
 
@@ -98,20 +101,48 @@ def _stack_pieces(d: BatchRecord) -> list[CrEntry]:
     return [c for c in under if _free(d, c)]
 
 
-def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
-    """Each CR handed back ready with no ask since; in a stack batch the chain as one item. A CR
-    held from its merge is not proposed; once freed, it is proposed again."""
-    in_chain = {c.id for c in chain(d)}
+def owed_runs(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+    """Each ready CR whose carried long gate pass came across CRs it did not hold, and that runs
+    the gate: the take-back that runs it."""
     out = []
     for c in sorted(d.crs, key=lambda c: c.order):
-        if c.status != "ready" or c.id in in_chain or not _free(d, c):
+        if c.status != "ready" or not c.head or no_pr.findings_ready(c):
+            continue
+        g = gate_view(repo, d, c, events, live=False)
+        if not g["owes_run"]:
+            continue
+        across = Across(tuple(g["owed_across"]), g["across_unread"] or "")
+        text = (
+            f"{c.id} long gate owed at {c.head[:7]}: its pass is "
+            f"{across.carried_words(g['head'])}; take it back to run it (help local-gate)"
+        )
+        out.append(Due("gate", c.id, text))
+    return out
+
+
+def _top_owes(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> bool:
+    """A part's top of the stack owes its run: no stack ask until it has run."""
+    tops = {c.id for c in part_tops(d)} if d.mode == "stack" else set()
+    return any(x.unit in tops for x in owed_runs(repo, d, events))
+
+
+def _judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+    """Each CR handed back ready with no ask since; in a stack batch the chain as one item. A CR
+    held from its merge is not proposed; once freed, it is proposed again. A CR that owes a long
+    gate run gets that item instead."""
+    in_chain = {c.id for c in chain(d)}
+    owed = owed_runs(repo, d, events)
+    skipped = in_chain | {x.unit for x in owed}
+    out = []
+    for c in sorted(d.crs, key=lambda c: c.order):
+        if c.status != "ready" or c.id in skipped or not _free(d, c):
             continue
         if not _asked(d, ("cr", c.id), freed_since(d, events, [c])):
             word = (ready_word(d, c, repo) or PR_IN_DRAFT).replace(" ", "-").lower()
             said = word + no_pr.qualifier(c)  # `findings-ready, NOT VERIFIED` when that is so
             text = f'{c.id} handed back {said}, no ask yet (`asks "{word} {c.id} …"`)'
             out.append(Due("judge", c.id, text))
-    return out + stack_judges(repo, d, events)
+    return out + owed + stack_judges(repo, d, events)
 
 
 def one_item(d: BatchRecord, c: CrEntry) -> Due:
@@ -144,7 +175,7 @@ def final_judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[
     mergeable part holds a CR no ask has named: the one ready CR as `continuous-stack` words it,
     else the stack's, each with the PRs for after a publication and the CRs left out."""
     r = reading(repo, d, events)
-    if not r.due:
+    if not r.due or _top_owes(repo, d, events):
         return []
     lone = single(repo, d)
     if lone is not None and [x.id for x in r.part] == [lone.id]:
@@ -170,6 +201,8 @@ def stack_judges(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[
     Under `final`: the one ask, once the predicate holds."""
     if is_final(d):
         return final_judges(repo, d, events)
+    if _top_owes(repo, d, events):
+        return []
     pieces = _stack_pieces(d)
     drafts = {c for _, ids in done_releases(d, events) for c in ids}
     asks = pieces and not drafts & {c.id for c in pieces}  # the held PRs turn ready first
