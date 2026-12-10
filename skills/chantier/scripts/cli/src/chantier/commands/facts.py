@@ -1,4 +1,4 @@
-"""The facts of a CR for any agent: `chantier handoff`."""
+"""The facts of a CR for any agent: `chantier handoff`, and its events: `chantier log`."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from chantier.commands.stack_rows import branch_ref, shown_pr
 from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC0414 - re-exported
 from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
 from chantier.core import leases, no_pr
+from chantier.core.batch import stale_epoch
 from chantier.core.heads import gate_passed
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.releases import fix_apart, grant_of
@@ -350,6 +351,7 @@ def handoff(args: argparse.Namespace) -> list[str]:
     """The CR's facts, for any agent; changes nothing."""
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
+    stale_epoch(batch, d.foreman_epoch, args.epoch)
     if args.lease is not None:
         leases.renew_read(repo, batch, d, c.id, args.lease, what=f"handoff {c.id}")
         batch, d, c = batch_cr(repo, args.cr, args.batch)
@@ -357,3 +359,23 @@ def handoff(args: argparse.Namespace) -> list[str]:
     if c.lease is not None:
         lines.append(leases.line(repo, c.id, c.lease))
     return lines
+
+
+def log(args: argparse.Namespace) -> list[str]:
+    """The CR's events, readable: what happened and when."""
+    repo = Repo.find()
+    batch, d, c = batch_cr(repo, args.cr, args.batch)
+    stale_epoch(batch, d.foreman_epoch, args.epoch)
+    leases.renew_read(repo, batch, d, c.id, args.lease, what=f"log {c.id}")
+    lines = []
+    for e in cr_events(repo, batch, c.id):
+        rest = {
+            k: v
+            for k, v in e.to_data().items()
+            if k not in {"t", "actor", "kind", "cr"} and v not in (None, "", [])
+        }
+        lines.append(
+            f"{e.t} {e.actor} {e.kind}"
+            + (" " + " ".join(f"{k}={v}" for k, v in rest.items()) if rest else "")
+        )
+    return lines or [f"no event for {c.id}"]

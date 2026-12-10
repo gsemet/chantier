@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from chantier.commands.registry import (
     ALSO_LEASE,
-    BATCH,
+    BATCH_EPOCH,
     LEASE_ALSO,
     ReadFirst,
     Subparsers,
@@ -20,7 +20,7 @@ def register(sub: Subparsers) -> None:
         "handoff",
         "chantier.commands.facts:handoff",
         "the CR's facts, for any agent; changes nothing (with --lease: renews it)",
-        BATCH,
+        BATCH_EPOCH,
         LEASE_ALSO,
     )
     s.add_argument("cr")

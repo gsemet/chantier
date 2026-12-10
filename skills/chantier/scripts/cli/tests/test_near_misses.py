@@ -158,7 +158,9 @@ def test_normalize_rewrites_only_the_near_misses() -> None:
         "n",
     ]
     assert n(["--epoch=3", "status"]) == ["status", "--epoch=3"]
-    assert n(["--epoch", "3", "handoff", "CR-7"]) == ["--epoch", "3", "handoff", "CR-7"]
+    assert n(["--epoch", "3", "handoff", "CR-7"]) == ["handoff", "--epoch", "3", "CR-7"]
+    assert n(["--epoch", "3", "handoff", "CR-7", "--log"]) == ["log", "--epoch", "3", "CR-7"]
+    assert n(["--epoch", "3", "rules"]) == ["--epoch", "3", "rules"]  # takes no `--epoch`
     assert n(["status", "--epoch", "3"]) == ["status", "--epoch", "3"]
 
 
@@ -173,14 +175,15 @@ def test_the_epoch_commands_are_the_parsers() -> None:
     assert set(near_misses.EPOCH_COMMANDS) == holding
 
 
-def test_an_epoch_before_the_command_is_read_and_one_before_handoff_is_refused(
-    leased: Led,  # noqa: F811
-) -> None:
+def test_an_epoch_before_the_command_is_read_before_handoff_too(leased: Led) -> None:  # noqa: F811
     _, chantier, (one, _) = leased
     assert chantier.bare("--epoch", 1, "status")[0] == 0
-    with pytest.raises(SystemExit) as refused:
-        chantier.bare("--epoch", 1, "handoff", one)
-    assert refused.value.code == ARGPARSE
+    for argv in (("--epoch", 1, "handoff", one), ("handoff", one, "--epoch", 1)):
+        code, _, err = chantier.bare(*argv)
+        assert code == 0, err
+    code, out, err = chantier.bare("handoff", one, "--log", "--epoch", 1)
+    assert code == 0, err
+    assert any(" take " in line for line in out), out  # the CR's events: `log` ran
 
 
 def test_the_server_reads_the_same_forms_as_the_cli() -> None:

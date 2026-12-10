@@ -251,6 +251,7 @@ def asks(args: argparse.Namespace) -> list[str]:
     with RenderedBatch(
         repo, resolve_batch(repo, args.batch), actor="foreman" if text else "chief-of-staff"
     ) as b:
+        check_epoch(b, args.epoch)
         if text:
             aid, old = record_ask(b, text, args.outside_stack)
             text = b.record.asks[-1].text
