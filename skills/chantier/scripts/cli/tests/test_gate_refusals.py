@@ -1,4 +1,5 @@
-"""The long gate's refusals: its `long_gate:` key in chantier.yaml, and `--stop`'s usage."""
+"""The long gate's refusals: its `long_gate:` key in chantier.yaml, and `--stop`'s usage. And a
+run whose log was moved away still ends cleanly."""
 
 from __future__ import annotations
 
@@ -6,13 +7,15 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from batch_helpers import FROM_AGENTS_MD, events, host, name_gate, open_batch, record
 from conftest import PLUGIN_ROOT, Chantier, Surface, sh
 
+from chantier.commands import gate as gate_command
 from chantier.commands import orders_merged
-from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
+from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE
 from chantier.core.repo import Repo
 from chantier.playbook import config
 from chantier.playbook.long_gate import load_long_gate
@@ -97,6 +100,43 @@ def test_gate_stop_takes_no_command_and_gate_needs_one_and_nothing_running_is_no
     assert chantier("gate", one)[0] == EXIT_USAGE
     code, out, _ = chantier("gate", one, "--stop")
     assert code == 0 and any("nothing to stop" in ln for ln in out)
+
+
+@pytest.mark.parametrize(
+    ("stop", "word", "result"),
+    [(False, "FAIL", "fail"), (True, "STOPPED", "stopped")],
+    ids=["its result", "stopped"],
+)
+def test_gate_ends_cleanly_when_the_crs_folder_moves_before_its_last_note(
+    gated: tuple[Path, Chantier, str],
+    monkeypatch: pytest.MonkeyPatch,
+    stop: bool,
+    word: str,
+    result: str,
+) -> None:
+    repo, chantier, one = gated
+    name_gate(repo, GATE, f'{sys.executable} -c "raise SystemExit(1)"')
+    run, exists = gate_command._run_commands, Path.exists
+    moved: list[Path] = []
+
+    def run_then_move(*args: Any) -> Any:  # as a `cancel` does: the CR's folder goes, log and all
+        g, cmds, _ = args
+        ran, stopped = run(*args)
+        moved.append(g.log.parent.with_name("moved") / g.log.name)
+        g.log.parent.rename(moved[0].parent)  # not from the command: Windows holds its log
+        return ([], (cmds[0], GATE)) if stop else (ran, stopped)
+
+    def still_there(path: Path, **kwargs: bool) -> bool:  # the move lands after any check
+        return (path.parent.name, path.suffix) == ("gates", ".log") or exists(path, **kwargs)
+
+    monkeypatch.setattr(gate_command, "_run_commands", run_then_move)
+    monkeypatch.setattr(Path, "exists", still_there)
+    code, out, err = chantier("gate", one, GATE)
+    assert code == EXIT_EXTERNAL, (out, err)
+    assert out[0].startswith(f"{word} ") and any(ln.startswith("log ") for ln in out), out
+    (ran,) = [e for e in events(repo) if e["kind"] == "gate"]
+    assert ran["result"] == result
+    assert "result:" not in moved[0].read_text("utf-8")  # the moved log lacks the last line
 
 
 def assert_nothing_logged(repo: Path) -> None:
