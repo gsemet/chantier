@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, GateWaiver
+from chantier.core.repo import Repo
 from chantier.status import gate as gate_module
+from chantier.status.due import due
 from chantier.status.gate import event_step, gate_view
+from chantier.status.steps import steps
 
 HEAD = "abc1234" + "0" * 33
 OTHER = "def5678" + "0" * 33
@@ -79,6 +83,45 @@ def test_a_pass_carried_over_a_clean_rebase_names_the_head_it_came_from() -> Non
     d.crs[0].status = "ready"
     g = _view(d, 1, [_event("handback", "CR-1", result="ready", gate_from=OTHER)])
     assert (g["state"], g["head"], g["text"]) == ("carried", "def5678", "carried from def5678")
+
+
+@pytest.mark.parametrize(
+    ("mode", "cr", "keys", "owes", "words"),
+    [
+        ("stack", 3, {"gate_across": ["CR-2"]}, True, "; run owed (across CR-2)"),
+        ("stack", 1, {"gate_across": ["CR-2"]}, False, " (across CR-2)"),
+        ("parallel", 1, {"gate_across": ["CR-2", "CR-3"]}, True, "; run owed (across CR-2, CR-3)"),
+        (
+            "series",
+            1,
+            {"gate_across_unread": "def5678 cannot be read"},
+            True,
+            "; run owed (what it crossed could not be read)",
+        ),
+        ("stack", 3, {}, False, ""),  # an event written before the keys
+    ],
+)
+def test_a_carry_that_crossed_a_cr_says_whether_the_run_is_owed(
+    mode: str, cr: int, keys: dict[str, Any], owes: bool, words: str
+) -> None:
+    d = _batch(mode)
+    d.crs[cr - 1].status = "ready"
+    carry = _event("carry", f"CR-{cr}", head=HEAD, gate_from=OTHER, **keys)
+    g = _view(d, cr, [carry])
+    assert (g["state"], g["owes_run"], g["text"]) == (
+        "carried",
+        owes,
+        f"carried from def5678{words}",
+    )
+    assert (g["owed_across"], g["across_unread"]) == (
+        keys.get("gate_across", []),
+        keys.get("gate_across_unread"),
+    )
+    hand = _event("handback", f"CR-{cr}", result="ready", gate_from=OTHER, **keys)
+    assert event_step(d, hand) == f"carried from def5678{words}"
+    assert _view(d, cr, [hand])["text"] == f"carried from def5678{words}"
+    (note,) = [s["note"] for s in steps(d, d.crs[cr - 1], [carry]) if s["name"] == "Carried"]
+    assert note == f"long gate from def5678{words}"
 
 
 @pytest.mark.parametrize(
@@ -153,3 +196,31 @@ def test_a_withdrawn_stack_waiver_keeps_its_note_for_a_cr_handed_back_under_it()
     )
     g = _view(d, 1, [e])
     assert (g["state"], g["waiver"]) == ("waived", "the user")
+
+
+@pytest.mark.parametrize(
+    ("mode", "third", "owing"),
+    [
+        ("stack", {}, ["CR-3"]),  # the top
+        ("stack", {"kind": "release", "after": ["CR-1", "CR-2"]}, ["CR-2"]),
+        ("stack", {"kind": "fix", "fix_for": "CR-4"}, ["CR-2", "CR-3"]),  # the fix stands apart
+        ("parallel", {"kind": "release", "after": ["CR-1", "CR-2"]}, ["CR-1", "CR-2"]),
+    ],
+)
+def test_only_a_cr_with_none_above_owes_the_run_it_carried_across(
+    repo: Path, mode: str, third: dict[str, Any], owing: list[str]
+) -> None:
+    d = _batch(mode)
+    d.status, d.foreman_epoch, d.stack_agent = "running", 3, "agent-s"
+    for c in d.crs:
+        c.status, c.stacked = "ready", True
+    d.crs[2] = d.crs[2].model_copy(update=third)
+    if "fix_for" in third:  # the release it fixes stays in the batch
+        d.crs.append(CrEntry(id="CR-4", order=4, status="working", kind="release"))
+    ids = ("CR-1", "CR-2", "CR-3")
+    carried = {"head": HEAD, "gate_from": OTHER, "gate_across": ["CR-9"]}
+    events = [_event("carry", cr, **carried) for cr in ids]
+    events += [_event("handback", cr, result="ready") for cr in ids]
+    assert [cr for n, cr in enumerate(ids, 1) if _view(d, n, events)["owes_run"]] == owing
+    owed = [x.text for x in due(Repo.find(), d, events) if "long gate owed" in x.text]
+    assert sorted(x.split()[0] for x in owed) == owing, owed

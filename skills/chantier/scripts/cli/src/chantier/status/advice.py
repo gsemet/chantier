@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from chantier.commands.chain_check import OffChain, off_chain
-from chantier.commands.crs import carry_at, cr_events, last_verdict
+from chantier.commands.crs import carried_pass, carry_at, cr_events, last_verdict
 from chantier.core.driver_steps import DRIVER_STEPS, HANDED_BACK, Step
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
@@ -17,7 +17,7 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.playbook.long_gate import load_long_gate
-from chantier.stack_parts import waived_gate
+from chantier.stack_parts import owes_run, waived_gate
 from chantier.status.due import due
 from chantier.status.now_next import now_next
 from chantier.status.words import waits
@@ -81,12 +81,10 @@ def _in_round(a: _At) -> bool:
 
 def _gated(a: _At) -> bool:
     head = a.f.head
-    return (
-        not a.f.gates
-        or gate_passed(a.events, head)
-        or carry_at(a.events, head, "gate_from") is not None
-        or waived_gate(a.d, a.c) is not None
-    )
+    if not a.f.gates or gate_passed(a.events, head) or waived_gate(a.d, a.c) is not None:
+        return True
+    found = carried_pass(a.events, head)  # a carry that owes the run is no pass at this head
+    return found is not None and not (found.across and owes_run(a.d, a.c))
 
 
 def _ci(a: _At) -> bool:

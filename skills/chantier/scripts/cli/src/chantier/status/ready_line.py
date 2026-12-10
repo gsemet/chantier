@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
-from chantier.commands.crs import carry_at, last_verdict
+from chantier.commands.crs import Across, carry_at, last_verdict
 from chantier.core import no_pr
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
@@ -20,7 +20,7 @@ from chantier.rails import held, spent_text
 from chantier.stack_parts import grant_told
 from chantier.stack_read import gaps
 from chantier.stack_words import PR_IN_DRAFT, do_not_merge, held_reason, ready_word
-from chantier.status.gate import gate_view
+from chantier.status.gate import gate_view, owes_local_run
 from chantier.status.words import READY_ICON, shape_word, steering_word
 
 OPEN_GATE = ("none", "queued", "running", "failed")
@@ -39,12 +39,20 @@ def _driver_live(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> b
     return not ended_unrecorded(repo, d, c.agent)
 
 
+def _carried_result(g: dict[str, Any]) -> str:
+    """A carried pass: `passed`, unless it came across CRs it did not hold."""
+    across = Across(tuple(g["owed_across"]), g["across_unread"] or "")
+    if g["owes_run"]:
+        return f"not run ({across.carried_words(g['head'])})"
+    return str(g["text"]) if across else f"passed (carried from {g['head']})"
+
+
 def _result(g: dict[str, Any]) -> str:
     state = g["state"]
     if state == "passed":
         return "passed"
     if state == "carried":
-        return f"passed (carried from {g['head']})"
+        return _carried_result(g)
     if state == "failed":
         return "failed"
     if state == "exempt":
@@ -57,11 +65,14 @@ def _result(g: dict[str, Any]) -> str:
 def gate_owed(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], stopped: set[str]
 ) -> str | None:
-    """`<who>` of a ready CR whose long gate at its head is open, else None (none for a CR handed
-    back with no PR: nothing is delivered)."""
+    """`<who>` of a ready CR whose long gate at its head is open, owed over what its carried pass
+    crossed, or left to a local run by `--no-gate`, else None (none for a CR handed back with no
+    PR: nothing is delivered)."""
     if c.status != "ready" or not c.head or no_pr.findings_ready(c):
         return None
-    if gate_view(repo, d, c, events)["state"] not in OPEN_GATE:
+    g = gate_view(repo, d, c, events)
+    open_gate = g["state"] in OPEN_GATE or g["owes_run"]
+    if not (open_gate or owes_local_run(repo, d, c, events)):
         return None
     return "its Driver" if _driver_live(repo, d, c, stopped) else _steering(d)
 
@@ -84,11 +95,24 @@ def verdict_owed(c: CrEntry, events: list[EventRecord]) -> bool:
     return carry_at(mine, c.head, "verdict_from") is None
 
 
-def owed(
-    repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], stopped: set[str]
+def owed(  # noqa: PLR0913, PLR0917 - the record, the events, the host's view and the ask's cut
+    repo: Repo,
+    d: BatchRecord,
+    c: CrEntry,
+    events: list[EventRecord],
+    stopped: set[str],
+    local_run: bool = True,
 ) -> list[str]:
+    """What a ready CR owes before its merge; without `local_run`, not the local run a
+    `--no-gate` hand-back leaves owed (an ask words it only when the project's rules ask one)."""
     items = []
-    if (who := gate_owed(repo, d, c, events, stopped)) and c.head:
+    if c.head and owes_local_run(repo, d, c, events):
+        if local_run:
+            items.append(
+                f"its local run at {c.head[:7]}, if the project's rules ask one "
+                "(handed back --no-gate)"
+            )
+    elif (who := gate_owed(repo, d, c, events, stopped)) and c.head:
         items.append(f"its long gate passes at {c.head[:7]} ({who})")
     if verdict_owed(c, events) and c.head:
         items.append(f"no verdict VERIFIED at {c.head[:7]}")

@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import re
 
-from chantier.commands.crs import work
+from chantier.commands.crs import cr_events, work
+from chantier.core.batch import Batch
 from chantier.core.files import read_text
-from chantier.core.records import CrEntry
+from chantier.core.records import CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.stack_read import GAPS
+from chantier.status.gate import owes_local_run
 
 _DRAFT = re.compile(r"\bdraft on \S+: waits for\s+(?!;|gaps:)\S")
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -59,3 +61,14 @@ def text_missing(repo: Repo, c: CrEntry, text: str) -> list[str]:
             "gaps: <gap>; <gap> (each bullet's first sentence, in order)"
         )
     return missing
+
+
+def local_run_reminder(repo: Repo, b: Batch, c: CrEntry, handed: EventRecord) -> list[str]:
+    """The line a `--no-gate` hand-back, `handed`, gets when the CR may still owe the local run."""
+    if not owes_local_run(repo, b.record, c, [*cr_events(repo, b.id, c.id), handed]):
+        return []
+    reason = handed.no_gate
+    return [
+        f"owed: if the project's rules ask a local run, local gate {c.id} at {str(c.head)[:7]}: "
+        f"not run; --no-gate ({reason}) does not stand for it (help local-gate)"
+    ]

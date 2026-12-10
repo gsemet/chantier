@@ -220,37 +220,6 @@ def ship_off(chantier: Chantier, cr: dict[str, Any]) -> tuple[list[str], list[st
     ]
 
 
-@pytest.mark.parametrize("case", ["pushed", "local only", "three CRs"])
-def test_a_clean_rebase_onto_the_crs_below_carries_with_no_stack_mark_and_the_pr_on_main(
-    stack3: tuple[Path, Chantier, list[dict[str, Any]]], case: str
-) -> None:
-    repo, chantier, (a, b, c) = stack3
-    wa, wb, wc = Path(a["worktree"]), Path(b["worktree"]), Path(c["worktree"])
-    main = sh("git", "rev-parse", "HEAD", cwd=repo)
-    a_tip = commit(wa, "a.txt", "a\n", "A")
-    remote(repo, a["branch"], a_tip)
-    upper, wu, below = (c, wc, b) if case == "three CRs" else (b, wb, a)
-    if case == "three CRs":
-        git_at(wb, "rebase", "-q", a_tip)
-        below_tip = commit(wb, "b.txt", "b\n", "B")
-        remote(repo, b["branch"], below_tip)
-    else:
-        below_tip = a_tip
-    judged = commit(wu, "u.txt", "u\n", "U")
-    judge(repo, upper, judged, main)
-    if case == "local only":
-        git_at(wa, "commit", "--amend", "-qm", "A, reworded")
-        below_tip = sh("git", "rev-parse", "HEAD", cwd=wa)  # the remote ref keeps the old tip
-    git_at(wu, "rebase", "-q", below_tip)
-    carried, off = ship_off(chantier, upper)
-    new = sh("git", "rev-parse", "HEAD", cwd=wu)
-    (carry,) = events(repo, "carry")
-    assert carry["gate_from"] == carry["verdict_from"] == judged and carry["base"] == below_tip
-    assert carry["head"] == new and not off
-    want = f"carried: long gate and verdict from {judged[:7]} (clean rebase onto {below['branch']})"
-    assert carried == [want]
-
-
 def test_the_gate_records_the_nearest_branch_of_the_batch_as_the_base(
     stack3: tuple[Path, Chantier, list[dict[str, Any]]],
 ) -> None:

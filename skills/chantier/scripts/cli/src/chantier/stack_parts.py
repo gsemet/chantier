@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, CrEntry, GateWaiver
-from chantier.core.releases import allows_merge, marked, waited_open
+from chantier.core.releases import allows_merge, fix_apart, marked, waited_open
 from chantier.stacks import chain, in_order
 
 
@@ -49,6 +49,19 @@ def waived_gate(d: BatchRecord, c: CrEntry) -> GateWaiver | None:
         return w
     top = part_top(d, c)
     return w if top is not None and top.id != c.id else None
+
+
+def owes_run(d: BatchRecord, c: CrEntry) -> bool:
+    """Whether `c` itself runs the long gate over code its carried pass came across: a CR with no
+    CR above it, so in a stack a part's top or a fix standing apart, else every CR. Never a release
+    CR (its driver runs no local gate), a CR with a waiver, one that left, nor a merged CR of a
+    stack (its place under the top is gone)."""
+    gone = ENDED - {"merged"} if d.mode != "stack" else ENDED
+    if c.kind == "release" or c.status in gone or waived_gate(d, c) is not None:
+        return False
+    if d.mode != "stack" or fix_apart(d.crs, c):
+        return True
+    return any(x.id == c.id for x in part_tops(d))
 
 
 def validating_cr(d: BatchRecord, c: CrEntry) -> CrEntry | None:

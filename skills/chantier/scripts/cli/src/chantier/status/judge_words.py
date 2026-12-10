@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from chantier.commands.crs import carry_at
+from chantier.commands.crs import CarriedPass, carried_pass
 from chantier.core import no_pr
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
@@ -15,7 +15,7 @@ from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
 from chantier.lifecycle.stages import cr_slug
 from chantier.stack_final import clauses, holds, reading
-from chantier.stack_parts import grant_told
+from chantier.stack_parts import grant_told, owes_run
 from chantier.stack_read import gaps
 from chantier.stack_shape import shape_blockers
 from chantier.stack_words import (
@@ -27,7 +27,7 @@ from chantier.stack_words import (
     ready_word,
 )
 from chantier.stacks import chain
-from chantier.status.gate import gate_view
+from chantier.status.gate import gate_view, owes_local_run
 from chantier.status.ready_line import owed
 
 
@@ -41,22 +41,43 @@ def flat_gaps(events: list[EventRecord], c: CrEntry) -> str:
     return " ".join(gaps(events, c).split())
 
 
-def local_gate_clause(c: CrEntry, events: list[EventRecord]) -> str:
-    """`local gate <cr> at <sha7>: passed|failed|not run`: the CR's own gate events at its head,
-    apart from any waiver or exemption (a waiver does not waive a local run)."""
-    if not c.head:
-        return f"local gate {c.id}: not run (no head recorded)"
+def _carried_result(d: BatchRecord, c: CrEntry, found: CarriedPass) -> str:
+    """The result a carried pass gives the clause: `not run` when `c` runs the gate over the CRs
+    it came across."""
+    origin = found.origin[:7]
+    if not found.across:
+        return f"passed (carried from {origin})"
+    if owes_run(d, c):
+        return f"not run ({found.across.carried_words(origin)})"
+    return f"carried from {origin} ({found.across.words()})"
+
+
+def _local_result(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> str | None:
+    """`passed`, `failed` or `not run` at `c`'s head, from its own gate events; None for a CR
+    handed back `--no-gate` with no run that owes none (`owes_local_run`)."""
     mine = [e for e in events if e.cr == c.id]
     handed = [e for e in mine if e.kind == "handback" and e.result == "ready"]
-    clause = f"local gate {c.id} at {c.head[:7]}: "
     if gate_passed(mine, c.head):
-        return clause + "passed"
-    carried = carry_at(mine, c.head, "gate_from") or (handed[-1] if handed else None)
-    if carried is not None and carried.gate_from:
-        return clause + f"passed (carried from {str(carried.gate_from)[:7]})"
+        return "passed"
+    if found := carried_pass(mine, c.head, handed[-1] if handed else None):
+        return _carried_result(d, c, found)
     if any(e.kind == "gate" and same_head(e.head, c.head) for e in mine):
-        return clause + "failed"
-    return clause + "not run"
+        return "failed"
+    if c.status == "ready" and handed and handed[-1].no_gate is not None:
+        return "not run (handed back --no-gate)" if owes_local_run(repo, d, c, events) else None
+    return "not run"
+
+
+def local_gate_clause(
+    repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]
+) -> str | None:
+    """`local gate <cr> at <sha7>: passed|failed|not run`: the CR's own gate events at its head,
+    apart from any waiver or exemption (a waiver does not waive a local run). A pass carried over
+    CRs it did not hold, which this CR runs, is `not run`. None when the CR gets no clause."""
+    if not c.head:
+        return f"local gate {c.id}: not run (no head recorded)"
+    result = _local_result(repo, d, c, events)
+    return None if result is None else f"local gate {c.id} at {c.head[:7]}: {result}"
 
 
 def stack_open(d: BatchRecord, c: CrEntry) -> list[CrEntry]:
@@ -124,11 +145,11 @@ def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's 
     if found := flat_gaps(events, c):
         parts.append(f"gaps: {found}")
     if local_gate:
-        parts.append(local_gate_clause(c, events))
+        parts.append(local_gate_clause(repo, d, c, events) or "")
     if waits := open_counted(c):
         merge = "do not merge: " if any(w["type"] == "merge" for w in waits) else ""
         parts.append(f"{merge}open waits: {'; '.join(what(w) for w in waits)}")
-    if items := owed(repo, d, c, events, stopped):
+    if items := owed(repo, d, c, events, stopped, local_run=False):
         parts.append(f"owed before the merge: {'; '.join(items)}")
     text = " ".join(p for p in parts if p)
     if is_final(d) and c.id in [x.id for x in chain(d)] and holds(d, events):

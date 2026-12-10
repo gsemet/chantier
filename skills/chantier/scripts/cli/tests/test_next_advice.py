@@ -61,11 +61,13 @@ RESTACK = (
     "pass: send it the note `merged: CR-1` (`help stack-merge`)"
 )
 BACK = [ev("handback", result="ready", t=LATER)]
-MERGED = [
-    ev("ship", "CR-2"),
-    ev("order", "CR-1", order_kind="merged"),
-]
+MERGED = [ev("ship", "CR-2"), ev("order", "CR-1", order_kind="merged")]
 STACKED = {"mode": "stack", "stack_agent": "agent-s"}
+ACROSS = ev("carry", head=H, gate_from=OLD, gate_across=["CR-9"])
+OWED = (
+    "CR-1 long gate owed at aaaaaaa: its pass is carried from bbbbbbb across CR-9; take it back "
+    "to run it (help local-gate)"
+)
 # (id, the batch's CRs, its fields, the events, the due lines' starts, in order)
 DUE: list[Any] = [
     ("free slot", [{"status": "working"}, {"status": "queued"}], {}, [], [TAKE]),
@@ -79,6 +81,7 @@ DUE: list[Any] = [
         [LATER_STACK, "CR-2, CR-3 handed back "],
     ),
     ("no ask", [READY], {}, BACK, [JUDGE]),
+    ("carried across", [{**READY, "head": H}], {}, [ACROSS, *BACK], [OWED]),  # no ask yet
     (
         "ask after",
         [READY],
@@ -245,6 +248,13 @@ STEPS: list[Any] = [
         "`push CR-1 --lease 2` (origin/chantier/cr-1 is at bbbbbbb)",
     ),
     ("no gate named", {}, {"gates": (), "pushed": ""}, [ROUND], "`push CR-1 --lease 2`"),
+    (
+        "gate carried across",
+        {},
+        {"pushed": ""},
+        [ROUND, ACROSS],
+        f"the long gate at aaaaaaa: {TO_GATE}, or `--no-gate",
+    ),
     ("no PR", {"pr": None}, {}, [ROUND, GATE], "open the PR, then `ship CR-1 <pr link> --lease 2`"),
     ("old PR head", {"head": OLD}, {}, [ROUND, GATE], f"`ship CR-1 {PR} --lease 2`"),
     ("CI", {}, {}, [ROUND, GATE], f"CI on {PR} at aaaaaaa: green, start the Verifier at aaaaaaa"),

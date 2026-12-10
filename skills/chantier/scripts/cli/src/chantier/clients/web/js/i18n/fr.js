@@ -3,6 +3,7 @@ import batch from './fr-batch.js';
 import board from './fr-board.js';
 import costs from './fr-costs.js';
 import dashboard from './fr-dashboard.js';
+import gate from './fr-gate.js';
 import griller from './fr-griller.js';
 import help from './fr-help.js';
 import history from './fr-history.js';
@@ -104,18 +105,6 @@ export default {
   'pr.tag': 'PR',
   'issue.open': 'ouvrir le ticket',
   'pr.folder': 'ouvrir le dossier du CR',
-  'gate.label': 'Gate longue',
-  'gate.queued': 'en file',
-  'gate.running': 'en cours',
-  'gate.passed': 'passée {head}',
-  'gate.carried': 'reportée de {head}',
-  'gate.failed': 'échouée {head}',
-  'gate.exempt': 'exemptée : {rule}',
-  'gate.waived': 'levée',
-  'gate.waived_by': 'levée → {target}',
-  'gate.waived_follow': 'levée → suivi {folder}',
-  'gate.validates': 'valide {crs}',
-  'gate.open': 'ouvrir la PR du CR qui valide la gate',
   'mode.stack': 'Stack',
   'mode.series': 'Série',
   'mode.parallel': 'Parallèle',
@@ -268,6 +257,7 @@ export default {
   ...costs,
   ...dashboard,
   ...help,
+  ...gate,
   ...griller,
   'writer.title': 'Writer {state}',
   'writer.state.synced': 'synchronisé',

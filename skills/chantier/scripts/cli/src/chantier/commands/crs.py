@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from chantier.core.batch import Batch, find_cr_batch, read_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -105,6 +105,58 @@ def carry_at(
         if e.kind == "carry" and same_head(e.head, head) and (key is None or getattr(e, key)):
             found = e if i > cut else None
     return found
+
+
+class Across(NamedTuple):
+    """What a carried pass came across with no run over it: the CRs of the batch that came below
+    since the head it passed at, or why git could not tell. False when it came across nothing."""
+
+    crs: tuple[str, ...] = ()
+    unread: str = ""
+
+    def __bool__(self) -> bool:
+        return bool(self.crs or self.unread)
+
+    def words(self) -> str:
+        """`across CR-1, CR-2`, or that what it crossed could not be read; empty for none."""
+        if self.crs:
+            return f"across {', '.join(self.crs)}"
+        return "what it crossed could not be read" if self.unread else ""
+
+    def carried_words(self, head: str) -> str:
+        """`carried from <head>`, then what it came across."""
+        if not self:
+            return f"carried from {head}"
+        return f"carried from {head}{' ' if self.crs else '; '}{self.words()}"
+
+    def keys(self) -> dict[str, Any]:
+        """The `carry` and `handback` events' keys: none when it came across nothing."""
+        if self.unread:
+            return {"gate_across_unread": self.unread}
+        return {"gate_across": list(self.crs)} if self.crs else {}
+
+
+def across_of(e: EventRecord) -> Across:
+    """What a `carry` or `handback` event says its carried pass came across."""
+    return Across(tuple(e.gate_across or ()), str(e.gate_across_unread or ""))
+
+
+class CarriedPass(NamedTuple):
+    """A long gate pass standing at a head by carry: the head it passed at, what it came across."""
+
+    origin: str
+    across: Across
+
+
+def carried_pass(
+    events: list[EventRecord], head: str | None, handed: EventRecord | None = None
+) -> CarriedPass | None:
+    """The pass carried to `head`: from the `carry` event there, else from the hand-back `handed`;
+    None when neither names one. Every surface reads a carried pass here."""
+    e = carry_at(events, head, "gate_from")
+    if e is None and handed is not None and handed.gate_from:
+        e = handed
+    return None if e is None else CarriedPass(str(e.gate_from), across_of(e))
 
 
 def judged_gate(events: list[EventRecord]) -> Judged | None:

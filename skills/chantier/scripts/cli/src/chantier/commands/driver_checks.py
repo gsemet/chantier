@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
-from chantier.commands.carry import carry_reason, head_base
+from chantier.commands.carry import carried_across, carry_reason, head_base
 from chantier.commands.crs import (
+    Across,
     Judged,
+    across_of,
     carry_at,
     conflict_cut,
     cr_events,
@@ -191,13 +193,15 @@ def _carry_why(repo: Repo, b: Batch, c: CrEntry, j: Judged | None, what: str) ->
     return (j.head, why) if why else (j.origin, "")
 
 
-def _gate_missing(repo: Repo, b: Batch, c: CrEntry, events: list[EventRecord]) -> tuple[str, str]:
-    """The refusal for a head with no gate pass, and the head of the pass that carries to it
-    (the CR's own commits have the same exact patch-ids, proved by git); the first is empty when
-    one carries."""
+def _gate_missing(
+    repo: Repo, b: Batch, c: CrEntry, events: list[EventRecord]
+) -> tuple[str, str, Across]:
+    """The refusal for a head with no gate pass, the head of the pass that carries to it (the
+    CR's own commits have the same exact patch-ids, proved by git) and what that carried pass came
+    across, which refuses nothing; the first is empty when one carries."""
     head = c.head
     if done := carry_at(events, head, "gate_from"):
-        return "", str(done.gate_from)
+        return "", str(done.gate_from), across_of(done)
     text = (
         f"refused: no long gate passed at {head or 'any head'} (gate "
         f'{c.id} <name>..., or --no-gate "<the project\'s rule>")'
@@ -205,14 +209,14 @@ def _gate_missing(repo: Repo, b: Batch, c: CrEntry, events: list[EventRecord]) -
     j = judged_gate(events)
     voided = _voided(events, "gate", judged_gate) if j is None else None
     if not (j or voided) or not head:
-        return text, ""
+        return text, "", Across()
     g, why = (
         _carry_why(repo, b, c, j, "pass") if j else (voided.head, CONFLICT) if voided else ("", "")
     )
     if not why:
-        return "", g
+        return "", g, carried_across(repo, b.record, c, cr_worktree(c), g, head)
     clause = f"(the pass at {short_head(g)} does not carry: {why}) (gate"
-    return text.replace("(gate", clause, 1), ""
+    return text.replace("(gate", clause, 1), "", Across()
 
 
 def _verdict_missing(
@@ -246,9 +250,11 @@ def _verdict_missing(
 @dataclass
 class GateBasis:
     """What let a ready hand-back pass its long gate, when it is not a pass at its own head: the
-    head of the pass carried over a clean rebase, or the waiver recorded for the CR."""
+    head of the pass carried over a clean rebase and what it came across, or the waiver recorded
+    for the CR."""
 
     carried: str = ""
+    across: Across = field(default_factory=Across)
     waiver: GateWaiver | None = None
     validated_by: str = ""
     verdict_carried: str = ""
@@ -265,10 +271,11 @@ class GateBasis:
         )
         return f"long gate waived ({w.order}): {why}"
 
-    def event_keys(self) -> dict[str, str]:
-        """What the `handback` event records of the basis: the carried head, the waiver."""
+    def event_keys(self) -> dict[str, Any]:
+        """What the `handback` event records of the basis: the carried head, what it came across,
+        the waiver."""
         w = self.waiver
-        carried = {"gate_from": self.carried} if self.carried else {}
+        carried = {"gate_from": self.carried, **self.across.keys()} if self.carried else {}
         if self.verdict_carried:
             carried["verdict_from"] = self.verdict_carried
         if w is None:
@@ -322,7 +329,7 @@ def handback_refusals(
         top = validating_cr(b.record, c)
         basis = GateBasis(waiver=waiver, validated_by=top.id if top else "")
     elif no_gate is None and not gate_passed(events, head):
-        text, basis.carried = _gate_missing(repo, b, c, events)
+        text, basis.carried, basis.across = _gate_missing(repo, b, c, events)
         if text:
             missing.append(text)
     if not prepared and last_verdict(events, head) != "VERIFIED":

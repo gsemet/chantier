@@ -179,8 +179,11 @@ class Batch:
             with contextlib.suppress(OSError):
                 self.repo.store.remove(self.repo.rel(self._record))
 
-    def log(self, kind: str, cr: str | None = None, **fields: Any) -> None:
-        self._events.append(EventRecord(t=now(), actor=self.actor, kind=kind, cr=cr, **fields))
+    def log(self, kind: str, cr: str | None = None, **fields: Any) -> EventRecord:
+        """The event, appended when the record is saved."""
+        event = EventRecord(t=now(), actor=self.actor, kind=kind, cr=cr, **fields)
+        self._events.append(event)
+        return event
 
     def cr(self, cr_id: str) -> CrEntry:
         cr_id = normalize_cr(cr_id)

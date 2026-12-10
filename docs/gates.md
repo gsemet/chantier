@@ -16,8 +16,10 @@ Two checks guard every change, in any project. You declare them in your `AGENTS.
   first, then arrival order. `handback ready` requires it passed at the PR's head (or carried
   over a clean rebase), and the Verifier's `VERIFIED` there. Both carry over a clean rebase that
   leaves the patch unchanged: `ship` proves it with git, by the exact patch-ids of the CR's own
-  commits, and records it. CI still runs at the new head. One command may serve as both gates. The fast gate is never run
-  through `chantier gate`.
+  commits, and records it. A carry that crosses another CR of the batch, one that came below
+  since the run, or one git cannot read, leaves the long gate owed on a CR with no CR above it (each part's top in a
+  stack; every CR of a parallel or series batch). CI still runs at the new head. One command may
+  serve as both gates. The fast gate is never run through `chantier gate`.
 
 The long gate is declared in two places: your `AGENTS.md` names it, and the code repository's root
 `chantier.yaml` (`long_gate.commands`) holds its command; a planning surface's `commands` are

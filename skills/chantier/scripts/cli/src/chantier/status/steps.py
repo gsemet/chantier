@@ -4,21 +4,24 @@ from __future__ import annotations
 
 from typing import Any
 
+from chantier.commands.crs import across_of
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
-from chantier.status.gate import event_step
+from chantier.stack_parts import owes_run
+from chantier.status.gate import carried_suffix, event_step
 from chantier.status.words import ENDED
 
 AHEAD = ("Shipped", "Handed back")
 AHEAD_NO_PR = ("Handed back", "Accepted")  # handed back with no PR: nothing is shipped
 
 
-def _carried_note(e: EventRecord) -> str:
-    """What a `carry` event carried, and from which head."""
+def _carried_note(e: EventRecord, owes: bool) -> str:
+    """What a `carry` event carried, from which head, and what the gate pass came across."""
     gate, verdict = e.gate_from, e.verdict_from
+    crossed = carried_suffix(across_of(e), owes) if gate else ""
     if gate and gate == verdict:
-        return f"long gate and verdict from {str(gate)[:7]}"
+        return f"long gate and verdict from {str(gate)[:7]}{crossed}"
     parts = (("long gate", gate), ("verdict", verdict))
-    return " and ".join(f"{w} from {str(s)[:7]}" for w, s in parts if s)
+    return " and ".join(f"{w} from {str(s)[:7]}" for w, s in parts if s) + crossed
 
 
 def step_entries(
@@ -34,7 +37,7 @@ def step_entries(
         "gate": ("Long gate", result, head),
         "verdict": ("Verdict", result, head),
         "ship": ("Shipped", "", e.pr if e.pr is not None else ""),
-        **({"carry": ("Carried", "", _carried_note(e))} if kind == "carry" else {}),
+        **({"carry": ("Carried", "", _carried_note(e, owes_run(d, c)))} if kind == "carry" else {}),
         **({"order": ("Accepted", "", note)} if e.order_kind == "accept" else {}),
     }
     if kind in plain:

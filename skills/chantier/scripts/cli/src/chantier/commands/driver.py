@@ -6,14 +6,12 @@ import argparse
 from pathlib import Path
 
 from chantier.commands import no_pr as no_pr_commands
-from chantier.commands.carry import head_base
+from chantier.commands.carry import handback_words
 from chantier.commands.chain_check import off_chain_lines
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
 from chantier.commands.context_size import record_limits
 from chantier.commands.crs import (
     cr_events,
-    cr_worktree,
-    short_head,
     work,
 )
 from chantier.commands.driver_checks import (
@@ -26,6 +24,7 @@ from chantier.commands.driver_checks import (
 )
 from chantier.commands.endpause import end_of_batch
 from chantier.commands.facts import cr_facts, stack_lines
+from chantier.commands.handback_text import local_run_reminder
 from chantier.commands.park import unpark
 from chantier.commands.permissions import project_remote
 from chantier.commands.take_checks import check_take_all
@@ -53,7 +52,7 @@ from chantier.rails import (
 )
 from chantier.rails_round import check_stray_round, worktree_print
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
-from chantier.stacks import stack_base, start_on_for
+from chantier.stacks import start_on_for
 from chantier.status.views import shown_title
 
 
@@ -338,7 +337,7 @@ def _record_ready(
     basis, reason = basis_reason
     carried = basis.carried
     keys = {"no_gate": no_gate} if no_gate is not None else {}
-    b.log(
+    handed = b.log(
         "handback",
         c.id,
         result="ready",
@@ -354,20 +353,12 @@ def _record_ready(
     gate = f", no long gate: {no_gate}" if no_gate is not None else ""
     if basis.waiver:
         gate = f", {basis.words()}"
-    vcarried = basis.verdict_carried
-    onto = head_base(repo, b.record, c, cr_worktree(c), str(c.head))
-    how = f"(clean rebase onto {onto.branch if onto else stack_base(b.record, c, repo)})"
-    if carried and carried == vcarried:
-        gate = f", long gate and verdict carried from {short_head(carried)} {how}"
-    else:
-        if carried:
-            gate = f", long gate carried from {short_head(carried)} {how}"
-        if vcarried:
-            gate += f", verdict carried from {short_head(vcarried)} {how}"
+    passed = (carried, basis.verdict_carried)
+    gate = handback_words(repo, b.record, c, gate, passed, basis.across)
     lines = _ready_lines(repo, b.record, c, prepared, f"{gate} {note}")
     if reason:
         lines[-1] += f"; it was blocked: {reason}"
-    return lines
+    return [*lines, *local_run_reminder(repo, b, c, handed)]
 
 
 def _ready_lines(repo: Repo, d: BatchRecord, c: CrEntry, prepared: bool, tail: str) -> list[str]:
