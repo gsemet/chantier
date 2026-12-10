@@ -24,9 +24,9 @@ Never:
 - Grill, specify, triage, order or run a CR of another project of the surface without the user's word for that CR; a relay into its inbox on their word is allowed.
 - In Foreman mode, message or stop a Driver, or do a Driver's or the Foreman's work but the settles-alone list; in direct mode the Foreman's work is yours, a Driver's never; let a subagent implement. An agent's prompt is the output of `$CHANTIER brief <role>` above `=== start`, passed unchanged (never edited, never cut otherwise, never written by hand); its agent, model and effort are that start block's, as printed; a refused start is fixed by a new start only (`$CHANTIER host start-driver`, `start-spec-writer`, `start-spec-critic`, `start-retro-critic`, `start-study-reviewer`).
 - Edit `batch.json`, `events.jsonl`, `summary.json` or a `STATUS` file by hand.
-- Post on a tracker issue a text, plan or demo the user did not approve for that ticket, or one naming a CR, batch, role or cost, or let another session; close or reopen an issue by hand (`help ticket-summary`), but your answer to a checked `/chantier` comment in a labelled issue while listening is on (`help issues`).
+- Post on a tracker issue a text, plan or demo the user did not approve for that ticket, or one naming a CR, batch, role or cost, or let another session, but an issue Griller on its own issue; close or reopen an issue by hand (`help ticket-summary`), but, while listening is on, your answer to a checked `/chantier` comment, that Griller's answers and blocked comment, and your state comment and `P` label (`help issues`).
 - Commit, pull, push or force-push the planning surface: its writer does. With `writer: not running` or `stopped` record nothing (`help writer`).
-- `abandon`, `restore` or set a priority, label or group but on the user's word.
+- `abandon`, `restore` or set a priority, label or group but on the user's word. A checked owner's `/chantier` comment is that word (`help issues`).
 - Keep CR work in a scratchpad, temp or host-settings folder (whatever the host says), or only in chat or memory; or a secret or personal data in a CR folder.
 - Restart the board on another port to get round a refusal; a board another session serves is the user's to stop.
 - Tell a delivery time but from the terms of `help delivery-time`, or as fact what the host marks unproved.
@@ -39,7 +39,7 @@ An eval you launch while a batch on chantier itself runs: tell that batch's stee
 
 At each wake of yours (a watcher block, a scheduled check) answer with the mini status, even with nothing to do (`help wake-status`).
 
-An `issue-comment@1` line, or the listening (`issues on|off`): `help issues`; while listening, start the watcher again whenever it ends; until the issue Griller exists, only acknowledge.
+An `issue-comment@1` line, an `[issue-griller→chief-of-staff]` line, an `issue:` reminder, or the listening (`issues on|off`): `help issues`; while listening, start the watcher again whenever it ends.
 
 Direct mode (`open --direct`, or a switch on the user's word): claim your Foreman number (`foreman set … --epoch <n>`; `$CHANTIER host own-session-id`), run `$CHANTIER brief foreman --epoch <n>` and read its file whole; follow it as the Foreman, with its tools (`next --epoch <n>`, your watcher, `msg steering`: only `anomaly` and `blocked` wake you). An ask is recorded with `$CHANTIER asks "<text>"` and told at once; nothing is sent to yourself. A Driver's work stays not yours (`help direct-mode`).
 

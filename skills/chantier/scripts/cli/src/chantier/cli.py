@@ -63,6 +63,7 @@ MAX_LINES = 10
 FULL_OUTPUT = {
     "take",
     "round",
+    "issues",  # one line per issue, and the `gh` commands to run
     "seat",  # the arrivals no watcher told, listed once
     "wait",
     "handoff",

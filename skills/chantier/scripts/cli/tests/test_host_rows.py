@@ -19,7 +19,7 @@ from chantier.playbook.models import MODELS, WORKER_EFFORT
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
-EXTRA_ROLES = {"chief-of-staff", "foreman", "griller"}
+EXTRA_ROLES = {"chief-of-staff", "foreman", "griller", "issue-griller"}
 HISTORY = re.compile(
     r"\d{4}-\d{2}-\d{2}|batch-\d+|CR-\d+|PR \d+|#\d+"
     r"|\b(proved|unproved|documented|untested|trial)\b",
@@ -28,7 +28,7 @@ HISTORY = re.compile(
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
 MIN_WAY_MEANS = 1
-KNOWN = 56
+KNOWN = 57
 
 
 def _raw(host_name: str) -> dict[str, object]:

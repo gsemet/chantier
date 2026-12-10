@@ -8,7 +8,7 @@ started, the PR is "being checked", never "no checks". `review`, only when asked
 `reviewDecision`: null is `unknown`, never "approved".
 
 The issues of `chantier issues` are read by REST: `labelled_since` and `comments_since`, and the
-one label (`has_label`, and `create_label`, the one write, on the user's yes)."""
+repository's labels (`labels`, and `create_label`, the one write, on the user's yes)."""
 
 from __future__ import annotations
 
@@ -159,15 +159,9 @@ def _verbatim(stderr: str, stdout: str) -> ChantierError:
     return ChantierError((stderr or stdout).strip(), EXIT_EXTERNAL)
 
 
-def has_label(place: Place, label: str) -> bool:
-    """Whether the repository has the label; a failure other than "not found" is `gh`'s text."""
-    call = ["api", *_host(place), f"repos/{place.repository}/labels/{label}"]
-    p = spawn("gh", call, "gh api")
-    if p.returncode == 0:
-        return True
-    if "HTTP 404" in p.stderr:
-        return False
-    raise _verbatim(p.stderr, p.stdout)
+def labels(place: Place) -> list[str]:
+    """The names of the repository's labels, in one paginated read."""
+    return [str(x.get("name") or "") for x in _listed(place, "labels?per_page=100")]
 
 
 def create_label(place: Place, label: str, description: str, color: str) -> None:

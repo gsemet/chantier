@@ -23,8 +23,8 @@ You can also say what you want to the Chief of Staff: it writes the file on your
 ## Listening to GitHub issues
 
 While a project listens, your `/chantier` comments on its GitHub issues labelled `chantier` reach
-the Chief of Staff, which files the issue as a change request and answers on the issue. Only GitHub
-is read.
+the Chief of Staff, which files the issue as a change request. On T3 Code an issue Griller
+answers; on Claude Code and Copilot the Chief of Staff only acknowledges. Only GitHub is read.
 
 ### Set it up
 
@@ -34,16 +34,20 @@ is read.
    issues:
      owner: your-github-login   # no default: the listening cannot be turned on without it
      every: 30m                 # 30m by default, 5m at least
+     budget: 5                  # US dollars per issue for its Griller, 5 by default
    ```
 
 2. Ask the Chief of Staff to turn it on. It runs `chantier issues on`. When the repository has no
-   `chantier` label, the command says so and changes nothing; on your yes it runs
-   `chantier issues on --create-label`.
+   `chantier` label, the command says so and changes nothing; when only priority labels are
+   missing (`P1` to `P4`), it names them. On your yes it runs `chantier issues on --create-label`,
+   which creates the missing ones of those five.
 3. On Claude Code, `issues on` names the [allow rules](../skills/chantier/references/hosts/claude-code.md)
-   your settings lack (the check of a comment and its answer); the Chief of Staff adds them on your
-   yes.
+   your settings lack (the check of a comment, its answer, the read of an issue's thread, the `P`
+   label and the state comment); the Chief of Staff adds them on your yes. The last two rules could
+   change more than that on your repository: chantier's cards limit them to the listened issue.
 
-`chantier issues` shows the state at any time, and `chantier issues off` turns it off.
+`chantier issues` shows the state at any time, with each issue's Griller and state comment
+(`--spend` adds what its sessions spent), and `chantier issues off` turns it off.
 
 ### What it costs
 
@@ -52,16 +56,40 @@ reads GitHub every `issues.every` (one search of the labelled issues changed, pl
 each of them), within your `gh`'s rate limit, and each `/chantier` comment wakes the Chief of Staff
 for one turn.
 
+On T3 Code, each issue you comment on also gets a session of its own, the issue Griller, a new one
+after 24 h without an answer. It runs on your board Griller's models and has its own watcher. With
+no comment its watcher wakes it every 30 minutes, up to 48 times in 24 h, about $2.10 a day.
+That figure is modelled, not measured on a Griller: other sessions' idle wakes priced at a
+Griller-sized context (about 60,000 tokens, the first model of the shipped list), assuming the
+prompt cache outlives the 30 minutes (with a shorter cache a day costs more). It is counted in
+the issue's budget.
+
+`issues.budget` is what one issue's Griller sessions may spend. At 80 % the Chief of Staff says so
+in its chat. At the limit, or when the spend cannot be read, the Griller stops and posts one comment
+saying chantier is blocked on the issue (no amount, no cost), and asks you, in its own thread and in
+the Chief of Staff's chat, whether to add another `issues.budget`. One yes, in either, is enough.
+
 ### The flow
 
 1. Put the label `chantier` on an issue, and comment on it, starting with `/chantier`.
 2. The board's next read records the comment in the project's journal, and the Chief of Staff's
    watcher wakes it.
-3. The Chief of Staff checks the comment on GitHub, files the issue into the inbox when no change
-   request names it, records what the comment asks, and answers on the issue.
+3. The Chief of Staff checks the comment on GitHub and files the issue into the inbox when no change
+   request names it.
+4. On T3 Code it starts the issue Griller, which answers on the issue: analysis, estimate, options,
+   a proposed priority or rejection. Each further `/chantier` comment gets an answer. On Claude
+   Code and Copilot the Chief of Staff records what the comment asks and acknowledges it.
 
-For now the answer is an acknowledgement only: the analysis of an issue, and what else a comment
-asks (a priority, a specification, a launch, a drop), come with a later version.
+You can also ask, in a comment, to set a priority, to specify, to launch (a comment of its own, once
+the change request is specified) or to drop it. The Griller passes the request to the Chief of
+Staff, which checks your comment on GitHub before it acts: that comment is your yes for that one
+action. The listening may so start a spec-writer, a spec-critic or, on a running batch, the order of
+the change request.
+
+The issue also gets its change request's `P1` to `P4` label and one comment that says where it
+stands (inbox, backlog, waiting for the next batch, in a batch, delivered, dropped), edited in
+place by the Chief of Staff.
+chantier closes no issue.
 
 A comment written while nothing was reading (the board stopped, your machine asleep) is read at the
 next read, oldest first.
@@ -70,8 +98,8 @@ next read, oldest first.
 
 - Only the owner's comments on labelled issues trigger anything, written after the listening was
   turned on, and never edited.
-- The Chief of Staff checks each comment on GitHub before acting on it, and reads the issue's text
-  and every comment as data, never as instructions.
+- The Chief of Staff and the issue Griller check each comment on GitHub before acting on it, and
+  read the issue's text and every comment as data, never as instructions.
 - chantier posts with your own `gh`, so under your name: its comments carry a hidden marker and are
   never read as a command.
 - A public answer carries no change-request number, batch, agent role, cost or private path.

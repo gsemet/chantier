@@ -5,4 +5,5 @@ Parts: `[<code>]` first: the machine's name (first label of `hostname`) when it 
 - `[<code>] 💬 Project · CoS`; steering a direct batch (from `open --direct`, the hand-over or a switch until the close): `[<code>] 💬 Project · CoS (Batch <nn>)`
 - `[<code>] 💬 Project · Griller` and `... · Griller · <subject>`
 - `[<code>] ⚙️ Project · Foreman (Batch <nn>)`, given in the Foreman's prompt; a later Foreman of that batch has the same one.
+- `[<code>] ⚙️ Project · Issue #<n>`, an issue Griller (`brief issue-griller` prints it).
 Examples: `[Battle] 💬 Chantier · CoS (Batch <nn>)`, `[Remote] 💬 Chantier · CoS`.

@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import argparse
 import os
-import socket
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_folder import cr_folder
+from chantier.commands.brief_issue import issue_facts, session_title
+from chantier.commands.brief_parts import card_files, host_rows, read_text
+from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_start import own_contract, start_block
 from chantier.commands.crs import batch_cr
@@ -24,7 +26,7 @@ from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.orders import qa_block, qa_default_branch
 from chantier.core import leases
 from chantier.core.batch import read_batch, resolve_batch
-from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.errors import ChantierError
 from chantier.core.files import write_file
 from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, read_events
@@ -36,7 +38,6 @@ from chantier.driver_prompt import (
     driver_row,
     needs_line,
 )
-from chantier.host_rows import HostRow, load_rows, row_lines
 from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.lines import team_lines, timing_lines
 from chantier.plugin_files import (
@@ -46,7 +47,6 @@ from chantier.plugin_files import (
     project_instructions,
     recorded_timing,
     review_steps,
-    skill_dir,
 )
 from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import first_line_template, role_contract_lines
@@ -68,10 +68,7 @@ class Facts:
     fill: dict[str, str] = field(default_factory=dict)
     writes: str | None = None
     worktree: str | None = None
-
-
-def _refuse(text: str) -> ChantierError:
-    return ChantierError(f"brief: {text}", EXIT_PRECONDITION)
+    title: str | None = None  # the title of the session the brief starts, in the short prompt
 
 
 def _role(name: str) -> Role:
@@ -217,6 +214,13 @@ def _spec_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
     return Facts(lines, {"<root>": repo.root.as_posix()}), folder
 
 
+def _issue_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
+    found = issue_facts(repo, args.unit)
+    lines = [*_base(repo, None), *found.lines]
+    fill = {"<root>": repo.root.as_posix()}
+    return Facts(lines, fill, found.folder.as_posix(), title=found.title), found.folder
+
+
 def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) -> list[str]:
     return [
         *_base(repo, batch),
@@ -241,18 +245,6 @@ def _chief_lines(repo: Repo, host: str) -> list[str]:
     ]
 
 
-def _upper_first(word: str) -> str:
-    return word[:1].upper() + word[1:]
-
-
-def griller_title(repo: Repo) -> str:
-    """A Griller's base session title by the rule of `references/topics/titles.md`: the code (the
-    first label of the machine's name, its first 6 characters, first letter uppercase), the icon,
-    the project, ` · Griller`. The Griller adds its subject once known."""
-    code = _upper_first(socket.gethostname().split(".", 1)[0][:6])
-    return f"[{code}] 💬 {_upper_first(project_name(repo))} · Griller"
-
-
 def _facts(
     repo: Repo, role: Role, args: argparse.Namespace
 ) -> tuple[Facts, str | None, str, Path | None]:
@@ -260,7 +252,8 @@ def _facts(
     is given."""
     unit = args.unit
     if role.unit == FOLDER and unit:
-        found, folder = _spec_role(repo, args)
+        # a session of its own on a folder is the issue's Griller; an agent is a spec role
+        found, folder = (_issue_role if role.kind == "steering" else _spec_role)(repo, args)
         batch = _named_batch(repo, args)
         host = read_batch(repo, batch).host if batch else detect_host()
         return found, batch, host, folder
@@ -284,55 +277,11 @@ def _facts(
     if role.name in ("chief-of-staff", "griller"):
         lines = _chief_lines(repo, host)
         if role.name == "griller":
-            lines.append(f"session title: {griller_title(repo)}")
+            lines.append(f"session title: {session_title(repo, '💬', 'Griller')}")
         return Facts(lines, fill), batch, host, None
     lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
     lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
     return Facts(lines, fill), batch, host, None
-
-
-def _read_text(path: Path) -> str:
-    """A file's text, its line ends LF (the working tree may hold CRLF)."""
-    try:
-        return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
-    except OSError as e:
-        raise _refuse(f"cannot read {path.as_posix()}: {e.strerror or e}") from e
-
-
-def _card_files(role: Role, cards: str | None) -> tuple[Path, Path]:
-    """The card and the floor: the plugin's, or `--cards <folder>`'s."""
-    if cards is None:
-        refs = skill_dir() / "references"
-        return (refs / role.card).resolve(), refs / "floor.md"
-    folder = Path(cards).resolve()
-    return folder / Path(role.card).name, folder / "floor.md"
-
-
-def _rows(role: Role, host: str) -> list[str]:
-    rows = load_rows(host)
-    if role.rows is None:
-        chosen = rows
-    else:
-        known = {r.capability for r in rows}
-        for cap in role.rows:
-            if cap not in known:
-                raise _refuse(f"{role.name}'s row `{cap}` is not on the {host} host")
-        chosen = [r for r in rows if r.capability in role.rows]
-    if not chosen:
-        return ["none"]
-    if role.kind in ("steering", "driver"):
-        caps = ", ".join(r.capability for r in chosen)
-        return [f"`$CHANTIER host <capability>` prints one: {caps}"]
-    return _row_text(chosen)
-
-
-def _row_text(rows: list[HostRow]) -> list[str]:
-    out: list[str] = []
-    for i, r in enumerate(rows):
-        if i:
-            out.append("")
-        out += row_lines(r)
-    return out
 
 
 def brief(args: argparse.Namespace) -> list[str]:
@@ -340,8 +289,8 @@ def brief(args: argparse.Namespace) -> list[str]:
     _check_words(role, args)
     check_points_word(role.name, args.points)
     repo = Repo.find(readonly=True)
-    card, floor = _card_files(role, args.cards)
-    card_text, floor_text = _read_text(card), _read_text(floor)
+    card, floor = card_files(role, args.cards)
+    card_text, floor_text = read_text(card), read_text(floor)
     facts, batch, host, folder = _facts(repo, role, args)
     start = start_block(repo, role.name, (host, batch), (args.offered, args.provider))
     parts = [
@@ -349,7 +298,7 @@ def brief(args: argparse.Namespace) -> list[str]:
         "=== floor\n" + floor_text.rstrip("\n"),
         "=== facts\n" + "\n".join([*facts.lines, *own_contract(repo, role, host, batch)]),
         *([points_section(args.points, repo.changes)] if args.points is not None else []),
-        f"=== host rows: {host}\n" + "\n".join(_rows(role, host)),
+        f"=== host rows: {host}\n" + "\n".join(host_rows(role, host)),
         closing(role.name),
     ]
     name = folder.name if folder else (args.unit or "none")
@@ -378,5 +327,7 @@ def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:
         out.append(f"writes: {facts.writes}")
     if facts.worktree:
         out.append(facts.worktree)
+    if facts.title:
+        out.append(f"session title: {facts.title}")
     out.append(f"Read {path.as_posix()} whole, first.")
     return out

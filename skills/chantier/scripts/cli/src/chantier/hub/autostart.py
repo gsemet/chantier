@@ -8,6 +8,7 @@ that matches wins (`not_running_line`):
 
 - a command run for a client of the surface server, or a session that holds a watcher lock of the
   project: nothing;
+- a session that holds a claim on an issue (its Griller): nothing;
 - the batch's Foreman: the Foreman's line, whatever the seat;
 - a session with no key: the Chief of Staff's line;
 - `seat.json` cannot be read, or a seat with no transcript: the seat cannot be told, repair or take
@@ -28,7 +29,7 @@ from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
-from chantier.hub import journal, lock, state
+from chantier.hub import issue_claims, journal, lock, state
 from chantier.plugin_files import cli_command, detect_host, own_transcript
 
 NONE = "none"
@@ -163,6 +164,15 @@ SEAT_UNTOLD = (
 )
 
 
+def _watched(repo: Repo) -> bool:
+    """A session whose watcher is held, or an issue's Griller (a live claim): it is not the
+    seat's session nor a Foreman."""
+    key = session_key()
+    if key in lock.watchers(repo.git_dir, project_name(repo)):
+        return True
+    return key != NONE and bool(issue_claims.claimed(repo, key))
+
+
 def not_running_line(repo: Repo) -> list[str]:
     """The line for a session whose watcher does not run, whatever the batch's status (a batch
     running, paused or none), else nothing. In the Foreman's session of a running or paused batch
@@ -171,10 +181,10 @@ def not_running_line(repo: Repo) -> list[str]:
     seat, the Chief of Staff's line; with no seat, or one that cannot be told, the line says so
     first; with another session's seat, none. A command that runs for a client of the surface
     server (`CHANTIER_VIA_SERVER`) prints none: this machine's watcher says nothing of that
-    client's Chief of Staff."""
+    client's Chief of Staff. An issue's Griller (a live claim) gets none either."""
     if os.environ.get(VIA_SERVER):
         return []
-    if session_key() in lock.watchers(repo.git_dir, project_name(repo)):
+    if _watched(repo):
         return []
     n = journal.last_seq(journal.read(repo.store, repo.changes)[0])
     if foreman_batch(repo) is not None:  # no user message to pull at: no pull-path clause

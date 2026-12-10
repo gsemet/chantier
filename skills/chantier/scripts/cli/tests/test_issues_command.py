@@ -1,5 +1,5 @@
-"""`chantier issues`: its refusals (nothing written), the label read and its creation on
-`--create-label`, `on` and `off`, and the allow-rules line.
+"""`chantier issues`: its refusals (nothing written), the one labels read and the labels'
+creation on `--create-label`, `on` and `off`, the cost line per host and the allow-rules line.
 
 `gh` is a stand-in at the connectors' one spawn point; no test reaches a forge."""
 
@@ -14,23 +14,25 @@ from typing import Any
 import pytest
 from conftest import Chantier, sh
 
+from chantier.commands.issues import IDLE_PER_DAY
 from chantier.connectors import run as run_mod
 from chantier.core import clock
 
 NOW = "2026-12-05T00:00:00Z"
 OWNER = "issues:\n  owner: someone\n"
-READ = ["api", "repos/acme/demo/labels/chantier"]
-CREATE = [
-    "label",
-    "create",
-    "chantier",
-    "--repo",
-    "acme/demo",
-    "--description",
-    "chantier listens to the owner's /chantier comments here",
-    "--color",
-    "5319e7",
-]
+READ = ["api", "--paginate", "repos/acme/demo/labels?per_page=100"]
+PRIORITIES = {"P1": "b60205", "P2": "d93f0b", "P3": "fbca04", "P4": "c2e0c6"}
+LABELS = ["chantier", *PRIORITIES]
+
+
+def create(label: str) -> list[str]:
+    said, colour = "chantier priority", PRIORITIES.get(label, "5319e7")
+    if label == "chantier":
+        said = "chantier listens to the owner's /chantier comments here"
+    args = ["label", "create", label, "--repo", "acme/demo", "--description", said]
+    return [*args, "--color", colour]
+
+
 LISTENING = (
     "issues: listening on acme/demo for someone's /chantier comments on issues labelled "
     "chantier, every 30m"
@@ -39,14 +41,17 @@ RULES = [
     "gh api repos/*/issues/comments/*",
     "gh issue view *",
     "gh issue comment *",
+    "gh api repos/*/issues/*/comments *",
+    "gh issue edit *",
+    "gh api -X PATCH repos/*/issues/comments/*",
 ]
 
 
 class Gh:
-    """`gh`: whether the repository has the label, and whether creating it fails."""
+    """`gh`: the repository's labels, and whether creating one fails."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.has_label, self.create_fails = True, False
+        self.labels, self.create_fails = list(LABELS), False
         self.calls: list[list[str]] = []
         monkeypatch.setattr(run_mod, "shutil", SimpleNamespace(which=lambda p: p))
         monkeypatch.setattr(
@@ -57,8 +62,9 @@ class Gh:
 
     def run(self, argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
         self.calls.append(argv[1:])
-        if argv[1] == "api" and not self.has_label:
-            return subprocess.CompletedProcess(argv, 1, "", "gh: Not Found (HTTP 404)\n")
+        if argv[1] == "api":
+            found = json.dumps([{"name": x} for x in self.labels])
+            return subprocess.CompletedProcess(argv, 0, found, "")
         if argv[1] == "label" and self.create_fails:
             return subprocess.CompletedProcess(argv, 1, "", "HTTP 403: must have admin rights\n")
         return subprocess.CompletedProcess(argv, 0, "{}", "")
@@ -103,28 +109,42 @@ def test_on_refused_writes_nothing(
     elif case == "origin":
         sh("git", "remote", "set-url", "origin", "git@gitlab.example.com:acme/demo.git", cwd=repo)
     elif case == "label":
-        gh.has_label = False
+        gh.labels = []
     else:
-        gh.has_label, gh.create_fails = False, True
+        gh.labels, gh.create_fails = [], True
     flag = ["--create-label"] if case == "creation" else []
     code, _, err = chantier("issues", "on", *flag)
     assert code != 0 and error in err, err
     assert not file(repo).exists()
-    expected = {"owner": [], "origin": [], "label": [READ], "creation": [READ, CREATE]}
+    expected = {
+        "owner": [],
+        "origin": [],
+        "label": [READ],
+        "creation": [READ, create("chantier")],
+    }
     assert gh.calls == expected[case]
 
 
-@pytest.mark.parametrize("has_label", [True, False], ids=["label there", "label created"])
-def test_on_writes_the_file_and_creates_the_label_only_when_missing(
-    repo: Path, gh: Gh, chantier: Chantier, has_label: bool
+@pytest.mark.parametrize(
+    ("there", "flag"),
+    [(LABELS, True), ([], True), (["chantier", "P1", "P3"], False)],
+    ids=["labels there", "labels created", "priorities missing"],
+)
+def test_on_writes_the_file_and_creates_the_labels_only_when_asked(
+    repo: Path, gh: Gh, chantier: Chantier, there: list[str], flag: bool
 ) -> None:
-    gh.has_label = has_label
-    code, out, err = chantier("issues", "on", "--create-label")
+    gh.labels = list(there)
+    code, out, err = chantier("issues", "on", *(["--create-label"] if flag else []))
     assert code == 0, err
-    assert gh.calls == ([READ] if has_label else [READ, CREATE])
-    created = [] if has_label else ["issues: label chantier created on acme/demo"]
-    assert out[: len(created) + 1] == [*created, LISTENING]
-    assert out[len(created) + 1].startswith("issues: cost: while listening,")
+    made = [x for x in LABELS if x not in there] if flag else []
+    assert gh.calls == [READ, *(create(x) for x in made)]
+    said = [f"issues: label {x} created on acme/demo" for x in made]
+    if there and not flag:
+        said = [
+            "issues: labels missing: P2, P4; on the user's yes: chantier issues on --create-label"
+        ]
+    assert out[: len(said) + 1] == [*said, LISTENING]
+    assert out[len(said) + 1].startswith("issues: cost: while listening,")
     assert json.loads(file(repo).read_text(encoding="utf-8")) == {
         "schema": 1,
         "listening": True,
@@ -133,6 +153,26 @@ def test_on_writes_the_file_and_creates_the_label_only_when_missing(
     }
     ignored = (file(repo).parent / ".gitignore").read_text(encoding="utf-8")
     assert "/issues.json" in ignored.splitlines()
+
+
+@pytest.mark.parametrize("host", ["t3code", "claude", "copilot"])
+def test_on_says_what_it_costs_on_this_host(
+    repo: Path, gh: Gh, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, host: str
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", host)
+    (repo / "chantier.yaml").write_text(OWNER + "  budget: 2\n", encoding="utf-8")
+    code, out, err = chantier("issues", "on")
+    assert code == 0, err
+    cost = next(x for x in out if x.startswith("issues: cost: "))
+    if host == "t3code":
+        assert (
+            "; on T3 Code each issue with a /chantier comment gets its own Griller session, which "
+            "spends up to $2 before your yes; with no comment it is woken up to 48 times in 24 h "
+            f"(about ${IDLE_PER_DAY} a day, counted in that budget), then ends"
+        ) in cost
+    else:
+        named = {"claude": "Claude Code", "copilot": "Copilot"}[host]
+        assert cost.endswith(f"; on {named} chantier only acknowledges (no issue Griller here)")
 
 
 def test_on_when_on_writes_nothing_and_off_turns_it_off(
@@ -171,7 +211,7 @@ def test_on_says_whether_the_allow_rules_are_there(
         assert said == "issues: allow rules ok"
         assert not any(x.startswith("next: ") for x in out[:4])
     else:
-        assert said.startswith("issues: 3 of 3 commands its agents run are not allowed")
+        assert said.startswith("issues: 6 of 6 commands its agents run are not allowed")
         assert "next: on the user's yes, add the allow rules named above (help allow-rules)" in out
 
 

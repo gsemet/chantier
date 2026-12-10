@@ -9,6 +9,8 @@ entry of `server.json`, written by the holder only.
 The surface's writer holds `writer.lock` the same way, and `writer.wake` is the file that `sync now`
 and the board's button touch to start a cycle at once.
 
+`issues.lock` is held while `issues.json` is read, changed and written (`issues_file.py`).
+
 Each watcher also holds `watch-<project>/<session>.lock`, the same way: `watchers` lists the
 sessions whose watcher of a project runs now."""
 
@@ -23,6 +25,7 @@ from chantier.core.files import try_lock, unlock
 LOCK = "hub.lock"
 WRITER_LOCK = "writer.lock"
 WRITER_WAKE = "writer.wake"
+ISSUES_LOCK = "issues.lock"
 WATCHER_SUFFIX = ".lock"
 
 
@@ -73,6 +76,13 @@ class WriterLock(_FileLock):
 
     def __init__(self, git_dir: Path) -> None:
         super().__init__(folder(git_dir) / WRITER_LOCK)
+
+
+class IssuesLock(_FileLock):
+    """The lock of `issues.json`, held for one read, change and write."""
+
+    def __init__(self, git_dir: Path) -> None:
+        super().__init__(folder(git_dir) / ISSUES_LOCK)
 
 
 def wake_path(git_dir: Path) -> Path:

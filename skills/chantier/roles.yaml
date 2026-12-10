@@ -9,7 +9,8 @@
 # rows (the host rows brief prints, null: every row); commands (the chantier commands the role
 # runs, as `chantier --help` spells them, which `help --for` prints); hosts.<host>.wrapper and
 # .tools. Optional: session_model (true: a session, not an agent, whose model and effort a
-# chantier.yaml sets and `playbook` prints).
+# chantier.yaml sets and `playbook` prints), models_of (a role with no lists of its own: it reads
+# that role's model and escalation lists and effort, per host; not with session_model).
 version: 1
 roles:
   - name: cr-driver
@@ -347,6 +348,25 @@ roles:
     unit: none
     rows: [set-own-title, start-spec-critic, effort-at-start, end-turn-background, compact, reload-after-compact]
     commands: [seat, access, rules, file, triage, summary, host, help]
+    hosts:
+      claude:
+        wrapper: null
+        tools: []
+      copilot:
+        wrapper: null
+        tools: []
+  - name: issue-griller
+    kind: steering
+    models_of: board-griller
+    started_by: [chief-of-staff]
+    writes: cr-folder
+    reply: none
+    card: issue-griller.md
+    first: null
+    description: 'Grills one chantier CR with the owner in the comments of its GitHub issue, within the issue''s budget. Started by the Chief of Staff.'
+    unit: folder
+    rows: [own-session-id, run-watcher, message-chief, end-turn-background, compact, reload-after-compact, surface-session-writes]
+    commands: [issues, summary, watch, seat, access, host, help]
     hosts:
       claude:
         wrapper: null

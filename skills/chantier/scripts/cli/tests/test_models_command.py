@@ -45,6 +45,8 @@ def test_models_reads_each_role_s_lists_one_role_every_host_and_writes_nothing(
     shown = dict(line.split(": ", 1) for line in out[1:])
     want = {r: f"{', '.join(T3[r])} (defaults)" for r in _by_host()["t3code"]}
     want |= {f"{r} escalation": f"{', '.join(BIG)} (defaults)" for r in ESCALATED}
+    # no list of its own: it takes the board Griller's
+    want["issue-griller"] = f"{', '.join(T3['board-griller'])} (board-griller's list)"
     assert shown == want
     code, out, _ = chantier("models", "coder", "--host", "t3code")
     pair = [f"coder: {want['coder']}", f"coder escalation: {want['coder escalation']}"]

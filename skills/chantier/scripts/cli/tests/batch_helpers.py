@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Chantier
+from conftest import Chantier, sh
 
 from chantier.core import clock
 from chantier.core.records import BatchRecord, read_batch_json
@@ -34,9 +34,11 @@ def points_for(role: str) -> list[str]:
     return ["--points", str(path)]
 
 
-def prepared(repo: Path, chantier: Chantier, title: str) -> Path:
+def prepared(repo: Path, chantier: Chantier, title: str, issue: bool = False) -> Path:
     """File a CR in the inbox and give it a spec; returns its folder. The helper stands for the
-    Chief of Staff's own session: the `arrived@1` line another session's run leaves is dropped."""
+    Chief of Staff's own session: the `arrived@1` line another session's run leaves is dropped.
+    With `issue`, the spec names an issue of the repository, then `origin`'s on GitHub, as an
+    issue Griller's must."""
     journal = changes(repo) / "forge-journal.jsonl"
     size = journal.stat().st_size if journal.is_file() else None
     _, out, _ = chantier("file", title)
@@ -46,7 +48,12 @@ def prepared(repo: Path, chantier: Chantier, title: str) -> Path:
         with journal.open("r+b") as kept:
             kept.truncate(size)
     folder = repo / out[0].removeprefix("filed ").split(";")[0]
-    (folder / "03-change-spec.md").write_text(f"# {title}\n\nDo it.\n", encoding="utf-8")
+    link = ""
+    if issue:
+        sh("git", "remote", "set-url", "origin", "https://github.com/acme/demo.git", cwd=repo)
+        link = "issue: https://github.com/acme/demo/issues/7\n"
+    spec = f"# {title}\n{link}\nDo it.\n"
+    (folder / "03-change-spec.md").write_text(spec, encoding="utf-8")
     return folder
 
 

@@ -112,6 +112,11 @@ Mark: untested (card: the row for the study's review)
 
 No trial recorded on this host.
 
+## start-issue-griller
+
+Mark: untested. The row starts nothing: an issue Griller runs on T3 Code only, and here the Chief
+of Staff answers with the acknowledgement.
+
 ## message-driver
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

@@ -20,10 +20,10 @@ from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
 from chantier.roles_data import load_roles
 
-ROLE_COUNT, FLOOR_BYTES = 20, 1200
+ROLE_COUNT, FLOOR_BYTES = 21, 1200
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
-NAMES = list(ROLES)
+NAMES, UNWRAPPED = list(ROLES), {"chief-of-staff", "griller", "foreman", "issue-griller"}
 WORKERS = ("coder", "conflict-resolver", "debugger", "inspector", "investigator", "verifier")
 FIRST = re.compile(r"Prompt starts with: `(chantier [a-z-]+ for [^`]*)`")
 CAPABILITY = re.compile(r"^([a-z0-9-]+): .+ \((?:proved|untested)\)$", re.M)
@@ -76,7 +76,7 @@ def _world(
         d["crs"][1]["kind"], d["crs"][2]["kind"] = "release", "study"
     write_record(repo, d)
     host(monkeypatch, name)
-    spec = prepared(repo, chantier, "Spec item").name
+    spec = prepared(repo, chantier, "Spec item", issue=True).name
     taken: dict[str, tuple[str | None, str | None, list[str]]] = {}
 
     def take(*words: str) -> tuple[str, list[str]]:
@@ -99,7 +99,7 @@ def _world(
         code, out, err = chantier("order", "qa", "--note", "test it")
         assert code == 0, err
         taken["qa-driver"] = ("O-1", "1", out)
-    for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer"):
+    for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer", "issue-griller"):
         taken[role] = (spec, None, [])
     for role in ("retro-critic", "demo-explorer", "chief-of-staff", "griller", "foreman"):
         taken[role] = (None, None, [])
@@ -156,7 +156,9 @@ def _check_prompt(
     template = (
         FIRST.search(agent_file(role, name).read_text("utf-8")) if _wrapped(role, name) else None
     )
-    assert bool(template) == (role not in ("chief-of-staff", "griller", "foreman"))
+    assert bool(template) == (role not in UNWRAPPED)
+    titles = [ln for ln in out if ln.startswith("session title: ")]
+    assert len(titles) == (role == "issue-griller")
     if template:
         title = {"release-driver": "Two", "study-driver": "Three"}.get(role, "One")
         fills = {"<root>": root, "<batch>": "batch-01", "<cr>": out[0].split()[3], "<title>": title}
@@ -169,11 +171,13 @@ def _check_prompt(
         assert out[0] == line and root_re.search(out[0])
     guarded = [m[1].strip() for ln in out if (m := writes_re.match(ln))]
     trees = [m[1] for ln in out if (m := tree_re.match(ln))]
-    assert len(out) == bool(template) + len(guarded) + len(trees) + 1 + (role == "study-driver")
+    assert len(out) == bool(template) + len(titles + guarded + trees) + 1 + (role == "study-driver")
     if role in ("cr-driver", *WORKERS):
         assert guarded == [_writes(facts, role)]
         on_take_trees = [m[1] for ln in took if (m := tree_re.match(ln))]
         assert trees == on_take_trees[:1]
+    elif role == "issue-griller":  # a session that writes in its CR folder alone
+        assert len(guarded) == 1 and f"CR folder: {guarded[0]}" in facts and not trees
     else:
         assert not guarded
         assert bool(trees) == (role == "release-driver")
@@ -366,11 +370,7 @@ def test_the_role_table_matches_the_shipped_wrappers_and_the_host_rows() -> None
             assert set(data.rows or ()) <= known
         assert data.writes in {"none", "worktree", "cr-folder"}
     assert {n for n, r in ROLES.items() if r.unit == "cr"} >= set(WORKERS)
-    assert {n for n in ROLES if not _wrapped(n, "claude")} == {
-        "chief-of-staff",
-        "griller",
-        "foreman",
-    }
+    assert {n for n in ROLES if not _wrapped(n, "claude")} == UNWRAPPED
 
 
 def test_the_floor_is_short_lf_only_and_holds_the_ten_rules() -> None:

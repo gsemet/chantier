@@ -15,7 +15,7 @@ from chantier.board.projects import open_projects
 from chantier.clients.remote import profile_for
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.hub.feed import Board
-from chantier.hub.watch import START_S, STEP_S
+from chantier.hub.watch_seat import START_S, STEP_S
 from chantier.plugin_files import cli_command
 
 STOPS_IDLE = "board: stops by itself after 30 min with no client (webui started it)"

@@ -32,8 +32,12 @@ are not read):
 | an issue's comments | `gh api --paginate repos/<o>/<r>/issues/<n>/comments?since=<last read>&per_page=100` | each comment's link, author, times and text |
 
 These two are REST `GET`s: their guard refuses any flag that sends a field or sets a method, and
-any path that does not start with `repos/`. `chantier issues on` also reads the `chantier` label,
-and with `--create-label`, on your yes, creates it (`gh label create`): the one write.
+any path that does not start with `repos/`. `chantier issues on` also reads the repository's labels
+(one paginated `GET`), and with `--create-label`, on your yes, creates the missing ones of
+`chantier` and `P1` to `P4` (`gh label create`): the one write chantier's CLI makes.
+
+On T3 Code the issue Griller reads an issue and its whole thread itself, with your own `gh`
+(`gh issue view`, `gh api repos/<o>/<r>/issues/<n>/comments --paginate`).
 
 ## Who waits: the interest registry
 

@@ -1173,7 +1173,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "issue-griller"
       ],
       "trigger": "a CR with an `issue:` line, a summary for a ticket"
     },
@@ -1389,7 +1390,8 @@
         "topics/issues.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "chief-of-staff",
+        "issue-griller"
       ],
       "trigger": "an `issue-comment@1` line, `issues on|off`, a project's listening"
     },

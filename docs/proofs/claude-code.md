@@ -113,6 +113,11 @@ Mark: untested (card: the agent: unproved until a study's report is reviewed thi
 
 Card row: Start the Study reviewer (Chief of Staff).
 
+## start-issue-griller
+
+Mark: proved. The row starts nothing: an issue Griller runs on T3 Code only, and here the Chief of
+Staff answers with the acknowledgement.
+
 ## message-driver
 
 Mark: proved (card: proved, same)

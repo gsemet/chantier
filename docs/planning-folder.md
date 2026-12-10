@@ -58,7 +58,7 @@ External layout, beside it:
 ```
 
 What is published and what stays local: the batch's own files (`batch.json`, `events.jsonl`,
-`brief.md`, the STATUS files, locks, `.batch-number`, `seat.json`, `arrivals-told.json`, `forge-journal.jsonl`, which also holds the board's writes and the writer's lines) and the detailed logs
+`brief.md`, the STATUS files, locks, `.batch-number`, `seat.json`, `arrivals-told.json`, `issues.json`, `forge-journal.jsonl`, which also holds the board's writes and the writer's lines) and the detailed logs
 (`work/gates/`, `*.log`), the scratch folder (`work/scratch/`) and downloaded CI artifacts (any
 `artifacts-*/` folder under a `work/` folder) are ignored by git, by a `.gitignore` the CLI keeps in the planning
 folder. A running CR's documents, reports and evidence are pushed with the surface, by the surface server's writer, within 5 minutes; with no writer running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, kept on this machine unpublished). A path too
@@ -76,6 +76,13 @@ A CR that waits for something outside the batch carries typed **waits**: `chanti
 `STATUS.md` and `STATUS.json` exist at three levels (the planning folder, `4-batch/`, the CR), each
 linking to the others. The CLI rewrites them at every state change, from the state alone; a
 status cell reads like `🔴 blocked Question 1/3`.
+
+A project that [listens to GitHub issues](configuring-a-project.md#listening-to-github-issues) has
+an `issues.json` at the planning folder's root, never published: whether it listens and when the
+board last read GitHub, and, per issue, its Griller's session, the sessions to price, the
+limit raised on your word and the state comment posted. Every write of it takes one lock in the
+git folder (`chantier/issues.lock`). The CR of a listened issue may hold `work/issue-state.md`, the
+body of that state comment.
 
 Each CR folder may also hold a `summary.json`: the CR's title, a one-line summary of what it means
 now, where its request came from (a GitHub, GitLab or Jira issue read from its `issue:` line, or a

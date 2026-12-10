@@ -35,9 +35,11 @@ class IssueComment1(Payload):
 def issue_comment_text(e: dict[str, Any]) -> str:
     """The line an `issue-comment@1` event is told by."""
     folders = ", ".join(e.get("folders") or []) or "no CR yet"
+    theirs = any(str(a).startswith("session:") for a in e.get("audience") or [])
+    then = "for the issue's Griller" if theirs else "for the Chief of Staff: help issues"
     return (
         f"/chantier comment by {e.get('author')} on {e.get('issue')} ({folders}): "
-        f'"{e.get("text")}"; for the Chief of Staff: help issues'
+        f'"{e.get("text")}"; {then}'
     )
 
 

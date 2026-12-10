@@ -1,9 +1,11 @@
 """The checks of the `issues` block of a `chantier.yaml`: `owner`, the forge login whose
-`/chantier` comments trigger, and `every`, how often the forge hub reads the labelled issues
-while it listens, checked as `long_gate` is."""
+`/chantier` comments trigger, `every`, how often the forge hub reads the labelled issues while it
+listens, and `budget`, the USD an issue's Griller may spend before the user's yes, checked as
+`long_gate` is."""
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable
 from typing import Any
@@ -12,31 +14,42 @@ from chantier.playbook import events_check
 from chantier.playbook.yaml_subset import Node, is_reset
 
 Bad = Callable[[int, str], None]
-KEYS = ("owner", "every")
+KEYS = ("owner", "every", "budget")
 LEAST_S = 300  # below it the reads would only spend the forge's rate limit
 _LOGIN = re.compile(r"[A-Za-z0-9-]{1,39}")
 
 
+def _positive(text: str) -> bool:
+    try:
+        value = float(text)
+    except ValueError:
+        return False
+    return math.isfinite(value) and value > 0
+
+
 def value_of(key: str, node: Node) -> str | None:
-    """The text of `owner` or `every` when it reads, else None."""
+    """The text of `owner`, `every` or `budget` when it reads, else None."""
     if node.kind != "scalar":
         return None
     text = str(node.value)
     if key == "owner":
         return text if _LOGIN.fullmatch(text) else None
+    if key == "budget":
+        return text if _positive(text) else None
     return text if (events_check.seconds(text) or 0) >= LEAST_S else None
 
 
 _SHAPE = {
     "owner": "a forge login (1 to 39 letters, digits or -)",
     "every": "<whole number><s|m|h>, 5m or more",
+    "budget": "a number of USD above 0",
 }
 
 
 def issues_key(node: Node, kline: int, bad: Bad) -> dict[str, Any]:
-    """The `issues` key: whose comments trigger, and how often they are read."""
+    """The `issues` key: whose comments trigger, how often they are read, and the budget."""
     if node.kind != "map" or not node.value:
-        bad(kline, '"issues" holds its keys: `owner:` and `every:`')
+        bad(kline, '"issues" holds its keys: `owner:`, `every:` and `budget:`')
         return {}
     rec: dict[str, Any] = {}
     for name, (line, value) in node.value.items():
