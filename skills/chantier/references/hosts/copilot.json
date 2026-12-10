@@ -51,7 +51,7 @@
       ],
       "means": [
         "The same five skills, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/status`.",
-        "Declared in `.github/plugin/plugin.json`; how Copilot passes the arguments `foreman`, `direct` or `reload` is not known."
+        "Declared in `.github/plugin/plugin.json`; how Copilot passes `foreman`, `direct`, `factory`, batch words or `reload`, or shows `argument-hint`, is not known."
       ],
       "mark": "untested"
     },

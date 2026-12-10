@@ -1517,6 +1517,15 @@
       ],
       "trigger": "the mode question, the steering mode, a forced `foreman` or `direct`"
     },
+    "factory": {
+      "readings": [
+        "topics/factory.md"
+      ],
+      "roles": [
+        "chief-of-staff"
+      ],
+      "trigger": "the argument `factory`, `Factory: yes` in a `brief.md`"
+    },
     "batch-plan-cut": {
       "readings": [
         "topics/batch-plan-cut.md"

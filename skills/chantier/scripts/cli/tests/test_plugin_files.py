@@ -318,6 +318,10 @@ def test_five_skills_the_router_and_four_thin_ones_listed_by_copilot() -> None:
         (PLUGIN_ROOT / ".github" / "plugin" / "plugin.json").read_text(encoding="utf-8")
     )
     assert copilot["skills"] == [f"./skills/{n}" for n in names]
+    front, _ = _front(PLUGIN_ROOT / "skills" / "chief-of-staff" / "SKILL.md")
+    assert front["argument-hint"] == (
+        '"[foreman|direct|factory] [parallel|series|stack|continuous-stack|final-stack]"'
+    )
 
 
 def test_every_role_has_its_own_card() -> None:

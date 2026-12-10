@@ -25,7 +25,8 @@ CR-584 raised eleven by floor 3's list rule
 and the start block's words that replaced the `fallback` list and `playbook`'s lines. CR-592 raised
 the Foreman's by the `$CHANTIER rules` command its start step and its facts now give. CR-598 raised
 the QA driver's and the demo explorer's by the card line that points at the project's screenshot
-guideline.
+guideline. CR-611 raised
+the Chief of Staff's by its factory lines and the Foreman's by the factory batch's retro rule.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -55,9 +56,9 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 3_000,
-    "chief-of-staff": 10_400,
+    "chief-of-staff": 10_500,
     "griller": 6_300,
-    "foreman": 7_300,
+    "foreman": 7_500,
 }
 
 

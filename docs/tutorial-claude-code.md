@@ -70,7 +70,9 @@ type:
 
 `/chantier:chief-of-staff` is the session that opens and runs batches. With no argument its mode
 follows where you are (Foreman at the desktop, direct under Remote Control, in a terminal or VS
-Code); `foreman` or `direct` after it forces one. `/chantier:griller` is a session that refines the inbox and the backlog
+Code); `foreman` or `direct` after it forces one, and `factory` is Foreman mode with a batch kept open for a
+continuous flow of changes. After any of the three, `parallel`, `series`, `stack` (or `continuous-stack`) or `final-stack`
+names the next batch's mode. `/chantier:griller` is a session that refines the inbox and the backlog
 while the Chief of Staff runs batches. One Chief of Staff holds the seat per repository; a
 second session that asks for it becomes a Griller and offers "become chief of staff", which you
 say to take over. `/chantier:status` shows the progress report of the running batch at once, from any session, and changes nothing. `/chantier:configure` asks you in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes.
