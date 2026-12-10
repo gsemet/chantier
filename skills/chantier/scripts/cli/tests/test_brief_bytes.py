@@ -27,6 +27,8 @@ the Foreman's by the `$CHANTIER rules` command its start step and its facts now 
 the QA driver's and the demo explorer's by the card line that points at the project's screenshot
 guideline. CR-611 raised
 the Chief of Staff's by its factory lines and the Foreman's by the factory batch's retro rule.
+CR-614 raised the Inspector's and the Verifier's by the audit and description pages their cards
+now hold, and the other cards' by the words of their `Shell:` line.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -45,16 +47,16 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 7_750,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
-    "coder": 4_300,
-    "conflict-resolver": 4_100,
-    "debugger": 3_900,
-    "inspector": 4_600,
-    "investigator": 4_100,
-    "verifier": 6_550,
-    "spec-writer": 3_200,
+    "coder": 4_400,
+    "conflict-resolver": 4_200,
+    "debugger": 4_000,
+    "inspector": 5_500,
+    "investigator": 4_200,
+    "verifier": 8_600,
+    "spec-writer": 3_300,
     "spec-critic": 3_000,
     "board-griller": 2_900,
-    "retro-critic": 2_900,
+    "retro-critic": 3_000,
     "demo-explorer": 3_000,
     "chief-of-staff": 10_500,
     "griller": 6_300,

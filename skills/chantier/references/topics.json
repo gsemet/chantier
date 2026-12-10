@@ -34,7 +34,7 @@
         "spec-critic",
         "retro-critic"
       ],
-      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log, a CR file to write (the CLI counts grill work by the Write tool); a target to name; a text not in English",
+      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English",
       "review_by": "0.16.0"
     },
     "verifier-scratch": {
@@ -45,16 +45,6 @@
         "verifier"
       ],
       "trigger": "a scratch project to make; a path too long for Windows",
-      "review_by": "0.16.0"
-    },
-    "verifier-description": {
-      "readings": [
-        "topics/verifier-description.md"
-      ],
-      "roles": [
-        "verifier"
-      ],
-      "trigger": "a PR description and its Review box to check",
       "review_by": "0.16.0"
     },
     "verifier-delta-matrix": {
@@ -76,16 +66,6 @@
       ],
       "trigger": "a before and after to capture",
       "review_by": "0.17.0"
-    },
-    "inspector-audit": {
-      "readings": [
-        "topics/inspector-audit.md"
-      ],
-      "roles": [
-        "inspector"
-      ],
-      "trigger": "a CR's round: `pr-body.md`, a matrix, a carry",
-      "review_by": "0.16.0"
     },
     "spec-writer-extras": {
       "readings": [
@@ -348,8 +328,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
-        "release-driver",
-        "verifier"
+        "release-driver"
       ],
       "trigger": "an image to keep or upload"
     },

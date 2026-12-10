@@ -15,4 +15,4 @@ Never:
 
 Reply: the path of `demo/demo.md` and the open questions, at most ten lines.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.
