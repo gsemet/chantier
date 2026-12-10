@@ -7,16 +7,23 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import open_batch, record, write_record
+from batch_helpers import events, open_batch, record, write_record
 from conftest import Chantier
 from release_world import PR, join, release, releases_after, untouched
+from stack_world import Batch
 from test_batch_end import cr, patch
+from test_gate_carry import git_at
+from test_stack_chain import build, push
 
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE
 from chantier.core.records import BatchRecord
 from chantier.stacks import chain
 
 AMOUNT = 3
+NO_GO = (
+    "; pushing the branch, opening or updating the release PR and attaching its images are not "
+    "irreversible: no `release go` for them"
+)
 
 
 def two(
@@ -45,6 +52,47 @@ def test_one_releases_approval_and_grant_allow_nothing_on_the_other(
     assert cr(repo, first)["grant"]["autonomous"] == 1
     assert cr(repo, second).get("grant", {}).get("autonomous", 0) == 0
     assert not cr(repo, second).get("approvals")
+
+
+def test_each_answer_that_turns_a_driver_back_says_a_push_and_images_take_no_go(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (a,), first = releases_after(repo, chantier, monkeypatch, "Alpha", args=("--mode", "stack"))
+
+    def go() -> str:
+        code, out, err = chantier("release", "go", first, "--note", "tag v1")
+        assert code == EXIT_PRECONDITION, err
+        return out[0]
+
+    patch(repo, a, status="ready")
+    assert "every irreversible step waits for their merge" + NO_GO in go()
+    patch(repo, a, status="merged")
+    asked = "no approval for: tag v1; the user's word comes as `order approve`"
+    assert go() == asked + NO_GO
+    patch(repo, first, pr=PR)
+    assert go() == f"no: the release PR {PR} is the user's to merge{NO_GO}"
+
+
+def test_a_stacks_release_pr_is_shipped_and_handed_back_over_ready_crs_with_no_go(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = build(repo, chantier, monkeypatch, Batch("release-over-ready", ("Cr a", "Cr rel")))
+    w.edit(1, kind="release", after=[w.crs[0]["id"]])
+    a_tip = push(w, 0, "a")
+    assert w.ship(0)[0] == 0
+    w.edit(0, status="ready")
+    git_at(w.wt(1), "reset", "-q", "--hard", a_tip)
+    push(w, 1, "r")
+    code, _, err = w.ship(1)
+    assert code == 0, err
+    assert w.cr(1)["pr_draft"] is True
+    said = f"{w.cr(1)['pr']} draft on {w.crs[0]['branch']}: waits for the merge"
+    code, _, err = chantier(
+        "handback", w.crs[1]["id"], "ready", said, "--no-gate", "no long gate declared"
+    )
+    assert code == 0, err
+    assert w.cr(1)["status"] == "ready" and w.cr(0)["status"] == "ready"
+    assert [e for e in events(repo) if e["kind"] == "release-go"] == []
 
 
 def test_a_spent_release_amount_stops_that_release_and_its_fixes_only(

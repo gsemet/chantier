@@ -161,7 +161,8 @@ one; your answer rules, chantier imposes no gate.
 
 A Release driver follows that procedure and stops before each irreversible action, as your
 procedure names them, until the release PR is merged and, where the procedure asks for a go, you
-approve it. If your procedure has no release PR, the Chief of Staff asks you, once the CRs it waits
+approve it; it pushes the release branch and opens the release PR, images included, without
+stopping. If your procedure has no release PR, the Chief of Staff asks you, once the CRs it waits
 for are merged, whether to run it. Release notes wait in the CR's folder from the start: you get a
 link and can edit them while the release runs.
 

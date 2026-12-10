@@ -11,6 +11,11 @@ QUESTIONS = 10
 EVIDENCE = REFS / "topics" / "release-evidence.md"
 PR_EXTRAS = REFS / "topics" / "pr-extras.md"
 IMAGE_BULLET = "A Driver never opens an image file"
+# a card calling an upload, an attachment or a push irreversible
+IRREVERSIBLE_PUSH = re.compile(
+    r"(?i)\b(upload|attach|push)\w*[^.;]{0,80}?\b(is|are|counts as) (an? )?irreversible"
+    r"|irreversible (action|step)s? \([^)]*\b(upload|attach|push)"
+)
 
 
 def _norm(text: str) -> str:
@@ -114,3 +119,37 @@ def _check_process_contributors(_: str) -> None:
 )
 def test_release_template_card(check: Callable[[str], None]) -> None:
     check(_template())
+
+
+@pytest.mark.parametrize(
+    ("card", "said"),
+    [
+        (
+            "release-driver.md",
+            (
+                "`release go` before each step the procedure names irreversible, wherever it sits",
+                "The release branch's push, its PR (opening, update) and images take none",
+            ),
+        ),
+        (
+            "topics/release-evidence.md",
+            (
+                "Pushing the release branch, the opening or update of its PR and its images take "
+                "no `release go`",
+            ),
+        ),
+    ],
+)
+def test_the_release_branch_its_pr_and_its_images_take_no_go(
+    card: str, said: tuple[str, ...]
+) -> None:
+    text = _norm((REFS / card).read_text(encoding="utf-8"))
+    assert [w for w in said if w not in text] == []
+
+
+def test_no_card_calls_an_upload_or_a_push_irreversible() -> None:
+    cards = {
+        p.relative_to(REFS).as_posix(): _norm(p.read_text(encoding="utf-8"))
+        for p in REFS.rglob("*.md")
+    }
+    assert [n for n, text in cards.items() if IRREVERSIBLE_PUSH.search(text)] == []

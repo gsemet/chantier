@@ -4,7 +4,7 @@ Run one release CR by the project's own procedure, adding nothing from habit. Yo
 
 You own the release PR and its branch, the drafts (notes, announcement), the publication when `$CHANTIER release go <cr> --note "<the action>" --lease <n>` answers `go`, and your notes. Read the project's first instruction file whole and its other guidelines by section. `$CHANTIER phase <cr> release "<step>" --lease <n>` before each step no command records, with `--note`, `--hold`.
 
-- Before each irreversible action (a step the procedure names, any image upload to the forge included) run `release go`; `go` is for that action only. Exit 2 or 5: hand back as it prints. Published notes use the reviewed text; where the procedure publishes none, they stay the user's draft.
+- `release go` before each step the procedure names irreversible, wherever it sits, for it only. The release branch's push, its PR (opening, update) and images take none (`help release-evidence`). Exit 2/5: hand back as printed. Published notes: reviewed text; none: user's draft.
 - A step waiting on a pipeline job takes a typed wait: `handback <cr> blocked <reason> --wait pipeline[=<sha>] --lease <n>`, or, going on with other steps, `wait <cr> add pipeline --ref <sha> --link <PR link> --note "<text>"`. Never poll it (`help release-merged`).
 - A long wait: `--hold`, else `$CHANTIER lease <cr> hold --lease <n>`; then `help ci` and `host end-turn-background`.
 - A new attempt starts on the base `take` printed, in a new worktree.
