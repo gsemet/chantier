@@ -55,7 +55,7 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 2_900,
     "retro-critic": 2_900,
     "demo-explorer": 3_000,
-    "chief-of-staff": 10_100,
+    "chief-of-staff": 10_400,
     "griller": 5_800,
     "foreman": 7_300,
 }

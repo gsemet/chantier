@@ -6,7 +6,8 @@ The writer's types are the `sync-*@1` lines and `arrived@1` (a CR that an integr
 upstream brought into a project's inbox or backlog, `via: pull`; the `file` and `triage` commands of
 another session write it too, `via: session`). The `cli` source's type is `msg@1`, a Driver's
 message to the batch's steering session (`chantier msg`, `schemas_msg.py`). The hub's
-`pr-conflicting@1` is in `schemas_forge.py`.
+`pr-conflicting@1` is in `schemas_forge.py`, and `issue@1` and the hub's `issue-comment@1` are in
+`schemas_issues.py`.
 
 A published `name@N`'s payload never changes (its fields, their JSON types, which are required, its
 patterns); a change is a new `name@N+1`, published beside it. Its duplicate key is the CLI's own and
@@ -34,6 +35,7 @@ from pydantic import BaseModel, ValidationError
 from chantier.hub.board_text import board_text
 from chantier.hub.schemas_base import SHA_SHOWN, CrId, Payload, Sha, WaitId
 from chantier.hub.schemas_forge import PrConflicting1, conflict_text
+from chantier.hub.schemas_issues import Issue1, IssueComment1, issue_comment_text, issue_text
 from chantier.hub.schemas_msg import Msg1, msg_text
 from chantier.hub.schemas_sync import (
     Arrived1,
@@ -83,16 +85,6 @@ class Board1(Payload):
     items: list[str]
     text: str
     wakes: bool
-
-
-class Issue1(Payload):
-    tracker: str
-    ref: str
-    event: str
-    at: str
-    text: str
-    wakes: bool
-    folders: list[str]
 
 
 class WaitCleared1(Payload):
@@ -163,15 +155,6 @@ def config_text(e: dict[str, Any]) -> str:
     if e.get("batch"):
         return f"{head}; {e['batch']} keeps {e.get('old')} until an order slots"
     return f"{head}; from the next open (no batch)"
-
-
-def issue_text(e: dict[str, Any]) -> str:
-    """The line an `issue@1` event is told by: what an outside poller saw on an issue."""
-    folders = ", ".join(e.get("folders") or [])
-    return (
-        f"tracker saw {e.get('event')} on {e.get('ref')} ({folders}): "
-        f'"{e.get("text")}"; for the Chief of Staff: tell the user in one line, record nothing'
-    )
 
 
 @dataclass(frozen=True)
@@ -258,6 +241,22 @@ PUBLISHED: dict[str, Entry] = {
             "at": "2026-11-20T09:14:00Z",
             "text": "a comment asks to keep the old column order",
             "wakes": True,
+            "folders": ["2-backlog/P2/export-columns"],
+        },
+    ),
+    "issue-comment@1": Entry(
+        IssueComment1,
+        True,
+        issue_comment_text,
+        lambda e: ("issue-comment", e.get("comment")),
+        {
+            "repository": "acme/demo",
+            "issue": "https://github.com/acme/demo/issues/7",
+            "number": 7,
+            "comment": "https://github.com/acme/demo/issues/7#issuecomment-123",
+            "author": "ada",
+            "at": "2026-12-09T09:14:00Z",
+            "text": "/chantier can the export keep the old column order?",
             "folders": ["2-backlog/P2/export-columns"],
         },
     ),

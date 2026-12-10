@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.core.repo import Repo
-from chantier.playbook import config, effort, escalation, events_check, limits_check
+from chantier.playbook import config, defaults_check, effort, escalation
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
 from chantier.skill_roles import sessions_of
@@ -63,7 +63,7 @@ def display(repo: Repo, path: Path) -> str:
         return path.as_posix()
 
 
-def _places(repo: Repo) -> list[tuple[str, Path]]:
+def places(repo: Repo) -> list[tuple[str, Path]]:
     if repo.external:
         return [
             ("surface", repo.surface_root),
@@ -100,9 +100,7 @@ def read_defaults(
         return None, [f"{DEFAULTS_DISPLAY}: the plugin's defaults file is missing"]
     read = config.read_tree(defaults, DEFAULTS_DISPLAY)
     tree, problems = _checked(read, DEFAULTS_DISPLAY, "defaults", roles_by_host, None)
-    if tree is not None and (
-        lacking := [*limits_check.missing_limits(tree), *events_check.missing(tree)]
-    ):
+    if tree is not None and (lacking := defaults_check.lacking(tree)):
         return None, [f"{DEFAULTS_DISPLAY}:1: {m}" for m in lacking]
     return tree, problems
 
@@ -129,7 +127,7 @@ def user_files(repo: Repo) -> list[str]:
     """The user files present, weakest layer first, as the user types them."""
     return [
         display(repo, folder / name)
-        for _, folder in _places(repo)
+        for _, folder in places(repo)
         for name in config.FILES
         if (folder / name).is_file()
     ]
@@ -142,7 +140,7 @@ def read_user(
     (a layer with a problem is not skipped: the others are read too)."""
     layers: list[Layer] = []
     problems: list[str] = []
-    for label, folder in _places(repo):
+    for label, folder in places(repo):
         found = [folder / n for n in config.FILES if (folder / n).is_file()]
         if len(found) > 1:
             names = " and ".join(display(repo, p) for p in found)

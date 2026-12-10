@@ -51,8 +51,8 @@ grill-critic-steps=1691 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1
 ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
 seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1561 griller-worktree=1350 board=1728
 board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
-watcher-pull=1014 remote-login=1158 allow-rules=1529 allow-rules-more=1965
-forge-permissions=2726 forge-permissions-say=974 config=3395 project-rules=2332
+watcher-pull=1014 remote-login=1158 allow-rules=1546 allow-rules-more=1965
+forge-permissions=2726 forge-permissions-say=974 config=3446 project-rules=2332
 refusals-to-say=2452 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
 batch-plan-show=2296 batch-plan-mode=4272 batch-plan-cut=2358 foreman-start=3145
 steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
@@ -67,6 +67,7 @@ host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 stack-final=2156
+issues=3112
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).

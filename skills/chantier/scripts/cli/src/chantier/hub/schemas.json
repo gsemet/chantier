@@ -173,6 +173,58 @@
     "title": "Config1",
     "type": "object"
   },
+  "issue-comment@1": {
+    "additionalProperties": false,
+    "properties": {
+      "at": {
+        "title": "At",
+        "type": "string"
+      },
+      "author": {
+        "title": "Author",
+        "type": "string"
+      },
+      "comment": {
+        "title": "Comment",
+        "type": "string"
+      },
+      "folders": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Folders",
+        "type": "array"
+      },
+      "issue": {
+        "title": "Issue",
+        "type": "string"
+      },
+      "number": {
+        "title": "Number",
+        "type": "integer"
+      },
+      "repository": {
+        "title": "Repository",
+        "type": "string"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "repository",
+      "issue",
+      "number",
+      "comment",
+      "author",
+      "at",
+      "text",
+      "folders"
+    ],
+    "title": "IssueComment1",
+    "type": "object"
+  },
   "issue@1": {
     "additionalProperties": false,
     "properties": {

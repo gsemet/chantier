@@ -5,7 +5,10 @@ PR, whether its merge commit (`mergeCommit.oid`) is among the default branch's l
 `DEFAULT_HISTORY` commits, read in the same query: the window inside which a stacked merge can be
 read as landed (None for a PR not merged). When the answer cannot tell whether the checks have
 started, the PR is "being checked", never "no checks". `review`, only when asked, is
-`reviewDecision`: null is `unknown`, never "approved"."""
+`reviewDecision`: null is `unknown`, never "approved".
+
+The issues of `chantier issues` are read by REST: `labelled_since` and `comments_since`, and the
+one label (`has_label`, and `create_label`, the one write, on the user's yes)."""
 
 from __future__ import annotations
 
@@ -13,7 +16,8 @@ from typing import Any
 
 from chantier.commands.forge_stack_gh import PR_LINK
 from chantier.connectors.base import Facts, Place
-from chantier.connectors.run import node, run
+from chantier.connectors.run import node, rest, run, spawn
+from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 
 DEFAULT_HOST = "github.com"
 DEFAULT_HISTORY = 100  # the default branch's commits read, to tell a merge landed on it
@@ -118,6 +122,63 @@ def _github_rows(
     history = ((repo.get("dh") or {}).get("history") or {}).get("nodes") or []
     oids = {h["oid"] for h in history if h and h.get("oid")}
     return {n: github_state(node(repo, "p", n), has_workflows, oids, facts) for n in numbers}
+
+
+def _host(place: Place) -> list[str]:
+    return ["--hostname", place.host] if place.host != DEFAULT_HOST else []
+
+
+def _listed(place: Place, path: str) -> list[dict[str, Any]]:
+    call = ["api", *_host(place), "--paginate", f"repos/{place.repository}/{path}"]
+    return [x for x in rest("gh", call) if isinstance(x, dict)]
+
+
+def labelled_since(place: Place, label: str, since: str) -> list[int]:
+    """The issues (open or closed, never a PR) labelled `label` and updated since `since`."""
+    found = _listed(place, f"issues?labels={label}&state=all&since={since}&per_page=100")
+    return [int(x["number"]) for x in found if "pull_request" not in x]
+
+
+def comments_since(place: Place, number: int, since: str) -> list[dict[str, Any]]:
+    """The comments of one issue updated since `since`."""
+    found = _listed(place, f"issues/{number}/comments?since={since}&per_page=100")
+    return [
+        {
+            "id": x.get("id"),
+            "html_url": str(x.get("html_url") or ""),
+            "author": str((x.get("user") or {}).get("login") or ""),
+            "created_at": str(x.get("created_at") or ""),
+            "updated_at": str(x.get("updated_at") or ""),
+            "body": str(x.get("body") or ""),
+        }
+        for x in found
+    ]
+
+
+def _verbatim(stderr: str, stdout: str) -> ChantierError:
+    return ChantierError((stderr or stdout).strip(), EXIT_EXTERNAL)
+
+
+def has_label(place: Place, label: str) -> bool:
+    """Whether the repository has the label; a failure other than "not found" is `gh`'s text."""
+    call = ["api", *_host(place), f"repos/{place.repository}/labels/{label}"]
+    p = spawn("gh", call, "gh api")
+    if p.returncode == 0:
+        return True
+    if "HTTP 404" in p.stderr:
+        return False
+    raise _verbatim(p.stderr, p.stdout)
+
+
+def create_label(place: Place, label: str, description: str, color: str) -> None:
+    """`gh label create`; a failure is `gh`'s text."""
+    named = place.repository
+    if place.host != DEFAULT_HOST:
+        named = f"{place.host}/{named}"
+    call = ["label", "create", label, "--repo", named, "--description", description]
+    p = spawn("gh", [*call, "--color", color], "gh label create")
+    if p.returncode != 0:
+        raise _verbatim(p.stderr, p.stdout)
 
 
 class GitHub:

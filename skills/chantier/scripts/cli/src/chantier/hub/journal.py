@@ -14,7 +14,8 @@ readable `seq` plus one), `t`, `type`, `source`, `audience` (a list of `project`
 batch's steering session), then the payload of its type. The type is `name@N`: the name and the
 published version of the payload. The published types and their payloads are `hub/schemas.py`'s
 `PUBLISHED` (`merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1`, `config@1`,
-`board@1`, `issue@1`, `msg@1`, and the writer's `sync-conflict@1`, `sync-blocked@1`, `sync-late@1`,
+`board@1`, `issue@1`, `issue-comment@1`, `msg@1`, and the writer's `sync-conflict@1`,
+`sync-blocked@1`, `sync-late@1`,
 `sync-resumed@1`, and `arrived@1`, a CR that reached the inbox or the backlog: `via: pull` by the
 writer, `via: session` by `file` and `triage`), each with its model, wake rule, text, duplicate key
 and example. A published `name@N`'s payload never changes (its duplicate key, the CLI's own, may); a

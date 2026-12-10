@@ -1,7 +1,10 @@
 # Forge connectors
 
 How chantier reads a forge, and how to add one. chantier polls the forge (it has no webhook), but
-only for what someone waits on, and only read-only, with your own `gh` or `glab` login.
+only for what someone waits on, or for the issues of a project that listens to them
+([Listening to GitHub issues](configuring-a-project.md#listening-to-github-issues)), and only
+read-only (but for the one label `chantier issues on --create-label` creates on your yes), with
+your own `gh` or `glab` login.
 
 ## What a connector reads
 
@@ -16,9 +19,21 @@ the facts need):
 | `merged_on_default` | the merge commit is in the default branch's history | always null | always |
 | `review` | `reviewDecision`: `approved`, `changes-requested`, `required`, or `unknown` (null: GitHub answers null both with no required review and when it cannot tell, so it never means approved) | `unproved` (GitLab's approvals are not proved yet), no field added to the query | an interest that asks for it |
 
-A connector never reads an issue, a comment, a user, a diff or a file's content, and never writes:
-the one function that calls the program refuses anything but `api [--hostname <host>] graphql`
-with a `query` and no `mutation`.
+For the PRs and MRs, a connector never reads an issue, a comment, a user, a diff or a file's
+content, and never writes: the function that runs these reads refuses anything but
+`api [--hostname <host>] graphql` with a `query` and no `mutation`.
+
+The GitHub connector alone also reads issues, for a project that listens to them (GitLab issues
+are not read):
+
+| Read | Call | Gives |
+| --- | --- | --- |
+| the labelled issues | `gh api --paginate repos/<o>/<r>/issues?labels=chantier&state=all&since=<last read>&per_page=100` | the numbers of the issues (never a PR) changed since the last read |
+| an issue's comments | `gh api --paginate repos/<o>/<r>/issues/<n>/comments?since=<last read>&per_page=100` | each comment's link, author, times and text |
+
+These two are REST `GET`s: their guard refuses any flag that sends a field or sets a method, and
+any path that does not start with `repos/`. `chantier issues on` also reads the `chantier` label,
+and with `--create-label`, on your yes, creates it (`gh label create`): the one write.
 
 ## Who waits: the interest registry
 
@@ -84,7 +99,9 @@ A connector inside chantier's package only: none is loaded from outside it.
 
 ## Writing an outside poller
 
-chantier's hub never reads an issue. An outside poller, your own program (a script, a cron job, a
+chantier's hub never reads an issue a CR's `issue:` line names (the `/chantier` comments of a
+[listening project](configuring-a-project.md#listening-to-github-issues) are another read). An
+outside poller, your own program (a script, a cron job, a
 scheduled task, a service), asks chantier which issues are awaited, polls your tracker (Jira,
 GitHub, GitLab, any other) for them, and writes what it finds into the project's journal. A CR
 waits for an issue when its intent or specification names it on an `issue:` line. The Chief of

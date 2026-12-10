@@ -5,11 +5,12 @@ It holds the `key` and `created` (kept across starts), the `server` entry (the p
 `chantier serve`: `pid`, `host`, `port`, `version`, `source`, `served`, `started`, and its `files`,
 `stop_idle` and `forge` when it has them) and the `hub` entry (the process that holds `hub.lock`,
 the server alone: `pid`, `version`, `source`, `started`, `idle` while no client observes it and,
-per project, `read_at`, `error`, `error_at`, `waits_unseen` and `merged`: one `{"batch", "cr",
-"pr", "merged_at", "into_cr", "landed_with"}` per PR of the followed batch that its last read
-showed merged on the forge, replaced at each successful read and emptied when no batch is
-followed; an entry an older hub wrote holds none, read as an empty list). `source` is the
-resolved folder of the loaded `chantier` package; the `hub` entry's is for the record only. An
+per project, `read_at`, `error`, `error_at`, `waits_unseen`, `issues_error` and
+`issues_error_at` (the last failed read of the labelled issues, while it listens) and `merged`:
+one `{"batch", "cr", "pr", "merged_at", "into_cr", "landed_with"}` per PR of the followed batch
+that its last read showed merged on the forge, replaced at each successful read and emptied when
+no batch is followed; an entry an older hub wrote holds none, read as an empty list). `source` is
+the resolved folder of the loaded `chantier` package; the `hub` entry's is for the record only. An
 entry whose process has not been alive since `started` is no entry. The `writer` entry (the
 surface's writer, `writer/record.py`) is written by the writer only: `pid`, `version`, `started`,
 its `state` and the facts of the last cycle.

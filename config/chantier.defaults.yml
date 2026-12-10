@@ -182,3 +182,9 @@ context:
 # How a watcher of this project is woken.
 events:
   wake_every: 20s   # a watcher tells no sooner than this after its start or its last telling (one wake per window)
+
+# The owner's /chantier comments on the project's GitHub issues labelled `chantier`
+# (`chantier issues`, help issues).
+issues:
+  owner: ~        # the forge login whose comments trigger; none: the listening cannot be turned on
+  every: 30m      # how often the forge hub reads the labelled issues while it listens

@@ -155,15 +155,22 @@ chantier is four things in one repository:
    every 20 s with or without a client (the user's answer of 2026-11-21), one query per
    repository of each project whose running batch has a PR the record does not hold merged, done, cancelled or abandoned; it appends to that project's `forge-journal.jsonl`
    (planning folder, never published) one line per merge the record does not hold and per CI
-   turning red on a PR ready to merge, and nothing else; each session's watcher, run for the
+   turning red on a PR ready to merge, and nothing else; and, while a project's `issues.json` says
+   listening (`chantier issues on`, batch or not), at most once every `issues.every`, it reads that
+   project's GitHub repository (the one `origin` names, read with `git remote get-url`), read-only,
+   with `gh api`: the issues labelled `chantier` changed since its last read and their comments, and
+   appends one `issue-comment@1` line per `/chantier` comment of `issues.owner` it keeps; each session's watcher, run for the
    Chief of Staff's whole session with or without a batch, subscribes to the surface server's
    `events` topic for its project (the hub's lines, the board's writes, the writer's and an
    outside poller's `issue@1` lines), never reads the journal file or the forge, and starts the
    server, detached, when none runs and its session holds the seat, and ends 20 s after the last new event for it that wakes, and no
    sooner than `events.wake_every` after its start, which wakes its session, or when the
-   project's seat is another session's, or 2 h after its start with no event for it that wakes
+   project's seat is another session's, or 2 h after its start with no event for it that wakes,
+   while the project does not listen to issues
    (so a watcher an ended session left behind stops); the hub records nothing in
-   a batch, runs no git and messages no agent (the server runs no git but its writer's), and every journal
+   a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the
+   server runs no git but its writer's, that read of its forge hub and that of a command its
+   `cli.run` runs, the batch's end cleanup), and every journal
    line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never started
    by chantier) writes into a project's journal only through `journal add`, only `issue@1` lines,
    and only for an issue a CR's `issue:` line names. It spares the user one round trip per merge and

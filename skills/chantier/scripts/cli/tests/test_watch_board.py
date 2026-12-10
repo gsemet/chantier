@@ -18,11 +18,12 @@ from watch_fakes import PID, FakeBoard, JournalFeed, entry, served, serving
 from chantier import __version__
 from chantier.board import running
 from chantier.board.command import BEYOND, CHECKS, NO_NETWORK, WATCHES
+from chantier.board.seats import SEAT_CHECK_S
 from chantier.clients.tui.link import KEY, PROTOCOL_KIND, Linked, Refusal, Refused
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
-from chantier.hub import autostart, feed, journal
+from chantier.hub import autostart, feed, journal, listening
 from chantier.hub import times as hub_times
 from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, START_S, Watch
 from chantier.hub.watch_cmd import run
@@ -270,3 +271,19 @@ def test_a_watcher_with_no_event_that_wakes_ends_after_the_idle_end(
     out = w.lines(IDLE)
     assert out[:-1] == [journal.event_text(BOARD | {"wakes": False})]
     assert out[-1] == IDLE_END.format(name=name, watch=autostart.watch_command(found, 1))
+
+
+def test_a_listening_project_keeps_its_watcher_past_the_idle_end_until_off(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(hub_times.TEST_ENV, "1:20:100")
+    found = Repo.find()
+    listening.write(found, listening.Listening(True, "t", "t"))
+    w = Watch(found, 0, __version__, board=served(found))
+    w.start()
+    on = [w.poll(float(t)) for t in (0, 100, 500)]
+    listening.write(found, listening.Listening(False, "t", "t"))
+    off = 500.0 + SEAT_CHECK_S  # the next read of the batch sees it off
+    assert on == [None] * 3 and w.poll(off) is None
+    assert w.poll(599.0) is None and w.poll(600.0) == IDLE
+    w.close()

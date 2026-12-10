@@ -216,7 +216,7 @@ finished sentence the server tells it by; a line with no `text` is told by its t
 | `history` | `project`, `period`, `date`?, `tz` | what `history.get` gives (`project` `*` included); read only from the records and the archived CRs' steps, never the forge |
 | `journal` | `project` | what `journal.get` gives |
 | `griller` | `project`, `item` | what `griller.get` gives; pushed at each change of the conversation, and at the push loop's regular pass |
-| `events` | `project`, `after`? | `{"lines": [...]}`: the new lines of the project's `forge-journal.jsonl`, 200 at most, each with its `seq`, and `text`, its type's sentence, when the type is published and its payload accepted (no `text` otherwise); that `text` replaces, in the answer only, a payload's own `text` key (`board@1`, `issue@1`, `sync-*@1`), which the sentence quotes and the journal file keeps; with no `after`, the lines after the last one at the time of `sub` |
+| `events` | `project`, `after`? | `{"lines": [...]}`: the new lines of the project's `forge-journal.jsonl`, 200 at most, each with its `seq`, and `text`, its type's sentence, when the type is published and its payload accepted (no `text` otherwise); that `text` replaces, in the answer only, a payload's own `text` key (`board@1`, `issue@1`, `issue-comment@1`, an owner's `/chantier` comment on a GitHub issue of a [listening project](configuring-a-project.md#listening-to-github-issues), and `sync-*@1`), which the sentence quotes and the journal file keeps; with no `after`, the lines after the last one at the time of `sub` |
 
 A `sub` for an unknown topic is a `result` with 404, for bad arguments 400, for an unknown
 project 404, and the 33rd subscription of a connection 429.
