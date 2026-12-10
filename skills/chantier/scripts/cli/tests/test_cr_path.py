@@ -1,0 +1,84 @@
+"""`help cr-path`, the one page of a CR Driver's path (CR-616): it keeps each rule of the seven
+pages it replaced, and stays under its ceiling."""
+
+from __future__ import annotations
+
+from conftest import SKILL
+from test_help_topics import TOPIC_BYTES
+
+from chantier.commands.help import load_topics
+
+REFERENCES = SKILL / "references"
+# The seven pages of a CR Driver's path that `cr-path` and `commits` replaced (CR-616).
+ONE_PAGE = ["cr-workers", "cr-rounds", "cr-review-step", "cr-ship", "cr-handback"]
+ONE_PAGE += ["closing", "cr-prompt"]
+PATH_CEILING = 11_000  # `help cr-path` printed, every rule kept: the user's ceiling (CR-616)
+# One phrase for each rule those pages held that no command or card says: (page, phrase).
+PATH_RULES = [
+    ("cr-path", "`log <cr>` say where the CR stands"),
+    ("cr-path", "before each Coder only"),
+    ("cr-path", "`blocked rounds: <what is still wrong>`; budget spent"),
+    ("cr-path", "start the worker with the agent, model and effort of its `=== start` block"),
+    ("cr-path", "(and `take`'s archive path), nothing else"),
+    ("cr-path", "then you write or update `pr-body.md`"),
+    (
+        "cr-path",
+        "the rebase, the checks before the first push, the long gate (`gate <cr> <name> "
+        "--lease <n>`; a failure is a round), push, the PR",
+    ),
+    ("cr-path", "one command per call"),
+    ("cr-path", "passed unchanged, follow-ups too"),
+    ("cr-path", "worktree add -b <branch> <path> <base>"),
+    ("cr-path", "a stack or QA driver records none"),
+    ("cr-path", "`note <cr> --draft <path>`"),
+    ("cr-path", "work/scratch/artifacts-<run id>/"),
+    ("cr-path", "`verdict` exactly `APPROVE` or `FIX-REQUIRED`"),
+    ("cr-path", "the whole matrix in every Inspector prompt"),
+    ("cr-path", "marks `open` or leaves unmarked"),
+    ("cr-path", "scratch-folder rule"),
+    ("cr-path", "start a new `inspector` in the same round"),
+    ("cr-path", "`r<n> body re-inspection approved at <head>`"),
+    ("cr-path", "`at <head7> (carried from <sha7>)`"),
+    ("cr-path", "`git rebase --abort` is allowed"),
+    ("cr-path", "your prompt is all it knows"),
+    ("cr-path", "Read <skill>/references/review-step.md;"),
+    ("cr-path", "No `writes:` line"),
+    ("cr-path", "committed as <sha>"),
+    ("commits", "never a rewrite for a message alone"),
+    ("cr-path", "`phase <cr> verifier matrix probe --hold --lease <n>`"),
+    ("cr-path", "a `chain base:` it prints replaces"),
+    ("cr-path", "`gate <cr> <name> --lease <n>`"),
+    ("cr-path", "`before first push at <sha7>: <command>: pass`"),
+    ("cr-path", "Before each post, read `pr-body.md` once"),
+    ("cr-path", "a change of base or draft state on the forge is followed by `ship`"),
+    ("cr-path", "the previous `verify.md` after the first"),
+    ("cr-path", "a fresh Driver resumes at the first step with no note"),
+    ("cr-path", "`closing: description pass VERIFIED at <sha7>`"),
+    ("cr-path", "`closing: VERIFIED at <sha7>; PR <link>"),
+    ("cr-path", "`context: closing: <last step done>; next: <what is left>`"),
+    ("cr-path", "runs it again before the PR turns ready"),
+    ("cr-path", "with no new `ship`, gate or `verifier`"),
+    (
+        "cr-path",
+        "replaces the long gate check only, never the head, clean, pushed and verdict checks",
+    ),
+    ("cr-path", "draft on <base>: waits for <what>"),
+    ("cr-path", "none added, none missing"),
+]
+
+
+def test_the_driver_path_page_keeps_each_rule() -> None:
+    pages = {
+        n: (REFERENCES / "topics" / f"{n}.md").read_text(encoding="utf-8") for n, _ in PATH_RULES
+    }
+    assert [(n, words) for n, words in PATH_RULES if words not in pages[n]] == []
+    readings = load_topics()["cr-path"].readings
+    assert readings == ["topics/cr-path.md", "topics/commits.md"]
+
+
+def test_the_driver_path_is_one_page_under_its_ceiling() -> None:
+    topics = load_topics()
+    for name in ONE_PAGE:
+        assert name not in topics, name
+        assert not (REFERENCES / "topics" / f"{name}.md").exists(), name
+    assert TOPIC_BYTES["cr-path"] < PATH_CEILING
