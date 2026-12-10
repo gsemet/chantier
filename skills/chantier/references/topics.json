@@ -16,8 +16,7 @@
         "foreman",
         "griller"
       ],
-      "trigger": "chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's",
-      "review_by": "0.16.0"
+      "trigger": "chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's"
     },
     "worker-shell": {
       "readings": [
@@ -36,8 +35,7 @@
         "retro-critic",
         "study-reviewer"
       ],
-      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English",
-      "review_by": "0.16.0"
+      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English"
     },
     "verifier-scratch": {
       "readings": [
@@ -46,8 +44,7 @@
       "roles": [
         "verifier"
       ],
-      "trigger": "a scratch project to make; a path too long for Windows",
-      "review_by": "0.16.0"
+      "trigger": "a scratch project to make; a path too long for Windows"
     },
     "verifier-delta-matrix": {
       "readings": [
@@ -56,8 +53,7 @@
       "roles": [
         "verifier"
       ],
-      "trigger": "a move after a judgment; `matrix probe`",
-      "review_by": "0.16.0"
+      "trigger": "a move after a judgment; `matrix probe`"
     },
     "verifier-before-after": {
       "readings": [
@@ -66,8 +62,7 @@
       "roles": [
         "verifier"
       ],
-      "trigger": "a before and after to capture",
-      "review_by": "0.17.0"
+      "trigger": "a before and after to capture"
     },
     "spec-writer-extras": {
       "readings": [
@@ -76,8 +71,7 @@
       "roles": [
         "spec-writer"
       ],
-      "trigger": "a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check, a CR that opens no PR",
-      "review_by": "0.16.0"
+      "trigger": "a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check, a CR that opens no PR"
     },
     "lease": {
       "readings": [
@@ -178,8 +172,7 @@
         "stack-driver",
         "release-driver"
       ],
-      "trigger": "a long gate to stop",
-      "review_by": "0.16.0"
+      "trigger": "a long gate to stop"
     },
     "trouble-git": {
       "readings": [
@@ -190,8 +183,7 @@
         "stack-driver",
         "release-driver"
       ],
-      "trigger": "a git command run in the wrong place",
-      "review_by": "0.16.0"
+      "trigger": "a git command run in the wrong place"
     },
     "ci": {
       "readings": [
@@ -689,8 +681,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "a Driver stopped from outside",
-      "review_by": "0.16.0"
+      "trigger": "a Driver stopped from outside"
     },
     "hold": {
       "readings": [
@@ -721,8 +712,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "an `order mode` switch",
-      "review_by": "0.16.0"
+      "trigger": "an `order mode` switch"
     },
     "conflict-check": {
       "readings": [
@@ -797,8 +787,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "a handover to or from another session",
-      "review_by": "0.16.0"
+      "trigger": "a handover to or from another session"
     },
     "writer-off": {
       "readings": [
@@ -808,8 +797,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "the surface's writer not running or stopped",
-      "review_by": "0.16.0"
+      "trigger": "the surface's writer not running or stopped"
     },
     "stack": {
       "readings": [
@@ -1164,8 +1152,7 @@
         "chief-of-staff",
         "griller"
       ],
-      "trigger": "'archive <link>', a PR follow-up on a ticket",
-      "review_by": "0.16.0"
+      "trigger": "'archive <link>', a PR follow-up on a ticket"
     },
     "ticket-summary": {
       "readings": [
@@ -1345,8 +1332,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "'board on my phone', `webui`, `chantier login`",
-      "review_by": "0.16.0"
+      "trigger": "'board on my phone', `webui`, `chantier login`"
     },
     "allow-rules": {
       "readings": [
@@ -1364,8 +1350,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "a broad or stale rule, a no, a refused settings edit",
-      "review_by": "0.16.0"
+      "trigger": "a broad or stale rule, a no, a refused settings edit"
     },
     "forge-permissions": {
       "readings": [
@@ -1710,8 +1695,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "`close` refused for a held agent, `--stopped`",
-      "review_by": "0.16.0"
+      "trigger": "`close` refused for a held agent, `--stopped`"
     },
     "recovery": {
       "readings": [
@@ -1720,8 +1704,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "a stale heartbeat, an app restart, a Foreman not answering",
-      "review_by": "0.16.0"
+      "trigger": "a stale heartbeat, an app restart, a Foreman not answering"
     },
     "direct-mode": {
       "readings": [
@@ -1805,8 +1788,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "'hand the batch to another session', `your turn, you are the Chief of Staff`",
-      "review_by": "0.16.0"
+      "trigger": "'hand the batch to another session', `your turn, you are the Chief of Staff`"
     },
     "demo": {
       "readings": [
@@ -1815,8 +1797,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "the last PR of a stack ready to merge, 'demo'",
-      "review_by": "0.16.0"
+      "trigger": "the last PR of a stack ready to merge, 'demo'"
     },
     "host-allow-broad": {
       "readings": [
@@ -1910,8 +1891,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "a session to start from Remote Control",
-      "review_by": "0.16.0"
+      "trigger": "a session to start from Remote Control"
     },
     "host-subagent-signs": {
       "readings": [
@@ -1942,8 +1922,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "an Auto-fix event",
-      "review_by": "0.16.0"
+      "trigger": "an Auto-fix event"
     },
     "host-turn-end": {
       "readings": [
@@ -1994,8 +1973,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "the tour's checks of the gates",
-      "review_by": "0.16.0"
+      "trigger": "the tour's checks of the gates"
     },
     "init-tools": {
       "readings": [
@@ -2004,8 +1982,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "the tour's checks of the allow rules and the forge's tools",
-      "review_by": "0.16.0"
+      "trigger": "the tour's checks of the allow rules and the forge's tools"
     },
     "release-evidence": {
       "readings": [

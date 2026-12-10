@@ -3,9 +3,10 @@ pages it replaced, and stays under its ceiling."""
 
 from __future__ import annotations
 
+import pytest
 from conftest import SKILL
-from test_help_topics import TOPIC_BYTES
 
+from chantier.cli import main
 from chantier.commands.help import load_topics
 
 REFERENCES = SKILL / "references"
@@ -76,9 +77,10 @@ def test_the_driver_path_page_keeps_each_rule() -> None:
     assert readings == ["topics/cr-path.md", "topics/commits.md"]
 
 
-def test_the_driver_path_is_one_page_under_its_ceiling() -> None:
+def test_the_driver_path_is_one_page_under_its_ceiling(capsys: pytest.CaptureFixture[str]) -> None:
     topics = load_topics()
     for name in ONE_PAGE:
         assert name not in topics, name
         assert not (REFERENCES / "topics" / f"{name}.md").exists(), name
-    assert TOPIC_BYTES["cr-path"] < PATH_CEILING
+    assert main(["help", "cr-path", "--host", "claude"]) == 0
+    assert len(capsys.readouterr().out.encode("utf-8")) < PATH_CEILING
