@@ -45,9 +45,9 @@ stack-checks=1793 stack-merge=1636 refused-answer=1135 refused-rebase=2171
 refused-push-judgement=2410 refused-push-route=2561 stack-asks=2201 stack-ends=925
 wakes-forge=2205 refused-push-run=1310 refused-push-gate=1344 retro-critic-write=742
 stack-takes=1121 lost-silent=1241 stack-outside=1284 refused-rebase-run=994 release-stale=1132
-long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1376
+long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1625
 grill-backlog=2524 grill-restate=1310 grill-specify=1953 grill-critic=1596
-grill-critic-steps=1691 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
+grill-critic-steps=1691 where-cr-goes=1837 grill-surface=1204 grill-outside-pr=1550
 ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
 seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1669 griller-offline=1510
 griller-worktree=1350 board=1852
@@ -55,11 +55,11 @@ board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-b
 watcher-pull=1014 remote-login=1158 allow-rules=1546 allow-rules-more=1965
 forge-permissions=2726 forge-permissions-say=974 config=3446 project-rules=2332
 refusals-to-say=2452 refusals-to-say-more=1714 delivery-time=2508 trials=1848 batch-plan=1609
-batch-plan-show=2296 batch-plan-mode=4272 batch-plan-cut=2358 foreman-start=3145
+batch-plan-show=2296 batch-plan-mode=4444 batch-plan-cut=2358 foreman-start=3145
 steering-reports=2388 wake-status=2011 refused-push-chief=2205 refused-push-chief-more=1577
 refused-rebase-chief=1403 ask-lines=1475 order-verbs=3127 order-drop=2257 chain-conflict=1292
 rounds-exception=1043 driver-question=1498 merge-words=2350 merge-gaps=2963 merge-recorded=1611
-merge-series-stack=3252 merge-stack-ready=4068 stack-changes-chief=2411 batch-pause=1554
+merge-series-stack=3252 merge-stack-ready=4068 stack-changes-chief=2411 batch-pause=1637
 retro-route=2517 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
 recovery=1592 direct-mode=7456 direct-mode-switch=5805 direct-mode-epoch=1113
 direct-mode-accept=2250 release-chief=4121 release-chief-approve=1934 release-chief-auto=2380
@@ -68,7 +68,7 @@ host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 stack-final=2156
-issues=3112
+issues=3112 factory=5137
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).
@@ -149,6 +149,12 @@ def test_help_prints_the_topic_whole_with_no_project(
     assert out[0].startswith(f"topic {topic}: ")
     page = (REFERENCES / "topics" / f"{topic}.md").read_text(encoding="utf-8")
     assert page.rstrip("\n") in "\n".join(out)
+
+
+def test_factory_is_the_chief_of_staffs_topic_only() -> None:
+    topics = load_topics()
+    assert topics["factory"].roles == ["chief-of-staff"]
+    assert (REFERENCES / "topics" / "factory.md").is_file()
 
 
 def test_help_stack_explains_a_stack_of_one(capsys: pytest.CaptureFixture[str]) -> None:

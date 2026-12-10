@@ -26,7 +26,7 @@ Card row: Set a session's own title (the Chief of Staff, a Griller): when the ho
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
-Card row: The skills: the same four, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/griller`, `skills/status`, declared in `.github/plugin/plugin.json`; how Copilot passes the argument `foreman` or `direct`, or the argument `reload` (router, `chief-of-staff`, `griller`), is not known (unproved)
+Card row: The skills: the same four, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/griller`, `skills/status`, declared in `.github/plugin/plugin.json`; how Copilot passes the argument's first word `foreman`, `direct` or `factory`, the batch words after it, or the argument `reload` (router, `chief-of-staff`, `griller`), is not known (unproved); the `argument-hint` completion is unproved until seen on Claude Code, Copilot and T3 Code
 
 ## load-skill
 

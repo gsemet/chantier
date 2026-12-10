@@ -9,7 +9,10 @@ them and reports to the Chief of Staff. It is the default, and the most dynamic 
 
 It runs in Claude Desktop (the Foreman is a nested session), in a Copilot agent session and in a T3 Code
 thread ([supported hosts](hosts.md)). With no
-argument, at the desktop (`/chief-of-staff`), or forced with `/chief-of-staff foreman`, the plan
+argument, at the desktop (`/chantier:chief-of-staff`), or forced with
+`/chantier:chief-of-staff foreman` (or `/chantier:chief-of-staff factory`, which also keeps a batch
+open; a batch word after either, as `parallel`, `series`, `stack`, `continuous-stack` or
+`final-stack`, names the next batch's mode), the plan
 names Foreman mode and why. Under Remote Control, or where a host cannot start a Foreman session,
 the mode with no argument is [direct](use-cases-direct.md); under Remote Control a forced `foreman`
 starts the Foreman in the Chief of Staff's folder, and where a host cannot start one it is refused

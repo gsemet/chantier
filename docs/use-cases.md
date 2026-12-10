@@ -25,7 +25,10 @@ section.
 The plan the Chief of Staff shows before a batch says who steers it, and why. With no argument the
 mode follows the surface: Foreman at the desktop, direct under Remote Control or where the host
 cannot start a Foreman session (a terminal or IDE host). `/chantier:chief-of-staff foreman` or
-`/chantier:chief-of-staff direct` (or saying so) forces one for the session. Your go decides:
+`/chantier:chief-of-staff direct` (or saying so) forces one for the session.
+`/chantier:chief-of-staff factory` is Foreman mode with a batch kept open for a continuous flow of
+changes. After any of the three, `parallel`, `series`, `stack` (or `continuous-stack`) or `final-stack` names the next
+batch's mode. Your go decides:
 nothing starts without it.
 
 ## The life of a batch

@@ -28,9 +28,11 @@ To see all of it from outside, without asking an agent, open the board
 - **Direct or Foreman.** The Chief of Staff steers a batch itself (direct mode), or a nested
   Foreman session steers it (Foreman mode). The mode follows where you are: Foreman at the
   desktop, direct from the phone under Remote Control, or in a terminal or VS Code; `foreman` or
-  `direct` forces one. In both a CR added while the batch runs is queued and taken when a slot
-  frees. Direct mode is simpler to use remotely, from a phone; Foreman mode lets you grill future
-  topics with the Chief of Staff naturally while the Foreman runs the batch.
+  `direct` forces one, and `/chantier:chief-of-staff factory` is Foreman mode with a batch kept
+  open for a continuous flow of changes. In Direct and Foreman mode alike, a CR added while the
+  batch runs is queued and taken when a slot frees. Direct mode is simpler to use remotely, from a
+  phone; Foreman mode lets you grill future topics with the Chief of Staff naturally while the
+  Foreman runs the batch.
 - **Respect the project's rules.** Your changes must be able to land without chantier: chantier is
   there to industrialise. Your `AGENTS.md`, and an optional `chantier.yaml` (the project's, and its planning surface's;
   the agent of each role and its list of models, the skills it needs), are the
@@ -45,19 +47,25 @@ To see all of it from outside, without asking an agent, open the board
 ## How Chantier works
 
 Everything starts with a new session and one boot skill, `/chantier:chief-of-staff`, with or
-without an argument. With none, the mode follows the surface; `foreman` or `direct` forces one.
+without an argument. With none, the mode follows the surface; `foreman` or `direct` forces one, and
+`factory` is Foreman mode with a batch kept open. After any of the three, `parallel`, `series`,
+`stack` (or `continuous-stack`) or `final-stack` names the next batch's mode.
 
 ![How Chantier works](docs/batch-flow-server.svg)
 
 **Foreman mode** (`/chantier:chief-of-staff` at the desktop, or `/chantier:chief-of-staff foreman`):
 a nested Foreman session steers each batch; your Chief of Staff stays free for a natural, dynamic
-conversation while it runs.
+conversation while it runs. With `/chantier:chief-of-staff factory`, it also opens an empty, paused
+batch (a stack delivered continuously) when none is open, and recommends that batch for each change
+you call grilled enough, before its specification.
 
 ![How chantier works, in Foreman mode](docs/how-chantier-works-simple-foreman.svg)
 
 **Direct mode** (`/chantier:chief-of-staff` under Remote Control, in a terminal or VS Code, or
-`/chantier:chief-of-staff direct`): the Chief of Staff steers the batch itself; it works in a
-remote session; to grill while a batch runs, open a Griller session.
+`/chantier:chief-of-staff direct`; a batch word after it, as in
+`/chantier:chief-of-staff direct series`, names the next batch's mode): the Chief of Staff steers
+the batch itself; it works in a remote session; to grill while a batch runs, open a Griller
+session.
 
 ![How chantier works, in direct mode](docs/how-chantier-works-simple-direct.svg)
 
@@ -321,7 +329,9 @@ Then restart the session and type one of the entries, written here with the plug
 bare name, depending on how your host found the skill: see Skill names, below):
 `/chantier:chantier` asks Chief of Staff or Griller, `/chantier:chief-of-staff` makes it the Chief
 of Staff, its mode following the surface (`/chantier:chief-of-staff foreman` or
-`/chantier:chief-of-staff direct` to force one), `/chantier:griller` makes it a Griller, a session that
+`/chantier:chief-of-staff direct` to force one, `/chantier:chief-of-staff factory` for a continuous
+flow of changes, and after any of them the next batch's mode, as in
+`/chantier:chief-of-staff factory series`), `/chantier:griller` makes it a Griller, a session that
 refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes. Besides
 the plugin, the only thing to install is [`uv`](https://docs.astral.sh/uv/); as a plugin the CLI runs from the plugin's own folder (`uvx --from`), so
 its first run only fetches the CLI's Python packages: it needs the network once, and uv's cache is

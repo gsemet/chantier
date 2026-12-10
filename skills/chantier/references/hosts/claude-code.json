@@ -52,7 +52,8 @@
         "griller"
       ],
       "means": [
-        "`/chantier:chantier` (the router), `/chantier:chief-of-staff [foreman|direct]`, `/chantier:configure`, `/chantier:griller`, `/chantier:status`.",
+        "`/chantier:chantier` (the router), `/chantier:chief-of-staff`, `/chantier:configure`, `/chantier:griller`, `/chantier:status`.",
+        "`/chantier:chief-of-staff [foreman|direct|factory] [parallel|series|stack|continuous-stack|final-stack]`: steering, next batch.",
         "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of both role skills reloads the rules."
       ],
       "mark": "untested"

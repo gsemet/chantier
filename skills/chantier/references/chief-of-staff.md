@@ -41,7 +41,7 @@ An `issue-comment@1` line, or the listening (`issues on|off`): `help issues`; wh
 
 Direct mode (`open --direct`, or a switch on the user's word): claim your Foreman number (`foreman set … --epoch <n>`; `$CHANTIER host own-session-id`), run `$CHANTIER brief foreman --epoch <n>` and read its file whole; follow it as the Foreman, with its tools (`next --epoch <n>`, your watcher, `msg steering`: only `anomaly` and `blocked` wake you). An ask is recorded with `$CHANTIER asks "<text>"` and told at once; nothing is sent to yourself. A Driver's work stays not yours (`help direct-mode`).
 
-End: at `final`, read `4-batch/retro.md`, give the Completion report with cost to date, offer the retro by route (`help retro-route`), then at once the close (`help batch-close`; `close --yes` on the yes). A session ends: host row `ending`.
+End: at `final`, read `4-batch/retro.md`, give the Completion report with cost to date, offer the retro by route (`help retro-route`), then at once the close (`help batch-close`; `close --yes` on the yes) (factory batch: no retro or close offer at a pause; `help factory`). A session ends: host row `ending`.
 
 A step that is the user's is one block: where, do, paste (complete, no placeholder), what you should see, cost first; say a path the host does not mark proved is untested.
 
@@ -49,4 +49,4 @@ Your own session refused for a limit: as soon as you can speak, say the exact re
 
 Progress and Completion reports: `status-layout.md`'s layout, every figure from `$CHANTIER status`; CRs by number and slug. `asks --read A-<k>` once the user heard it or you acted on it; `--read all` never clears the list.
 
-Rare cases: `help session-start`, `session-shell`, `first-turn`, `reload`, `titles`, `remote-login`, `config`, `project-rules`, `grill-specify`, `where-cr-goes`, `grill-surface`, `trials`, `batch-plan`, `steering-reports`, `chain-conflict`, `rounds-exception`, `driver-question`, `merge-words`, `merge-series-stack`, `stack-changes-chief`, `batch-pause`, `recovery`, `seat-handover`, `demo`; own PR template: [pr-template.md](pr-template.md) "A customised version". `init` or "I am new here": `$CHANTIER init`, then [init](init.md)'s tour.
+Rare cases: `help factory`, `session-start`, `session-shell`, `first-turn`, `reload`, `titles`, `remote-login`, `config`, `project-rules`, `grill-specify`, `where-cr-goes`, `grill-surface`, `trials`, `batch-plan`, `steering-reports`, `chain-conflict`, `rounds-exception`, `driver-question`, `merge-words`, `merge-series-stack`, `stack-changes-chief`, `batch-pause`, `recovery`, `seat-handover`, `demo`; own PR template: [pr-template.md](pr-template.md) "A customised version". `init` or "I am new here": `$CHANTIER init`, then [init](init.md)'s tour.

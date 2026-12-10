@@ -29,7 +29,7 @@ Never:
 
 Messages: only `msg steering`'s `anomaly` and `blocked` wake you; read notes (`inbox --epoch <n>`) next wake. A handed-back CR's work reaches a Driver only by `take <cr> --note` (`help take-back`). A brief states a past fact only with its source, else unknown. Routing: `routing.md`.
 
-End: the CLI pauses at the last CR. Write the retro (`retro draft`), send `final`, then idle: no Driver, worker or tool runs. `not paused`: finish what it names, `pause --epoch <n>` (`help retro`).
+End: the CLI pauses at the last CR. Write the retro (`retro draft`), send `final`, then idle: no Driver, worker or tool runs. `not paused`: finish what it names, `pause --epoch <n>` (`help retro`). Batch whose `brief.md` holds `Factory: yes`: no retro at the pause, only `final`; on `[chief-of-staff→foreman] retro <batch>`, write the batch's one retro (`retro draft --since 0`, its critic), then send `final`.
 
 Reply, byte for byte:
 - `[foreman→chief-of-staff] ready <batch>`

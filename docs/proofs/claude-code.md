@@ -25,7 +25,7 @@ Card row: Set a session's own title (the Chief of Staff, a Griller, the Foreman)
 
 ## skills
 
-Mark: untested (card: documented: <https://code.claude.com/docs/en/plugins-reference> (skills); the argument's handling (only the first word of `chief-of-staff` counts) is unproved until a session shows it, and the reload's until a reload runs; the argument `reload` of the two role skills is unproved until seen, its trial the one of "Reload after a compaction"; trial: type `/chantier:chantier reload` after a `/compact`, see the one line and no introduction)
+Mark: untested (card: documented: <https://code.claude.com/docs/en/plugins-reference> (skills); the argument's handling of `chief-of-staff` (the first word, `factory` included, and the batch words after it) is unproved until a session shows it, the `argument-hint` completion until it is seen on Claude Code, Copilot and T3 Code, and the reload's until a reload runs; the argument `reload` of the two role skills is unproved until seen, its trial the one of "Reload after a compaction"; trial: type `/chantier:chantier reload` after a `/compact`, see the one line and no introduction)
 
 Card row: The skills.
 
