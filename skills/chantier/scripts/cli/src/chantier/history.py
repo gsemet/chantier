@@ -91,7 +91,7 @@ def _fate(c: CrEntry, result: str) -> Rec:
             DONE: {
                 "words": seen.note,
                 "findings": seen.findings,
-                "verdict": seen.verdict,
+                **({"verdict": seen.verdict} if seen.verdict else {}),  # a study has none
                 "commits": list(seen.commits),
                 "above": list(seen.above),
                 "recorded_pr": seen.pr,
@@ -202,10 +202,8 @@ def _words_lines(crs: list[Rec]) -> list[str]:
         if accepted := c.get(DONE):
             words = str(accepted.get("words") or "-")
             findings = str(accepted.get("findings") or "-")
-            lines.append(
-                f'- {c["cr"]} done with no PR, "{words}". Findings: {findings}; verdict: '
-                f"{accepted.get('verdict') or '-'}"
-            )
+            verdict = f"; verdict: {v}" if (v := accepted.get("verdict")) else ""
+            lines.append(f'- {c["cr"]} done with no PR, "{words}". Findings: {findings}{verdict}')
     return ["", *lines] if lines else []
 
 

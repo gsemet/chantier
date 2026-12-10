@@ -41,7 +41,7 @@ def hand_back(repo: Repo, b: Batch, c: CrEntry, note: str, reason: str) -> list[
         result="ready",
         note=note,
         no_pr=True,
-        verdict=seen.verdict,
+        **({"verdict": seen.verdict} if seen.verdict else {}),
         head=seen.head,
         **({"from_blocked": reason} if reason else {}),
     )
@@ -80,7 +80,7 @@ def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
         return NoPr(
             head="",
             findings=note,
-            verdict=no_pr.NO_VERDICT,
+            verdict="",  # no Verifier by design: no verdict to show, not even `no verdict`
             verified=None,
             commits=[],
             uncounted=False,
