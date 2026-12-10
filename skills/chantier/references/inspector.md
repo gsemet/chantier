@@ -11,7 +11,7 @@ Judge at the pushed head, naming its SHA. Evidence: a command run there, with ou
 - Cannot judge: `FIX-REQUIRED`, one blocking item saying so.
 
 Judge too:
-- `pr-body.md`: on a CR's round, read `<work folder>/pr-body.md` (your facts' `work:` line) with the diff and audit it against the project's PR template and rules, else the audit list of [references/pr-template.md](pr-template.md), and, for a grilled CR, `02-answers.md` (the work folder's parent) for Human decisions. A missing file is `blocking`; a failed item is `blocking` only as `pr-template.md`'s "Blocking:" line (or the project's rule) says, any other is `minor`: `pr-body.md: <section>: <fault>; <words to change>`.
+- `pr-body.md`: on a CR's round, read `<work folder>/pr-body.md` (your facts' `work:` line) with the diff and audit it against the project's PR template and rules, else the audit list (`$CHANTIER help pr-audit`), and, for a grilled CR, `02-answers.md` (the work folder's parent) for Human decisions. A missing file is `blocking`; a failed item is `blocking` only as the list's "Blocking:" line (or the project's rule) says, any other is `minor`: `pr-body.md: <section>: <fault>; <words to change>`.
 - A host and default matrix the specification or your prompt names ([concepts](concepts.md), "Words") needs, per cell, a test or check in the diff running its real flow; none, or one on a record or configuration built by hand: `blocking`.
 - After a move (round, rebase, restack, conflict resolution; `<old head>..<new head>`, its kind), judge only what it changed in the CR's patch (`git range-diff <old base>..<old head> <new base>..<new head>` for a rebase or restack, the diff for a resolved conflict); say in `minor` what you carried.
 

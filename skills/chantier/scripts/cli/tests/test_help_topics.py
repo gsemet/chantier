@@ -33,7 +33,7 @@ trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=5073
 conflicts-early-push=1052 conflicts-local-gate=1479 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=2002 pr-extras=1723 pr-images=2028 retake=7412
 retake-stack=2183 retake-notes=2697 cr-workers=3347 cr-rounds=2854 cr-review-step=997
-cr-ship=3705 cr-handback=1960 stack-restack=3920 stack-make=3427 stack-joins=2020
+cr-ship=3752 cr-handback=1960 stack-restack=3920 stack-make=3427 stack-joins=2020
 stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=3069 release-merged=2956
 release-end=1278 qa-results=1118 cr-prompt=1522 stack-record=1598 stack-gate=1583 merge=1668
 take-back=1647 main-checkout=3257 sync=7222 merge-under-grant=2865 long-gate=2864
@@ -68,7 +68,7 @@ host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=2755 stack-final=2156
-issues=3112 factory=5137
+issues=3112 factory=5137 pr-template=5133 pr-audit=1247
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The topics CR-577 cut that are still pages, printed at 58942c0.
@@ -242,6 +242,36 @@ def test_every_topic_stays_within_its_figure(capsys: pytest.CaptureFixture[str])
     assert "verifier-review-box" not in topics
 
 
+# The audit list as `pr-template.md` held it before CR-615 moved it to `pr-audit.md`.
+_AUDIT = """
+1. English, written for a reader outside the team.
+2. No section missing that has something to say, and none empty or "None".
+3. No internal reference or chantier role as the doer, outside Internal references.
+4. With an `issue:` line: each ticket is there with the right closing verb.
+5. Changes, Impacts and Deliverables match the diff: nothing claimed that is not done, nothing done left out; a structural change has a visual.
+6. Blast radius has one grade, explained.
+7. Autonomous decisions and Human decisions match the notes and `02-answers.md`: nothing dropped or invented.
+8. Known gaps holds every unproven claim and every gap left on purpose.
+9. Internal references is last, outside the fold.
+Blocking: a false or unproven claim, a delivered change or a gap left out, a decision invented or dropped, a missing ticket, the Review box checked with no recorded pass. The rest is a fix you name, never blocking. With a project template or PR rules, check its sections as it asks.
+"""  # noqa: E501
+
+
+def test_the_pr_audit_list_has_its_own_file_beside_the_template() -> None:
+    template = (REFERENCES / "pr-template.md").read_text(encoding="utf-8")
+    assert "## The audit" not in template
+    for part in (
+        "## Scope and precedence",
+        "## The rules",
+        "## The template",
+        "```markdown",
+        "## A customised version",
+    ):
+        assert part in template, part
+    audit = (REFERENCES / "pr-audit.md").read_text(encoding="utf-8").splitlines()
+    assert [ln for ln in _AUDIT.strip().splitlines() if ln not in audit] == []
+
+
 def test_the_verifier_holds_the_look_of_an_image_itself() -> None:
     card = (REFERENCES / "verifier.md").read_text(encoding="utf-8")
     for phrase in (
@@ -267,10 +297,11 @@ def test_the_verifier_holds_the_look_of_an_image_itself() -> None:
 MOVED_RULES = {
     "inspector.md": (
         "on a CR's round, read `<work folder>/pr-body.md` (your facts' `work:` line) with the diff",
-        "against the project's PR template and rules, else the audit list of",
+        "against the project's PR template and rules, else the audit list "
+        "(`$CHANTIER help pr-audit`)",
         "for a grilled CR, `02-answers.md` (the work folder's parent) for Human decisions",
         "A missing file is `blocking`",
-        "`blocking` only as `pr-template.md`'s \"Blocking:\" line (or the project's rule) says, "
+        "`blocking` only as the list's \"Blocking:\" line (or the project's rule) says, "
         "any other is `minor`: `pr-body.md: <section>: <fault>; <words to change>`",
         "needs, per cell, a test or check in the diff running its real flow; none, or one on a "
         "record or configuration built by hand: `blocking`",
