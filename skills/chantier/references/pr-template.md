@@ -1,6 +1,6 @@
 # PR template
 
-The default description of a CR's PR, written by the CR Driver and checked by the Inspector.
+The default description of a CR's PR, written by the CR Driver and audited against [pr-audit](pr-audit.md).
 
 ## Scope and precedence
 
@@ -85,22 +85,6 @@ Grade: <!-- 1 | 2 | 3 -->
 <!-- The CR's name and anything only maintainers need. -->
 ```
 
-## The audit
-
-The Inspector checks:
-
-1. English, written for a reader outside the team.
-2. No section missing that has something to say, and none empty or "None".
-3. No internal reference or chantier role as the doer, outside Internal references.
-4. With an `issue:` line: each ticket is there with the right closing verb.
-5. Changes, Impacts and Deliverables match the diff: nothing claimed that is not done, nothing done left out; a structural change has a visual.
-6. Blast radius has one grade, explained.
-7. Autonomous decisions and Human decisions match the notes and `02-answers.md`: nothing dropped or invented.
-8. Known gaps holds every unproven claim and every gap left on purpose.
-9. Internal references is last, outside the fold.
-
-Blocking: a false or unproven claim, a delivered change or a gap left out, a decision invented or dropped, a missing ticket, the Review box checked with no recorded pass. The rest is a fix you name, never blocking. With a project template or PR rules, check its sections as it asks.
-
 ## A customised version
 
-On the user's request the Chief of Staff files it as a CR (`$CHANTIER file`), grilled and specified like any CR; a CR Driver delivers it by PR. The CR writes a guideline (the rules) and a template in the user's project, starting from this file and the user's wishes, at the place the agent judges right unless the user's answers name one, and links the guideline from the project's instruction file so `$CHANTIER rules` lists it. Once merged, the project's version ranks above this file.
+On the user's request the Chief of Staff files it as a CR (`$CHANTIER file`), grilled and specified like any CR; a CR Driver delivers it by PR. The CR writes a guideline (the rules) and a template in the user's project, starting from this file, [pr-audit](pr-audit.md) and the user's wishes, at the place the agent judges right unless the user's answers name one, and links the guideline from the project's instruction file so `$CHANTIER rules` lists it. Once merged, the project's version ranks above both.

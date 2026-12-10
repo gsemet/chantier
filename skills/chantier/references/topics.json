@@ -324,6 +324,26 @@
       ],
       "trigger": "a prototype above 1 MB, an ignored `.agents/changes/`, an image to attach or found after a move"
     },
+    "pr-template": {
+      "readings": [
+        "pr-template.md"
+      ],
+      "roles": [
+        "cr-driver",
+        "chief-of-staff"
+      ],
+      "trigger": "writing `pr-body.md` from the shipped template"
+    },
+    "pr-audit": {
+      "readings": [
+        "pr-audit.md"
+      ],
+      "roles": [
+        "inspector",
+        "cr-driver"
+      ],
+      "trigger": "auditing `pr-body.md`"
+    },
     "pr-images": {
       "readings": [
         "topics/pr-images.md"
