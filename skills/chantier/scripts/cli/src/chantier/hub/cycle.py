@@ -1,7 +1,10 @@
 """The hub's cycle: for every project of the surface that the interest registry holds a PR for,
 one forge read through the connector of its forge, the providers judging what it shows, and the
-events appended to the project's journal. It runs no git command, records nothing in a batch,
-messages no agent and writes nothing but the journals and the `hub` entry of `server.json`.
+events appended to the project's journal. For a project that listens to issues, it reads the
+labelled issues too, every `issues.every` (`issue_comments.py`). It runs no git command but the
+read of a listening project's `origin` URL, records nothing in a batch, messages no agent and
+writes nothing but the journals, the `read_at` of `issues.json` and the `hub` entry of
+`server.json`.
 
 `connectors.read` is the one seam: tests replace it."""
 
@@ -12,13 +15,21 @@ import re
 from pathlib import Path
 from typing import Any
 
-from chantier import __version__, connectors
+from chantier import __version__, connectors, plugin_files
 from chantier.board.projects import project_name
 from chantier.connectors.base import OPTIONAL_FACTS
 from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo, surface_projects
-from chantier.hub import batch_prs, interests, journal, state, waits
+from chantier.hub import (
+    batch_prs,
+    interests,
+    issue_comments,
+    journal,
+    listening,
+    state,
+    waits,
+)
 from chantier.hub import times as hub_times
 
 
@@ -33,6 +44,7 @@ class Hub:
         self.record = state.hub_record(version)
         self.last: float | None = None  # the monotonic time of the last cycle
         self._repos: dict[str, Repo] = {}
+        self._issues_at: dict[str, float] = {}  # the last read of each listening project's issues
         self.publish()
 
     def publish(self) -> None:
@@ -75,6 +87,7 @@ class Hub:
         self.record.pop("idle", None)
         for repo in self.projects():
             try:
+                self._issues(repo, now)  # first: it needs no PR to read, and never raises
                 self._project(repo)
             except Exception as e:  # one project's fault never stops the others
                 self._fail(self._entry(project_name(repo)), _first(e))
@@ -86,6 +99,40 @@ class Hub:
         )
         entry.setdefault("merged", [])
         return entry
+
+    def _issues(self, repo: Repo, now: float) -> None:
+        """The labelled issues of a project that listens, at most once every `issues.every`; a
+        failure is named in `issues_error` and never stops the read of the PRs."""
+        name = project_name(repo)
+        try:
+            record, unreadable = listening.read(repo)
+            if record is None or not record.listening:
+                self._issues_at.pop(name, None)  # turned on again: read at once
+                if unreadable:
+                    self._issues_failed(name, unreadable)
+                elif name in self.record["projects"]:
+                    self.record["projects"][name].pop("issues_error", None)
+                    self.record["projects"][name].pop("issues_error_at", None)
+                return
+            settings = plugin_files.read_issues(repo)
+            last = self._issues_at.get(name)
+            if last is not None and now - last < settings.every_s:
+                return
+            self._issues_at[name] = now
+            if settings.owner is None:
+                said: str | None = "set issues.owner in chantier.yaml (help issues)"
+            else:
+                said = issue_comments.read(repo, settings.owner, record)
+        except Exception as e:  # a failed read, or a fault of the code: named
+            said = _first(e)
+        if said:
+            self._issues_failed(name, said)
+        else:
+            entry = self._entry(name)
+            entry["issues_error"] = entry["issues_error_at"] = None
+
+    def _issues_failed(self, name: str, said: str) -> None:
+        self._entry(name).update(issues_error=said, issues_error_at=clock.now())
 
     def _project(self, repo: Repo) -> None:
         """One project: what the registry holds, read by repository, judged by each provider."""

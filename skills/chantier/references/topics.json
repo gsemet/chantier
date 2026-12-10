@@ -1418,6 +1418,15 @@
       ],
       "trigger": "what the first message says of the forge"
     },
+    "issues": {
+      "readings": [
+        "topics/issues.md"
+      ],
+      "roles": [
+        "chief-of-staff"
+      ],
+      "trigger": "an `issue-comment@1` line, `issues on|off`, a project's listening"
+    },
     "config": {
       "readings": [
         "topics/config.md"

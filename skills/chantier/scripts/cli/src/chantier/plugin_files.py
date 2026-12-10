@@ -18,7 +18,7 @@ from chantier.launch import (
     sync_check_line,
     sync_line,
 )
-from chantier.playbook import events, layers, limits, timing
+from chantier.playbook import events, issues, layers, limits, timing
 from chantier.playbook.lists import Starts
 from chantier.skill_roles import chief_lines, role_descriptions, role_names, with_sessions
 
@@ -328,6 +328,12 @@ def read_wake_rules(repo: Repo) -> dict[str, Any]:
     defaults: `{text, seconds, layer, src, events_problems, other}` (see
     `events.load_wake_rules`); with no plugin, from the user's files alone."""
     return events.load_wake_rules(repo, _by_host(), defaults_file())
+
+
+def read_issues(repo: Repo) -> issues.Issues:
+    """The `issues` settings (whose comments trigger, how often they are read), from the user's
+    files and the shipped defaults."""
+    return issues.load_issues(repo, defaults_file())
 
 
 def recorded_timing(record: Any) -> dict[str, Any] | None:

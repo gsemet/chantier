@@ -226,7 +226,7 @@ def test_the_allow_rules_json_block_lists_exactly_what_preflight_checks() -> Non
     in_table = [re.findall(r"`([^`]+)`", ln.split(" | ")[3]) for ln in rows]
     in_samples = [
         list(dict.fromkeys(s[3] for s in SAMPLES if s[0] == cap))
-        for cap in ("batch", "stack", "release", "fixes")
+        for cap in ("batch", "stack", "release", "fixes", "issues")
     ]
     assert in_table == in_samples  # the host card holds the one table P10 follows
 

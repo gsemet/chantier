@@ -254,6 +254,19 @@ SAMPLES = (
         "gh api -X GET repos/*/pulls/*/merge-async/*",
     ),
     ("fixes", "gitlab", "glab mr merge 12 --rebase", "glab mr merge*"),
+    (
+        "issues",
+        "github",
+        "gh api repos/o/r/issues/comments/123",
+        "gh api repos/*/issues/comments/*",
+    ),
+    ("issues", "github", "gh issue view 7 --repo o/r --json labels,state", "gh issue view *"),
+    (
+        "issues",
+        "github",
+        "gh issue comment 7 --repo o/r --body-file work/issue-answer.md",
+        "gh issue comment *",
+    ),
 )
 
 
@@ -263,6 +276,7 @@ CAPABILITIES = {
     "stack": "a stack",
     "release": "a release on its own",
     "fixes": "fixes on a grant",
+    "issues": "listening to issues",
 }
 
 

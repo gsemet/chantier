@@ -164,7 +164,7 @@ GROUPS = (
             "release",
         ),
     ),
-    ("board", ("board", "sync", "journal")),
+    ("board", ("board", "sync", "journal", "issues")),
 )
 OLD_NAMES = "old names, still accepted"
 

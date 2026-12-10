@@ -275,6 +275,7 @@ IGNORED = (
     "board-journal.jsonl",
     "board-seen.jsonl",
     "forge-journal.jsonl",
+    "/issues.json",
     "arrivals-told.json",
     "/4-batch/batch.json",
     "/4-batch/events.jsonl",

@@ -390,6 +390,7 @@ Talk to the Chief of Staff in plain language:
 - [The server's API](docs/server-api.md): protocol 1, over a WebSocket and over HTTP, for any client.
 - [The live terminal view](docs/boards.md#the-live-terminal-view): `chantier live`, a running board watched in the terminal.
 - [Your gates](docs/gates.md): the fast gate and the long gate you declare in your `AGENTS.md`, and whose command `chantier.yaml` holds.
+- [Configuring a project](docs/configuring-a-project.md): where a project's settings live, and listening to your `/chantier` comments on GitHub issues.
 - [Your own agents and models](docs/agents-and-models.md): which agent and model each role runs.
 - [The planning folder](docs/planning-folder.md): its layout, and a batch's pause and close.
 - [Supported hosts](docs/hosts.md): hosts, forges and Windows.

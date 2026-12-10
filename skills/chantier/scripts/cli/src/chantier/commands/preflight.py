@@ -231,7 +231,8 @@ def _check_allow(r: _Report, repo: Repo | None, wanted: set[str]) -> None:
             + gap.advice,
             warn=True,
         )
-    left = [label for cap, label in CAPABILITIES.items() if cap not in gaps]
+    # listening to issues is not a batch's: `issues on` checks it
+    left = [label for cap, label in CAPABILITIES.items() if cap not in gaps and cap != "issues"]
     if left:  # on the last P10 line: the report stays within ten lines
         r.lines[-1] += (
             f"; not checked here: {', '.join(left)} (checked at the go when the batch uses them)"
