@@ -34,12 +34,12 @@ conflicts-early-push=1052 conflicts-local-gate=1432 handback-other=5180 handback
 handback-gate-draft=1691 closing=2002 pr-extras=1723 pr-images=2028 retake=7309
 retake-stack=2183 retake-notes=2697 cr-workers=3347 cr-rounds=2854 cr-review-step=997
 cr-ship=3705 cr-handback=1960 stack-restack=3778 stack-make=3321 stack-joins=2020
-stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=2789 release-merged=2956
+stack-changes=3212 stack-hold=2378 release-notes=2156 release-ship=3069 release-merged=2956
 release-end=1278 qa-results=1118 cr-prompt=1522 stack-record=1456 stack-gate=1477 merge=1668
 take-back=1647 main-checkout=3271 sync=7222 merge-under-grant=2865 long-gate=2864
 local-gate=1415 orders=1368 drop=1235 cleanup=1679 chain=2821 escalation=1331 lost-driver=7283
 lost-restart=1774 lost-context=1465 lost-outside=1612 hold=1658 park=1879 mode-switch=2462
-conflict-check=1619 release-take=1961 release-tag=2089 retro=4629 retro-critic=2618 wakes=3836
+conflict-check=1619 release-take=2154 release-tag=2089 retro=4629 retro-critic=2618 wakes=3836
 handover=1111 writer-off=530 stack=2616 stack-grows=4030 stack-deliver=1128 stack-drop=2525
 stack-checks=1793 stack-merge=1636 refused-answer=1135 refused-rebase=2171
 refused-push-judgement=2410 refused-push-route=2561 stack-asks=2201 stack-ends=925
@@ -61,12 +61,12 @@ rounds-exception=1043 driver-question=1498 merge-words=2350 merge-gaps=2963 merg
 merge-series-stack=3252 merge-stack-ready=4068 stack-changes-chief=2411 batch-pause=1554
 retro-route=2517 retro-route-chantier=1994 batch-close=2438 batch-close-stopped=2116
 recovery=1592 direct-mode=7485 direct-mode-switch=5805 direct-mode-epoch=1113
-direct-mode-accept=2250 release-chief=4010 release-chief-approve=1823 release-chief-auto=2380
+direct-mode-accept=2250 release-chief=4121 release-chief-approve=1934 release-chief-auto=2380
 release-chief-after=2392 seat-handover=1526 demo=1493 host-allow-broad=1534 host-allow-add=1511
 host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
-release-evidence=1578 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 stack-final=2156
+release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 stack-final=2156
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).
