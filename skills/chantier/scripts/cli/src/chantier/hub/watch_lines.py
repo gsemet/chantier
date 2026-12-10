@@ -66,6 +66,14 @@ IDLE_END = (
     "watch: no event for {name} in 2 h; ended, so a session that has ended leaves no board "
     "running (`help watcher`): for the Chief of Staff, start again in the background now: {watch}"
 )
+# the ends of a watcher on a server it cannot use (`watch.py`, `watch_confirm.py`)
+LINK_ENDS = {
+    "key": BAD_KEY,
+    "refused": REFUSED,
+    "not_served": NOT_SERVED,
+    "stray": STRAY,
+    "silent": "watch: {silent}",
+}
 # the net (`watch_net.py`): a merge the server's read of the batch's PRs shows and the record
 # does not hold, or why that read was not made
 FORGE_CHECK = (
@@ -99,6 +107,59 @@ FOREMAN_IDLE_END = (
     "watch: no event for {name} in 2 h; the Foreman's watcher ended: for the Foreman, start "
     "again in the background now: {watch}"
 )
+# the seatless watcher (`watch --no-seat`, `watch_seatless.py`), an isolated Griller's
+SEATLESS_NO_KEY = (
+    "watch: this run has no session key (the host gave no session id), so no watcher can be told "
+    "apart for {project}; no server started; ended (`help griller-offline`): for an isolated "
+    "Griller, go on locally"
+)
+SEATLESS_NOT_STARTED = (
+    "watch: the surface server did not start within 20 s (`help griller-offline`): for an "
+    "isolated Griller, go on locally; a Chief of Staff starts the board"
+)
+# its ends on a server it cannot use: an isolated Griller stops and restarts no server
+_SEATLESS_END = (
+    "; ended (`help griller-offline`): for an isolated Griller, grill on with no watcher (`seat` "
+    "says whether a writer publishes what you record); the server is a Chief of Staff's or the "
+    "user's to restart"
+)
+SEATLESS_LINK_ENDS = {
+    "key": "watch: the board at {where} refused the key of server.json" + _SEATLESS_END,
+    "refused": "watch: the board at {where} refused this watcher: {sentence}" + _SEATLESS_END,
+    "not_served": (
+        "watch: the board at {where} does not serve the events of {project} ({error})"
+        + _SEATLESS_END
+    ),
+    "stray": (
+        "watch: the link reached the server of PID {stray}, but server.json records PID {pid}, "
+        "so this watcher is not subscribed to the recorded one" + _SEATLESS_END
+    ),
+    "silent": "watch: the board at {where} holds this surface and does not answer" + _SEATLESS_END,
+}
+SEATLESS_TOOK_OVER = (
+    "watch: a Chief of Staff's session took over the surface server of {project} (PID {pid}); "
+    "still watching"
+)
+SEATLESS_STREAM_TOLD = (
+    "watch: {project} told up to cursor {n}; still watching (if this watcher stops, for an "
+    "isolated Griller, start again at the user's next message, after the isolation test: {watch})"
+)
+SEATLESS_EVENTS_END = (
+    "watch: {project} still running: for an isolated Griller, start again in the background now, "
+    "after the isolation test: {watch}"
+)
+SEATLESS_IDLE_END = (
+    "watch: no publication event for {project} in 2 h; ended: for an isolated Griller, start "
+    "again at the user's next message: {watch}"
+)
+SEATLESS_NO_LINK = (
+    "watch: the surface server of {project} did not answer and a seat of the surface names a "
+    "session; ended: start again at the user's next message, after the isolation test: {watch}"
+)
+# the journal lines the seatless watcher tells: the writer's publication problems and their end
+SEATLESS_TYPES = ("sync-conflict@1", "sync-blocked@1", "sync-late@1", "sync-resumed@1")
+
+
 # the lines the Foreman acts on: the forge's merges, red CI, conflicts and waits met, and its
 # Drivers' messages
 FOREMAN_TYPES = ("merged@1", "checks-red@1", "pr-conflicting@1", "wait-cleared@1", "msg@1")

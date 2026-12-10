@@ -193,9 +193,44 @@ def test_seat_carries_the_writer_line_in_a_surface_only(
     assert chantier("seat", "take", "s1")[1][-1] == line
     assert chantier("seat")[1][-1] == line
     put(surface, None)
-    assert chantier("seat")[1][-1].startswith("writer: not running")
+    assert any(x.startswith("writer: not running") for x in chantier("seat")[1])
     monkeypatch.chdir(repo)
     assert chantier("seat")[1] == ["seat none"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [  # the writer's state, a recorded server, the seat's session, whether the line is printed
+        (None, False, None, True),
+        (None, False, "s-other", True),
+        ("stopped", False, None, False),
+        (None, True, None, False),  # an older board, with no writer
+        ("synced", True, None, False),
+        (None, False, "s-me", False),
+    ],
+    ids=["no-seat", "another-s-seat", "stopped", "older-board", "live-writer", "seat-holder"],
+)
+def test_seat_names_the_seatless_watcher_only_where_one_helps(
+    surface: Surface,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    case: tuple[str | None, bool, str | None, bool],
+) -> None:
+    writer, server, seat, offered = case
+    host(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", seat or "s-me")
+    if seat:
+        assert chantier("seat", "take", seat)[0] == 0
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-me")
+    if server:
+        state.write_server(surface.root / ".git", "127.0.0.1", 1, "0.0.0", "x")
+    put(surface, writer)
+    out = chantier("seat")[1]
+    named = [x for x in out if x.startswith("watch (no seat): ")]
+    assert bool(named) == offered
+    if offered:
+        assert " watch --no-seat --after 0 --stream" in named[0]
+        assert out[out.index(named[0]) - 1].startswith("writer: not running")
 
 
 def test_seat_take_tells_an_untold_arrival_once_and_does_not_wait_on_the_lock(

@@ -38,8 +38,8 @@ import contextlib
 from typing import Any
 
 from chantier import __version__
-from chantier.board import running
 from chantier.board.projects import project_name
+from chantier.board.restart import TOOK_OVER
 from chantier.board.seats import SEAT_CHECK_S
 from chantier.clients.tui.link import KEY, Event, Linked, Refusal, Refused
 from chantier.core.errors import ChantierError
@@ -51,18 +51,15 @@ from chantier.hub.feed import Board, Feed, Got, passed_on
 from chantier.hub.lines import foreign_build_clause
 from chantier.hub.watch_issue import Griller
 from chantier.hub.watch_lines import (
-    BAD_KEY,
     EVENTS_END,
     FOREMAN_EVENTS_END,
     FOREMAN_IDLE_END,
     FOREMAN_NO_SERVER,
     IDLE_END,
+    LINK_ENDS,
     NO_BOARD,
-    NOT_SERVED,
     OTHER_VERSION,
-    REFUSED,
     SEAT_LINE,
-    STRAY,
     STREAM_TOLD,
     Ended,
     told,
@@ -71,13 +68,13 @@ from chantier.hub.watch_net import Net
 from chantier.hub.watch_reads import (
     Rules,
     foreman_end,
-    foreman_lines,
     open_batch,
+    own_lines,
     seat_moved,
     steering_state,
     subscription,
 )
-from chantier.hub.watch_seat import register, seat_rule, start_board, where
+from chantier.hub.watch_seat import Plan, plan_start, register_seat, start_board, taken_over
 from chantier.hub.watch_stack import Look
 from chantier.plugin_files import cli_command
 
@@ -92,6 +89,8 @@ class Watch:
     what the link delivered since the last call, so a test drives it with no sleep, `Board`
     replaced by a fake."""
 
+    ends = LINK_ENDS  # its last line on a server it cannot use
+
     def __init__(
         self,
         repo: Repo,
@@ -103,6 +102,8 @@ class Watch:
         self.repo, self.cursor, self.version = repo, cursor, version
         self.build = state.build_source()  # the build this watcher would start a board of
         self.waiting = False  # no board started: a chantier dev session's build serves the surface
+        self.linked = False  # the recorded server has answered a link of this run
+        self.took_over: int | None = None  # the seatless watcher's server it stopped: its PID
         rules = rules or Rules()
         self.wake_every, self.note, self.stream = rules.wake_every, rules.note, rules.stream
         self.board = board or Board()
@@ -134,8 +135,6 @@ class Watch:
         """The command that starts this watcher again from its cursor, in the form it runs."""
         return autostart.watch_command(self.repo, self.cursor, self.stream)
 
-    # the board
-
     def _texts(self) -> dict[str, str]:
         return {
             "project": self.project,
@@ -144,11 +143,27 @@ class Watch:
         }
 
     def _where(self) -> dict[str, str]:
-        return where(self._texts(), self.entry)
+        return confirm.where_texts(self.entry, self._texts())
 
-    def seat_rule(self) -> str:
-        """With no server running: the seat's session it starts the board for, else the end."""
-        return seat_rule(self.repo, self.session, self._texts())
+    # the board
+
+    def starting(self) -> Plan | None:
+        """With no server running: the board to start for this session's seat (`plan_start`)."""
+        return plan_start(self.repo, self.session, self.build, self._texts())
+
+    def register(self, entry: dict[str, Any], key: str) -> None:
+        """On a board already running: this session's seat registered, so it follows it too; not
+        the Foreman's nor an issue Griller's."""
+        if self.foreman is None and self.griller is None:
+            register_seat(self.repo, self.board, self.session, (entry, key))
+
+    def _take_over(self, entry: dict[str, Any], key: str) -> bool:
+        """A seatless watcher's server, which a watcher that holds the seat replaces with its own
+        (never the Foreman's nor an issue Griller's): True once that server has ended."""
+        if self.foreman is not None or self.griller is not None:
+            return False
+        ended, self.took_over = taken_over(self.repo, self.board, self.session, entry, key)
+        return ended
 
     def connect(self, now: float) -> int | None:
         """The link to the recorded board, or to the one it starts: the started board's PID (its
@@ -158,23 +173,23 @@ class Watch:
         found = self.board.recorded(self.repo.git_dir)
         started = None
         self.waiting = False
+        if found is not None and self._take_over(*found):  # its seatless server has ended
+            found = self.board.recorded(self.repo.git_dir)
         if found is None and self.foreman is not None:  # the seat is not its: it starts none
             raise Ended(FOREMAN_NO_SERVER.format(project=self.project))
         if found is None and self.griller is not None:
             raise self.griller.no_server()
         if found is None:
-            session = self.seat_rule()
-            made = start_board(self.repo, self.board, self.build, session, self._texts())
-            if made is None:  # no link, no board: tried again as a lost link is
+            if (plan := self.starting()) is None:  # no board: tried again as a lost link is
                 self.waiting, self.lost_at = True, now
                 return None
-            spawned, found = made
+            spawned, found = start_board(self.repo, self.board, plan, self._texts(), self.ends)
             started = int(found[0]["pid"])
             if not confirm.started_by(started, spawned):
                 started = None  # another start won the surface: this one joins its board
             self.unlinked_since = None
-        elif self.foreman is None and self.griller is None:
-            register(self.repo, self.board, self.session, found)
+        else:
+            self.register(*found)
         self.entry, self.key, self.pid = found[0], found[1], found[0].get("pid")
         self.checked_at = now
         self.feed = self.board.link(found[0], found[1], self.project, self.cursor)
@@ -191,6 +206,8 @@ class Watch:
         line = f"watch: {self.project} from cursor {self.cursor} for {', '.join(self.subscribed)}"
         if pid is not None:
             line += f"; started the board (PID {pid})"
+        if self.took_over is not None:
+            line += TOOK_OVER.format(pid=self.took_over)
         if self.waiting:
             line += NO_BOARD
         if other := autostart.board_clause(self.repo, self.version):
@@ -205,10 +222,11 @@ class Watch:
 
     def _take(self, item: Got, now: float) -> None:
         if isinstance(item, Refusal):
-            text = BAD_KEY if item.kind == KEY else REFUSED
+            text = self.ends["key" if item.kind == KEY else "refused"]
             raise Ended(text.format(**self._where(), sentence=item.sentence))
         if isinstance(item, Refused):
-            raise Ended(NOT_SERVED.format(**self._where(), error=f"{item.status} {item.error}"))
+            error = f"{item.status} {item.error}"
+            raise Ended(self.ends["not_served"].format(**self._where(), error=error))
         if isinstance(item, Linked):
             if item.transport is not None:
                 answered = confirm.answering_pid(self.board, self.entry, self.key, item)
@@ -216,7 +234,7 @@ class Watch:
                     self.board, self.repo.git_dir, answered, self.pid
                 )
                 if self.stray is None:
-                    self.unlinked_since = None
+                    self.unlinked_since, self.linked = None, True
                 elif self.feed is not None:  # not the server that holds the hub: not linked
                     self.feed.close()
                     self.feed, self.lost_at = None, now
@@ -238,16 +256,21 @@ class Watch:
         )
         if not new:
             return
-        mine = [e for e in new if journal.for_subscription(e, self.subscribed)]
-        if self.foreman is not None:  # only its batch's lines it acts on
-            mine = foreman_lines(mine, self.foreman)
-        if self.griller is not None:  # only the comments addressed to it
-            mine = self.griller.own(mine)
+        mine = self._mine(new)
         self.events += mine
         self.net.saw(mine)
         self.cursor = int(new[-1]["seq"])  # a line for others is passed, never printed
         if any(journal.waking(e) for e in mine):
             self.last_new = self.woke_at = now
+
+    def _mine(self, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The lines of `new` it tells (`own_lines`); an issue Griller's, only its comments."""
+        mine = own_lines(new, self.subscribed, self.foreman)
+        return mine if self.griller is None else self.griller.own(mine)
+
+    def _silent(self) -> Ended:
+        """The end of a watcher whose recorded server answered no link in `SILENT_S`."""
+        return confirm.silent_end(self.ends, self._where(), self.entry, (self.stray, self.pid))
 
     def _link(self, now: float) -> None:
         if self.feed is None and (self.lost_at is None or now - self.lost_at >= RETRY_S):
@@ -263,11 +286,7 @@ class Watch:
                 self.feed = None
                 self.connect(now)
         if self.unlinked_since is not None and now - self.unlinked_since >= SILENT_S:
-            if self.stray is None:
-                raise Ended(f"watch: {running.silent_text(self.entry)}")
-            stop = running.stop_command(self.stray)
-            text = {**self._where(), "stray": self.stray, "pid": self.pid, "stop": stop}
-            raise Ended(STRAY.format(**text))
+            raise self._silent()
 
     def poll(self, now: float) -> str | None:
         """One look: its lock, what the link delivered, the link again once lost. The reason this
@@ -281,6 +300,10 @@ class Watch:
         except Ended as e:
             self.end = e
             return END
+        return self._check(now) or self._wake(now, self.started)
+
+    def _check(self, now: float) -> str | None:
+        """Every `SEAT_CHECK_S`, the Foreman's batch or the seat; and the batch's stack."""
         if self.seat_at is None or now - self.seat_at >= SEAT_CHECK_S:
             self.seat_at = now
             if self.griller is not None:  # never on the seat: on its claim
@@ -293,7 +316,7 @@ class Watch:
                 return END
         if self.griller is None and self.look.read(self.repo, now, self.foreman is None):
             self.last_new = self.woke_at = now
-        return self._wake(now, self.started)
+        return None
 
     def _wake(self, now: float, started: float) -> str | None:
         """Past `events.wake_every`: the events to tell, the idle end, else a wake, where the net

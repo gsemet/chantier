@@ -590,13 +590,14 @@
       "name": "Run the watcher",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "griller"
       ],
       "means": [
-        "`Monitor`, with its longest timeout (30 minutes), running the command the `watch: not running` or `still running` line prints, as is (it ends with `--stream`).",
-        "Each notification (event lines closed by `... still watching`) and the monitor's end start a turn of the idle session.",
+        "`Monitor`, with its longest timeout (30 minutes), running the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is.",
+        "Each block (`... still watching`) and the monitor's end start a turn; auto mode drops every `Monitor` allow rule: the classifier decides the start.",
         "At the monitor's expiry, arm it again with the last `still watching` command (else the first) while a batch runs or is paused, else at the user's next message.",
-        "Auto mode drops every `Monitor` allow rule, so the start is the classifier's call."
+        "A Griller: no heartbeat; never armed again at expiry: at the user's next message, after the isolation test. No `Monitor`: one line, its local path."
       ],
       "mark": "untested"
     },

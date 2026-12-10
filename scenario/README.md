@@ -411,6 +411,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
   `not published`, and a server started later publishes the CR and its recorded answer once; an
   in-project board has `writer == {"state":"off"}`, no `autosync` key and a
   route of the versions before protocol 1 (`/api/autosync`) answers 404 (unit: surface-board);
+- an isolated Griller's server (CR-618): with no server, `seat` names `watch --no-seat`, which
+  starts one with no seat; its writer publishes a filed CR and its recorded answer to the bare
+  origin once; a Chief of Staff's watcher takes that server over and says so, one server serves
+  after it, no commit is lost or rewritten, and the Griller's watcher tells it and links on
+  (unit: surface-board) (test:
+  test_watch_seatless.py::test_a_seat_holder_s_watcher_takes_over_a_seatless_server_only);
 - the live terminal view (CR-418): with the real `serve --seat` running over a batch with a working
   CR, `chantier live --once` and `chantier live --once --transport http` each exit 0 with the CR in
   Tasks, the Ready box drawn (and, on a screen wide enough for the left column, the Agents box), a

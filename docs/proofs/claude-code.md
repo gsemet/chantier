@@ -270,6 +270,8 @@ Mark: untested (card: unproved; trial: a batch with two merges and one watcher, 
 
 Card row: Run the watcher.
 
+A Griller's seatless watcher (`watch --no-seat`): unproved on this host; trial: an isolated Griller on Claude Code starts the `watch (no seat)` command under `Monitor`; check the server it starts, then take the seat in a second session and start its watcher, and see the take-over line wake the Griller's session.
+
 ## watcher-session-end
 
 Mark: untested (card: unproved; trial as for the board's row. Until then an orphaned watcher ends once the project's seat is another session's or, with no batch in flight, 2 h after its last event or its batch's end (the CLI); a Foreman's watcher also ends when the batch records another Foreman or closes, and, with no PR of the batch open, 2 h after its last event (it keeps running while the batch is paused); while one is in flight it runs until the seat moves (accepted, watcher-limit-Q1); the board it observed stops 30 minutes after it ends; the trial, when run, records its date and result in this row)

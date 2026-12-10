@@ -33,6 +33,8 @@ Driver's and the study reviewer's figures, and raised the Chief of Staff's, the 
 Grillers' by the lines on a study.
 CR-613 added the issue Griller's figure and raised the Chief of Staff's by its line for the issue
 Griller's asks and the state comment's `/chantier` word.
+CR-618 raised the Griller's by the card's lines on the surface server an isolated Griller offers and
+on its watcher.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -66,7 +68,7 @@ BRIEF_BYTES: dict[str, int] = {
     "demo-explorer": 3_000,
     "issue-griller": 5_700,
     "chief-of-staff": 11_300,
-    "griller": 6_600,
+    "griller": 7_200,
     "foreman": 7_600,
 }
 

@@ -128,7 +128,7 @@ UNITS = {
     "surface-board": (
         780,
         ["github"],
-        ["remote_board", "forge_hub", "restart_board", "one_board", "serve_and_webui", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
+        ["remote_board", "forge_hub", "restart_board", "seatless_griller", "one_board", "serve_and_webui", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
          "external_surface", "surface_writer", "cr_summary", "no_pr_surface"],
     ),
     "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
@@ -3259,6 +3259,108 @@ def restart_board(w: World) -> None:
     finally:
         for each in held:
             each.release()
+        surface_kill(sw)
+        for proc in reversed(procs):
+            proc.stop()
+
+
+def seatless_griller(w: World) -> None:
+    """CR-618: an isolated Griller's seatless watcher starts the surface's server with no seat, its
+    writer publishes what the Griller files, and a Chief of Staff's watcher takes the server over,
+    with no commit lost; the Griller's watcher tells it and links on."""
+    from chantier.procs import alive as proc_alive
+    note("\n## 16d1c2. An isolated Griller's seatless watcher, then a Chief of Staff's take-over")
+    sw = SurfaceWorld(w.root / "seatless")
+    sw.root.mkdir()
+    sw.build()
+    sw.env["CHANTIER_WRITER_TEST_TIMES"] = "1:1:3:2:60"
+    sw.chantier("init")
+    board_port(sw)
+    sw.writerless = True  # no stand-in writer from here: the server's own writer, or none
+    (sw.surface / ".git" / "chantier" / "server.json").unlink(missing_ok=True)
+    origin = sw.root / "surface-origin.git"
+    quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}
+    griller = {"CLAUDE_CODE_SESSION_ID": "uuid-griller", **quick}
+    procs: list[BoardProc] = []
+
+    def until(then, timeout: float = 60) -> bool:
+        end = time.monotonic() + timeout
+        while not (found := then()) and time.monotonic() < end:
+            time.sleep(0.5)
+        return bool(found)
+
+    def added(path: str) -> int:
+        """How many commits of the bare origin's main add this path."""
+        return len(sw.sh("git", "--git-dir", str(origin), "log", "--diff-filter=A", "--format=%H",
+                         "main", "--", path).split())
+
+    def pushed() -> str:
+        return sw.sh("git", "--git-dir", str(origin), "rev-parse", "main").strip()
+
+    def servers() -> list[int]:
+        """The live processes whose command line is a `serve` of this surface."""
+        out = []
+        for proc in psutil.process_iter(["pid", "cmdline"]):
+            argv = proc.info.get("cmdline") or []
+            with contextlib.suppress(psutil.Error):
+                if "serve" in argv and "chantier" in argv and Path(proc.cwd()) == sw.surface:
+                    out.append(proc.info["pid"])
+        return out
+
+    try:
+        _, out = sw.chantier("seat", env=griller)
+        offer = next((x for x in out if x.startswith("watch (no seat): ")), "")
+        check("with no server, `seat` names the seatless watcher's command",
+              " watch --no-seat --after 0" in offer, str(out))
+        mine = BoardProc(sw, "--project", "demo", "watch", "--no-seat", "--after", 0, "--stream",
+                         cwd=sw.surface, env=griller)
+        procs.append(mine)
+        line = mine.line(90) or ""
+        old = surface_pid(sw)
+        check("the seatless watcher starts a server with no seat, marked as a seatless watcher's",
+              f"; started the board (PID {old})" in line
+              and surface_entry(sw).get("server", {}).get("seatless") is True
+              and not (sw.state / "seat.json").exists(), f"{line} {surface_entry(sw)}")
+        check("its writer runs", until(lambda: "writer: " in "\n".join(
+              sw.chantier("seat", env=griller, expect=None)[1]) and surface_entry(sw).get("writer")),
+              str(surface_entry(sw)))
+        _, out = sw.chantier("file", "A Griller idea", env=griller)
+        item = sw.surface / out[0].removeprefix("filed ").split(";", 1)[0]
+        (item / "02-answers.md").write_text("# Decisions\n\nOne answer.\n", encoding="utf-8")
+        answer = (item / "02-answers.md").relative_to(sw.surface).as_posix()
+        check("the filed CR and its recorded answer reach the bare origin once",
+              until(lambda: added(answer) == 1), sw.sh("git", "--git-dir", str(origin), "log",
+              "--name-only", "--format=%h", "main"))
+        before = pushed()
+        chief = {"CLAUDE_CODE_SESSION_ID": "uuid-chief", **quick}
+        sw.chantier("seat", "take", "sess-c", env=chief)
+        late = item / "03-change-spec.md"  # written just before the take-over: not lost
+        late.write_text("# A late note\n", encoding="utf-8")
+        theirs = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface, env=chief)
+        procs.append(theirs)
+        line = theirs.line(90) or ""
+        check("a seat holder's watcher takes the seatless server over and says so",
+              f"; took over the server a seatless watcher started (PID {old})" in line, line)
+        new = surface_pid(sw)
+        check("one server serves after the take-over: a new PID, the old process ended, the hub "
+              "lock held",
+              new not in (None, old) and not proc_alive(old) and surface_alive(sw)
+              and until(lambda: set(servers()) <= {new, *[q.pid for q in psutil.Process(new).children(True)]})
+              and "seatless" not in surface_entry(sw).get("server", {}), f"{old} {new} {servers()}")
+        told = []
+        while (x := mine.line(40)) is not None:
+            told.append(x)
+            if x.startswith("watch: a Chief of Staff's session took over"):
+                break
+        check("the seatless watcher tells the take-over and links on",
+              any(f"took over the surface server of demo (PID {new}); still watching" in x
+                  for x in told) and mine.p.poll() is None, str(told))
+        late_path = late.relative_to(sw.surface).as_posix()
+        check("what was written at the take-over is published, and no commit was rewritten",
+              until(lambda: added(late_path) == 1) and added(answer) == 1
+              and sw.sh("git", "--git-dir", str(origin), "merge-base", before, pushed()).strip()
+              == before, f"{before} {pushed()}")
+    finally:
         surface_kill(sw)
         for proc in reversed(procs):
             proc.stop()
@@ -13428,6 +13530,7 @@ CASES = {
     "remote_board": remote_board,
     "forge_hub": forge_hub,
     "restart_board": restart_board,
+    "seatless_griller": seatless_griller,
     "one_board": one_board,
     "serve_and_webui": serve_and_webui,
     "several_boards": several_boards,

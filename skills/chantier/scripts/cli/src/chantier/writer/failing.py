@@ -55,13 +55,13 @@ class Failing(Surface):
 
     def _block_git_error(self, failure: dict[str, Any]) -> None:
         """`blocked` with the failure's reason; one `sync-blocked@1` per episode (`told`), to the
-        projects holding the path, else those with a seat; none known: the next failure tries."""
+        projects holding the path, else those someone reads; none known: the next failure tries."""
         reason = failure.get("reason", GIT_ERROR)
         self._set(rec.BLOCKED, reason, failure["text"])
         key = (failure["step"], failure["text"])
         if self.told != key:
             holders = self._holding([failure["path"]]) if reason == PATH_TOO_LONG else []
-            audience = holders or [r for r in self.projects.values() if self._seated(r)]
+            audience = holders or [r for r in self.projects.values() if self._heard(r)]
             if not audience:
                 return
             self.told = key

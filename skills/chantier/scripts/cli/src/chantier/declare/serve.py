@@ -76,6 +76,12 @@ def _switches(s: argparse.ArgumentParser) -> None:
         "live), after the writer's last cycle: what a watcher passes to the board it starts",
     )
     s.add_argument(
+        "--seatless",
+        action="store_true",
+        help="mark the server as a seatless watcher's, so a start that holds the seat takes it "
+        "over: what `watch --no-seat` passes to the board it starts",
+    )
+    s.add_argument(
         "--forge-always",
         action="store_true",
         help="read the forge every 20 s with or without a client, for a host that cannot run "

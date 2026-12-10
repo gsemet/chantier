@@ -33,7 +33,7 @@ from chantier.board.idle import IdleStop, IdleThread
 from chantier.board.key import KeyFile, load_or_create, public_key
 from chantier.board.options import extra_of, options_of
 from chantier.board.projects import Projects, check_planning, open_projects
-from chantier.board.restart import restart_with_key
+from chantier.board.restart import TOOK_OVER, restart_with_key, take_over_at_start
 from chantier.board.seats import Seats
 from chantier.board.start_lines import (
     BEYOND,
@@ -344,6 +344,7 @@ def _start(
     seats = Seats(projects, follows=bool(args.seat))
     if args.seat:
         seats.add(projects.home_id, args.seat)
+    old = take_over_at_start(projects.home, key, held) if args.seat else None
     if (joined := _joined(projects, args, key, held.acquire())) is not None:
         return joined
     _writing(lambda: state.check_writable(git_dir))  # a refused write: known before any bind
@@ -363,7 +364,7 @@ def _start(
         host,
         bound,
         key,
-        served,
+        served + (TOOK_OVER.format(pid=old) if old else ""),
         [NO_NETWORK] * no_network + [files_line(files.mode) or WATCHES],
         public_key(projects.home),
     )

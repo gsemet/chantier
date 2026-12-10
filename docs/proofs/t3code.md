@@ -446,6 +446,8 @@ Adding a way for another agent is one JSON object in the row's `ways` list of
 (`proved` or `untested`). The order counts: a session uses the first way whose tool it has, and the
 last way is the one for any agent.
 
+A Griller's seatless watcher (`watch --no-seat`): unproved on this host; trial: an isolated Griller on T3 Code starts the `watch (no seat)` command by the row's way; check the server it starts, then take the seat in a second thread and start its watcher, and see the take-over line wake the Griller's thread.
+
 ## watcher-session-end
 
 Untested in a live watcher run. (Observed during the session: a server restart posted a system

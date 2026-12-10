@@ -19,7 +19,7 @@ from chantier.core.records import ClaimRecord, SeatRecord, chief_sessions
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.hub import state
-from chantier.hub.autostart import holds_seat, not_running_line
+from chantier.hub.autostart import holds_seat, no_seat_line, not_running_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
 from chantier.plugin_files import detect_host, is_dev_mode, own_transcript
@@ -119,13 +119,15 @@ def _own_watch_line(repo: Repo, transcript: str | None) -> list[str]:
 def _get(repo: Repo) -> list[str]:
     held = read_seat(repo)
     if not held:
-        return ["seat none", *writer_lines(repo), *arrival_lines(repo)]
+        shown = [*writer_lines(repo), *no_seat_line(repo, None), *arrival_lines(repo)]
+        return ["seat none", *shown]
     return [
         f"seat {held.session} env {held.env or 'unknown'} "
         f'title "{held.title or ""}" link {held.link or "unknown"}',
         f"transcript {held.transcript or 'unknown'}",
         *_own_watch_line(repo, held.transcript),
         *writer_lines(repo),
+        *no_seat_line(repo, held.transcript),
         *arrival_lines(repo),
     ]
 

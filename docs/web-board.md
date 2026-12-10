@@ -249,6 +249,9 @@ files, and declare the next batch ready (`next-batch.json`, the time and the CRs
   none paused with a PR the record holds neither merged, done, cancelled nor abandoned), 2 h after the latest of its
   start, its last event and the last moment a batch was in flight, so a watcher an ended session
   left behind does not keep such a board running once the seat moves or its batch is done.
+  An isolated Griller's seatless watcher (`chantier watch --no-seat`, on the user's yes) starts one
+  too, with no seat (`serve --stop-idle --seatless`); a seat holder's watcher, or `serve --seat`,
+  takes such a board over (a clean stop after its writer's last cycle, then its own start).
 - **How it sees changes.** The board alone reads the planning files for its clients, told of a
   change by the system's file notifications (inotify, FSEvents, ReadDirectoryChangesW); where none
   works, it checks every 5 s. Its last start line names which: `board: watches the planning

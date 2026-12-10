@@ -101,7 +101,8 @@ chantier is four things in one repository:
    folder of an external planning surface, plus its own `.gitignore`, and the surface server's key,
    record and the forge hub's record in the git folder (`chantier/server.json`), the hub's lock
    (`chantier/hub.lock`), and each watcher's
-   lock, `chantier/watch-<project>/<session>.lock`),
+   lock, `chantier/watch-<project>/<session>.lock`, with a seatless watcher's `<session>.noseat`
+   beside it),
    as plain JSON and
    Markdown: the CR folders in `1-inbox/`, `2-backlog/`,
    `3-ready/`, `4-batch/` (`1-pending/`, `2-actives/`, `3-done/`), `5-archives/` and `6-trash/`
@@ -146,9 +147,13 @@ chantier is four things in one repository:
    The forge hub is the surface server's second role, a named exception among the tools: one
    process per planning surface and machine, `chantier serve`, started by a session's watcher,
    detached, when none runs and the session holds the seat, on the user's one yes for the watcher
-   and the board, or by the Chief of Staff on a host that cannot run the watcher; one a watcher
-   started stops by itself when its seat leaves or 30 minutes after its last subscribed client,
-   after its writer's last cycle. The hub reads the
+   and the board, by the Chief of Staff on a host that cannot run the watcher, or by a seatless
+   watcher (`watch --no-seat`), which an isolated Griller runs on the user's one yes and which takes
+   no seat; one a watcher started stops by itself when its seat leaves or 30 minutes after its last
+   subscribed client, after its writer's last cycle. A seatless watcher's board stops 30 minutes
+   after its last client, or when a Chief of Staff's session takes it over (its watcher holding the
+   seat, or its `serve --seat`): a clean stop after its writer's last cycle, then that session's own
+   start. The hub reads the
    forge, read-only, with the user's own `gh` or `glab`, on its own, and needs the network for
    that: at most once every 20 s while at least one client is subscribed to the server (a board
    page, a session's watcher, `chantier live`), and not otherwise, but for a board started with
@@ -168,7 +173,10 @@ chantier is four things in one repository:
    sooner than `events.wake_every` after its start, which wakes its session, or when the
    project's seat is another session's, or 2 h after its start with no event for it that wakes,
    while the project does not listen to issues
-   (so a watcher an ended session left behind stops); the hub records nothing in
+   (so a watcher an ended session left behind stops). A seatless watcher reads the writer's
+   `sync-*@1` lines and its own lines only, starts a server only at its launch while a seat of the
+   surface names a session, never ends on the seat, and ends after 2 h with nothing to tell, or with
+   no link while one does; the hub records nothing in
    a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the
    server runs no git but its writer's, that read of its forge hub and that of a command its
    `cli.run` runs, the batch's end cleanup), and every journal

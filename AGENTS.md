@@ -54,7 +54,8 @@
   keeps `chantier/writer.lock` and `chantier/writer.wake` in the git folder,
   `issues.json`'s lock `chantier/issues.lock` there too,
   each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per project and session
-  that ran a watcher, held while it runs, empty, never removed),
+  that ran a watcher, held while it runs, empty, never removed; a seatless watcher also holds
+  `<session>.noseat` beside it, the same way),
   and removes the merged and done CRs' worktrees and
   branches at a batch's end (below), and,
   on the user's yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named and those `issues on` names, and nothing else
@@ -171,12 +172,19 @@
   such a watcher waits and links when the board runs, board-restart-Q2), on the user's one yes for the watcher
   and the board, or by the Chief of Staff on a host that cannot run the watcher, or by
   `chantier webui` when none runs (the user's typing it is the yes; that server has no seat and
-  stops by itself 30 minutes after its last client); one a watcher or `webui`
+  stops by itself 30 minutes after its last client), or by a seatless watcher
+  (`watch --no-seat`), which an isolated Griller runs on the user's one yes, and which takes no
+  seat (such a server stops by itself 30 minutes after its last client or when a Chief of Staff's
+  session takes it over, its watcher holding the seat or its `serve --seat`: a clean stop after its
+  writer's last cycle, then that session's own start; built on the owner's answers offline-Q1, Q2,
+  Q7, Q8 and Q11 and the user's choice of the critic's options (2026-12-10), with no measured
+  cost); one a watcher or `webui`
   started stops by itself when its seat leaves or 30 minutes after its last subscribed client,
   after its writer's last cycle, and any board, whoever started it, stops on a private-key
   client's `server.stop` (refused while a client's command runs), after its writer's last cycle:
   `chantier serve --restart` sends it, then serves on its own build, run by the Chief of Staff on
-  the user's yes each time, board-restart-Q1): it holds the OS file lock in the git folder
+  the user's yes each time, board-restart-Q1; its second sender is that take-over, under the Chief
+  of Staff's one watcher-and-board yes, and only for a board a seatless watcher started): it holds the OS file lock in the git folder
   (`chantier/hub.lock`). The hub reads the forge, read-only, with the user's
   own `gh` or `glab`, on its own (no agent asks it), and needs the network for that: at most once
   every 20 s while at least one client is subscribed to the server (a board page, a session's
@@ -221,12 +229,19 @@
   `issues.json` and that issue's `issue-comment@1` lines addressed to it only, starts no server,
   never ends on the seat, has no idle end and no net, and ends with its claim (another session's or
   none, or 24 h without an answer); a session that cannot hold a watcher open arms it again at each
-  expiry, and those idle wakes are priced in the issue's budget (the user's answer Q47); the
+  expiry, and those idle wakes are priced in the issue's budget (the user's answer Q47); a seatless
+  watcher, beside the Chief of Staff's, the Foreman's and an issue Griller's, reads the writer's
+  `sync-*@1` lines and its own lines only, starts a server only at its launch while a seat of the
+  surface names a session, never ends on the seat, and ends after 2 h with nothing to tell, or with
+  no link while one does; the
   hub records nothing in a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the server runs no git but its writer's, that read of its forge hub and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never
   started by chantier) writes into a project's journal only through `journal add`, only `issue@1`
   lines, and only for an issue a CR's `issue:` line names; each watcher holds a lock of
   its own in the git folder, `chantier/watch-<project>/<session>.lock` (one per project and session
-  that ran a watcher, held while it runs, empty, never removed), which `status`, `open`, `take`,
+  that ran a watcher, held while it runs, empty, never removed; a seatless watcher also holds
+  `<session>.noseat`, and every reader of these locks but the writer skips it, so it is never taken
+  for the Chief of Staff's or the Foreman's watcher), which the surface's writer reads
+  to tell a watched project its `sync-*@1` lines, seat or none, and which `status`, `open`, `take`,
   `order` and the switch to direct mode read to print the `watch: not running` line, which names
   the Chief of Staff's or the Foreman's watcher (the line is printed to the Foreman's session and
   the seat holder's, and to a run with no session id; with no seat, or a seat that cannot be told,

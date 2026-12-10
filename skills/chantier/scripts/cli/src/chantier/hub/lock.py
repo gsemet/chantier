@@ -12,7 +12,9 @@ and the board's button touch to start a cycle at once.
 `issues.lock` is held while `issues.json` is read, changed and written (`issues_file.py`).
 
 Each watcher also holds `watch-<project>/<session>.lock`, the same way: `watchers` lists the
-sessions whose watcher of a project runs now."""
+sessions whose watcher of a project runs now. A seatless watcher (`watch --no-seat`) also holds
+`<session>.noseat` beside it: it is no Chief of Staff's and no Foreman's, so `watchers` skips it
+unless asked."""
 
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ WRITER_LOCK = "writer.lock"
 WRITER_WAKE = "writer.wake"
 ISSUES_LOCK = "issues.lock"
 WATCHER_SUFFIX = ".lock"
+SEATLESS_SUFFIX = ".noseat"
 
 
 def folder(git_dir: Path) -> Path:
@@ -105,28 +108,51 @@ class WatcherLock(_FileLock):
         super().__init__(watcher_folder(git_dir, project) / f"{session}{WATCHER_SUFFIX}")
 
 
+class SeatlessLock(WatcherLock):
+    """A seatless watcher's locks: its watcher's lock, and the mark that says it is seatless,
+    taken before it and let go after it, so it never reads as another watcher's."""
+
+    def __init__(self, git_dir: Path, project: str, session: str) -> None:
+        super().__init__(git_dir, project, session)
+        self._mark = _FileLock(watcher_folder(git_dir, project) / f"{session}{SEATLESS_SUFFIX}")
+
+    def acquire(self) -> bool:
+        self._mark.acquire()
+        return super().acquire()
+
+    def release(self) -> None:
+        super().release()
+        self._mark.release()
+
+
 def watcher_folder(git_dir: Path, project: str) -> Path:
     return folder(git_dir) / f"watch-{project}"
 
 
-def watchers(git_dir: Path, project: str) -> list[str]:
-    """The sessions that hold a watcher's lock of this project now. The probe opens each existing
-    lock file and tries the lock: taken means no watcher holds it, so it lets go at once. It
-    creates no file and no folder."""
+def watchers(git_dir: Path, project: str, seatless: bool = False) -> list[str]:
+    """The sessions that hold a watcher's lock of this project now, a seatless watcher's only
+    with `seatless` (the writer's audience). It creates no file and no folder."""
     here = watcher_folder(git_dir, project)
     if not here.is_dir():
         return []
-    found: list[str] = []
-    for path in sorted(here.glob(f"*{WATCHER_SUFFIX}")):
-        try:
-            f = path.open("r+")
-        except OSError:
-            continue
-        try:
-            if try_lock(f):
-                unlock(f)
-            else:
-                found.append(path.name[: -len(WATCHER_SUFFIX)])
-        finally:
-            f.close()
-    return found
+    return [
+        path.stem
+        for path in sorted(here.glob(f"*{WATCHER_SUFFIX}"))
+        if _taken(path) and (seatless or not _taken(path.with_suffix(SEATLESS_SUFFIX)))
+    ]
+
+
+def _taken(path: Path) -> bool:
+    """Whether a process holds this lock file now: the probe opens it and tries the lock; taken
+    means none holds it, so it lets go at once. False with no file."""
+    try:
+        f = path.open("r+")
+    except OSError:
+        return False
+    try:
+        if not try_lock(f):
+            return True
+        unlock(f)
+        return False
+    finally:
+        f.close()
