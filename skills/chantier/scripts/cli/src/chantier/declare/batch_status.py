@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from chantier.commands.registry import BATCH, BATCH_EPOCH, Subparsers, add_command
+from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command
 
 
 def register(sub: Subparsers) -> None:
@@ -17,7 +17,7 @@ def register(sub: Subparsers) -> None:
         "ready-to-merge is refused while another CR of the stack has an open PR or a stacked CR "
         'is open; a CR not in the stack\'s chain asks alone; --outside-stack "O-<k>: <why>" '
         "records it on an open order on that CR that carries the user's word",
-        BATCH,
+        BATCH_EPOCH,
     )
     s.add_argument("text", nargs="*", help="the Foreman's own ask")
     s.add_argument("--read", metavar="A-k|all", help="mark heard")

@@ -114,7 +114,7 @@ def _register_notes(sub: Subparsers) -> None:
         "note",
         "chantier.commands.driver_notes:note",
         "a line in the CR's record, shown in its STATUS.md",
-        BATCH,
+        BATCH_EPOCH,
     )
     s.add_argument("cr")
     s.add_argument("text", nargs="*")
@@ -139,7 +139,7 @@ def _register_notes(sub: Subparsers) -> None:
     add_lease(s)
 
     s = add_command(
-        sub, "log", "chantier.commands.driver:log", "the CR's events", BATCH, LEASE_ALSO
+        sub, "log", "chantier.commands.facts:log", "the CR's events", BATCH_EPOCH, LEASE_ALSO
     )
     s.add_argument("cr")
     add_lease(s, how=ALSO_LEASE)

@@ -10,7 +10,7 @@ from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
 from chantier.core import leases
-from chantier.core.batch import Batch, find_cr_batch
+from chantier.core.batch import Batch, check_epoch, find_cr_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.phases import PHASE_DETAIL_MAX
@@ -27,6 +27,7 @@ def note(args: argparse.Namespace) -> list[str]:
     if not text and not args.draft:
         raise ChantierError("note <cr> <text> | note <cr> --draft <path>", EXIT_USAGE)
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
+        check_epoch(b, args.epoch)
         c = b.cr(args.cr)
         leases.claim(b, c.id, args.lease, what=f"note {c.id}", required=False)
         if args.draft:

@@ -1,4 +1,4 @@
-"""The Driver's commands: `take`, `round`, `handback`, `note` and `log`."""
+"""The Driver's commands: `take`, `round`, `handback` and `note`."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from chantier.commands.chain_check import off_chain_lines
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
 from chantier.commands.context_size import record_limits
 from chantier.commands.crs import (
-    batch_cr,
     cr_events,
     cr_worktree,
     short_head,
@@ -379,22 +378,3 @@ def _ready_lines(repo: Repo, d: BatchRecord, c: CrEntry, prepared: bool, tail: s
         wait = f": the release PR {c.pr} waits for its merge" if prepared else ""
         return [line, f"{c.id} {word}{wait}"]
     return [line, f"{c.id} {word}: {draft_clause(d, c, repo, prepared)}"]
-
-
-def log(args: argparse.Namespace) -> list[str]:
-    """The CR's events, readable: what happened and when."""
-    repo = Repo.find()
-    batch, d, c = batch_cr(repo, args.cr, args.batch)
-    leases.renew_read(repo, batch, d, c.id, args.lease, what=f"log {c.id}")
-    lines = []
-    for e in cr_events(repo, batch, c.id):
-        rest = {
-            k: v
-            for k, v in e.to_data().items()
-            if k not in {"t", "actor", "kind", "cr"} and v not in (None, "", [])
-        }
-        lines.append(
-            f"{e.t} {e.actor} {e.kind}"
-            + (" " + " ".join(f"{k}={v}" for k, v in rest.items()) if rest else "")
-        )
-    return lines or [f"no event for {c.id}"]
