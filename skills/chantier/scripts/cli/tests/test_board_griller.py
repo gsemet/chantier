@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 import pytest
 from conftest import PLUGIN_ROOT, SKILL, Surface, live_writer
 
-from chantier.board import griller
+from chantier.board import griller, griller_files
 from chantier.board import griller_host as gh
 from chantier.board.projects import Project, project_name
 from chantier.commands.permissions import rule_matches
@@ -369,9 +369,12 @@ def test_a_stop_and_the_time_limit_end_the_tree_and_keep_what_was_written(
 
 
 def test_a_folder_moved_by_another_session_ends_the_turn_and_leaves_no_stray_folder(
-    in_project: World,
+    in_project: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     w = in_project
+    real, confirm = griller_files.has_moved, w.tmp / "confirm"
+    # no look judges the path before the stand-in's last write, however slow the runner is
+    monkeypatch.setattr(griller_files, "has_moved", lambda *a: confirm.is_file() and real(*a))
     w.reg.send(w.project, "idea", "[move]", "p")
     w.reg.join(WAIT_S)
     turn = _turns(w)[0]
