@@ -68,7 +68,7 @@ host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=2755 stack-final=2156
-issues=5626 factory=5137 pr-template=5133 pr-audit=1247
+issues=5689 factory=5137 pr-template=5133 pr-audit=1247
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The topics CR-577 cut that are still pages, printed at 58942c0.
