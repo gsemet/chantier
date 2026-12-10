@@ -48,8 +48,8 @@ stack-takes=1121 lost-silent=1241 stack-outside=1284 refused-rebase-run=994 rele
 long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-options=1625
 grill-backlog=2524 grill-restate=1310 grill-specify=1953 grill-critic=1596
 grill-critic-steps=1691 where-cr-goes=1837 grill-surface=1204 grill-outside-pr=1550
-ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
-seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1669 griller-offline=1510
+ticket-summary=2751 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
+seat=2756 first-turn=2249 reload=1189 titles=1742 writer=1669 griller-offline=1510
 griller-worktree=1350 board=1852
 board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
 watcher-pull=1014 remote-login=1158 allow-rules=1546 allow-rules-more=1965
@@ -68,7 +68,7 @@ host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
 release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=2755 stack-final=2156
-issues=3112 factory=5137 pr-template=5133 pr-audit=1247
+issues=5626 factory=5137 pr-template=5133 pr-audit=1247
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
 # The topics CR-577 cut that are still pages, printed at 58942c0.

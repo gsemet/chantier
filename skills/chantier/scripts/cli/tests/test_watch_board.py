@@ -25,7 +25,7 @@ from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.hub import autostart, feed, journal, listening
 from chantier.hub import times as hub_times
-from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, START_S, Watch
+from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, Watch
 from chantier.hub.watch_cmd import run
 from chantier.hub.watch_lines import (
     BAD_KEY,
@@ -39,6 +39,7 @@ from chantier.hub.watch_lines import (
     SEAT_LINE,
     UNREADABLE_SEAT,
 )
+from chantier.hub.watch_seat import START_S
 from chantier.plugin_files import cli_command
 
 ME, OTHER, SESSION = "abc-1", "xyz-2", "s-seat"

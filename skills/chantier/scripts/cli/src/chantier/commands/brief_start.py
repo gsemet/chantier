@@ -19,7 +19,7 @@ from chantier.plugin_files import user_files
 from chantier.plugin_lists import read_starts
 from chantier.plugin_sessions import session_roles
 from chantier.role_wrappers import role_contract_lines
-from chantier.roles_data import Role, load_roles
+from chantier.roles_data import Role, load_roles, models_of
 
 MARK = "=== start (not part of the prompt)"
 NO_START = ("chief-of-staff", "griller")  # the user's own sessions: no parent starts them
@@ -47,7 +47,7 @@ def _lines(role: str, host: str, starts: Starts, offered: choice.Offered | None)
     if found and not found.chosen:
         raise ChantierError(choice.none_model(role, found), EXIT_PRECONDITION)
     out = []
-    if role not in session_roles(host):
+    if role not in session_roles(host) and not models_of(role):  # a session has no agent
         out.append(f"agent: {_agent(role, host, starts, found.chosen if found else None)}")
     out.append(f"model: {choice.choice_text(found) if found else ITS_FILE}")
     if escalation := starts.escalation.get(role):

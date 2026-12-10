@@ -1,6 +1,7 @@
 """`chantier next`: read-only advice. With `--epoch`, the steering session's due list; with `<cr>`,
-that CR's next step; with neither, the Chief of Staff's view. It takes no lock, records nothing,
-renews no lease and reads no forge: the rails keep their refusals."""
+that CR's next step; with neither, the Chief of Staff's view. It records nothing (its issue
+reminders may write a moved CR's folder in `issues.json`, under that file's lock), renews no lease
+and reads no forge: the rails keep their refusals."""
 
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import read_events
 from chantier.core.repo import Repo
 from chantier.hub.autostart import not_running_line
+from chantier.lifecycle.issue_sync import reminders
 from chantier.status.advice import cr_step
 from chantier.status.due import due
 from chantier.status.ready_line import ready_lines
@@ -86,11 +88,11 @@ def chief_view(repo: Repo, batch: str | None) -> list[str]:
     try:
         d = read_batch(repo, resolve_batch(repo, batch))
     except ChantierError:
-        return ["no running batch", *not_running_line(repo)]
+        return ["no running batch", *reminders(repo), *not_running_line(repo)]
     events = read_events(repo.store, repo.batch_dir(d.id))
     unread = sum(1 for a in d.asks if a.read is None)
     out = [f"asks to carry: {unread} unread (`asks`)" if unread else "asks to carry: none"]
     out += ready_lines(repo, d, events, stopped_agents(repo, d, events)) or ["ready: none"]
     if d.steering == "direct":
         out.append(f"direct mode: you steer: `next --epoch {d.foreman_epoch}` for what is due")
-    return [*out, *not_running_line(repo)]
+    return [*out, *reminders(repo), *not_running_line(repo)]

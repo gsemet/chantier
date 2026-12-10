@@ -264,6 +264,11 @@ Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="s
 
 Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="shared", ...)`.
 
+## start-issue-griller
+
+Untested. Intended path: `t3_thread_launch` at the project's root, as `start-foreman`, with the
+brief's session title and the model and effort of `brief issue-griller`'s start block.
+
 ## message-driver
 
 Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")`.
@@ -386,7 +391,7 @@ Untested. Intended path: `schedule_task` / `delete_scheduled_task` (or native `s
 
 ## run-watcher
 
-The row and both its ways stay untested. A Chief of Staff in Foreman mode ran its watcher under
+The row and its ways stay untested; no issue Griller's way was run. A Chief of Staff in Foreman mode ran its watcher under
 `Monitor` for a whole run (Windows, Claude provider, 2026-12-02, eval real-foreman run 6): the
 printed command with ` --stream`, timeout 1,800,000 ms. Seen: each event block woke the thread; at
 each of the 5 expiries ("Monitor expired after 30m with N events delivered") the command was run

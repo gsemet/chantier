@@ -21,7 +21,8 @@
       "roles": [
         "chief-of-staff",
         "foreman",
-        "griller"
+        "griller",
+        "issue-griller"
       ],
       "means": [
         "`$T3CODE_THREAD_ID`, which matches `t3_thread_configure`'s `threadId`.",
@@ -297,6 +298,20 @@
       "mark": "untested"
     },
     {
+      "capability": "start-issue-griller",
+      "name": "Start an issue Griller's session",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`t3_thread_launch` with `title:` the brief's session title, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` and `modelSelection`.",
+        "`modelSelection`: the `<provider>/<model>` of `brief issue-griller`'s start block, effort in `options`; `inherit`: no model.",
+        "A provider or model the host lacks: take the next of `next=`. No effort option: start nothing and report the exact text.",
+        "Keep the returned `threadId` and `link`; a refused start is reported with its exact text."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-driver",
       "name": "Message a Driver",
       "roles": [
@@ -314,7 +329,8 @@
       "name": "Message the Chief of Staff",
       "roles": [
         "foreman",
-        "griller"
+        "griller",
+        "issue-griller"
       ],
       "means": [
         "`t3_thread_send` to the Chief of Staff's `threadId` (from `seat`) with `mode: \"auto\"`.",
@@ -600,7 +616,8 @@
       "name": "Run the watcher",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "issue-griller"
       ],
       "means": [
         "Use the first way below whose tool is in this session's own tool list; with none, the last.",
@@ -618,6 +635,14 @@
             "With no batch running or paused, do not arm it again at its expiry: start the watcher again at the user's next message."
           ],
           "mark": "proved"
+        },
+        {
+          "tool": "Monitor, for an issue Griller",
+          "means": [
+            "An issue Griller runs the `Monitor` way above, and arms it again at each expiry while it holds its claim, batch or not.",
+            "It stops at its watcher's 24 h or claim-gone line, and it keeps no `schedule_task`."
+          ],
+          "mark": "untested"
         },
         {
           "tool": "a background command",

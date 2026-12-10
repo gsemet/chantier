@@ -42,7 +42,9 @@ from chantier.core.releases import has_amount
 from chantier.core.repo import Repo
 from chantier.core.surface_batches import other_batches
 from chantier.history import last_closed_text
+from chantier.hub.autostart import records_foreman
 from chantier.hub.lines import watch_lines
+from chantier.lifecycle.issue_sync import reminders
 from chantier.lifecycle.running_batch import open_batch_id, running_batch_lines
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
@@ -209,7 +211,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         out = since_lines(
             repo, d, events, numbered, since, args.notes, stopped, extra=extra, prev=prev
         )
-        return out, code
+        return out + _issue_reminders(repo, d), code
     lines = [
         _batch_line(d, _heartbeat_text(d, prev)),
         batch_line(repo, d, events, stopped),
@@ -240,7 +242,12 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     unread = sum(1 for a in d.asks if not a.read)
     if unread:
         lines.append(f"{unread} asks unread: `chantier asks`")
-    return lines + extra + closing_lines(repo), code
+    return lines + _issue_reminders(repo, d) + extra + closing_lines(repo), code
+
+
+def _issue_reminders(repo: Repo, d: BatchRecord) -> list[str]:
+    """The listened issues behind their CR: the Chief of Staff's, never the Foreman's."""
+    return [] if records_foreman(d) else reminders(repo)
 
 
 def asks(args: argparse.Namespace) -> list[str]:

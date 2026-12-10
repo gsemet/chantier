@@ -16,6 +16,7 @@ class Issues(NamedTuple):
     owner: str | None  # None: the listening cannot be turned on
     every: str  # as written, `30m`
     every_s: int
+    budget: float  # USD an issue's Griller sessions may spend before the user's yes
 
 
 def _raw(path: Path) -> Node | None:
@@ -54,8 +55,9 @@ def _one(key: str, user: list[Node], defaults: Node | None) -> str | None:
 
 def load_issues(repo: Repo, defaults: Path | None) -> Issues:
     """The project's `issues` settings; with no plugin, from the user's files alone, `every` then
-    the least one."""
+    the least one and `budget` 0, which blocks."""
     shipped = _raw(defaults) if defaults else None
     user = _raw_user(repo)
     every = _one("every", user, shipped) or f"{issues_check.LEAST_S // 60}m"
-    return Issues(_one("owner", user, shipped), every, events_check.seconds(every) or 0)
+    budget = float(_one("budget", user, shipped) or 0)
+    return Issues(_one("owner", user, shipped), every, events_check.seconds(every) or 0, budget)

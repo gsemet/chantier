@@ -31,7 +31,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model",)
+OPTIONAL = ("session_model", "models_of")
 OUT_OF_STEP = "the plugin files are out of step"
 
 
@@ -50,7 +50,8 @@ class Role:
     wrapper); `rows` the capability ids of the host rows `brief` prints whole for a worker and
     names for the other roles (`None`: every row); `commands` the chantier commands the role
     runs, spelled as `chantier --help` prints them, which `help --for` lists; `session_model` a
-    session, not an agent, whose model and effort a `chantier.yaml` sets."""
+    session, not an agent, whose model and effort a `chantier.yaml` sets; `models_of` the role
+    whose model and escalation lists (and effort) this one reads, having none of its own."""
 
     name: str
     kind: str
@@ -65,6 +66,7 @@ class Role:
     commands: tuple[str, ...]
     hosts: dict[str, HostSpec]
     session_model: bool = False
+    models_of: str | None = None
 
 
 def roles_file() -> Path:
@@ -124,6 +126,11 @@ def _role(index: int, raw: Any) -> Role:
     session = raw.get("session_model", False)
     if not isinstance(session, bool):
         raise _bad(where, "session_model: true or false expected")
+    models_of = raw.get("models_of")
+    if models_of is not None:
+        models_of = _text(where, "models_of", models_of)
+        if session:
+            raise _bad(where, "models_of and session_model do not go together")
     return Role(
         name=_text(where, "name", raw["name"]),
         kind=_text(where, "kind", raw["kind"], KINDS),
@@ -138,6 +145,7 @@ def _role(index: int, raw: Any) -> Role:
         commands=_commands(where, raw["commands"]),
         hosts={h: _host(where, h, hosts[h]) for h in HOSTS},
         session_model=session,
+        models_of=models_of,
     )
 
 
@@ -155,6 +163,17 @@ def _check(found: tuple[Role, ...]) -> None:
         given = [r.first is not None, *(h.wrapper is not None for h in r.hosts.values())]
         if any(given) and not all(given):
             raise _bad(f"role {r.name}", "first and both wrappers: all set or all null")
+        if r.models_of is not None:
+            _check_models_of(r, found)
+
+
+def _check_models_of(role: Role, found: tuple[Role, ...]) -> None:
+    source = next((r for r in found if r.name == role.models_of), None)
+    if source is None or source.models_of is not None:
+        raise _bad(
+            f"role {role.name}",
+            f"models_of: {role.models_of!r} is not a role with lists of its own",
+        )
 
 
 @cache
@@ -182,6 +201,17 @@ def load_roles(path: Path | None = None) -> tuple[Role, ...]:
     """The roles of `roles.yaml` (the plugin's, or `path`'s), in the file's order, checked; a
     problem raises `ChantierError` naming the role and the field. Cached per path."""
     return _load((path or roles_file()).resolve())
+
+
+def models_of(name: str) -> str | None:
+    """The role whose model lists `name` reads, when it has none of its own."""
+    found = role(name)
+    return found.models_of if found else None
+
+
+def borrowers() -> dict[str, str]:
+    """Each role that reads another's model lists, with that role."""
+    return {r.name: r.models_of for r in load_roles() if r.models_of}
 
 
 def role(name: str) -> Role | None:

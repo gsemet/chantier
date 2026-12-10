@@ -17,6 +17,12 @@ from chantier.summaries.origin import issue_url, tracker_of
 EVENTS = frozenset({"events"})
 
 
+def issue_key(link: str) -> str:
+    """An issue's link as two links to it compare: no fragment, query, last slash or case."""
+    bare = link.split("#", maxsplit=1)[0].split("?", maxsplit=1)[0]
+    return bare.rstrip("/").lower()
+
+
 class Issues:
     name = "issues"
     kinds = frozenset({ISSUE})

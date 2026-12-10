@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from chantier.board.projects import project_name
 from chantier.connectors import github
 from chantier.connectors.base import Place
 from chantier.core import clock
@@ -16,7 +17,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.git import git
 from chantier.core.origin import normalize_origin
 from chantier.core.repo import Repo
-from chantier.hub import issue_refs, journal, listening
+from chantier.hub import issue_claims, issue_refs, journal, listening, lock
 
 LABEL = "chantier"
 TEXT_CHARS = 300
@@ -41,8 +42,18 @@ def github_place(url: str) -> Place | None:
     return Place("github", host, path)
 
 
+def link_of(place: Place, number: int | str) -> str:
+    """The web link of one issue of the repository."""
+    return f"https://{place.host}/{place.repository}/issues/{number}"
+
+
 def audience(repo: Repo, issue_link: str) -> list[str]:
-    """Whom the line of a comment on `issue_link` is for: the project's Chief of Staff."""
+    """Whom the line of a comment on `issue_link` is for: the session of the issue's Griller,
+    while its claim is live and its watcher runs, else the project (its Chief of Staff)."""
+    held = issue_claims.entry(repo, issue_link.rstrip("/").rsplit("/", 1)[-1]) or {}
+    listening_now = lock.watchers(repo.git_dir, project_name(repo))
+    if issue_claims.live(held) and held["session"] in listening_now:
+        return [f"session:{held['session']}"]
     return [journal.PROJECT]
 
 
@@ -55,16 +66,11 @@ def asks(comment: dict[str, Any], owner: str, on_at: str) -> bool:
     )
 
 
-def _issue_key(link: str) -> str:
-    bare = link.split("#", maxsplit=1)[0].split("?", maxsplit=1)[0]
-    return bare.rstrip("/").lower()
-
-
 def _folders(repo: Repo) -> dict[str, list[str]]:
     """The CR folders whose `issue:` line names each issue."""
     found: dict[str, list[str]] = {}
     for interest in issue_refs.PROVIDER.collect(repo):
-        found.setdefault(_issue_key(interest.ref), []).append(interest.by)
+        found.setdefault(issue_refs.issue_key(interest.ref), []).append(interest.by)
     return found
 
 
@@ -74,7 +80,7 @@ def _events(
     named = _folders(repo)
     found: list[tuple[str, Any, dict[str, Any]]] = []
     for number in github.labelled_since(place, LABEL, record.read_at):
-        issue = f"https://{place.host}/{place.repository}/issues/{number}"
+        issue = link_of(place, number)
         for c in github.comments_since(place, number, record.read_at):
             if not asks(c, owner, record.on_at):
                 continue
@@ -88,7 +94,7 @@ def _events(
                 "author": c["author"],
                 "at": c["created_at"],
                 "text": " ".join(c["body"].split())[:TEXT_CHARS],
-                "folders": named.get(_issue_key(issue), []),
+                "folders": named.get(issue_refs.issue_key(issue), []),
             }
             found.append((c["created_at"], c["id"], event))
     return [event for _, _, event in sorted(found, key=lambda x: x[:2])]

@@ -204,3 +204,4 @@ events:
 issues:
   owner: ~        # the forge login whose comments trigger; none: the listening cannot be turned on
   every: 30m      # how often the forge hub reads the labelled issues while it listens
+  budget: 5       # USD: what an issue's Griller sessions may spend before the user's yes (help issues)

@@ -14,6 +14,7 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
 from chantier.playbook import edit, edit_write
 from chantier.plugin_files import HOSTS, detect_host, user_files
+from chantier.roles_data import borrowers, models_of
 
 STARTS_APPLIES = "applies at the next start"
 TO_COMMIT = (
@@ -63,6 +64,20 @@ def _role_lines(row: dict[str, Any]) -> list[str]:
     return out + [x for x in (row.get("refusal"), held.get("refusal")) if x]
 
 
+def _borrowed_lines(rows: list[dict[str, Any]], role: str | None) -> list[str]:
+    """The roles with no lists of their own (`models_of`), each with the other role's."""
+    held = {r["role"]: r for r in rows}
+    out: list[str] = []
+    for name, source in borrowers().items():
+        if role not in (None, name) or source not in held:
+            continue
+        row = {**held[source], "role": name, "refusal": None}
+        for key in ("model", "escalation"):
+            row[key] = {**row[key], "layer": f"{source}'s list", "refusal": None}
+        out += _role_lines(row)
+    return out
+
+
 def _invalid(repo: Repo, problems: list[str]) -> tuple[list[str], int]:
     return [
         f"models: the configuration ({', '.join(user_files(repo)) or 'no user file'}) "
@@ -79,9 +94,11 @@ def _read(host: str | None, role: str | None) -> tuple[list[str], int]:
     hosts = _hosts(host)
     lines: list[str] = []
     for each in hosts:
-        rows = [r for r in view["hosts"][each]["roles"] if role in (None, r["role"])]
-        if rows:
-            lines += [f"models ({each})", *(x for r in rows for x in _role_lines(r))]
+        every = view["hosts"][each]["roles"]
+        rows = [r for r in every if role in (None, r["role"])]
+        found = [x for r in rows for x in _role_lines(r)] + _borrowed_lines(every, role)
+        if found:
+            lines += [f"models ({each})", *found]
     if not lines:
         on = "any host" if len(hosts) > 1 else view["hosts"][hosts[0]]["name"]
         raise ChantierError(f"no role `{role}` on {on}", EXIT_USAGE)
@@ -98,6 +115,10 @@ def _change(args: argparse.Namespace, words: list[str]) -> dict[str, Any]:
     if not words:
         raise ChantierError(f"models set names a role: {SET_FORMS}", EXIT_USAGE)
     role, chosen = words[0], words[1:]
+    if source := models_of(role):
+        raise ChantierError(
+            f"models set: {role} uses {source}'s list: set that role", EXIT_PRECONDITION
+        )
     if bool(chosen) == bool(args.reset):
         both = "models and --reset together" if chosen else "neither models nor --reset"
         raise ChantierError(f"models set takes {both}: {SET_FORMS}", EXIT_USAGE)

@@ -272,6 +272,18 @@
       "mark": "untested"
     },
     {
+      "capability": "start-issue-griller",
+      "name": "Start an issue Griller's session",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "Not done on this host: answer the comment with the acknowledgement (help issues); start no session.",
+        "An issue gets no session of its own here: the acknowledgement is the whole answer."
+      ],
+      "mark": "proved"
+    },
+    {
       "capability": "message-driver",
       "name": "Message a Driver",
       "roles": [

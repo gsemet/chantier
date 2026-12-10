@@ -267,6 +267,24 @@ SAMPLES = (
         "gh issue comment 7 --repo o/r --body-file work/issue-answer.md",
         "gh issue comment *",
     ),
+    (
+        "issues",
+        "github",
+        "gh api repos/o/r/issues/7/comments --paginate",
+        "gh api repos/*/issues/*/comments *",
+    ),
+    (
+        "issues",
+        "github",
+        "gh issue edit 7 --repo o/r --add-label P2 --remove-label P3",
+        "gh issue edit *",
+    ),
+    (
+        "issues",
+        "github",
+        "gh api -X PATCH repos/o/r/issues/comments/123 -F body=@work/issue-state.md",
+        "gh api -X PATCH repos/*/issues/comments/*",
+    ),
 )
 
 

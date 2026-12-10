@@ -10,6 +10,7 @@ from chantier.core.repo import Repo
 from chantier.playbook import config, effort, escalation, layers, lists
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.plugin_files import _by_host, defaults_file
+from chantier.roles_data import borrowers
 from chantier.skill_roles import sessions_of
 
 
@@ -43,6 +44,26 @@ def _resets(judged: Any, host: str) -> dict[str, dict[str, str]]:
     return out
 
 
+def _borrow(found: lists.Starts, defaults: Any, host: str) -> None:
+    """A role with `models_of` reads that role's lists and effort. It is a session, not an
+    agent: never started generic, and a user's own agent of the other role is not its."""
+    for name, source in borrowers().items():
+        for held in (found.models, found.escalation):
+            if source in held:
+                held[name] = _named(held[source])
+        if name not in found.models and (
+            own := lists.default_list(defaults, host, source, "model")
+        ):
+            found.models[name] = {"list": [{**lists.entry(m), "mode": "named"} for m in own]}
+        for held_by_role in (found.effort, found.resets):
+            if source in held_by_role:
+                held_by_role[name] = held_by_role[source]
+
+
+def _named(held: dict[str, Any]) -> dict[str, Any]:
+    return {**held, "list": [{**e, "mode": "named"} for e in held["list"]]}
+
+
 def read_starts(repo: Repo, host: str, record: Any = None) -> tuple[lists.Starts, list[str]]:
     """The `Starts` of this host read now (for the batch `record`, when given), or an empty one and
     the problems found."""
@@ -71,4 +92,5 @@ def read_starts(repo: Repo, host: str, record: Any = None) -> tuple[lists.Starts
         agents=held,
         resets=_resets(judged, host),
     )
+    _borrow(found, defaults, host)
     return found, []

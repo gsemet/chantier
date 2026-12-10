@@ -31,6 +31,8 @@ CR-614 raised the Inspector's and the Verifier's by the audit and description pa
 now hold, and the other cards' by the words of their `Shell:` line. CR-612 added the study
 Driver's and the study reviewer's figures, and raised the Chief of Staff's, the Foreman's and both
 Grillers' by the lines on a study.
+CR-613 added the issue Griller's figure and raised the Chief of Staff's by its line for the issue
+Griller's asks and the state comment's `/chantier` word.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -62,7 +64,8 @@ BRIEF_BYTES: dict[str, int] = {
     "retro-critic": 3_000,
     "study-reviewer": 2_400,
     "demo-explorer": 3_000,
-    "chief-of-staff": 11_100,
+    "issue-griller": 5_700,
+    "chief-of-staff": 11_300,
     "griller": 6_600,
     "foreman": 7_600,
 }

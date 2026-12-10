@@ -32,8 +32,8 @@
   `chantier.yml`) files, at the project's root and, with an external planning surface, at the
   surface's root and in the project's folder there, are the only configuration, above the plugin's
   shipped `config/chantier.defaults.yml`; the user's profiles (`chantier login`), below, only say where a project's commands run (with none, chantier runs on the shipped defaults; `uv` is the only tool to install, and the CLI needs no network once uv's cache holds its
-  packages, except the server's read of a batch's PRs, the forge hub, the surface server's writer, whose fetch and push need it, the board's Griller run (the host CLI's calls to its model), and the forge calls of `ship`, `take`, `round`, `handoff`, `forge-stack` and `issues on`, made with the user's own `gh` or `glab` (below), `chantier push`'s push to the remote, and a command run through a profile (`chantier login`), which reaches the profile's server), and on a batch recorded on T3 Code the commands that price its spend (`cost`, `close`, and `status --refresh`, `pause` and the board's live figure with them) read T3 Code's store, read-only (its SQLite file in T3 Code's user data folder, `$CHANTIER_T3CODE_DATA` else `~/.t3/userdata`), for the Claude transcript of each of the batch's threads, and write nothing there (the user's answer budget-Q1, 2026-12-01), and chantier writes only in the planning folder (`.agents/changes/`, or the project's folder of an
-  external planning surface), as plain JSON and Markdown (among them the project's `issues.json`, written by `issues on|off` and its `read_at` by the forge hub, never published), and, through the launcher's `--sync` in
+  packages, except the server's read of a batch's PRs, the forge hub, the surface server's writer, whose fetch and push need it, the board's Griller run (the host CLI's calls to its model), and the forge calls of `ship`, `take`, `round`, `handoff`, `forge-stack` and `issues on`, made with the user's own `gh` or `glab` (below), `chantier push`'s push to the remote, and a command run through a profile (`chantier login`), which reaches the profile's server), and on a batch recorded on T3 Code the commands that price its spend (`cost`, `close`, and `status --refresh`, `pause` and the board's live figure with them) read T3 Code's store, read-only (its SQLite file in T3 Code's user data folder, `$CHANTIER_T3CODE_DATA` else `~/.t3/userdata`), for the Claude transcript of each of the batch's threads, and write nothing there (the user's answer budget-Q1, 2026-12-01; `issues budget` and `issues --spend` read it too, with or without a batch, for the issue Griller's threads, and also read, read-only, those sessions' Claude Code transcripts and Copilot's session data), and chantier writes only in the planning folder (`.agents/changes/`, or the project's folder of an
+  external planning surface), as plain JSON and Markdown (among them the project's `issues.json`, written by `issues on|off`, its `issues` entries by `issues assign`, `claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Chief of Staff's, or the issue Griller's on the user's yes) and `sync --posted`, and its `read_at` by the forge hub, never published, every one of these writes under `chantier/issues.lock` in the git folder; and a CR's `work/issue-state.md`, written by `issues sync`), and, through the launcher's `--sync` in
   the dev mode, uv's sync of chantier's own checkout's `.venv`, and the project's `chantier.yaml` in an
   external planning surface's project folder, from the board's Configuration page and from
   `chantier models set`, and, with no external planning surface, the code repository's root
@@ -52,6 +52,7 @@
   surface's published paths (`projects/` and the root `chantier.yaml`, never the surface's other
   files), rebases and pushes with them the local commits of the surface's branch made by hand, and
   keeps `chantier/writer.lock` and `chantier/writer.wake` in the git folder,
+  `issues.json`'s lock `chantier/issues.lock` there too,
   each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per project and session
   that ran a watcher, held while it runs, empty, never removed),
   and removes the merged and done CRs' worktrees and
@@ -214,7 +215,13 @@
   with a PR the record holds neither merged, done, cancelled nor abandoned, 2 h after the latest of its start, its
   last event for it that wakes and the last moment such a batch ran or was paused so (so a watcher
   an ended session left behind stops once the seat moves, or 2 h after its batch is done), a 2 h
-  end that applies only while the project does not listen to issues; the
+  end that applies only while the project does not listen to issues. A watcher run by a session that
+  holds a live claim on an issue (`issues claim`), or held one and does not hold the seat, is that
+  issue Griller's, the third kind: it reads
+  `issues.json` and that issue's `issue-comment@1` lines addressed to it only, starts no server,
+  never ends on the seat, has no idle end and no net, and ends with its claim (another session's or
+  none, or 24 h without an answer); a session that cannot hold a watcher open arms it again at each
+  expiry, and those idle wakes are priced in the issue's budget (the user's answer Q47); the
   hub records nothing in a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the server runs no git but its writer's, that read of its forge hub and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never
   started by chantier) writes into a project's journal only through `journal add`, only `issue@1`
   lines, and only for an issue a CR's `issue:` line names; each watcher holds a lock of
@@ -291,7 +298,8 @@
   `next`: read-only advice: the steering session's due list (`next --epoch`), a CR's next step
   (`next <cr> --lease`) and the Chief of Staff's view (plain `next`), and the one `next:` line
   that `round`, `gate`, `push`, `ship`, `verdict`, `handback`, `order merged`, `order accept` and `order done`
-  print from the same function; it records nothing, renews no lease, reads no forge, and never
+  print from the same function; it records nothing (but its issue reminders may write `issues.json`:
+  a moved CR's folder in the issue's entry), renews no lease, reads no forge, and never
   decides a merge or a take-back (a safety step stays a refusal); built on the user's answer
   simplify-cards-Q11 and on study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its
   weighted tokens), its measured cost.
@@ -318,9 +326,17 @@
   measured cost.
   `issues`: `issues` prints, read-only, whether the project listens to the owner's `/chantier`
   comments on its GitHub issues labelled `chantier`, the repository, owner and interval, the last
-  read and the hub's last error; `issues on` and `off` are the switch, run by the Chief of Staff on
-  the user's word (`help issues`); built on the user's answers Q1 to Q44 of the CR that added it
-  (`601`, 2026-12-09), with no measured cost.
+  read, the hub's last error and each issue's Griller and state comment (with `--spend`, what its
+  Griller sessions spent); `issues on` and `off` are the switch, run by the Chief of Staff on
+  the user's word (`help issues`). `assign`, `claim` and `release` hold one issue Griller per issue
+  and 24 h; `budget` prices that Griller's sessions against `issues.budget`, warns once at 80 % and
+  stops it at 100 % or on a spend not read, and `--raise` records the user's yes once; `sync` writes
+  the state comment's body and prints the `gh` commands that give the issue its CR's `P` label and
+  that comment, and `--posted` records them. The CLI posts nothing itself. Built on the user's
+  answers Q1 to Q44 of the CR that added the listening (`601`, 2026-12-09) and Q1 to Q47 of the CR
+  that added the issue Griller (merged 2026-12-10), with no measured cost. No role is named for it:
+  `models_of` in the role data makes the issue Griller use the board Griller's lists, and the
+  watcher's third kind is told by the claim.
   `help`: read-only, it prints one help topic or several, each whole under its own header, from
   the plugin's own cards (`references/topics.json` names each topic's readings, the roles it
   serves and the line that names it; one unknown name refuses the whole call), lists the topics,
@@ -357,9 +373,9 @@
   `rebuild`, `unstack`) reads the batch's PRs or MRs and the forge's stacks, and writes only
   stacks and bases: it creates a stack (GitHub), dissolves one and retargets a PR's base or an
   MR's target branch, and nothing else on the forge (no PR opened, closed, merged, approved or
-  commented). `issues on` reads the repository's `chantier` label, once, and, with `--create-label`
-  on the user's yes, creates it (`gh label create`), the one forge write of `issues`, nothing else
-  on the forge. Built on the record's drift from the forge in batch-17 and batch-18 (`ship`'s read,
+  commented). `issues on` reads the repository's labels, once, and, with `--create-label`
+  on the user's yes, creates `chantier` and `P1` to `P4` where missing (`gh label create`), the one
+  forge write of `issues`, nothing else on the forge. Built on the record's drift from the forge in batch-17 and batch-18 (`ship`'s read,
   CR-270 `ship-reads-forge`) and on the stack batches (`forge-stack`, CR-234, CR-245, CR-313),
   named in this rule after the fact (`agents-md-names-cli-forge-reads`).
   The surface server's writer, a thread of the same process, one per planning surface and
