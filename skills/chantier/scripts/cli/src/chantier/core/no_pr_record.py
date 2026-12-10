@@ -13,7 +13,7 @@ class NoPr(Record):
 
     head: str = ""  # the head the hand-back checked (`CrEntry.head` is only what `ship` recorded)
     findings: str = ""  # the hand-back note: where the result is
-    verdict: str = "no verdict"  # `VERIFIED`, `NOT VERIFIED` or `no verdict`, at `head`
+    verdict: str = "no verdict"  # `VERIFIED`, `NOT VERIFIED` or `no verdict`, at `head`; study: ""
     verified: str | None = None  # with no verdict at `head`, the head of an older `VERIFIED`
     commits: list[str] = Field(default=[])  # the branch's own commits: `<short SHA> <subject>`
     uncounted: bool = False  # the own commits could not be counted: the branch is kept

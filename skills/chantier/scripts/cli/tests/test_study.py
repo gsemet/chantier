@@ -19,6 +19,7 @@ from chantier.board.crs import _open_after as board_open_after
 from chantier.core import no_pr
 from chantier.core.no_pr_record import NoPr
 from chantier.core.repo import Repo
+from chantier.history import cr_entry, table_lines
 from chantier.lifecycle.stages import cr_directory
 from chantier.rails import waits_for
 from chantier.stacks import _open_after, chain, forming, next_merge
@@ -147,6 +148,36 @@ def test_a_studys_driver_reads_its_card_and_hands_back_with_no_pr_and_no_worktre
     assert its.as_posix() in "\n".join(brief_facts(out))
     code, _, err = chantier("brief", "study-reviewer", other)
     assert code != 0 and "is not a CR folder" in err, err
+
+
+def test_a_study_reads_no_verdict_on_its_page_or_in_the_history_and_a_change_does(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = opened(repo, chantier, monkeypatch)
+    for cr in ids:
+        assert chantier("take", cr, "--epoch", 1)[0] == 0
+        code, _, err = chantier("handback", cr, "ready", "04-study-report.md", "--no-pr")
+        assert code == 0, err
+
+    def done_lines() -> list[str]:
+        """Each CR's `Handed back` line of its `STATUS.md`."""
+        found = []
+        for c in batch_of(repo).crs:
+            page = cr_directory(Repo.find(), c) / "STATUS.md"
+            lines = page.read_text(encoding="utf-8").splitlines()
+            found += [ln for ln in lines if "Handed back" in ln]
+        return found
+
+    note = ": findings ready, no PR: 04-study-report.md"
+    expected = [f"- [x] Handed back{note}", f"- [x] Handed back no verdict{note}"]
+    assert done_lines() == expected
+    for cr in ids:
+        code, _, err = chantier("order", "accept", cr, "--note", "ok")
+        assert code == 0, err
+    assert done_lines() == expected
+    history = table_lines([cr_entry(c, {}) for c in batch_of(repo).crs])[-2:]
+    said = 'done with no PR, "ok". Findings: 04-study-report.md'
+    assert history == [f"- {ids[0]} {said}", f"- {ids[1]} {said}; verdict: no verdict"]
 
 
 def stack_study(status: str, **fields: Any) -> tuple[Any, Any, Any]:
