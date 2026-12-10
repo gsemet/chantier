@@ -2030,6 +2030,10 @@ def board_api(w: World, port: int, link: Link, project: str):
     WebSocket left open for the caller's 1001 check at the board's stop."""
     from websockets.exceptions import InvalidStatus
     from websockets.sync.client import connect
+    src = str(SKILL / "scripts" / "cli" / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    from chantier.board.api import protocol
     url = f"ws://127.0.0.1:{port}/api/v1/ws"
     hello = json.dumps({"t": "hello", "protocol": 1, "client": "scenario/1"})
     own = {"Cookie": link.cookie["Cookie"]}
@@ -2050,9 +2054,9 @@ def board_api(w: World, port: int, link: Link, project: str):
     probe = fetch(port, "/api/board", headers=link.cookie)
     seen = json.loads(probe[2].decode("utf-8")) if probe[0] == 200 else {}
     check("the WebSocket with the cookie from the board's own origin gets `welcome`: protocol 1, "
-          "the 28 ops and 8 topics, the server's PID as the probe's",
-          welcome.get("protocol") == 1 and len(welcome.get("ops", [])) == 28
-          and len(welcome.get("topics", [])) == 8 and "board.get" in welcome["ops"]
+          "the ops and topics of `protocol.OPS` and `protocol.TOPICS`, the server's PID as the probe's",
+          welcome.get("protocol") == 1 and len(welcome.get("ops", [])) == len(protocol.OPS)
+          and len(welcome.get("topics", [])) == len(protocol.TOPICS) and "board.get" in welcome["ops"]
           and welcome["server"]["pid"] == seen.get("pid"), str(welcome)[:300])
     check("`GET /api/board` holds the probe's fields only, `protocols: [1]`",
           set(seen) == {"board", "version", "pid", "served", "surface", "protocols"}
