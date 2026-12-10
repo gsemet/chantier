@@ -317,19 +317,42 @@ then browse the [use cases](docs/use-cases.md), with one page per configuration:
 [Foreman mode](docs/use-cases-foreman.md) and [direct mode](docs/use-cases-direct.md). To plan
 outside your project's repository, see [planning modes](docs/planning-modes.md).
 
-Then restart the session and type one of the entries (on Claude Code, `/chantier:<name>`):
-`/chantier` asks Chief of Staff or Griller, `/chief-of-staff` makes it the Chief of Staff, its
-mode following the surface (`/chief-of-staff foreman` or `/chief-of-staff direct` to force one),
-`/griller` makes it a Griller, a session that
+Then restart the session and type one of the entries, written here with the plugin's prefix (or the
+bare name, depending on how your host found the skill: see Skill names, below):
+`/chantier:chantier` asks Chief of Staff or Griller, `/chantier:chief-of-staff` makes it the Chief
+of Staff, its mode following the surface (`/chantier:chief-of-staff foreman` or
+`/chantier:chief-of-staff direct` to force one), `/chantier:griller` makes it a Griller, a session that
 refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes. Besides
 the plugin, the only thing to install is [`uv`](https://docs.astral.sh/uv/); as a plugin the CLI runs from the plugin's own folder (`uvx --from`), so
 its first run only fetches the CLI's Python packages: it needs the network once, and uv's cache is
 enough after that; working on a
 repository also needs `git` and the forge's CLI, logged in: `gh` for GitHub, `glab` for GitLab; the CLI uses it too, and the network, when it reads a PR's base or draft state (`ship`, and `take`, `round` and `handoff` for a stacked CR) and in `forge-stack`.
 
-Once after installing, open a session on your project and run `/chief-of-staff init` (on Claude
-Code, `/chantier:chief-of-staff init`). It checks `uv` and `git`, and the forge's CLI with its
-rights and branch rules, and offers to install a missing `gh` or `glab`. On Claude Code it checks
+**Skill names.** chantier ships five skills: `chantier`, `chief-of-staff`, `griller`, `status` and
+`configure`. A session can offer each one under two names:
+
+- `/chantier:<name>`, with the plugin's prefix, when it comes from the installed plugin (Claude Code
+  names plugin skills this way);
+- `/<name>`, the bare name (`/chief-of-staff`), when it comes from a personal skills folder such as
+  `~/.agents/skills/`, which `just install-t3code-skills` fills for T3 Code with links to a
+  checkout's `skills/<name>` folders.
+
+Which form you get depends on how your host discovered the skill, not only on the host: the same
+host can offer both, or only one, depending on what is installed where. One observed case, not a
+rule: in a GitHub Copilot session with the chantier plugin installed and personal skills of the same
+names, the personal skills were the ones selected, and only the plugin skill that had no personal
+copy appeared with the `chantier:` prefix.
+
+To tell which one you have, look at your host's own list of skills (the completion list when you
+type `/`, or its skills listing where it has one). The `chantier:` prefix means the plugin. A bare
+name may be a personal copy: your personal skills folder (`~/.agents/skills/<name>`, for instance)
+shows whether one is there and where it points. Both forms run the same skill text when both point
+at the same chantier; a personal copy linked to another checkout runs that checkout's text. To go
+back from the T3 Code links to the plugin's copy, run `just install-t3code-skills --uninstall` in
+the checkout they point at: it removes them.
+
+Once after installing, open a session on your project and run `/chantier:chief-of-staff init`. It
+checks `uv` and `git`, and the forge's CLI with its rights and branch rules, and offers to install a missing `gh` or `glab`. On Claude Code it checks
 the allow rules and adds the missing ones on your yes, or gives you one command line to run at
 your computer. It checks the long gate in `AGENTS.md` and writes the lines on your yes, with the root `chantier.yaml` entry (`long_gate.commands`) that makes it runnable.
 
@@ -340,8 +363,8 @@ Talk to the Chief of Staff in plain language:
 | You say | What happens |
 | --- | --- |
 | "init", "I am new here" | the five stage folders are created, then a guided tour of how your project works with chantier, and the checks of your machine, each missing piece asked and fixed |
-| "become chief of staff" (`/chief-of-staff`) | this session takes the seat: the one session that opens and runs batches in the repository |
-| "you are a griller" (`/griller`) | this session refines the inbox and the backlog, never opens a batch; the Chief of Staff picks up what it files |
+| "become chief of staff" (`/chantier:chief-of-staff`) | this session takes the seat: the one session that opens and runs batches in the repository |
+| "you are a griller" (`/chantier:griller`) | this session refines the inbox and the backlog, never opens a batch; the Chief of Staff picks up what it files |
 | "status?" (`/chantier:status`) | the progress report: the table of CRs, their state, their PR and the cost; it changes nothing |
 | "configure", "set the models" (`/chantier:configure`) | questions in the chat about each role's models and their order, with recommendations from what your host offers; it writes the project's `chantier.yaml` after your yes and shows the result |
 | "chantier reload" (`/chantier:chantier reload`, `/chantier:chief-of-staff reload`, `/chantier:griller reload`) | the session reads chantier's rules again, typically after a compaction; on Claude Code the plugin also tells the session, at every compaction, to call its role skill again with `reload` |
