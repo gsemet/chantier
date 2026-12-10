@@ -119,7 +119,10 @@ equivalent of Vercel Board). It runs in the surface server, as long as the serve
   unmerged: it is `blocked (unmerged)` until the file is resolved and added (a file it does not
   publish: added, then unstaged with `git restore --staged`).
 - **writes nothing with no server running:** every command that writes in the surface is
-  refused, with the way to start the board.
+  refused, with the way to start the board. One exception: an isolated Griller (no writer, no
+  live Chief of Staff on this machine) files, triages and grills with `--unpublished`, which
+  writes the inbox and the backlog only, kept on this machine; a server started later commits and
+  pushes the same files.
 
 Preflight P13 fails, so no batch starts, while the writer is `blocked` or `stopped`: a writer
 whose cycles fail says so on its `writer:` line, with since when, how many cycles and the last
@@ -153,7 +156,8 @@ surface. You review and merge it on the forge; the Chief of Staff reads the CR l
 
 A PR or MR merged on the project without chantier is archived on your word ("archive <link>") as
 `5-archives/<YYMMDD-HHMM>-outside-<number>-<slug>/`, with `intake/request.md` and `delivery.md`. In
-a planning surface the writer publishes it; with no writer, nothing is written.
+a planning surface the writer publishes it; with no writer, nothing is written (`--unpublished`
+covers the inbox and the backlog only).
 
 ## Remote
 

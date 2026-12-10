@@ -21,7 +21,7 @@ from chantier.writer.record import read
 
 AT = "2026-11-20T10:30:00Z"
 HHMM = clock.local_hhmm(AT)
-NOT_RUNNING = "writer: not running: writes to the surface are refused; for the Chief of Staff: "
+NOT_RUNNING = f"writer: not running: {lines.REFUSED}; for the Chief of Staff: "
 START = lines.START
 
 
@@ -60,6 +60,13 @@ def entry(kind: str, **more: Any) -> dict[str, Any]:
 def test_the_writer_line_of_each_state(record: dict[str, Any], expected: str) -> None:
     line = lines.state_line(record)
     assert line.startswith(expected) and "\n" not in line
+
+
+@pytest.mark.parametrize("record", [{"state": "off"}, entry("stopped")], ids=["off", "stopped"])
+def test_a_line_with_no_writer_names_the_unpublished_exception(record: dict[str, Any]) -> None:
+    line = lines.state_line(record)
+    assert "writes to the surface are refused (but the inbox's and the backlog's," in line
+    assert "`--unpublished`" in line and "`help griller-offline`" in line
 
 
 FAILING = {"step": 1, "text": "boom", "cycles": 38, "since": AT}
@@ -114,8 +121,7 @@ def test_an_older_board_with_no_writer_is_named_in_the_off_line(
     line = lines.state_line(read(git_dir), lines.older_board(git_dir))
     assert line.startswith(
         f"writer: not running: chantier serve 0.0.1 (PID {os.getpid()}) serves this surface "
-        "with no writer; writes to the surface are refused; for the Chief of Staff: ask the user "
-        "to stop it ("
+        f"with no writer; {lines.REFUSED}; for the Chief of Staff: ask the user to stop it ("
     )
     assert line.endswith(f"), then {START}")
 

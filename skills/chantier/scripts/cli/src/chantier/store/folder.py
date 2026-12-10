@@ -332,3 +332,6 @@ class FolderStore:
         """Returns: no backend refuses yet. The paths are checked to stay in the folder."""
         for rel in rels:
             self._p(rel, True)
+
+    def take_unpublished(self, asked: bool) -> None:
+        """Nothing is published here, so `--unpublished` changes nothing."""

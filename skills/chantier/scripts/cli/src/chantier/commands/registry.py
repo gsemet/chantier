@@ -39,6 +39,16 @@ ALSO_LEASE = (
 IGNORED_LEASE = "accepted and ignored: `rules` names no unit"
 
 
+def add_unpublished(s: argparse.ArgumentParser) -> None:
+    """`--unpublished`: the write is kept on this machine when no writer runs."""
+    s.add_argument(
+        "--unpublished",
+        action="store_true",
+        help="inbox and backlog only: with no writer running, write anyway, unpublished (an "
+        "isolated Griller: `help griller-offline`)",
+    )
+
+
 def add_lease(
     s: argparse.ArgumentParser, required: bool = False, *, how: str | None = None
 ) -> None:

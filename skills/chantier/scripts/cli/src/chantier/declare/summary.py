@@ -9,6 +9,7 @@ from chantier.commands.registry import (
     PATH_FORMS,
     Subparsers,
     add_command,
+    add_unpublished,
     also_text,
     lazy,
 )
@@ -61,6 +62,7 @@ def register(sub: Subparsers) -> None:
     p.add_argument(
         "--tracker", choices=TRACKERS, help="the issue: line's tracker, when its URL says not"
     )
+    add_unpublished(p)
 
     p = _action(actions, "label", "label", "add or remove labels on CRs")
     p.add_argument("folders", nargs="+", help="CR folders")

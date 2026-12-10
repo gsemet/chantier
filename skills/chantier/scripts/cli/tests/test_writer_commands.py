@@ -23,6 +23,7 @@ from chantier.core import clock
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
 from chantier.hub import journal, lock, state, sync_text
+from chantier.writer import lines as writer_lines
 
 AT = "2026-11-20T10:30:00Z"
 HHMM = clock.local_hhmm(AT)
@@ -45,6 +46,85 @@ def put(surface: Surface, kind: str | None, **more: Any) -> None:
         **more,
     }
     state.modify(git_dir, lambda data: data.__setitem__(state.WRITER, entry))
+
+
+NOT_PUBLISHED = (
+    "written on this machine, not published; a surface server started later publishes it"
+)
+NO_WRITER = [
+    pytest.param(None, "writer: not running: " + NOT_PUBLISHED, id="none"),
+    pytest.param("stopped", "writer: stopped: disk on fire: " + NOT_PUBLISHED, id="stopped"),
+]
+HINT = "; an isolated Griller: add `--unpublished` (`help griller-offline`)"
+SUMMARY = ("--title", "Offline", "--summary", "Filed offline.", "--unpublished")
+
+
+@pytest.mark.parametrize(("kind", "said"), NO_WRITER)
+def test_with_no_writer_unpublished_writes_the_inbox_and_the_backlog(
+    surface: Surface, chantier: Chantier, kind: str | None, said: str
+) -> None:
+    put(surface, kind, text="disk on fire")
+    changes = surface.project / "changes"
+
+    def run(*args: str) -> None:
+        code, out, err = chantier(*args)
+        assert code == 0 and said in out, (args, out, err)
+
+    run("file", "Offline idea", "--unpublished")
+    request = changes / "1-inbox" / "offline-idea" / "intake" / "request.md"
+    assert request.read_text(encoding="utf-8") == "# Offline idea\n"
+    run("summary", "set", "offline-idea", *SUMMARY)
+    run("triage", "offline-idea", "--priority", "P2", "--unpublished")
+    folder = changes / "2-backlog" / "P2" / "offline-idea"
+    run("summary", "set", "offline-idea", *SUMMARY)
+    assert (folder / "summary.json").is_file()
+    run("triage", "offline-idea", "--priority", "P1", "--unpublished")
+    run("triage", "offline-idea", "--inbox", "--unpublished")
+    assert (changes / "1-inbox" / "offline-idea" / "summary.json").is_file()
+
+
+@pytest.mark.parametrize(
+    ("args", "hint"),
+    [
+        (("file", "No flag"), HINT),
+        (("summary", "set", "held", "--title", "T", "--summary", "S"), HINT),
+        (("triage", "held", "--ready", "--unpublished"), ""),
+        (("triage", "held", "--done", "--note", "why", "--unpublished"), ""),
+        (("models", "set", "coder", "opus", "--host", "claude"), ""),
+    ],
+    ids=["file", "summary-set", "ready", "done", "models-set"],
+)
+def test_with_no_writer_every_other_write_stays_refused(
+    surface: Surface, chantier: Chantier, args: tuple[str, ...], hint: str
+) -> None:
+    held = surface.project / "changes" / "1-inbox" / "held" / "intake"
+    held.mkdir(parents=True)
+    (held / "request.md").write_text("# Held\n", encoding="utf-8")
+    put(surface, None)
+
+    def files() -> list[str]:
+        found = surface.project.rglob("*")
+        return sorted(p.as_posix() for p in found if p.is_file() and ".repo" not in p.parts)
+
+    before = [f for f in files() if not f.endswith((".gitignore", ".lifecycle.lock"))]
+    code, out, err = chantier(*args)
+    assert (code, out) == (EXIT_PRECONDITION, [])
+    command = " ".join(args[:2]) if args[0] in ("summary", "models") else args[0]
+    assert err.strip() == (
+        f"error: {command}: the surface's writer is not running: nothing written; "
+        f"for the Chief of Staff: {writer_lines.START}{hint}"
+    )
+    assert [f for f in files() if not f.endswith((".gitignore", ".lifecycle.lock"))] == before
+
+
+def test_with_a_live_writer_unpublished_changes_nothing(
+    surface: Surface, chantier: Chantier
+) -> None:
+    code, out, _ = chantier("file", "Online idea", "--unpublished")
+    assert code == 0 and not any("not published" in x for x in out), out
+    assert out == [
+        x.replace("plain-idea", "online-idea") for x in chantier("file", "Plain idea")[1]
+    ]
 
 
 def test_sync_prints_the_state_line_and_each_conflicted_file(

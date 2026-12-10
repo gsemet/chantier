@@ -49,7 +49,8 @@ long-gate-waiver=1564 merge-github=801 park-back=934 grill-series=1632 grill-opt
 grill-backlog=2524 grill-restate=1310 grill-specify=1953 grill-critic=1596
 grill-critic-steps=1691 where-cr-goes=1586 grill-surface=1204 grill-outside-pr=1550
 ticket-summary=2736 ticket-summary-post=1460 session-start=1327 session-start-surface=1397
-seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1561 griller-worktree=1350 board=1728
+seat=2756 first-turn=2249 reload=1189 titles=1647 writer=1669 griller-offline=1510
+griller-worktree=1350 board=1852
 board-restart=1897 watcher=2295 watcher-lines=2117 watcher-events=2555 watcher-board=1334
 watcher-pull=1014 remote-login=1158 allow-rules=1546 allow-rules-more=1965
 forge-permissions=2726 forge-permissions-say=974 config=3446 project-rules=2332
@@ -265,6 +266,24 @@ def test_a_driver_attaching_an_image_is_sent_to_pr_images() -> None:
     assert f"{attach} passes the look first (`help pr-images`)" in page
     drivers = {"cr-driver", "stack-driver", "release-driver"}
     assert drivers <= set(load_topics()["pr-images"].roles)
+
+
+def test_an_isolated_griller_grills_and_only_a_live_seat_stops_it() -> None:
+    card = (REFERENCES / "griller-skill.md").read_text(encoding="utf-8")
+    topic = (REFERENCES / "topics" / "griller-offline.md").read_text(encoding="utf-8")
+    (waits,) = [ln for ln in card.splitlines() if "record nothing" in ln]
+    assert "if the seat names a live session" in waits and "wait for that Chief of Staff" in waits
+    assert "ask the user once" in waits
+    assert "`--unpublished`" in card and "`help griller-offline`" in card
+    for text in (card, topic):  # `sync now` is only ever denied
+        assert text.count("sync now") == len(
+            re.findall(r"[Rr]un no `(?:\$CHANTIER )?sync now", text)
+        )
+    for name in ("writer", "board"):
+        page = (REFERENCES / "topics" / f"{name}.md").read_text(encoding="utf-8")
+        assert "`--unpublished`" in page and "`help griller-offline`" in page, name
+        assert "records nothing" not in page, name
+    assert "griller" in load_topics()["griller-offline"].roles
 
 
 def test_a_worker_reads_no_driver_or_steering_shell_line() -> None:

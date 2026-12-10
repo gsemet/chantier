@@ -17,6 +17,7 @@ from conftest import Chantier, Surface, shared_state
 from store_spy import access_batch, enter_state
 from test_store_command_table import states  # noqa: F401 - the surface states (a fixture)
 
+from chantier.commands.access import UNPUBLISHED_WRITE
 from chantier.core import clock
 from chantier.core.errors import EXIT_USAGE
 from chantier.hub import state
@@ -188,10 +189,12 @@ def test_write_on_a_surface_with_a_writer_says_how_far_it_has_pushed(
 ) -> None:
     surface, ask = plan
     _writer(surface, entry)
-    assert ask("write")[1] == (
+    out = ask("write")
+    assert out[1] == (
         f"write: allowed: the surface's writer runs (pid {os.getpid()}, {entry['state']}); "
         f"it commits and pushes within 5 min{tail}"
     )
+    assert len(out) == TWO_LINES
 
 
 def test_write_on_a_surface_with_no_writer_is_refused_and_names_an_older_board(
@@ -199,13 +202,17 @@ def test_write_on_a_surface_with_no_writer_is_refused_and_names_an_older_board(
 ) -> None:
     surface, ask = plan
     _writer(surface, None)
-    assert ask("write")[1] == f"write: refused: the surface's writer is not running; {START}"
+    assert ask("write")[1:] == [
+        f"write: refused: the surface's writer is not running; {START}",
+        UNPUBLISHED_WRITE,
+    ]
     name_server(surface.root / ".git", version="0.0.1")
     line = ask("write")[1]
     assert f"chantier serve 0.0.1 (PID {os.getpid()}) serves this surface with no writer" in line
     assert "; stop it (" in line and line.endswith(f"), then {START}")
     _writer(surface, {"state": "stopped", "text": "the thread died"})
-    assert "writer is stopped: the thread died" in ask("write")[1]
+    out = ask("write")
+    assert "writer is stopped: the thread died" in out[1] and out[2:] == [UNPUBLISHED_WRITE]
 
 
 def test_on_a_surface_claim_with_no_writer_is_refused_and_push_names_the_writer(

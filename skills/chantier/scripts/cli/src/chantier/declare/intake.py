@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from chantier.commands.registry import NO_BATCH, PATH_FORMS, ReadFirst, Subparsers, add_command
+from chantier.commands.registry import (
+    NO_BATCH,
+    PATH_FORMS,
+    ReadFirst,
+    Subparsers,
+    add_command,
+    add_unpublished,
+)
 
 
 def register(sub: Subparsers) -> None:
@@ -27,6 +34,7 @@ def register(sub: Subparsers) -> None:
         help="a short title (72 characters at most), filed as the `# ` heading, the text below it",
     )
     s.add_argument("--slug", help="folder name when the inferred slug is already used")
+    add_unpublished(s)
 
     s = add_command(
         sub,
@@ -39,6 +47,7 @@ def register(sub: Subparsers) -> None:
         PATH_FORMS,
     )
     _register_triage_choices(s)
+    add_unpublished(s)
     _register_trash(sub)
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import sh
+from conftest import Chantier, Surface, sh
 from writer_rig import QUIET, Rig
 
 from chantier.core.git import git as real_git
@@ -47,6 +47,22 @@ def test_a_change_is_committed_after_the_quiet_and_pushed_in_the_c_locale(
     assert seen and all(e.get("LC_ALL") == "C" and e.get("LANGUAGE") == "C" for e in seen)
     flags = {"--force", "-f", "--no-verify", "--force-with-lease"}
     assert not [c for c in called if flags & set(c)]  # nothing forced, no hook skipped
+
+
+def test_writes_made_unpublished_are_published_once_by_the_writers_first_cycle(
+    rig: Callable[[], Rig], surface: Surface, chantier: Chantier
+) -> None:
+    state.modify(surface.root / ".git", lambda data: data.pop(state.WRITER, None))
+    assert chantier("file", "Offline idea", "--unpublished")[0] == 0
+    words = ("--title", "Offline", "--summary", "Filed offline.", "--unpublished")
+    assert chantier("summary", "set", "offline-idea", *words)[0] == 0
+    r = rig()
+    assert r.loop.start() is None
+    r.settle()
+    folder = "projects/demo/changes/1-inbox/offline-idea"
+    held = r.git("ls-tree", "-r", "--name-only", "main", cwd=r.origin).splitlines()
+    assert {f"{folder}/intake/request.md", f"{folder}/summary.json"} <= set(held)
+    assert r.git("rev-list", "--count", "main", "--", folder, cwd=r.origin).strip() == "1"
 
 
 def test_another_machines_commit_is_integrated_before_the_push(rig: Callable[[], Rig]) -> None:

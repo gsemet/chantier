@@ -73,6 +73,9 @@ class PlanStore(Protocol):
     def check_publish(
         self, rels: list[str], *, config: bool = False, command: str | None = None
     ) -> None: ...
+    def take_unpublished(self, asked: bool) -> None:
+        """A command that declares `--unpublished` says whether it was given."""
+        ...
 
 
 def outside_error(label: str, where: str, value: str | Path) -> ChantierError:
@@ -142,8 +145,20 @@ def _fits(names: list[str], parts: list[str]) -> bool:
     return bool(parts) and fnmatchcase(parts[0], names[0]) and _fits(names[1:], parts[1:])
 
 
+def _parts(rel: str) -> list[str]:
+    return [p for p in re.split(r"[\\/]", rel) if p and p != "."]
+
+
 def is_published(rel: str) -> bool:
     """False when `rel` is matched by a pattern of `IGNORED`, true otherwise."""
-    parts = [p for p in re.split(r"[\\/]", rel) if p and p != "."]
     is_dir = rel.endswith(("/", "\\"))
-    return not any(_matches(pattern, parts, is_dir) for pattern in IGNORED)
+    return not any(_matches(pattern, _parts(rel), is_dir) for pattern in IGNORED)
+
+
+def is_local_stage(rel: str) -> bool:
+    """True for an item folder of the inbox or of a priority row, and for what is under it: what
+    may be written with `--unpublished` while no writer runs."""
+    match _parts(rel):
+        case ["1-inbox", _, *_] | ["2-backlog", "P1" | "P2" | "P3" | "P4", _, *_]:
+            return True
+    return False
