@@ -14,8 +14,9 @@ from conftest import Chantier, sh
 from stack_world import Batch, stack_of
 from test_gate_carry import commit, git_at
 
+from chantier.commands import push as push_command
 from chantier.core import clock
-from chantier.core.errors import EXIT_EXTERNAL
+from chantier.core.errors import EXIT_CONFLICT, EXIT_EXTERNAL, EXIT_PRECONDITION
 
 World = tuple[Path, Chantier, list[dict[str, Any]], Path]
 Edit = Callable[[dict[str, Any]], None]
@@ -169,6 +170,34 @@ def test_the_stack_lease_pushes_a_chain_crs_branch(world: World) -> None:
     assert out[0].startswith(f"pushed {two['branch']} at {head[:7]}")
     assert tip(remote, two["branch"]) == head
     assert pushes(repo)[0]["unit"] == "stack"
+
+
+@pytest.mark.parametrize(
+    ("stack_taken", "code", "words"),
+    [
+        (False, EXIT_CONFLICT, "claim lost"),
+        (True, EXIT_PRECONDITION, "lease 1 ended: if it was yours, stop at once"),
+    ],
+    ids=["claim-lost", "the-stacks-number"],
+)
+def test_a_lease_that_ends_during_the_push_still_says_it_pushed(
+    world: World, monkeypatch: pytest.MonkeyPatch, stack_taken: bool, code: int, words: str
+) -> None:
+    repo, chantier, (one, _), remote = world
+    head = commit(Path(one["worktree"]), "a.txt", "a\n", "A")
+    if stack_taken:  # its number is that of the CR's own lease
+        assert chantier("take", "stack", "--epoch", 1)[0] == 0
+    real = push_command._run_push
+
+    def ends_meanwhile(*args: Any) -> None:
+        real(*args)
+        _edit(repo, lambda d: d["crs"][0]["lease"].update(ended=clock.now()))
+
+    monkeypatch.setattr(push_command, "_run_push", ends_meanwhile)
+    got, _, err = _bare(chantier)("push", one["id"], "--lease", 1)
+    said = f"pushed {one['branch']} at {head[:7]} but nothing was recorded: "
+    assert got == code and said in err and words in err, err
+    assert tip(remote, one["branch"]) == head and not pushes(repo)
 
 
 def test_a_remote_that_moved_is_refused_by_git_and_nothing_is_recorded(

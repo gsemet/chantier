@@ -87,7 +87,8 @@ def stack_block(
         lease=(
             f"lease: stack {n} (pass --lease {n} on stack <crs>, --out-of-draft, "
             f"--draft, forge-stack create|rebuild|unstack and push <cr> --unit stack, each "
-            f"renews it; at a wake that runs none: lease stack renew --lease {n}; before a long "
+            f"renews it; ship <cr>, gate <cr> and note <cr> run with no --lease; at a wake that "
+            f"runs none: lease stack renew --lease {n}; before a long "
             f"gate and at each wake while it runs or waits: lease stack hold --lease {n} "
             f"--minutes 90)"
         ),

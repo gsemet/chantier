@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, NamedTuple
 
+from chantier.core import lease_stack
 from chantier.core.clock import after, now, seconds_until
 from chantier.core.errors import (
     EXIT_CONFLICT,
@@ -98,14 +99,10 @@ def unit_for(d: BatchRecord, cr: str, number: int | None) -> str:
     in a stack batch's chain and the stack's lease (not ended) has that number; else an open QA
     order's on the CR with that number; else the CR's own. A stack driver's or a QA driver's number
     is never read against the CR's own lease."""
-    from chantier.stacks import chain  # noqa: PLC0415 - imports the rails
-
     if number is None:
         return cr
-    stack = d.stack_lease
-    if stack is not None and stack.n == number and not stack.ended:  # noqa: SIM102
-        if cr in {x.id for x in chain(d)}:
-            return "stack"
+    if lease_stack.stacks_number(d, cr, number):
+        return "stack"
     for o in d.orders:
         mine = o.kind == "qa" and o.cr == cr and o.done is None
         if mine and o.lease is not None and o.lease.n == number and not o.lease.ended:
@@ -244,22 +241,29 @@ def _late_ship_tail(repo: Repo, unit: str, lease: Lease) -> str:
             f"once the host shows that Driver ended, `agents set {unit} - --epoch <n>` ends the "
             "lease and `ship` with no --lease is accepted"
         )
-    return (
+    late = (
         f"; {unit}'s lease {lease.n} not confirmed since {hm(lease.expires)} "
-        f"({minutes_ago(lease.expires)} min ago): once the host shows its Driver ended, "
-        f"`{reclaim_command(unit, lease)}` starts a new Driver, which ships it"
+        f"({minutes_ago(lease.expires)} min ago): once the host shows "
+    )
+    if unit == "stack":
+        return f"{late}the stack driver ended, {lease_stack.STACK_RESTART} starts a new one"
+    return (
+        f"{late}its Driver ended, `{reclaim_command(unit, lease)}` starts a new Driver, "
+        "which ships it"
     )
 
 
 def check_free(repo: Repo, d: BatchRecord, unit: str, reclaim: bool) -> Lease | None:
     """What `take` (and a QA driver's restart) asks of the unit's last lease: free when it has
     none or it ended. A live one (exit 3, "held") and a not confirmed one (exit 3, "check with the
-    host") are refused unless `reclaim`: then the lease is returned, for `reclaim` to end."""
+    host") are refused unless `reclaim`: then the lease is returned, for `reclaim` to end. The
+    stack's not confirmed one is returned with no `reclaim`: `take stack` has already refused a
+    recorded stack driver, so no one holds it."""
     lease = lease_of(d, unit)
     if lease is None or lease.ended:
         return None
     state = liveness(repo, unit, lease).state
-    if reclaim:
+    if reclaim or (unit == "stack" and state == NOT_CONFIRMED):
         return lease
     if state == LIVE:
         raise ChantierError(
@@ -312,6 +316,20 @@ def lost(unit: str, number: int, lease: Lease) -> ChantierError:
     )
 
 
+def refusal(  # noqa: PLR0913 - the record, the unit, its lease and the command's words
+    repo: Repo, d: BatchRecord, unit: str, number: int, lease: Lease, *, what: str
+) -> ChantierError:
+    """Why `number` is no claim on the unit's lease: `claim lost`, but for a CR's command given
+    the stack's number, which has its own words."""
+    if unit == "stack" or is_order(unit) or not lease_stack.stacks_number(d, unit, number):
+        return lost(unit, number, lease)
+    state = None  # of the CR's own lease, when it is not ended
+    if not lease.ended:
+        live = liveness(repo, unit, lease).state == LIVE
+        state = "live" if live else not_confirmed_text(lease).removeprefix("lease ")
+    return lease_stack.number_refusal(unit, number, lease, state, what)
+
+
 def renew_read(  # noqa: PLR0913 - the keywords say what each is
     repo: Repo, batch: str, d: BatchRecord, cr: str, number: int | None, *, what: str
 ) -> None:
@@ -334,7 +352,8 @@ def claim(  # noqa: PLR0913 - the keywords say what each is
     """The lease check of a Driver's command, before anything is recorded. A unit with no lease
     (a batch opened before leases), and a command the steering session runs (`--epoch`), need no
     `--lease`. A required one that is missing: exit 2. A number that is not the unit's current
-    one, or the current one ended: exit 3, `claim lost`. The current one, not confirmed and not
+    one, or the current one ended: exit 3, `claim lost`, but the stack's number on a CR's command,
+    exit 2 with what to run (`refusal`). The current one, not confirmed and not
     taken again, is accepted (its Driver was only late) and logged `lease-late`. A valid one is
     renewed in the record: the command's own event saves it. Returns the lease it renewed. With
     `ended_ok`, an ended lease and no number is accepted: no Driver holds the unit."""
@@ -351,7 +370,7 @@ def claim(  # noqa: PLR0913 - the keywords say what each is
             )
         return None
     if lease.n != number or lease.ended:
-        raise lost(unit, number, lease)
+        raise refusal(b.repo, b.record, unit, number, lease, what=what)
     if liveness(b.repo, unit, lease).state != LIVE:
         b.log("lease-late", unit, lease=lease.n, minutes=minutes_ago(lease.expires))
     renew(lease)

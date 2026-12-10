@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import chantier.cli
+import chantier.core.lease_stack
 import chantier.core.leases
 import chantier.rails
 import chantier.rails_idle
@@ -23,6 +24,7 @@ FILES = {
     "rails_release": chantier.rails_release,
     "rails_idle": chantier.rails_idle,
     "leases": chantier.core.leases,
+    "lease_stack": chantier.core.lease_stack,
 }
 COMMAND_HELPERS = {"reclaim_command"}  # a function whose output is a command
 MIN_REFUSALS = 36  # the count at the base: a broken scan cannot pass empty

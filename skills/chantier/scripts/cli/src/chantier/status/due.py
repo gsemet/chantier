@@ -7,7 +7,7 @@ from __future__ import annotations
 from itertools import takewhile
 from typing import NamedTuple
 
-from chantier.core import leases, no_pr
+from chantier.core import lease_stack, leases, no_pr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
@@ -242,10 +242,12 @@ def _reclaims(repo: Repo, d: BatchRecord) -> list[Due]:
     out = []
     for unit, lease in units:
         if lease is not None and (late := leases.not_confirmed(repo, unit, lease)):
-            text = (
-                f"{unit}: {late}; check with the host that its Driver ended, then "
-                f"`{leases.reclaim_command(unit, lease)}`"
+            route = (
+                lease_stack.STACK_RESTART
+                if unit == "stack"
+                else f"`{leases.reclaim_command(unit, lease)}`"
             )
+            text = f"{unit}: {late}; check with the host that its Driver ended, then {route}"
             out.append(Due("reclaim", unit, text))
     return out
 
