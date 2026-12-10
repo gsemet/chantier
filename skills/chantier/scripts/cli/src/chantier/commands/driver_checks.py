@@ -28,7 +28,7 @@ from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
-from chantier.core.no_pr import holds_no_place
+from chantier.core.no_pr import holds_no_place, is_study
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
 from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
@@ -53,7 +53,7 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     for x in sorted(d.crs, key=lambda x: x.order):
         if x.id == top.id or x.id not in c.after or x.status in ENDED or not is_change(d.crs, x):
             continue
-        if holds_no_place(x):  # handed back with no PR: nothing to ship, no head asked
+        if holds_no_place(x) or is_study(x):  # no PR of its own: nothing to ship, no head
             continue
         if not x.head:
             raise ChantierError(

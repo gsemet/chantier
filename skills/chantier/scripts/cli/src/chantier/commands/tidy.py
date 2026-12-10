@@ -9,6 +9,7 @@ from pathlib import Path
 from chantier.core.ended import DONE
 from chantier.core.git import branch_exists, git, refusal
 from chantier.core.heads import same_head
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 
@@ -32,9 +33,9 @@ def done_kept(repo: Repo, c: CrEntry) -> str | None:
     """Why a done CR's worktree and branch both stay, or None: the hand-back recorded commits of
     its own (or could not count them), or the branch's head is no longer the head it recorded.
     The test is the record's, never the default branch at cleanup time; read before any
-    removal."""
+    removal. A study has no branch: nothing of it is kept."""
     seen = c.no_pr
-    if c.status != DONE or seen is None:
+    if c.status != DONE or seen is None or is_study(c):
         return None
     if seen.commits or seen.uncounted:
         n = len(seen.commits)

@@ -22,7 +22,7 @@ from chantier.plugin_files import sync_check_command
 CLAUDE_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"}
 
 
-DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver")
+DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver", "study-driver")
 
 
 WORKERS = (
@@ -40,13 +40,14 @@ CHIEF_ROLES = (
     "spec-writer",
     "spec-critic",
     "retro-critic",
+    "study-reviewer",
 )  # started by the Chief of Staff or the Foreman; its card is its own file
 
 ROLES = DRIVERS + WORKERS + CHIEF_ROLES
 BOARD_ROLES = ("board-griller",)  # started by the surface server, headless; its own contract
 ALL_ROLES = ROLES + BOARD_ROLES
 
-CRITICS = ("spec-critic", "retro-critic")  # Fable first, on both hosts
+CRITICS = ("spec-critic", "retro-critic", "study-reviewer")  # Fable first, on both hosts
 CLAUDE_OPUS_ROLES = {"spec-writer"}  # Sonnet by default; escalation starts Opus at need
 
 
@@ -247,8 +248,8 @@ def test_the_model_table_names_every_model_the_agent_files_name(host: str) -> No
     ("change", "expect"),
     [
         ({}, "ok"),
-        ({5: "gpt-5.6-luna"}, "MISMATCH"),
-        ({5: None}, "not recorded"),
+        ({6: "gpt-5.6-luna"}, "MISMATCH"),
+        ({6: None}, "not recorded"),
         ("short", "unmatched (event count)"),
     ],
 )

@@ -14,7 +14,7 @@ from chantier.core.errors import EXIT_PRECONDITION
 from chantier.playbook.lists import Starts
 from chantier.plugin_files import contract_lines
 
-PROMPTERS = ("retro-critic", "spec-critic", "spec-writer")
+PROMPTERS = ("retro-critic", "spec-critic", "spec-writer", "study-reviewer")
 ESCALATE = "escalate: " + "; ".join(
     f"{role} opus (claude-opus-5-5, Claude Opus 5.5)"
     for role in ("coder", "conflict-resolver", "debugger")
@@ -62,9 +62,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     for role in ("stack-driver", "release-driver"):
         assert f"{role}: agent=chantier:{role} model={SONNET} effort=medium" in out
     prompts = sorted(ln for ln in out if " prompt, first line: " in ln)
-    assert len(prompts) == len(
-        PROMPTERS
-    )  # the retro, spec-critic and spec-writer, not the Demo explorer
+    assert len(prompts) == len(PROMPTERS)  # the critics and the spec-writer, not the Demo explorer
     for who, line in zip(PROMPTERS, prompts, strict=True):
         assert line.startswith(f"{who} prompt, first line: chantier {who} for the Chief of Staff, ")
         assert "in the project " in line and "proj" in line and line.endswith(".")

@@ -7,7 +7,7 @@ The API (`limits` is the dict `plugin_files.read_limits` or `limits.limits_from`
 a batch record's `playbook`, None for the plugin's agents):
 
 - `LIMIT_SENTENCE`: the fixed text shown next to the autocompact field.
-- `DRIVER_ROLES`: the four Driver roles the limits apply to.
+- `DRIVER_ROLES`: the five Driver roles the limits apply to.
 - `agent_window(role) -> int | None`: the `autoCompactWindow` of the plugin's Claude Code agent
   file of `role`; None when the file has none, or with no plugin root.
 - `role_agents(resolved, host) -> dict[str, str | None]`: each Driver role mapped to the agent its
@@ -37,7 +37,7 @@ LIMIT_SENTENCE = (
     "On Claude Code this value acts only through your own Driver agent's file; "
     "the plugin's Drivers carry the shipped value."
 )
-DRIVER_ROLES = ("cr-driver", "stack-driver", "release-driver", "qa-driver")
+DRIVER_ROLES = ("cr-driver", "stack-driver", "release-driver", "qa-driver", "study-driver")
 CLAUDE_RANGE = (100_000, 1_000_000)  # the host's documented autoCompactWindow range
 MEASURED_BY = "measured by: round, note, phase --note, phase release, lease O-k renew, stack"
 APPLIES = "applies from each Driver's next take"

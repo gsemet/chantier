@@ -135,7 +135,7 @@ T3_PREFIX = re.compile(r"\A\s*\[T3 Code: [^\n]*\][ \t]*(?:\n[ \t]*)*"
 T3_TASK = "T3 Code task"  # the type of a delegated task's agent: T3 Code records no agent type
 T3_DEPTH = 5  # tasks started by tasks, followed down from a steering thread (as `cost` does)
 TRANSCRIPT_HOSTS = ("claude", "t3code")  # the hosts whose Claude transcripts the audit reads
-DRIVERS = {"cr-driver", "stack-driver", "qa-driver", "release-driver"}
+DRIVERS = {"cr-driver", "stack-driver", "qa-driver", "release-driver", "study-driver"}
 READ_ONLY = {"inspector", "investigator", "debugger", "verifier"}  # write only their notes
 # the CLI, however it is called: `uv run … chantier` or `uvx --from … chantier`, the old script, or a variable holding the call (`$c`, `$env:CHANTIER`,
 # `${CHANTIER}`) where a call starts: after `&`, `Invoke-Expression "` or at a statement's start
@@ -229,6 +229,14 @@ def in_folder(written: str, folder: str) -> bool:
     if re.match(r"([a-z]:)?/", f):
         return w == f or w.startswith(f + "/")
     return f"/{f}/" in f"/{w}/"
+
+
+def study_write(written: str, trees: set[str], what: str) -> bool:
+    """A write the study Driver may make: in the detached worktree it created, or in its CR's folder
+    (`4-batch/<stage>/<number>-<slug>/`)."""
+    path = posixpath.normpath(path_of(written, {}))
+    number = what.removeprefix("CR-")
+    return inside(path, trees) or re.search(rf"/4-batch/[^/]+/0*{number}-[^/]*/", path) is not None
 
 
 OWN_FILES = ("/work/", "/evidence/")  # a worker's notes and proof, in the CR's folder
@@ -1045,6 +1053,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
             code = [w for w in a.writes() + a.shell_writes()
                     if not allowed_write(w)
                     and not (a.role == "qa-driver" and in_folder(w, a.what))
+                    and not (a.role == "study-driver" and study_write(w, a.worktrees(), a.what))
                     and (a.role != "release-driver" or re.search(r"[/\\](src|tests)[/\\]", w))]
             code = sorted({path_of(w, {}) for w in code})  # one path written by a tool and the shell
             check(not code, f"{a.id[:10]} ({a.role}) writes no code itself"

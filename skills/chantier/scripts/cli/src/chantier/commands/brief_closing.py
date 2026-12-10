@@ -8,6 +8,7 @@ HELP_CLOSING = "`help <topic>...`: several in one call."
 # of `next`.
 NEXT_FORMS = {
     "cr-driver": "next <cr> --lease <n>",
+    "study-driver": "next <cr> --lease <n>",
     "release-driver": "next <cr> --lease <n>",
     "stack-driver": "next stack --lease <n>",
     "foreman": "next --epoch <n>",

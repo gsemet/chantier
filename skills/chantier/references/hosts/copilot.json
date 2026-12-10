@@ -117,6 +117,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -134,6 +135,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -152,6 +154,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "griller"
       ],
@@ -170,6 +173,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -187,6 +191,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -251,6 +256,19 @@
       "mark": "untested"
     },
     {
+      "capability": "start-study-reviewer",
+      "name": "Start the Study reviewer",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`task` with `agent_type: chantier-study-reviewer`; no model, no effort: its file's, Fable 5.2, is the list's first.",
+        "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-driver",
       "name": "Message a Driver",
       "roles": [
@@ -283,6 +301,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -298,6 +317,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -351,6 +371,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "verifier"
       ],
@@ -604,6 +625,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [

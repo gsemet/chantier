@@ -15,6 +15,7 @@ from chantier.commands.driver_notes import record_own_phase
 from chantier.core import leases
 from chantier.core.errors import EXIT_CONFLICT, EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
+from chantier.core.no_pr import refuse_study
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
@@ -26,6 +27,7 @@ ONLY = "push only pushes a CR's recorded chantier/* branch"
 def push(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
+    refuse_study(c)
     what = f"push {c.id}"
     unit = _unit(d, c, args.unit)
     _refuse_branch(repo, c)

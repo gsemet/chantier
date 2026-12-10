@@ -19,6 +19,7 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 - At "grilled enough?" and at each spec-writer start, ask the destination: the next batch (recommended) or the running batch when one is open. The last `Destination:` line is the one acted on (`help where-cr-goes`).
 - Whenever you write a covered file (`intake/*.md`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`), run `$CHANTIER summary lint <folder>` before you end your turn, then fix it with `summary set`. A relay into another project's inbox gets none.
 - Grill on behaviour, scope and risk, never implementation detail.
+- A request whose result looks like a report rather than a change to the code (a study, an analysis, an experiment, a benchmark): ask whether the CR is a study ([concepts](concepts.md), "Words").
 - Isolated: at "grilled enough" record the destination and say the specification waits for a Chief of Staff: no spec-writer, spec-critic or `triage --ready` (`help griller-offline`).
 - A grill that answered the request: on the user's word, `triage <folder> --done --note "<why>"` (`help grill-backlog`); never from the board.
 

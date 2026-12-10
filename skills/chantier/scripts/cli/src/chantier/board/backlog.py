@@ -33,12 +33,13 @@ def _plain(paragraph: str) -> str:
 
 
 def _first_paragraph(text: str) -> str:
-    """The first paragraph that is not a heading, an `issue:` line or a code fence, after a
-    frontmatter at the very start of the text."""
+    """The first paragraph that is not a heading, an `issue:` or `kind:` line or a code fence,
+    after a frontmatter at the very start of the text."""
     text = FRONTMATTER.sub("", text.replace("\r\n", "\n"), count=1)
     for block in re.split(r"\n\s*\n", text):
         first = block.strip().splitlines()[0] if block.strip() else ""
-        if first and not first.startswith(("#", "```")) and not first.lower().startswith("issue:"):
+        marked = first.lower().startswith(("issue:", "kind:"))
+        if first and not first.startswith(("#", "```")) and not marked:
             return _plain(block)
     return ""
 

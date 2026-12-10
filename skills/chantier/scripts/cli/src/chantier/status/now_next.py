@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted
@@ -62,6 +63,8 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         )
     if c.status == "ready":
         return notify(repo, d, c, pr)
+    if c.status == "working" and is_study(c):
+        return ("The study Driver is at work.", "Its report, then a hand-back with no PR.")
     return {
         "Queued": (
             f"Waits for {', '.join(waiting)}." if waiting else no_start(d, c),

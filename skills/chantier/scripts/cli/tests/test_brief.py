@@ -20,7 +20,7 @@ from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
 from chantier.roles_data import load_roles
 
-ROLE_COUNT, FLOOR_BYTES = 18, 1200
+ROLE_COUNT, FLOOR_BYTES = 20, 1200
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
 NAMES = list(ROLES)
@@ -66,14 +66,14 @@ def _world(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str, kind: str
 ) -> dict[str, tuple[str | None, str | None, list[str]]]:
     """A batch on `name`'s host with its Drivers taken: for each role, its `(unit, lease, take's
-    lines)`. The parallel batch has a taken change CR, a taken release CR and an open QA order;
-    the stack batch, its taken stack."""
-    mode = ("--mode", "stack") if kind == "stack" else ()
-    open_batch(repo, chantier, monkeypatch, "One", "Two", args=("--slots", "4", *mode))
+    lines)`. The parallel batch has a taken change CR, release CR and study, and an open QA
+    order; the stack batch, its taken stack."""
+    mode, third = (("--mode", "stack"), ()) if kind == "stack" else ((), ("Three",))
+    open_batch(repo, chantier, monkeypatch, "One", "Two", *third, args=("--slots", "4", *mode))
     d = record(repo)
     d["host"] = name
     if kind == "parallel":
-        d["crs"][1]["kind"] = "release"
+        d["crs"][1]["kind"], d["crs"][2]["kind"] = "release", "study"
     write_record(repo, d)
     host(monkeypatch, name)
     spec = prepared(repo, chantier, "Spec item").name
@@ -95,10 +95,11 @@ def _world(
         taken.update({w: ("CR-101", None, out) for w in WORKERS})
         n, out = take("take", "CR-102", "--note", "why", "--epoch", "1")
         taken["release-driver"] = ("CR-102", n, out)
+        taken["study-driver"] = ("CR-103", *take("take", "CR-103", "--note", "why", "--epoch", "1"))
         code, out, err = chantier("order", "qa", "--note", "test it")
         assert code == 0, err
         taken["qa-driver"] = ("O-1", "1", out)
-    for role in ("spec-writer", "spec-critic", "board-griller"):
+    for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer"):
         taken[role] = (spec, None, [])
     for role in ("retro-critic", "demo-explorer", "chief-of-staff", "griller", "foreman"):
         taken[role] = (None, None, [])
@@ -157,9 +158,8 @@ def _check_prompt(
     )
     assert bool(template) == (role not in ("chief-of-staff", "griller", "foreman"))
     if template:
-        fills = {"<root>": root, "<batch>": "batch-01", "<cr>": out[0].split()[3], "<title>": "One"}
-        if role == "release-driver":
-            fills["<title>"] = "Two"
+        title = {"release-driver": "Two", "study-driver": "Three"}.get(role, "One")
+        fills = {"<root>": root, "<batch>": "batch-01", "<cr>": out[0].split()[3], "<title>": title}
         if role == "qa-driver":
             fills["<folder>"] = next(ln for ln in took if ln.startswith("QA folder: "))[11:]
             fills["<folder>"] = fills["<folder>"].split(";")[0]
@@ -169,7 +169,7 @@ def _check_prompt(
         assert out[0] == line and root_re.search(out[0])
     guarded = [m[1].strip() for ln in out if (m := writes_re.match(ln))]
     trees = [m[1] for ln in out if (m := tree_re.match(ln))]
-    assert len(out) == (1 if template else 0) + len(guarded) + len(trees) + 1
+    assert len(out) == bool(template) + len(guarded) + len(trees) + 1 + (role == "study-driver")
     if role in ("cr-driver", *WORKERS):
         assert guarded == [_writes(facts, role)]
         on_take_trees = [m[1] for ln in took if (m := tree_re.match(ln))]

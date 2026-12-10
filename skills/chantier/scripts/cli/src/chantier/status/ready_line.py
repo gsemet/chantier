@@ -138,9 +138,10 @@ def findings_line(d: BatchRecord, c: CrEntry) -> str:
         if o.cr == c.id and not o.done and not o.applied
     ]
     owes = f" | owed before the acceptance: {'; '.join(items)}" if items else ""
+    shown = "each warning" if no_pr.is_study(c) else "the verdict and each warning"
     return (
         f"handed back: {READY_ICON[no_pr.FINDINGS_READY]} {word} {name} no PR{findings} | "
-        f"{no_pr.summary(c)}{owes} | show the user the verdict and each warning, then "
+        f"{no_pr.summary(c)}{owes} | show the user {shown}, then "
         f'`order accept {c.id} --note "<the user\'s words>"` (`help no-pr-accept`)'
     )
 

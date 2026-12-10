@@ -121,6 +121,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -160,6 +161,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -179,6 +181,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "griller"
       ],
@@ -199,6 +202,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -216,6 +220,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -278,6 +283,20 @@
       "mark": "untested"
     },
     {
+      "capability": "start-study-reviewer",
+      "name": "Start the Study reviewer",
+      "roles": [
+        "chief-of-staff"
+      ],
+      "means": [
+        "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt.",
+        "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
+        "The model the user picked: `brief study-reviewer <CR folder> --offered <provider>/<model>`.",
+        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-driver",
       "name": "Message a Driver",
       "roles": [
@@ -310,6 +329,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -325,6 +345,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -378,6 +399,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "verifier"
       ],
@@ -435,6 +457,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver",
         "griller"
       ],
@@ -654,6 +677,7 @@
         "cr-driver",
         "stack-driver",
         "qa-driver",
+        "study-driver",
         "release-driver"
       ],
       "means": [

@@ -9,13 +9,21 @@ from typing import NamedTuple
 
 from chantier.commands.chain_check import OffChain, off_chain
 from chantier.commands.crs import carried_pass, carry_at, cr_events, last_verdict
-from chantier.core.driver_steps import DRIVER_STEPS, HANDED_BACK, Step
+from chantier.core.driver_steps import (
+    DRIVER_STEPS,
+    HANDED_BACK,
+    STUDY_HANDBACK,
+    STUDY_WRITE,
+    Step,
+)
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.ids import normalize_cr
+from chantier.core.no_pr import STUDY_REPORT, is_study
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
+from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.long_gate import load_long_gate
 from chantier.stack_parts import owes_run, waived_gate
 from chantier.status.due import due
@@ -161,6 +169,14 @@ def driver_step(d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts)
     return _words(a, s).format(**fields(d, c, f))
 
 
+def study_step(repo: Repo, d: BatchRecord, c: CrEntry) -> str:
+    """A working study's next step: its report, then the `--no-pr` hand-back; never a round."""
+    report = cr_directory(repo, c) / STUDY_REPORT
+    words = STUDY_HANDBACK if repo.store.is_file(repo.rel(report)) else STUDY_WRITE
+    n = str(c.lease.n) if c.lease else "<n>"
+    return words.format(cr=c.id, n=n, name=STUDY_REPORT, report=report.as_posix(), to=to_whom(d))
+
+
 def cr_step(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts | None = None
 ) -> str:
@@ -170,6 +186,8 @@ def cr_step(
         return now_next(repo, d, c, waits(d, c))[1]
     if c.kind == "release":
         return now_next(repo, d, c, waits(d, c))[0]
+    if is_study(c):
+        return study_step(repo, d, c)
     return driver_step(d, c, events, f or read_facts(repo, c, d))
 
 

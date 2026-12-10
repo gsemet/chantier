@@ -258,3 +258,18 @@ def test_a_shell_write_of_a_script_in_a_scratchpad_is_seen(
     command = f"echo x > {PAD}/{name}"
     agent = SimpleNamespace(worktrees=set, commands=lambda: [(command, lambda at: {})])
     assert audit.Agent.shell_writes(agent) == ([f"{PAD}/{name}".lower()] if seen else [])
+
+
+@pytest.mark.parametrize(
+    ("written", "lawful"),
+    [
+        ("C:\\wt\\study-612\\prototype.py", True),
+        ("C:\\plan\\4-batch\\2-actives\\612-a-study\\04-study-report.md", True),
+        ("C:\\plan\\4-batch\\2-actives\\613-another\\04-study-report.md", False),
+        ("C:\\wt\\study-612\\..\\main\\src\\a.py", False),
+    ],
+)
+def test_a_study_driver_writes_in_its_detached_worktree_and_its_cr_folder(
+    audit: ModuleType, written: str, lawful: bool
+) -> None:
+    assert audit.study_write(written, {"c:/wt/study-612"}, "CR-612") is lawful

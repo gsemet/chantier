@@ -84,6 +84,24 @@ roles:
       copilot:
         wrapper: com.github.copilot/agents/chantier-qa-driver.agent.md
         tools: [execute, read, edit, search, read_agent, write_agent, list_agents]
+  - name: study-driver
+    kind: driver
+    started_by: [foreman, chief-of-staff]
+    writes: none
+    reply: 'study-driver.md#Study Driver'
+    card: study-driver.md
+    first: 'chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.'
+    description: 'Answers one chantier study CR''s question with throwaway prototypes in its own detached worktree and hands back a report; opens no PR. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
+    unit: cr
+    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact]
+    commands: [note, phase, handback, handoff, lease, wait, msg, next, host, help]
+    hosts:
+      claude:
+        wrapper: agents/study-driver.md
+        tools: [Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop]
+      copilot:
+        wrapper: com.github.copilot/agents/chantier-study-driver.agent.md
+        tools: [execute, read, edit, search, read_agent, write_agent, list_agents]
   - name: coder
     kind: worker
     started_by: [driver]
@@ -263,6 +281,24 @@ roles:
         tools: [Bash, PowerShell, Read, Grep, Glob]
       copilot:
         wrapper: com.github.copilot/agents/chantier-retro-critic.agent.md
+        tools: [execute, read, search]
+  - name: study-reviewer
+    kind: critic
+    started_by: [chief-of-staff]
+    writes: none
+    reply: 'study-reviewer.md#Study reviewer'
+    card: study-reviewer.md
+    first: 'chantier study-reviewer for the Chief of Staff, in the project <root>.'
+    description: 'Reviews one chantier study''s whole report (method, measures, conclusion, findings); read-only. Started by the Chief of Staff.'
+    unit: folder
+    rows: [end-turn-background]
+    commands: [help]
+    hosts:
+      claude:
+        wrapper: agents/study-reviewer.md
+        tools: [Bash, PowerShell, Read, Grep, Glob]
+      copilot:
+        wrapper: com.github.copilot/agents/chantier-study-reviewer.agent.md
         tools: [execute, read, search]
   - name: demo-explorer
     kind: worker

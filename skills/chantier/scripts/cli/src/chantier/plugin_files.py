@@ -181,7 +181,9 @@ def surface_instructions(repo: Repo) -> Path | None:
 def archive_path(repo: Repo, c: CrEntry) -> str | None:
     """Where the CR's cleaned archive goes in its PR, in the project's repository; None when the
     mode is in-project or the project does not set `- Archive in the PR: yes`."""
-    if not (repo.external and repo.archive_in_pr) or c.no_pr is not None:
+    from chantier.core.no_pr import is_study  # noqa: PLC0415 - at start-up it loads the records
+
+    if not (repo.external and repo.archive_in_pr) or c.no_pr is not None or is_study(c):
         return None  # a CR with no PR gets no archive copy in the code repository
     name = Path(c.path).name if c.path else c.id
     return f".agents/changes/5-archives/{c.archive_stamp or stamp()}-{name}/"

@@ -25,10 +25,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # The guard of CR-577 (help-cut-Q5, Q8): each topic's printed size in bytes (`help <topic> --host
 # claude`, LF), at most this figure; a topic that grows changes its figure in the same PR.
 _FIGURES = """
-session-shell=2942 worker-shell=1492 verifier-scratch=2786
+session-shell=2956 worker-shell=1508 verifier-scratch=2786
 verifier-delta-matrix=1623 verifier-before-after=1850
-spec-writer-extras=1467 lease=3269 refused-push=3283 refused-push-answer=1241 restart=1319
-steering-messages=1537 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
+spec-writer-extras=1655 lease=3283 refused-push=3283 refused-push-answer=1241 restart=1319
+steering-messages=1551 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
 trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=5073
 conflicts-early-push=1052 conflicts-local-gate=1479 handback-other=5180 handback-refused=1515
 handback-gate-draft=1691 closing=2002 pr-extras=1723 pr-images=2028 retake=7412
@@ -67,7 +67,7 @@ release-chief-after=2392 seat-handover=1526 demo=1493 host-allow-broad=1534 host
 host-allow-add-lines=1681 host-refused=1342 host-compact=1438 host-sessions=1560
 host-remote=1561 host-subagent-signs=1503 host-auto-fix=1679 host-turn-end=1867
 host-driver-silence=1428 host-heartbeat=1481 init-checks=1646 init-tools=1619
-release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 stack-final=2156
+release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=2755 stack-final=2156
 issues=3112 factory=5137
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}

@@ -112,6 +112,7 @@ class PreparedCR:
     directory: Path
     specification: Path
     title: str
+    study: bool = False
 
 
 def prepared_cr(repo: Repo, item: str, paths: dict[str, Path]) -> PreparedCR:
@@ -135,7 +136,7 @@ def prepared_cr(repo: Repo, item: str, paths: dict[str, Path]) -> PreparedCR:
     specification = _specification(store, specification, directory, supplied, in_ready)
     text = _spec_text(store, specification)
     title = subject(markdown_title(text)) or directory.name
-    return PreparedCR(directory, specification, title)
+    return PreparedCR(directory, specification, title, no_pr.says_study(text))
 
 
 def _check_place(directory: Path, paths: dict[str, Path]) -> bool:

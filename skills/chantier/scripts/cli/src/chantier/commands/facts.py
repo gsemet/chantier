@@ -105,7 +105,7 @@ def cr_facts(
         *facts[:at],
         *_archive_rule(facts[at - 1 : at], c),
         *facts[at:],
-        _workers_line(batch, c),
+        *([] if no_pr.is_study(c) else [_workers_line(batch, c)]),  # a study starts no child
     ]
 
 
@@ -164,7 +164,6 @@ def _cr_facts_head(
         landed = journal.seen_merged(journal.read(repo.store, repo.changes)[0], d)
     folder = cr_directory(repo, c)
     found = project_instructions(repo)
-    made = Path(c.worktree).is_dir()
     title = shown_title(repo.store, c.title, folder)
     lines = [
         f'{c.id} "{title}" ({c.kind}) {state_word(d, c, repo)} in batch {batch} ({d.mode})',
@@ -176,8 +175,7 @@ def _cr_facts_head(
         f"folder: {folder.as_posix()} (work/, evidence/)",
         f"work: {work(repo, c).as_posix()}",
         f"scratch: {(folder / 'work' / 'scratch').as_posix()}",
-        f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
-        + ("" if made else "; not created yet: a Driver creates it first"),
+        _worktree_line(d, c, repo, landed),
         *_landed_line(d, c, repo, landed),
         *_external_lines(repo, c),
         f"PR: {shown_pr(c)}; head {short_head(c.head) or '-'}",
@@ -186,21 +184,32 @@ def _cr_facts_head(
     lines += _status_lines(d, c)
     if wait_text := wait_view.wait_line(repo, d, c):
         lines.append(wait_text)
-    if c.kind != "release":
+    if c.kind != "release" and not no_pr.is_study(c):
         lines += gate_lines(repo, batch, d, c)
     lines += _gate_log(folder)
     return lines
+
+
+def _worktree_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str]) -> str:
+    """The CR's `worktree:` line: its branch and base; a study's is a detached worktree, its
+    Driver's own, with no branch."""
+    if no_pr.is_study(c):
+        return f"worktree: {c.worktree} (detached, the study Driver's own, removed at its end)"
+    line = f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
+    return (
+        line if Path(c.worktree).is_dir() else f"{line}; not created yet: a Driver creates it first"
+    )
 
 
 def _external_lines(repo: Repo, c: CrEntry) -> list[str]:
     """The clone and the archive, which only an external planning surface has."""
     if not repo.external:
         return []
+    clone = f"clone: {repo.clone.as_posix()} (`git -C` it to create the worktree)"
+    if no_pr.is_study(c):
+        return [clone]  # a study has no PR, so no archive
     path = archive_path(repo, c)
-    return [
-        f"clone: {repo.clone.as_posix()} (`git -C` it to create the worktree)",
-        f"archive: in the PR at {path}" if path else "archive: not in the PR",
-    ]
+    return [clone, f"archive: in the PR at {path}" if path else "archive: not in the PR"]
 
 
 def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:

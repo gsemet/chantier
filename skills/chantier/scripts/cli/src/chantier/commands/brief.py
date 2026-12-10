@@ -15,6 +15,7 @@ from pathlib import Path
 
 from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
+from chantier.commands.brief_folder import cr_folder
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_start import own_contract, start_block
 from chantier.commands.crs import batch_cr
@@ -54,9 +55,8 @@ from chantier.stack_final import shape
 from chantier.status.views import shown_title
 
 STEERING_ROLES = ("foreman", "chief-of-staff")
-DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver")
+DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver", "study-driver")
 ORDER, STACK, FOLDER, NONE = "order", "stack", "folder", "none"
-FOLDERS = ("1-inbox", "2-backlog/P1", "2-backlog/P2", "2-backlog/P3", "2-backlog/P4", "3-ready")
 
 
 @dataclass
@@ -206,26 +206,8 @@ def _qa_driver(
     return _driver_facts(repo, d, (row, block)), batch, d.host, d
 
 
-def _folder(repo: Repo, unit: str) -> Path:
-    """The CR folder a spec role reads: absolute, or relative to the planning folder or the
-    working folder, or a bare name found in the inbox, the backlog or `3-ready`."""
-    changes = repo.changes.resolve()
-    given = Path(unit)
-    options = [given] if given.is_absolute() else [changes / given, Path.cwd() / given]
-    options += [changes / place / unit for place in FOLDERS]
-    for p in options:
-        if p.is_dir():
-            found = p.resolve()
-            if found.parent in {(changes / place).resolve() for place in FOLDERS}:
-                return found
-    raise _refuse(
-        f"{unit} is not a CR folder of {', '.join(FOLDERS[:2])}..P4 or {FOLDERS[-1]}: "
-        "a spec role works on an item of the inbox, the backlog or `3-ready`"
-    )
-
-
 def _spec_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
-    folder = _folder(repo, args.unit)
+    folder = cr_folder(repo, args.unit)
     spec = folder / "03-change-spec.md"
     lines = [
         *_base(repo, None),

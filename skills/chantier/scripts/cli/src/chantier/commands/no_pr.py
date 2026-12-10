@@ -1,7 +1,8 @@
 """`handback <cr> ready <note> --no-pr`: the CR opens no PR. Only uncommitted or untracked files
 refuse; the verdict, the branch's own commits, the CRs above that hold them, a recorded PR and
 the release cases are warnings, recorded with the head they were read at, for the user to see
-before `order accept`."""
+before `order accept`. A study has no branch: neither its worktree nor its commits are read, and
+only a recorded PR warns."""
 
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ _GONE = ("cancelled", ABANDONED)  # a CR that left: it delivers nothing
 
 def hand_back(repo: Repo, b: Batch, c: CrEntry, note: str, reason: str) -> list[str]:
     """The ready hand-back with no PR; `reason` is the block it ends, when the CR was blocked."""
-    wt = Path(c.worktree) if c.worktree and Path(c.worktree).is_dir() else None
+    read = not no_pr.is_study(c) and c.worktree and Path(c.worktree).is_dir()
+    wt = Path(c.worktree) if read else None
     if wt is not None and dirty_files(wt):
         raise ChantierError(
             f"refused: {c.id}'s worktree has uncommitted changes or untracked files: commit them "
@@ -55,13 +57,14 @@ def hand_back(repo: Repo, b: Batch, c: CrEntry, note: str, reason: str) -> list[
 
 def _lines(c: CrEntry, note: str, reason: str) -> list[str]:
     word = no_pr.findings_words(c)
-    verified = no_pr.qualifier(c) == ""
+    verdict = no_pr.verdict_words(c) if no_pr.qualifier(c) == "" else ""
+    seen = "each warning" if no_pr.is_study(c) else "the verdict and each warning"
     lines = [
         f"[driver {c.id}→foreman] hand-back {word}: {note}",
         f"{c.id} {word}: it opens no PR; the user's `order accept {c.id}` ends it done",
-        *([no_pr.verdict_words(c)] if verified else []),
-        *no_pr.warning_lines(c)[1:],
-        f"show the user the verdict and each warning before "
+        *([verdict] if verdict else []),
+        *no_pr.warnings_of(c),
+        f"show the user {seen} before "
         f'`order accept {c.id} --note "<the user\'s words>"` (`help no-pr-accept`)',
     ]
     if reason:
@@ -70,7 +73,21 @@ def _lines(c: CrEntry, note: str, reason: str) -> list[str]:
 
 
 def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
-    """What the hand-back sees: a read of git and of the CR's events, nothing written."""
+    """What the hand-back sees: a read of git and of the CR's events, nothing written. Of a study,
+    only a recorded PR."""
+    if no_pr.is_study(c):
+        pr = c.pr or c.merged_pr
+        return NoPr(
+            head="",
+            findings=note,
+            verdict=no_pr.NO_VERDICT,
+            verified=None,
+            commits=[],
+            uncounted=False,
+            above=[],
+            pr=pr,
+            warnings=_pr_warning(pr),
+        )
     cwd = wt or (repo.clone if repo.external else repo.root)
     head = git("rev-parse", "--verify", "--quiet", "HEAD" if wt else _ref(c), cwd=cwd, check=False)
     verdict, older = _verdict(cr_events(repo, b.id, c.id), head)

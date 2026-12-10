@@ -58,12 +58,12 @@ def test_a_cr_with_no_pr_holds_no_place_in_a_stack_or_a_series(status: str) -> N
     ],
 )
 def test_a_findings_ready_cr_reads_its_word_and_its_verdict_everywhere(
-    verdict: str, word: str
+    tmp_path: Path, verdict: str, word: str
 ) -> None:
     c = entry("CR-1", "ready", no_pr=NoPr(**{**FOUND, "verdict": verdict}))
     d = batch("stack", c, entry("CR-2"))
     assert words.label(c, 3, ready="findings ready") == f"🔵 {word} Notify 1/3"
-    ask = findings_ask(d, c)
+    ask = findings_ask(Repo(tmp_path, tmp_path / ".git", {}), d, c)
     assert ask.startswith("findings-ready CR-1 slug")
     assert f"verdict: {verdict} at abcdef1" in ask and "warning: PR #9 stays open" in ask
     assert "`order accept CR-1" in ask

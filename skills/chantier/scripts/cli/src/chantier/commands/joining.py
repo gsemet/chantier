@@ -4,11 +4,12 @@ a CR that came back to its own batch, reopened)."""
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 from chantier.commands.came_back import (
+    Formerly,
     came_back,
     came_back_line,
     check_former,
@@ -19,6 +20,7 @@ from chantier.core import waits
 from chantier.core.batch import Batch, next_cr_number
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.no_pr import STUDY, says_study
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
 from chantier.lifecycle.filing import slugify
@@ -43,19 +45,52 @@ def new_entry(b: Batch, cr_id: str, title: str, kind: str) -> CrEntry:
     )
 
 
+def refuse_study_join(cr_id: str, kind: str) -> ChantierError:
+    """A study joins as a study only: never a release, never a fix."""
+    return ChantierError(
+        f"refused: {cr_id} is a study (kind: study in its specification); it cannot join as a "
+        f"{kind}",
+        EXIT_PRECONDITION,
+    )
+
+
+def _joined_kind(study: bool, cr_id: str, kind: str) -> str:
+    """The kind the entry records: `study` for a specification marked one, which joins as no
+    other."""
+    if not study:
+        return kind
+    if kind != "change":
+        raise refuse_study_join(cr_id, kind)
+    return STUDY
+
+
+def _numbered(repo: Repo, directories: list[Path]) -> Iterator[tuple[Path, Formerly | None, int]]:
+    """Each prepared folder, with its `formerly.json` and the number `join_cr` will give it."""
+    paths = stage_layout(repo)
+    roots = (paths["archives"], paths["trash"], paths["pending"], paths["actives"], paths["done"])
+    previous = next_cr_number(repo, roots) - 1
+    for directory in directories:
+        came = came_back(directory)
+        previous = max(previous, int(came.cr[3:])) if came else previous + 1
+        yield directory, came, int(came.cr[3:]) if came else previous
+
+
+def check_study_file(repo: Repo, source: Path, folder: Path) -> None:
+    """Refuse a release's fix file marked a study, before it is filed in the inbox folder
+    `folder`."""
+    if says_study(repo.store.read_text(repo.rel(source), errors="replace")):
+        _, _, number = next(iter(_numbered(repo, [folder])))
+        raise refuse_study_join(f"CR-{number}", "fix")
+
+
 def join_paths(repo: Repo, directories: list[Path]) -> list[Path]:
     """Every published path that joining these prepared folders, in order, touches: each source,
     its target in `1-pending` (numbered as `join_cr` will, one after the other), the
     `formerly.json` of a CR that came back and the `waits.json` of one that waits. Read-only: a
     command passes it to `check_publish` once, before the first move."""
     paths = stage_layout(repo)
-    roots = (paths["archives"], paths["trash"], paths["pending"], paths["actives"], paths["done"])
-    previous = next_cr_number(repo, roots) - 1
     touched: list[Path] = []
-    for directory in directories:
-        came = came_back(directory)
-        previous = max(previous, int(came.cr[3:])) if came else previous + 1
-        number = int(came.cr[3:]) if came else previous
+    for directory, came, number in _numbered(repo, directories):
         slug = re.sub(r"^(?:CR-)?\d+-", "", directory.name, flags=re.I)
         cdir = paths["pending"] / f"{number:03d}-{slugify(slug)}"
         touched += [
@@ -75,10 +110,15 @@ def check_joins(
     kinds: Sequence[str] = (),
 ) -> None:
     """`check_publish` on every path joining these items touches, before the first move; with the
-    kind each joins as, a former release that does not come back as one is refused first."""
-    directories = [prepared_cr(repo, item, stage_layout(repo)).directory for item in items]
-    for directory, kind in zip(directories, kinds, strict=False):
-        if came := came_back(directory):
+    kind each joins as, a study given another kind and a former release that does not come back
+    as one are refused first."""
+    prepared = [prepared_cr(repo, item, stage_layout(repo)) for item in items]
+    directories = [p.directory for p in prepared]
+    for p, (directory, came, number), kind in zip(
+        prepared, _numbered(repo, directories), kinds, strict=False
+    ):
+        _joined_kind(p.study, f"CR-{number}", kind)
+        if came:
             check_former(repo.rel(directory), came, kind)
     repo.check_publish([*extra, *join_paths(repo, directories)])
 
@@ -106,7 +146,6 @@ def join_cr(b: Batch, item: str, kind: str = "change") -> tuple[CrEntry, str | N
     came = came_back(prepared.directory)
     held = holds(b, came, prepared.directory) if came else None
     if came:
-        check_former(repo.rel(prepared.directory), came, kind, held)
         cr_id, number = came.cr, int(came.cr[3:])
     else:
         number = next_cr_number(
@@ -114,6 +153,9 @@ def join_cr(b: Batch, item: str, kind: str = "change") -> tuple[CrEntry, str | N
             (paths["archives"], paths["trash"], paths["pending"], paths["actives"], paths["done"]),
         )
         cr_id = f"CR-{number}"
+    kind = _joined_kind(prepared.study, cr_id, kind)
+    if came:
+        check_former(repo.rel(prepared.directory), came, kind, held)
     slug = re.sub(r"^(?:CR-)?\d+-", "", prepared.directory.name, flags=re.I)
     cdir = paths["pending"] / f"{number:03d}-{slugify(slug)}"
     origin = repo.rel(prepared.directory)
