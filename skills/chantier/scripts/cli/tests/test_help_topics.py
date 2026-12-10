@@ -25,8 +25,8 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # The guard of CR-577 (help-cut-Q5, Q8): each topic's printed size in bytes (`help <topic> --host
 # claude`, LF), at most this figure; a topic that grows changes its figure in the same PR.
 _FIGURES = """
-session-shell=2942 worker-shell=1933 verifier-scratch=2786 verifier-description=2000
-verifier-delta-matrix=1623 verifier-before-after=1850 inspector-audit=1120
+session-shell=2942 worker-shell=1492 verifier-scratch=2786
+verifier-delta-matrix=1623 verifier-before-after=1850
 spec-writer-extras=1467 lease=3269 refused-push=3283 refused-push-answer=1241 restart=1319
 steering-messages=1537 trouble-worker=2867 trouble-remote=1752 trouble-gate=1634
 trouble-git=1045 ci=4988 ci-no-check=1190 ci-beside-gate=2240 conflicts=5073
@@ -71,13 +71,8 @@ release-evidence=1848 status-notes=2946 no-pr-handback=1663 no-pr-accept=1733 st
 issues=3112 factory=5137
 """
 TOPIC_BYTES = {n: int(b) for n, _, b in (w.partition("=") for w in _FIGURES.split())}
-# The five topics CR-577 cut, printed at 58942c0 (the two verifier topics together).
-CUT_FROM = {
-    "session-shell": 3_190,
-    "inspector-audit": 1_249,
-    "verifier-description": 1_434 + 570,
-    "pr-extras": 3_964,
-}
+# The topics CR-577 cut that are still pages, printed at 58942c0.
+CUT_FROM = {"session-shell": 3_190, "pr-extras": 3_964}
 
 
 def _run(
@@ -247,19 +242,77 @@ def test_every_topic_stays_within_its_figure(capsys: pytest.CaptureFixture[str])
     assert "verifier-review-box" not in topics
 
 
-def test_the_verifier_names_pr_images_for_the_look_of_an_image() -> None:
-    verifier = [
-        "verifier.md",
-        "topics/verifier-description.md",
-        "topics/verifier-scratch.md",
-        "topics/verifier-before-after.md",
-    ]
-    for card in verifier:
-        text = (REFERENCES / card).read_text(encoding="utf-8")
-        assert "`help pr-images`" in text or "`pr-images`" in text, card
-        assert "pr-extras" not in text, card
+def test_the_verifier_holds_the_look_of_an_image_itself() -> None:
+    card = (REFERENCES / "verifier.md").read_text(encoding="utf-8")
+    for phrase in (
+        "both the login name and the home folder path's last part, which can differ",
+        "any form, inside a longer path too",
+        "a scratch project under `work/scratch` is under it",
+        "open it as an image",
+        "capture again with made-up paths, keeping none meanwhile",
+        "A PR image that fails: `NOT VERIFIED`, `verify.md` naming it",
+    ):
+        assert phrase in card, phrase
+    for page in ("verifier.md", "topics/verifier-scratch.md", "topics/verifier-before-after.md"):
+        text = (REFERENCES / page).read_text(encoding="utf-8")
+        assert "pr-images" not in text and "pr-extras" not in text, page
     topics = load_topics()
-    assert "verifier" in topics["pr-images"].roles and "verifier" not in topics["pr-extras"].roles
+    drivers = {"cr-driver", "stack-driver", "qa-driver", "release-driver"}
+    assert drivers <= set(topics["pr-images"].roles)
+    assert "verifier" not in topics["pr-images"].roles
+    assert "verifier" not in topics["pr-extras"].roles
+
+
+# Each rule of the two pages CR-614 moved into their cards, pinned in the card that now holds it.
+MOVED_RULES = {
+    "inspector.md": (
+        "on a CR's round, read `<work folder>/pr-body.md` (your facts' `work:` line) with the diff",
+        "against the project's PR template and rules, else the audit list of",
+        "for a grilled CR, `02-answers.md` (the work folder's parent) for Human decisions",
+        "A missing file is `blocking`",
+        "`blocking` only as `pr-template.md`'s \"Blocking:\" line (or the project's rule) says, "
+        "any other is `minor`: `pr-body.md: <section>: <fault>; <words to change>`",
+        "needs, per cell, a test or check in the diff running its real flow; none, or one on a "
+        "record or configuration built by hand: `blocking`",
+        "judge only what it changed in the CR's patch (`git range-diff",
+        "for a rebase or restack, the diff for a resolved conflict); say in `minor`",
+    ),
+    "verifier.md": (
+        "is a claim too, as posted on the forge. `NOT VERIFIED` when:",
+        "it does not render (line breaks, sections, fold, images that resolve; an empty section "
+        "left out is no fault)",
+        "it differs from the diff at the pushed head (a claimed change missing, a delivered one "
+        "unmentioned)",
+        "a checked box has no recorded proof, a `STALE` mark is left",
+        "or the head moved past a proof",
+        "an `**UNVERIFIED:**` claim, a pair `before-after.md` says was not captured, a failed "
+        "claim accepted, not fixed",
+        "a decision is invented or dropped, or an `issue:` line's ticket is missing",
+        "the Review box is checked or says approved with no Driver's note of an approved pass at "
+        "its SHA (`$CHANTIER log <cr>`: reviewed `head`, `committed as <sha>`, the move's head, "
+        "`carried from <sha7>`)",
+        "an image fails the look, or a project rule refuses the PR for the fault",
+        "Any other fault leaves the verdict: an internal reference",
+        'as `Wording: <section>: "<as posted>" -> "<replacement>"`',
+        "reply one more line `Wording: <count>, in <file>`",
+        "Given only the description, check only it.",
+        "A `NOT VERIFIED` description cancels an earlier `VERIFIED` at that head until a later "
+        "pass says `VERIFIED`.",
+    ),
+}
+
+
+def test_the_audit_and_description_pages_are_in_their_cards() -> None:
+    topics = load_topics()
+    for name in ("inspector-audit", "verifier-description"):
+        assert name not in topics and not (REFERENCES / "topics" / f"{name}.md").exists(), name
+    for card, phrases in MOVED_RULES.items():
+        text = (REFERENCES / card).read_text(encoding="utf-8")
+        assert not [p for p in phrases if p not in text], card
+    shell = (REFERENCES / "topics" / "worker-shell.md").read_text(encoding="utf-8")
+    assert "Write `$CHANTIER` out" not in shell and "Write or Edit tool" not in shell
+    for kept in ("`Set-Location`", "`gh --repo`", "`gate <cr> --stop`"):
+        assert kept in shell, kept
 
 
 def test_a_driver_attaching_an_image_is_sent_to_pr_images() -> None:

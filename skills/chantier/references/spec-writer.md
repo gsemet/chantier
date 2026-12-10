@@ -12,6 +12,6 @@ Never: commit, push or open a PR; decide what the answers leave open; keep a dra
 
 Reply: the path of the specification and the open questions; with spec-critic fixes, those applied and not, with why.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.
 
 Rare cases: `$CHANTIER help spec-writer-extras` (a CI job added or changed, a host or default matrix, an `issue:` line, a prepared-text check, a CR that opens no PR).

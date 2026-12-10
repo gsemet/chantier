@@ -16,4 +16,4 @@ Never: propose implementation details; re-ask what `02-answers.md` settled (unle
 
 Reply, numbered: kind; where (section, file, line); evidence in a line or two; touches behaviour or not. Behaviour: a draft question, at most 4 options, recommended first. Otherwise: the fix in one line. None: "no finding". No summary, no praise.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.

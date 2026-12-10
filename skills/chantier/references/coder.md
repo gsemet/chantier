@@ -25,4 +25,4 @@ Open: <one line> | none
 One `Gate:` line per gate run (the fast gates named in the project's rules); `Open:` at most three one-line points, rest in `r<n>.md`.
 A check the rules ask only of the Driver before the first push, or of CI, is not yours to run (no `Gate:` line), even if the spec, round note or evidence plan lists it; you may run a single case of it when the CR changes what it checks or adds a case.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); rare: `help worker-shell`.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.
