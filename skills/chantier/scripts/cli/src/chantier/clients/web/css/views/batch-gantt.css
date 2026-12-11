@@ -70,6 +70,10 @@
   font-size: var(--text-small);
 }
 
+.batch a.gt-pr {
+  color: var(--link);
+}
+
 .batch .gt-name {
   overflow: hidden;
   font-size: var(--text-small);
