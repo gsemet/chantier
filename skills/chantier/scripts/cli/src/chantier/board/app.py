@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from typing import Any
 
 from chantier.board.api import times, ws
@@ -71,14 +72,20 @@ def build_app(ctx: Context) -> Any:
 def make_server(ctx: Context) -> Any:
     """The `uvicorn` server of a board, with nothing printed: the start lines are the command's.
     Its shutdown first closes every open WebSocket with 1001 (going away), so a client sees a
-    clean close and not uvicorn's own 1012."""
+    clean close and not uvicorn's own 1012. No client keeps it: `STOP_GRACE_S` bounds the wait
+    for those closes (a client that reads nothing never takes its close frame), then uvicorn's
+    wait for the connections and tasks left."""
     import uvicorn
 
     class Server(uvicorn.Server):
         async def shutdown(self, sockets: list[Any] | None = None) -> None:
             if ctx.griller is not None:  # a running turn ends first, `stopped`
                 await asyncio.to_thread(ctx.griller.stop_all, "the board stopped")
-            await asyncio.gather(*(conn.close(GOING_AWAY) for conn in list(ctx.sockets)))
+            closes = asyncio.gather(*(conn.close(GOING_AWAY) for conn in list(ctx.sockets)))
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(closes, times.STOP_GRACE_S)
+            if ctx.push is not None:  # no await before uvicorn closes its listeners
+                ctx.push.release()
             await super().shutdown(sockets)
 
     config = uvicorn.Config(
@@ -92,5 +99,6 @@ def make_server(ctx: Context) -> Any:
         ws_ping_interval=times.PING_S,
         ws_ping_timeout=times.PING_S,
         server_header=False,
+        timeout_graceful_shutdown=times.STOP_GRACE_S,
     )
     return Server(config)

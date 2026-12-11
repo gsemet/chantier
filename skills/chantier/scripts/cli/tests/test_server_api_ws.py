@@ -106,14 +106,14 @@ def closed_with(ws: ClientConnection) -> int:
     return stopped.value.rcvd.code
 
 
-@pytest.fixture(scope="module")
-def served(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    work = tmp_path_factory.mktemp("ws") / "proj"
+@contextlib.contextmanager
+def board(repo_template: Path, work: Path, seam: str) -> Iterator[tuple[Served, threading.Thread]]:
+    """A real `make_server` board over a copy of the template, serving in a thread."""
     shutil.copytree(repo_template, work)
     with pytest.MonkeyPatch.context() as mp:
         mp.chdir(work)
         mp.setitem(SEEDED_COMMON_DIRS, _key(work), str(work / ".git"))
-        mp.setenv(times.TEST_ENV, "0.2:1:0.3:1")
+        mp.setenv(times.TEST_ENV, seam)
         found = Repo.find(readonly=True)
         projects = Projects(found, None, [])
         secret = keys.load_or_create(found)
@@ -140,12 +140,18 @@ def served(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Ite
         for _ in range(3):  # the live reading settles: the project's rev is steady after that
             reads.state_of(ctx, projects.all()[0], ask=True)
         stub = Served(ctx, box[0], sock.getsockname()[1], found, secret)
-        yield stub
+        yield stub, thread
         stub.clients.close()
         box[0].should_exit = True
         thread.join(WAIT_S)
         push.stop()
         sock.close()
+
+
+@pytest.fixture(scope="module")
+def served(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    with board(repo_template, tmp_path_factory.mktemp("ws") / "proj", "0.2:1:0.3:1") as (stub, _):
+        yield stub
 
 
 def test_a_socket_says_hello_gets_welcome_and_watches_a_project(served: Served) -> None:
@@ -334,3 +340,7 @@ def test_a_stopping_server_closes_each_socket_with_1001(served: Served) -> None:
     ws = served.welcomed()
     served.ctx.stop()  # `_run`'s stop path
     assert closed_with(ws) == GOING_AWAY
+
+
+def test_the_boards_server_bounds_its_graceful_shutdown(served: Served) -> None:
+    assert served.server.config.timeout_graceful_shutdown is not None
