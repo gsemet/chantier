@@ -5,10 +5,17 @@
   display: grid;
   grid-template-columns: var(--side-width) 1fr;
   height: 100dvh;
+  overflow-y: auto;
 }
 
 /* the main area scrolls; the breadcrumb bar sticks to its top, a light shadow once it has scrolled */
 .main {
+  /* the window's height, never the sidebar's: where the sidebar is taller, the shell scrolls and the
+     main area stays at its top */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -131,6 +138,12 @@
 
   aside.side {
     display: none;
+  }
+
+  .main {
+    position: static;
+    align-self: stretch;
+    height: auto;
   }
 
   .head {

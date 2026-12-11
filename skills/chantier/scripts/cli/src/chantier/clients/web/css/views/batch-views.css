@@ -57,12 +57,17 @@
   min-height: 0;
 }
 
-/* beside the view, a long PR column scrolls in itself */
+/* a long PR column scrolls in itself */
 .batch.fill .prs {
   align-self: start;
   max-height: 100%;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* beside the view, it goes no lower than the view's floor */
+.batch.fill > .bwrap > .prs {
+  min-height: 200px;
 }
 
 /* the line above the box: the words on the left, one line, the controls on the right */
@@ -181,8 +186,12 @@
   margin: 0 0 var(--space-3);
 }
 
+/* open, a long panel keeps 160px (its header and a card), however low the window, and a short one
+   its content's height: the automatic minimum is the smaller of `height` and the content */
 .batch .prpanel.open {
-  flex: 0 1 auto;
+  flex: 0 1 max-content;
+  height: 160px;
+  min-height: auto;
 }
 
 .batch .prtoggle {

@@ -70,6 +70,14 @@ def test_no_sheet_of_the_views_uses_the_large_viewport(sheet: str) -> None:
     assert "100vh" not in read(f"css/views/{sheet}")
 
 
+def test_the_main_area_takes_the_window_s_height_whatever_the_sidebar_s() -> None:
+    sheet = read("css/shell.css")
+    shell = sheet.split("\n.app {", 1)[1].split("}", 1)[0]
+    main = sheet.split("\n.main {", 1)[1].split("}", 1)[0]
+    assert "overflow-y: auto;" in shell
+    assert "position: sticky;" in main and "height: 100dvh;" in main
+
+
 def test_the_sheet_is_linked_and_the_design_says_so() -> None:
     assert 'href="css/views/batch-views.css"' in read("index.html")
     design = read("DESIGN.md")
