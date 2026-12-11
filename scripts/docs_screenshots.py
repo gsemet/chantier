@@ -288,17 +288,26 @@ def inbox(project: str, name: str) -> Step:
     return step
 
 
+WIDE = ("timeline", "gantt", "kanban")  # the tabs that take the whole screen on a phone
+
+
 def tab(name: str) -> Step:
-    """A tab of the Batch page, at pc size only (a phone opens on the Graph tab)."""
+    """A tab of the Batch page: at pc size every tab; on a phone only the Timeline, the Gantt and
+    the Kanban (a phone opens on the Graph tab), the page scrolled so that the view takes the whole
+    screen, its thin bar at the top."""
 
     def step(page: Page, url: str, size: str) -> None:
-        if size != "pc":
+        if size != "pc" and name not in WIDE:
             return
         goto(page, url, "batch&t=" + name, "shop-api")
         page.wait_for_selector(
-            ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head", state="attached"
+            ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head, .bkanban .board",
+            state="attached",
         )
         settle(page)
+        if size != "pc":
+            page.locator(".vframe").evaluate("el => el.scrollIntoView({block: 'start'})")
+            page.wait_for_timeout(300)
         shot(page, "batch-" + name, size)
 
     return step
@@ -396,6 +405,7 @@ STEPS = {
     "batch-graph": tab("graph"),
     "batch-timeline": tab("timeline"),
     "batch-gantt": tab("gantt"),
+    "batch-kanban": tab("kanban"),
     "batch-cards": tab("cards"),
     "triage": simple("triage", "shop-api", "triage"),
     "costs": simple("costs", "mobile-app", "costs"),

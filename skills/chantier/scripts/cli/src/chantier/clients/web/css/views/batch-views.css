@@ -176,61 +176,106 @@
   overflow-y: hidden;
 }
 
-/* the PR panel above the view: closed, its header line; open, it takes its room and scrolls */
-.batch .prpanel {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-  margin: 0 0 var(--space-3);
-}
+/* A narrow touch screen (a phone, a touch tablet; the same text as `NARROW_TOUCH` in
+   `js/views/batch-touch.js`, a test holds them equal): the page scrolls again on these tabs. The
+   title, the figures, the tabs and the PR panel stay above the view; the view's frame is as tall as
+   the scroller's visible height, so scrolled down to it, it takes the whole screen. The phone's
+   scroller is `.app` (its height is `100dvh` less the bottom bar), the tablet's is `.main`
+   (`100dvh`, no bar): `dvh` follows the browser's toolbar, never `vh`. A desktop window narrowed
+   with a mouse is not in this query and keeps the rules above. */
+@media (max-width: 1100px) and (pointer: coarse) {
+  .view:has(> .batch.fill) {
+    flex: none;
+  }
 
-/* open, a long panel keeps 160px (its header and a card), however low the window, and a short one
-   its content's height: the automatic minimum is the smaller of `height` and the content */
-.batch .prpanel.open {
-  flex: 0 1 max-content;
-  height: 160px;
-  min-height: auto;
-}
+  .view > .batch.fill {
+    flex: none;
+    display: block;
+  }
 
-.batch .prtoggle {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-off-6);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--col-fill);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-off-13-5);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
+  .batch.fill > .bwrap {
+    display: block;
+  }
 
-.batch .prtoggle .c {
-  margin-left: auto;
-  color: var(--ink3);
-  font-weight: 500;
-}
+  .batch.fill .gcol,
+  .batch.fill [role="tabpanel"] {
+    display: block;
+    flex: none;
+    min-height: 0;
+  }
 
-.batch .prtoggle .svgi {
-  transform: rotate(-90deg);
-}
+  .batch.fill .vframe {
+    flex: none;
+    box-sizing: border-box;
+    height: 100dvh;
+    padding-bottom: var(--space-2);
+    scroll-snap-align: start;
+  }
 
-.batch .prpanel.open .prtoggle .svgi {
-  transform: none;
-}
+  /* the breadcrumb bar scrolls away with the page, so nothing of the page's chrome covers the view
+     once it is at the top; it is the snap point of the page's top */
+  .app:has(.batch.fill) .head,
+  .main:has(.batch.fill) > .head {
+    position: static;
+    scroll-snap-align: start;
+  }
 
-.batch .prbody {
-  min-height: 0;
-  overflow-y: auto;
-}
+  /* the view catches the top: near it, the page settles there, and near the top it settles there too */
+  .app:has(.batch.fill),
+  .main:has(.batch.fill) {
+    scroll-snap-type: y proximity;
+  }
 
-/* the header says what the column's own title says */
-.batch .prbody .prcol h3 {
-  display: none;
+  /* the box keeps its gestures: one finger pans it, two zoom it (`ui/pan-pinch.js`), and at its edge
+     the gesture does not go on to the page (the thin bar and what is outside the box scroll it); the
+     Kanban takes no pinch, so it leaves the browser's own */
+  .batch.fill [data-pan-box] {
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+  }
+
+  .batch.fill .bkanban [data-pan-box] {
+    touch-action: auto;
+  }
+
+  /* the thin bar: the top edge of the frame, the whole width, a target of 32px at least */
+  .batch .leave {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--col-fill);
+    color: var(--ink2);
+    cursor: pointer;
+  }
+
+  .batch .leave .svgi {
+    width: 20px;
+    height: 20px;
+    transform: rotate(180deg);
+  }
+
+  .batch .leave:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* the phone's frame ends at its bottom bar */
+  @media (max-width: 760px) {
+    .batch.fill .vframe {
+      height: calc(100dvh - var(--bar-height));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app,
+    .main {
+      scroll-behavior: auto;
+    }
+  }
 }

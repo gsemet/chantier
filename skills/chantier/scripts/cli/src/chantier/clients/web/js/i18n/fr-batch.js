@@ -27,6 +27,7 @@ export default {
   'batch.pan_right': 'Défiler à droite',
   'batch.zoom_in': 'Zoomer',
   'batch.zoom_out': 'Dézoomer',
+  'batch.view_leave': 'Revenir en haut de la page',
   'batch.col_glyph': 'CR',
   'batch.col_collapse': 'Replier la colonne des CR',
   'batch.col_expand': 'Déplier la colonne des CR',

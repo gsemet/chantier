@@ -31,6 +31,7 @@ import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
 import { kanbanBlock, kanbanTab } from './batch-kanban.js';
 import { bindGateLinks } from './batch-pr-card.js';
 import { prsBlock, prsPanel } from './batch-prs.js';
+import { narrowTouch } from './batch-touch.js';
 
 // The tabs are the one chip in its toggle form: filled when on, outlined grey when off.
 const tabBar = (current) =>
@@ -245,11 +246,13 @@ let mounted = null; // the module whose `mount` is live
 let unmount = null;
 
 export function mount(root) {
-  const media = narrow();
+  const medias = [narrow(), narrowTouch()];
   const redraw = () => update({});
-  media.addEventListener('change', redraw);
+  for (const media of medias) media.addEventListener('change', redraw);
   const off = [
-    () => media.removeEventListener('change', redraw),
+    () => {
+      for (const media of medias) media.removeEventListener('change', redraw);
+    },
     bindOpen(root),
     bindGateLinks(root),
     delegate(root, 'keydown', '[role="tab"]', arrows),

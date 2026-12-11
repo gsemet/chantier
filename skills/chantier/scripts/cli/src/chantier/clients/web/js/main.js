@@ -86,7 +86,10 @@ let shownKey = null;
 
 function draw(state) {
   const key = `${state.project}|${state.view}`;
-  if (key !== shownKey) $('.main').scrollTop = 0;
+  if (key !== shownKey) {
+    $('.main').scrollTop = 0;
+    $('.app').scrollTop = 0; // the scroller at 760px or less
+  }
   shownKey = key;
   drawFrame(state);
   drawNotice(state);

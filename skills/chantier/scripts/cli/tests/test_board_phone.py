@@ -63,7 +63,9 @@ def _phone_bar_height_has_one_source() -> bool:
         and ("height", "var(--bar-height)") in bar[0]
         and {name for name, _ in offsets} >= LAYERS_ABOVE_THE_BAR
         and all(
-            v == "var(--bar-height)" or v.startswith("calc(var(--bar-height) +") for _, v in offsets
+            v in ("var(--bar-height)", "calc(100dvh - var(--bar-height))")  # a view's frame
+            or v.startswith("calc(var(--bar-height) +")
+            for _, v in offsets
         )
     )
 
@@ -121,10 +123,17 @@ def _phone_history_switch_groups_and_memory() -> bool:
     )
 
 
+def _phone_main_move_resets_both_scrollers() -> bool:
+    """A move to another view or project goes to the top of `.main` and `.app`."""
+    code = _web("js", "main.js")
+    return "$('.main').scrollTop = 0;" in code and "$('.app').scrollTop = 0;" in code
+
+
 @pytest.mark.parametrize(
     "check",
     [
         _phone_redraw_keeps_every_scroll,
+        _phone_main_move_resets_both_scrollers,
         _phone_shell_follows_the_visible_viewport,
         _phone_bar_takes_its_room,
         _phone_bar_height_has_one_source,

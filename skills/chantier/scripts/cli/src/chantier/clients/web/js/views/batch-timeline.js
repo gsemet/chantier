@@ -27,6 +27,7 @@ import {
   RAIL_Y,
 } from './batch-timeline-lanes.js';
 import { zooming, zoomLevel } from './batch-timeline-zoom.js';
+import { leaveBar } from './batch-touch.js';
 
 const NOW_PILL = 64; // a tick label closer than this to the "now" line is not written
 let drawn = null; // the scale of the last render, for the zoom's bounds and anchor
@@ -130,7 +131,7 @@ export function render(state) {
   const canvas = html`<div class="tl-canvas" data-vars="${width}">${bands}${svgOf(scale, ticks, height, rails, ctx)}${axis(scale, ticks)}<div class="lane lead l0">${head}${chips}</div>${lanes}</div>`;
   const boxName = t('batch.box_label', { view: label });
   const hint = t('batch.tl_hint');
-  return html`<div class="vframe tl" data-key="timeline"><div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><div class="gt-tip" role="tooltip" data-key="tl-tip" hidden></div></div>`;
+  return html`<div class="vframe tl" data-key="timeline">${leaveBar()}<div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><div class="gt-tip" role="tooltip" data-key="tl-tip" hidden></div></div>`;
 }
 
 // The read-out above the view, on the one line it shares with the hint.
