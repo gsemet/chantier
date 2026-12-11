@@ -1,9 +1,10 @@
 // The Overview view (the surface): one line per project of the planning surface, a table on a
-// desktop and cards on a phone. A click on a line opens the project; a CR link opens its PR only.
+// desktop and cards on a phone. A click on a project's line opens the project; a CR link, or an
+// open PR's line, opens the PR only.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
 import { delegate, html } from '../core/dom.js';
-import { age, hhmm, prNumber, safeUrl, title, usd } from '../core/format.js';
+import { age, hhmm, isMergeRequest, prNumber, safeUrl, title, usd } from '../core/format.js';
 import { t, tf } from '../model/words.js';
 import { card } from '../ui/card.js';
 import { empty, live, mark, meter, stateIcon, tag } from '../ui/parts.js';
@@ -87,12 +88,15 @@ const prState = (s) => {
   return tag(`st ${variant}`, html`${stateIcon(variant)}${t(word)}`);
 };
 
+// The line is one link to the PR or MR, as the project Home's; with no web address it opens the
+// project. The CR's number opens nothing: its folder is another project's.
 function prRow(p, c) {
+  const inner = html`${prState(c.state)}${mark(p.id)}<b>${c.cr}</b><span class="ell" title="${title(c.title)}">${title(c.title)}</span><span class="r">${prNumber(c.pr)}</span>`;
   const url = safeUrl(c.pr);
-  const number = url
-    ? html`<a class="prlink r" href="${url}" target="_blank" rel="noopener" data-key="ovp-${p.id}-${c.cr}">${prNumber(c.pr)}</a>`
-    : html`<span class="r">${prNumber(c.pr)}</span>`;
-  return html`<div class="x" data-project="${p.id}" tabindex="0" data-key="ovr-${p.id}-${c.cr}">${prState(c.state)}${mark(p.id)}<b>${c.cr}</b><span class="ell" title="${title(c.title)}">${title(c.title)}</span>${number}</div>`;
+  if (!url)
+    return html`<div class="x" data-project="${p.id}" tabindex="0" data-key="ovr-${p.id}-${c.cr}">${inner}</div>`;
+  const words = isMergeRequest(url) ? t('mr.open') : t('pr.open');
+  return html`<a class="x" href="${url}" target="_blank" rel="noopener" data-key="ovr-${p.id}-${c.cr}" title="${words}">${inner}</a>`;
 }
 
 function prsBlock(projects) {
@@ -120,7 +124,7 @@ export function render(state) {
   const projects = projectsOf(state);
   if (!projects.length) return empty(t('stats.loading'));
   const forge = sharedForge(projects);
-  return html`<div class="overview"><div class="tbl wide"><table><thead><tr>${head(forge)}</tr></thead><tbody>${projects.map((p) => row(p, state.now))}</tbody></table></div><div class="cards">${projects.map(projectCard)}</div><p class="note">${tf(forge, 'overview.note')}</p><div class="home"><div class="blocks">${prsBlock(projects)}${activityBlock(state.board?.activity ?? [])}${surfaceBlock(state)}</div></div></div>`;
+  return html`<div class="overview">${surfaceBlock(state)}<div class="tbl wide"><table><thead><tr>${head(forge)}</tr></thead><tbody>${projects.map((p) => row(p, state.now))}</tbody></table></div><div class="cards">${projects.map(projectCard)}</div><p class="note">${tf(forge, 'overview.note')}</p><div class="home"><div class="blocks">${activityBlock(state.board?.activity ?? [])}${prsBlock(projects)}</div></div></div>`;
 }
 
 // A PR link opens the PR only: the click does not reach the line that opens the project.

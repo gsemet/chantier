@@ -35,6 +35,6 @@ export default {
   'mr.overview.review': 'MR à revoir',
   'mr.overview.card_review': '{n} MR à revoir',
   'mr.overview.note':
-    'Une ligne par projet de la surface. Un clic ouvre le projet ; un lien CR ouvre la MR à revoir.',
+    'Une ligne par projet de la surface. Un clic ouvre le projet ; un lien CR, ou une ligne des MR ouvertes, ouvre la MR à revoir.',
   'mr.pv.nomatch': 'Aucune MR ne correspond à ce filtre.',
 };

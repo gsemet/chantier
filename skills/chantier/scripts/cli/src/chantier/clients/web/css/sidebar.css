@@ -87,7 +87,8 @@
 }
 
 @media (max-width: 760px) {
-  .side {
+  /* the sidebar only: a Home's narrow column is a `section.block.side` and stays on the phone */
+  aside.side {
     display: none;
   }
 }

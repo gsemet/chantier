@@ -232,7 +232,7 @@ export default {
   'overview.card_working': '{n} en cours',
   'overview.card_intake': '{n} intake',
   'overview.note':
-    'Une ligne par projet de la surface. Un clic ouvre le projet ; un lien CR ouvre la PR à revoir.',
+    'Une ligne par projet de la surface. Un clic ouvre le projet ; un lien CR, ou une ligne des PR ouvertes, ouvre la PR à revoir.',
   'overview.no_events': 'Aucun événement',
   'overview.history_link': "Tout l'historique →",
   'panel.close': 'Fermer',

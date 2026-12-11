@@ -605,9 +605,25 @@ size or token.
 
 ## All projects' Home blocks
 
-`js/views/overview.js` draws, under the project table, the open PRs of every project (`open_prs` of each project line:
-ready, red CI, working) and the recent activity (`activity` of the `board` topic, 20 events), as `.block` panels in the
-`.home` grid, with the existing state chip and tokens, no new colour or component.
+`js/views/overview.js` draws, right under the page's title and full width, the surface's Project card
+(Path, Upstream), above the project table (a phone's cards). Under the table, the recent activity
+(`activity` of the `board` topic, 20 events) sits on the left (7/12) and the open PRs of every project
+(`open_prs` of each project line: ready, red CI, working) on the right (5/12), as `.block` panels in
+the `.home` grid, with the existing state chip and tokens, no new colour or component. An open PR's
+line with a web address is one link to the PR or MR (the project Home's line), with the project's
+mark; a line with none opens the project.
+
+## A project's Home blocks
+
+Under the attention tiles, `js/views/home.js` draws three rows of the 12-column grid, in this reading
+order, left to right then down. A phone has one column in the same order. The rows stay aligned: each
+takes its taller block's height.
+
+| Left, wide (7/12)                 | Right, narrow (5/12)                            |
+| --------------------------------- | ----------------------------------------------- |
+| Project card (`projectBlock`)     | Open PRs, its blocked CRs under it (`prsBlock`) |
+| Current batch (`batchBlock`)      | Earlier batches (`historyBlock`)                |
+| Recent activity (`activityBlock`) | Pipeline and Last merged (`backlogBlock`)       |
 
 ## The file panel's backdrop
 
