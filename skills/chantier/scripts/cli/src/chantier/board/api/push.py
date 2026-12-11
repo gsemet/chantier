@@ -61,6 +61,8 @@ class PushLoop:
         self._lock = threading.Lock()
         self._next: float | None = None
         self._polls = 0  # long-polls held now
+        self._boxes: set[_Box] = set()  # what each held long-poll waits on
+        self._released = False  # the server stops: no long-poll is held any more
         self._polled: float | None = None  # the monotonic time a long-poll last ended or began
         self.woken = threading.Event()  # set by `wake`: the push thread passes at once
 
@@ -200,10 +202,24 @@ class PushLoop:
                     self.unsubscribe(sub)
                 return got
             held.append(got)
+        with self._lock:
+            self._boxes.add(box)
+            if self._released:
+                box.arrived.set()
         box.arrived.wait(times.hold_s() if seconds is None else seconds)
+        with self._lock:
+            self._boxes.discard(box)
         for sub in held:
             self.unsubscribe(sub)
         return box.items
+
+    def release(self) -> None:
+        """The server stops: every held long-poll answers now, with the events it has, and none
+        is held after. A worker thread left in its hold would keep the process."""
+        with self._lock:
+            self._released = True
+            for box in self._boxes:
+                box.arrived.set()
 
 
 class _Box:

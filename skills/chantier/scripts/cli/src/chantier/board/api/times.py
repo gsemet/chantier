@@ -22,6 +22,7 @@ MAX_POLLS = 16  # long-polls held at once: under the thread pool's 40, which the
 MAX_CLIENTS = 64  # WebSockets past `welcome`
 MAX_WAITING = 16  # WebSockets that have not said `hello` yet
 PING_S = 20.0  # the WebSocket library's ping interval and timeout
+STOP_GRACE_S = 5  # a stopping server waits this long on its clients, then ends without them
 MAX_LINES = 200  # journal lines of one `events` event
 
 
