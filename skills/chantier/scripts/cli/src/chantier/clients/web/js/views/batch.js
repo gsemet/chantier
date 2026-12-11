@@ -2,7 +2,9 @@
 // graph of the CRs in bands by state, the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
 // view. The graph's arrows are
-// measured, so they are drawn in `after` and on a resize. The Timeline, the Gantt and the time cards are modules
+// measured, so they are drawn in `after` and on a resize. The Kanban, the Timeline and the Gantt
+// fill the window's height (`.batch.fill`), their one box panning in itself (`ui/pan.js`); at
+// 1100px and less their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
@@ -26,9 +28,9 @@ import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty, kpi, meter } from '../ui/parts.js';
 import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
-import { kanbanBlock } from './batch-kanban.js';
+import { kanbanBlock, kanbanTab } from './batch-kanban.js';
 import { bindGateLinks } from './batch-pr-card.js';
-import { prsBlock } from './batch-prs.js';
+import { prsBlock, prsPanel } from './batch-prs.js';
 
 // The tabs are the one chip in its toggle form: filled when on, outlined grey when off.
 const tabBar = (current) =>
@@ -123,6 +125,10 @@ function recorded(rec, state) {
   return html`<div class="batch">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(state.batchTab)}${panelOf(state.batchTab, panel)}</div></div></div>`;
 }
 
+const FILL_TABS = ['kanban', 'timeline', 'gantt'];
+const narrow = () => window.matchMedia('(max-width: 1100px)');
+let prsOpen = false; // the PR panel of the three views, for the page load
+
 export function render(state) {
   const record = shownRecord(state.data, state.batchId);
   if (record) return recorded(record, state);
@@ -136,7 +142,11 @@ export function render(state) {
       kanban: () => kanbanBlock(state, batch.crs),
       graph: () => graphBlock(batch.crs, batch, state.now),
     }[state.batchTab]?.() ?? lazyTab(state);
-  return html`<div class="batch">${figures(batch, state.now)}<div class="bwrap"><div class="gcol">${tabBar(state.batchTab)}${panelOf(state.batchTab, panel)}</div>${prsBlock(state)}</div></div>`;
+  const fill = FILL_TABS.includes(state.batchTab);
+  const above = fill && narrow().matches;
+  const view = html`<div class="gcol">${tabBar(state.batchTab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(state.batchTab, panel)}</div>`;
+  const aside = above ? '' : prsBlock(state);
+  return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}<div class="bwrap">${view}${aside}</div></div>`;
 }
 
 // The rows the page draws now: a closed record's, or the live batch's.
@@ -201,12 +211,12 @@ const graphTab = {
   },
 };
 
-// The module of the open tab: the graph, the Gantt or the time cards once loaded; none while one is
-// loading or when a closed record shows only its note.
+// The module of the open tab: the graph, the Kanban, or the Timeline, the Gantt or the time cards
+// once loaded; none while one is loading or when a closed record shows only its note.
 function tabModule(state) {
   if (state.batchTab === 'graph') return graphTab;
-  if (state.batchTab === 'kanban') return null;
   if (shownRecord(state.data, state.batchId)) return null;
+  if (state.batchTab === 'kanban') return kanbanTab;
   return entries.get(state.batchTab)?.module ?? null;
 }
 
@@ -235,10 +245,18 @@ let mounted = null; // the module whose `mount` is live
 let unmount = null;
 
 export function mount(root) {
+  const media = narrow();
+  const redraw = () => update({});
+  media.addEventListener('change', redraw);
   const off = [
+    () => media.removeEventListener('change', redraw),
     bindOpen(root),
     bindGateLinks(root),
     delegate(root, 'keydown', '[role="tab"]', arrows),
+    delegate(root, 'click', '.prtoggle', () => {
+      prsOpen = !prsOpen;
+      update({});
+    }),
   ];
   return () => {
     unmount?.();

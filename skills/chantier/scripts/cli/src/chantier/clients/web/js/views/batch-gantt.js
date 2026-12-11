@@ -2,15 +2,18 @@
 // is split into segments, one per period in a state, in that state's colour; the open segment runs
 // to the "now" line, hatched. A CR that has not started is a cross at the right edge. The arrows
 // are the graph's (`edges`), vertical. The label cards are laid out by the browser; the time area
-// is one SVG drawn after paint from their measured rows, and again on a resize.
-import { $, html, setHtml } from '../core/dom.js';
+// is one SVG drawn after paint from their measured rows, and again on a resize. Its box pans and
+// zooms (`ui/pan.js`): the zoom (`--z`) widens the time area, from the box's width up to four times,
+// and is kept for the page load.
+import { $, html, setHtml, vars } from '../core/dom.js';
 import { hhmm, shortDate, title } from '../core/format.js';
-import { snapshot } from '../core/store.js';
+import { snapshot, update } from '../core/store.js';
 import { edges, STATE_ORDER, vstate } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
 import { t } from '../model/words.js';
 import { card } from '../ui/card.js';
 import { opener } from '../ui/open.js';
+import { bindPan, panControls } from '../ui/pan.js';
 import { badge, bindLight, marker, relight } from './batch-graph.js';
 
 const BAR = 16; // the height of a bar, in pixels
@@ -20,6 +23,10 @@ const LABEL_PX = 56; // the room an axis label needs
 const MINUTE = 60000;
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
+const MAX_ZOOM = 4;
+
+let zoom = 1; // 1: the time area fits the box
+let pan = null; // the binding of `ui/pan.js`, while mounted
 
 const rowsNow = () => snapshot().data?.batch?.crs ?? [];
 
@@ -69,7 +76,36 @@ const label = (c) =>
 
 export function render(state) {
   const rows = state.data.batch.crs;
-  return html`<div class="gscroll" data-scroll="gantt"><div class="gt" data-key="gantt"><div class="gt-labels"><div class="gt-axis"></div>${rows.map(label)}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><p class="note">${t('batch.hover')}</p>`;
+  const hint = t('batch.hover');
+  const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
+  const width = vars({ '--z': String(zoom) });
+  return html`<div class="vframe" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map(label)}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div></div>`;
+}
+
+// The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of
+// the labels) stays there.
+function zooming(root) {
+  const boxOf = () => $('[data-scroll="gantt"]', root);
+  return {
+    atMin: () => zoom <= 1,
+    atMax: () => zoom >= MAX_ZOOM,
+    by(factor, clientX) {
+      const box = boxOf();
+      const area = $('.gt-area', root);
+      const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
+      if (!box || !area || next === zoom) return;
+      const edge = box.getBoundingClientRect().left + box.clientLeft;
+      const labels = $('.gt-labels', box).offsetWidth;
+      const x = Math.max(clientX ?? edge + box.clientWidth / 2, edge + labels);
+      const rect = area.getBoundingClientRect();
+      const share = Math.min(1, Math.max(0, (x - rect.left) / rect.width));
+      zoom = next;
+      update({});
+      const redrawn = $('.gt-area', root)?.getBoundingClientRect();
+      if (redrawn) boxOf().scrollLeft += redrawn.left + share * redrawn.width - x;
+      pan?.sync();
+    },
+  };
 }
 
 const defs = () =>
@@ -152,6 +188,7 @@ export function after(root, state) {
   svg.setAttribute('height', area.height);
   setHtml(svg, markup);
   relight(root, state.data.batch.crs);
+  pan?.sync();
 }
 
 // A resize or the font's arrival changes the rows' heights: the area is drawn again, once per frame.
@@ -165,10 +202,13 @@ export function mount(root) {
   let alive = true;
   document.fonts?.ready.then(() => alive && onResize());
   const stop = bindLight(root, rowsNow);
+  pan = bindPan(root, zooming(root));
   return () => {
     alive = false;
     window.removeEventListener('resize', onResize);
     cancelAnimationFrame(frame);
     stop();
+    pan.stop();
+    pan = null;
   };
 }

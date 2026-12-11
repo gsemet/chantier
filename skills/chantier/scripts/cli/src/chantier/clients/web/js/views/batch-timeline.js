@@ -3,13 +3,15 @@
 // each return. The lanes are HTML (a button per block) over one SVG for the grid, the lead's line
 // and the curves. The geometry is `model/timeline.js`, the lanes `batch-timeline-lanes.js`; the data
 // is the batch's `timeline` (`board/times.py`). A block's place and width go through `data-vars`, a
-// lane's colour through its class. A tab's module: `render`, `mount`, `after`.
+// lane's colour through its class. Its box pans and zooms (`ui/pan.js`, `batch-timeline-zoom.js`).
+// A tab's module: `render`, `mount`, `after`.
 import { $, $$, delegate, html, vars } from '../core/dom.js';
 import { hhmm, shortDate } from '../core/format.js';
 import { update } from '../core/store.js';
 import { steeringWord } from '../model/semantics.js';
 import { AIR, groupsOf, scaleOf, ticksOf } from '../model/timeline.js';
 import { t } from '../model/words.js';
+import { bindPan, panControls } from '../ui/pan.js';
 import { tag } from '../ui/parts.js';
 import {
   AXIS,
@@ -23,8 +25,11 @@ import {
   pos,
   RAIL_Y,
 } from './batch-timeline-lanes.js';
+import { zooming, zoomLevel } from './batch-timeline-zoom.js';
 
 const NOW_PILL = 64; // a tick label closer than this to the "now" line is not written
+let drawn = null; // the scale of the last render, for the zoom's bounds and anchor
+let pan = null; // the binding of `ui/pan.js`, while mounted
 
 // ----- the lead, the axis, the pauses -----
 
@@ -104,7 +109,8 @@ function svgOf(scale, ticks, height, rails, ctx) {
 export function render(state) {
   const batch = state.data.batch;
   const tl = batch.timeline;
-  const scale = tl ? scaleOf(tl.lanes, tl.pauses, state.now) : null;
+  const scale = tl ? scaleOf(tl.lanes, tl.pauses, state.now, zoomLevel()) : null;
+  drawn = scale;
   if (!scale) return html`<p class="note">${t('batch.tl_none')}</p>`;
   const rows = new Map(batch.crs.map((c) => [c.cr, c]));
   const ctx = { scale, rows, tab: (key) => (key === stop ? 0 : -1), curves: [], points: [] };
@@ -118,10 +124,12 @@ export function render(state) {
   const label = t('batch.tl_label');
   const bands = scale.bands.map((b) => band(b, scale));
   const canvas = html`<div class="tl-canvas" data-vars="${width}">${bands}${svgOf(scale, ticks, height, rails, ctx)}${axis(scale, ticks)}<div class="lane lead l0">${head}${chips}</div>${lanes}</div>`;
-  return html`<div class="tl" data-key="timeline"><div class="tl-scroll" data-scroll="timeline" role="group" aria-label="${label}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><p class="readout" data-key="tl-readout" aria-live="polite"></p><p class="note">${t('batch.tl_hint')}</p>`;
+  const boxName = t('batch.box_label', { view: label });
+  const hint = t('batch.tl_hint');
+  return html`<div class="vframe tl" data-key="timeline"><div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div></div>`;
 }
 
-// The read-out line under the view.
+// The read-out above the view, on the one line it shares with the hint.
 function say(root, text) {
   reading = text;
   const line = $('.readout', root);
@@ -224,10 +232,16 @@ export function mount(root) {
   const off = bind(root);
   root.addEventListener('scroll', onScroll, true);
   window.addEventListener('resize', onResize);
+  pan = bindPan(
+    root,
+    zooming(root, () => drawn),
+  );
   document.fonts?.ready.then(() => alive && update({}));
   return () => {
     alive = false;
     lastBox = null;
+    pan.stop();
+    pan = null;
     root.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onResize);
     for (const stopListening of off) stopListening();
@@ -248,4 +262,5 @@ export function after(root, state) {
     lastBox = id;
     toNow(root);
   }
+  pan?.sync();
 }

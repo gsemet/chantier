@@ -202,6 +202,8 @@ export default {
   'batch.legend_hint': 'hover for the legend',
   'prs.nothing': 'Nothing to review yet: no CR has handed back a PR that is ready to merge.',
   'batch.hover':
+    'Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. Hover a CR to see what it waits for; click to open its folder.',
+  'batch.graph_hover':
     'Hover a CR to see what it waits for and what waits for it; click to open its folder.',
   'prs.review': 'PRs to review',
   'prs.drafts': 'PRs in draft, not to merge yet',

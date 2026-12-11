@@ -1,12 +1,15 @@
 // The Batch page's Kanban: the batch's three folders, `1-pending`, `2-actives` and `3-done`, as three
 // columns of the project Kanban's CR cards. Pure and read-only: a card opens its folder, nothing is
 // dragged (the folders move by the CLI's lifecycle). A CR whose row has no `stage` among the three
-// (cancelled, or moved out by `order drop`) is in no column; the Graph tab still draws it.
+// (cancelled, or moved out by `order drop`) is in no column; the Graph tab still draws it. The board
+// is the box that pans sideways (`ui/pan.js`); its columns scroll themselves.
 //   kanbanBlock(state, rows) returns the panel's markup.
+//   kanbanTab is the tab's module: it binds the pan (`mount`) and brings its buttons in step (`after`).
 
 import { html } from '../core/dom.js';
 import { t } from '../model/words.js';
 import { column } from '../ui/column.js';
+import { bindPan, panControls } from '../ui/pan.js';
 import { crCard } from './kanban-cards.js';
 
 const number = (c) => Number.parseInt(String(c.cr).replace(/\D/g, ''), 10) || 0;
@@ -37,5 +40,19 @@ export function kanbanBlock(state, rows) {
         : html`<div class="none">${t('kanban.empty')}</div>`,
     });
   });
-  return html`<div class="kanban bkanban" data-key="bkanban"><div class="board">${columns}</div></div>`;
+  const boxName = t('batch.box_label', { view: t('batch.tab_kanban') });
+  return html`<div class="vframe kanban bkanban" data-key="bkanban"><div class="vbar">${panControls()}</div><div class="board" data-scroll="kanban" data-pan-box data-key="bkanban-box" tabindex="0" role="group" aria-label="${boxName}">${columns}</div></div>`;
 }
+
+let pan = null; // the binding of `ui/pan.js`, while mounted
+
+export const kanbanTab = {
+  mount(root) {
+    pan = bindPan(root);
+    return () => {
+      pan.stop();
+      pan = null;
+    };
+  },
+  after: () => pan?.sync(),
+};

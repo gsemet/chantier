@@ -7,9 +7,11 @@
   background-color: var(--panel);
 }
 
+/* `--z` (the zoom) widens the time area: 1 fits the box */
 .batch .gt {
   display: grid;
-  grid-template-columns: 240px minmax(400px, 1fr);
+  grid-template-columns: 240px minmax(calc(400px * var(--z, 1)), 1fr);
+  width: calc((100% - 240px) * var(--z, 1) + 240px);
   min-width: max-content;
 }
 
@@ -107,6 +109,7 @@
 
 @media (width <= 700px) {
   .batch .gt {
-    grid-template-columns: 220px minmax(400px, 1fr);
+    grid-template-columns: 220px minmax(calc(400px * var(--z, 1)), 1fr);
+    width: calc((100% - 220px) * var(--z, 1) + 220px);
   }
 }

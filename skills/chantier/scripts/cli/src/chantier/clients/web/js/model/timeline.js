@@ -1,5 +1,6 @@
-// The Batch Timeline's geometry, with no markup and no words: the time scale (12px a minute, a
-// recorded pause over 30 minutes folded), the quarter-hour ticks, the blocks of a run (very short
+// The Batch Timeline's geometry, with no markup and no words: the time scale (12px a minute at zoom
+// 1, a recorded pause over 30 minutes folded), the ticks (quarter hours, thinned when they would
+// overlap), the blocks of a run (very short
 // steps gathered), the groups of agents that run together. Times are milliseconds here; the batch's
 // `timeline` carries ISO instants.
 
@@ -13,14 +14,18 @@ export const TINY = 14; // a closed step narrower than this is not drawn at its 
 export const PIP = 8; // a lone tiny step's block
 export const PIP_MANY = 16; // the block of several tiny steps in a row
 const QUARTER = 15 * MINUTE;
+const TICK_PX = 64; // the room a tick's label needs
+const TICK_MIN = [15, 30, 60, 120, 180, 360, 720, 1440]; // the minutes between two ticks
 
 const ms = (iso) => Date.parse(iso);
 
 // A lane that has no step: the stack driver's and a QA driver's.
 export const isAgentLane = (unit) => unit === 'stack' || /^O-\d+/.test(unit);
 
-// The scale of a batch's lanes and pauses up to the server's instant; `null` with no start.
-export function scaleOf(lanes, pauses, nowIso) {
+// The scale of a batch's lanes and pauses up to the server's instant, at a zoom (1 is PX_PER_MIN;
+// only time stretches); `null` with no start. `x` places an instant, `at` finds the instant of a
+// place, `fit(room)` is the zoom at which the whole batch is `room` pixels wide.
+export function scaleOf(lanes, pauses, nowIso, zoom = 1) {
   const starts = lanes.flatMap((lane) => lane.runs.map((run) => ms(run.start)));
   if (!starts.length) return null;
   const start = Math.min(...starts);
@@ -35,7 +40,7 @@ export function scaleOf(lanes, pauses, nowIso) {
     .filter((band) => band.b > band.a)
     .map((band) => ({ ...band, fold: band.b - band.a > FOLD_OVER }));
   const folds = bands.filter((band) => band.fold);
-  const k = PX_PER_MIN / MINUTE;
+  const k = (PX_PER_MIN * zoom) / MINUTE;
   const x = (instant) => {
     const at = Math.min(Math.max(instant, start), now);
     let px = PAD;
@@ -49,16 +54,36 @@ export function scaleOf(lanes, pauses, nowIso) {
     }
     return px + (at - cur) * k;
   };
+  const at = (px) => {
+    let left = px - PAD;
+    let cur = start;
+    for (const f of folds) {
+      const run = (f.a - cur) * k;
+      if (left <= run) break;
+      left -= run;
+      if (left < FOLD_W) return f.a + ((f.b - f.a) * left) / FOLD_W;
+      left -= FOLD_W;
+      cur = f.b;
+    }
+    return Math.min(Math.max(cur + left / k, start), now);
+  };
+  const timed = folds.reduce((sum, f) => sum - (f.b - f.a), now - start);
+  const fit = (room) =>
+    ((room - PAD - AIR - folds.length * FOLD_W) * MINUTE) / (PX_PER_MIN * timed);
   const xNow = x(now);
-  return { start, now, bands, x, xNow, width: xNow + AIR };
+  return { start, now, bands, x, at, fit, pxPerMin: PX_PER_MIN * zoom, xNow, width: xNow + AIR };
 }
 
-// The ticks: every round quarter hour of the local clock, the hours stronger; none inside a fold.
+// The ticks: the round quarter hours of the local clock (fewer once their labels would overlap),
+// the hours stronger; none inside a fold.
 export function ticksOf(scale) {
+  const every = TICK_MIN.find((min) => min * scale.pxPerMin >= TICK_PX) ?? TICK_MIN.at(-1);
   const out = [];
   for (let m = Math.ceil(scale.start / QUARTER) * QUARTER; m < scale.now; m += QUARTER) {
+    const clock = new Date(m);
+    if ((clock.getHours() * 60 + clock.getMinutes()) % every) continue;
     if (scale.bands.some((b) => b.fold && m > b.a && m < b.b)) continue;
-    out.push({ at: m, x: scale.x(m), hour: new Date(m).getMinutes() === 0 });
+    out.push({ at: m, x: scale.x(m), hour: clock.getMinutes() === 0 });
   }
   return out;
 }

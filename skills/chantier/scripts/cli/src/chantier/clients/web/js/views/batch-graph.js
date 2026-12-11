@@ -108,7 +108,7 @@ const band = ([id, , key], rows, draw) =>
 // The graph of the live batch's rows, or of a closed record's (`recorded`: rows from `recordRows`).
 export function graphBlock(rows, batch, now, recorded = false) {
   const draw = recorded ? recordedNode : (c) => node(c, batch, now);
-  const hint = recorded ? '' : html`<p class="note">${t('batch.hover')}</p>`;
+  const hint = recorded ? '' : html`<p class="note">${t('batch.graph_hover')}</p>`;
   const all = ordered(rows);
   const bands = BANDS.map((b) => [b, all.filter(b[1])]).filter(([, r]) => r.length);
   return html`<div class="gscroll"><div class="graph" data-key="graph"><svg class="edges" aria-hidden="true"></svg>${bands.map(([b, r]) => band(b, r, draw))}<svg class="edges top" aria-hidden="true"></svg></div></div>${hint}`;

@@ -11,6 +11,8 @@ export default {
   'mr.home.open_prs': 'MR ouvertes',
   'mr.home.review_go': 'MR prêtes à merger',
   'mr.home.draft': '{n} MR en draft',
+  'mr.batch.prs_open': 'Afficher les MR',
+  'mr.batch.prs_close': 'Masquer les MR',
   'mr.prs.nothing': "Rien à revoir pour l'instant : aucune CR n'a rendu de MR prête à merger.",
   'mr.prs.review': 'MR à revoir',
   'mr.prs.drafts': 'MR en draft, pas encore à merger',

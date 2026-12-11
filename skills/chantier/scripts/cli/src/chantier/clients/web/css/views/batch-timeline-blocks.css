@@ -1,4 +1,4 @@
-/* The Batch Timeline's blocks, waits and labels, the lead's counts and what sits below the view.
+/* The Batch Timeline's blocks, waits and labels, the lead's counts and the way back to "now".
    Their place and width come from `--x` and `--w`; their colour is the lane's, as `currentColor`. */
 
 /* blocks */
@@ -132,14 +132,7 @@
   left: auto;
 }
 
-/* below the view */
-.batch .readout {
-  min-height: 20px;
-  margin: var(--space-2) 0 0;
-  color: var(--ink2);
-  font-size: var(--text-small);
-}
-
+/* the way back to "now", over the box */
 .batch .tl-jump {
   position: absolute;
   right: 12px;
