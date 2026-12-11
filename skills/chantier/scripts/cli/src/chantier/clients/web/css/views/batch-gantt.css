@@ -1,6 +1,7 @@
-/* The Batch Gantt: the label cards on the left (they stay put when the area scrolls), the time area
-   on the right, one SVG over it; the SVG is the graph's `svg.edges`, so the arrows and the light are
-   shared. The bars take their state's colour, the open one is hatched. */
+/* The Batch Gantt: the CRs' two-line rows on the left (they stay put when the area scrolls), the
+   time area on the right, one SVG over it; the SVG is the graph's `svg.edges`, so the arrows and the
+   light are shared. A bar takes its CR's lane colour, as on the Timeline, the open segment hatched;
+   only the end mark and the cross say a state. The board's tooltip stands over a bar's part. */
 .batch .gscroll[data-scroll="gantt"] {
   overflow-x: auto;
   background-image: none;
@@ -21,7 +22,6 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   padding: 0 var(--space-2) var(--space-3) var(--space-2);
   border-right: 1px solid var(--line);
   background: var(--panel);
@@ -30,6 +30,51 @@
 .batch .gt-axis {
   flex: none;
   height: 22px;
+}
+
+/* a row: the CR's chip, state and PR, then its title on the full width */
+.batch .gt-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-off-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.batch .gt-row + .gt-row {
+  border-top: 1px solid var(--line);
+}
+
+.batch .gt-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+/* in a narrow row the CR's chip gives way, never the state or the PR */
+.batch .gt-head .tag {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.batch .gt-head .sb {
+  flex: none;
+  margin-left: 0;
+}
+
+.batch .gt-pr {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--text-small);
+}
+
+.batch .gt-name {
+  overflow: hidden;
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .batch .gt-area {
@@ -57,15 +102,62 @@
   stroke-width: 1.5;
 }
 
-.batch .hatch {
-  stroke: currentcolor;
-  stroke-width: 2;
-}
-
+/* the parts of a bar take the pointer: the SVG's own does not */
 .batch .seg,
 .batch .mark,
 .batch .cross {
   pointer-events: all;
+}
+
+/* a bar takes its CR's lane colour, as on the Timeline; with no lane, the neutral ink */
+.batch .gt-svg .l1 {
+  color: var(--lane-1);
+  --tint: var(--lane-1-tint);
+}
+
+.batch .gt-svg .l2 {
+  color: var(--lane-2);
+  --tint: var(--lane-2-tint);
+}
+
+.batch .gt-svg .l3 {
+  color: var(--lane-3);
+  --tint: var(--lane-3-tint);
+}
+
+.batch .gt-svg .l4 {
+  color: var(--lane-4);
+  --tint: var(--lane-4-tint);
+}
+
+.batch .gt-svg .l5 {
+  color: var(--lane-5);
+  --tint: var(--lane-5-tint);
+}
+
+.batch .gt-svg .l6 {
+  color: var(--lane-6);
+  --tint: var(--lane-6-tint);
+}
+
+.batch .gt-svg .nolane {
+  color: var(--ink3);
+  --tint: var(--line);
+}
+
+.batch .gt-svg .seg {
+  stroke: currentcolor;
+  stroke-width: 1;
+}
+
+.batch .gt-svg .seg:not(.open),
+.batch .gt-svg .hatch-bg {
+  fill: var(--tint);
+}
+
+.batch .hatch {
+  stroke: currentcolor;
+  stroke-width: 2;
 }
 
 .batch .cross line {
@@ -73,38 +165,50 @@
   stroke-width: 1.6;
 }
 
-.batch .gt-svg .blocked {
-  color: var(--state-blocked);
+/* only the markers say a state */
+.batch .gt-svg .mark.merged,
+.batch .gt-svg .mark.done {
+  color: var(--state-merged);
 }
 
-.batch .gt-svg .working,
-.batch .gt-svg .findings {
-  color: var(--state-working);
-}
-
-.batch .gt-svg .ready {
-  color: var(--state-ready);
-}
-
-.batch .gt-svg .draft {
-  color: var(--state-draft);
-}
-
-.batch .gt-svg .local {
-  color: var(--state-local);
-}
-
-.batch .gt-svg .waits {
-  color: var(--state-waits);
-}
-
-.batch .gt-svg .queued {
+.batch .gt-svg .mark.queued,
+.batch .gt-svg .cross {
   color: var(--state-queued);
 }
 
-.batch .gt-svg .merged,
-.batch .gt-svg .done {
-  color: var(--state-merged);
+/* the tooltip: the title row's tips' look, placed by `--tip-x` and `--tip-y` */
+.batch .gt-frame {
+  position: relative;
+}
+
+.batch .gt-tip {
+  position: absolute;
+  top: var(--tip-y, 0);
+  left: var(--tip-x, 0);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-off-6);
+  width: max-content;
+  max-width: min(300px, 100%);
+  padding: var(--space-off-10) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
+.batch .gt-tip[hidden] {
+  display: none;
+}
+
+.batch .gt-tip-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-weight: 600;
 }
 
 @media (width <= 700px) {

@@ -201,8 +201,6 @@ export default {
   'batch.legend': 'États et flèches',
   'batch.legend_hint': 'survolez pour la légende',
   'prs.nothing': "Rien à revoir pour l'instant : aucune CR n'a rendu de PR prête à merger.",
-  'batch.hover':
-    "Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Survole un CR pour voir ce qu'il attend ; clique pour ouvrir son dossier.",
   'batch.graph_hover':
     "Survole un CR pour voir ce qu'il attend et qui l'attend ; clique pour ouvrir son dossier.",
   'prs.review': 'PR à revoir',

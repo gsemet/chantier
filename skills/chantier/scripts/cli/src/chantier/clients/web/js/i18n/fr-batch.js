@@ -37,6 +37,10 @@ export default {
   'batch.gantt_now': 'maintenant',
   'batch.gantt_not_started': 'Pas commencé',
   'batch.gantt_span': '{from} – {to}',
+  'batch.gantt_lasted': 'Durée : {d}',
+  'batch.gantt_ended': 'Terminé à {time}',
+  'batch.gantt_hint':
+    "Survole ou touche une barre pour voir son état et ses heures. Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Survole un CR pour voir ce qu'il attend ; clique pour ouvrir son dossier.",
   'timecard.title': 'CARTE DE POINTAGE',
   'timecard.number': 'N° {n}',
   'timecard.coder': 'codeur',

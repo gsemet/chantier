@@ -19,6 +19,12 @@ const TICK_MIN = [15, 30, 60, 120, 180, 360, 720, 1440]; // the minutes between 
 
 const ms = (iso) => Date.parse(iso);
 
+const COLORS = 6; // the lane colours cycle through six pairs
+
+// The class of a lane's colour pair, by its place among the batch's lanes: the Timeline's lanes and
+// the Gantt's bars read it, so a CR has one colour on both.
+export const laneClass = (index) => `l${(index % COLORS) + 1}`;
+
 // A lane that has no step: the stack driver's and a QA driver's.
 export const isAgentLane = (unit) => unit === 'stack' || /^O-\d+/.test(unit);
 
