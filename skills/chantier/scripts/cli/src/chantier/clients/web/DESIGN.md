@@ -64,7 +64,8 @@ fails when the table and `tokens.css` disagree.
   end at the bar's top. The bar is as tall as `--bar-height`, its one source, and every layer that
   floats above it (the toast, `css/dialog.css`; the selection bar, `css/views/postit.css`) is offset
   by that token, so it clears the bar. A view whose columns scroll in themselves
-  (Triage, `.view:has(> .triage)`) is as tall as the main area leaves it, at every width.
+  (Triage, `.view:has(> .triage)`) is as tall as the main area leaves it, at every width, and so
+  is a live batch's Timeline, Gantt and Kanban (`.view:has(> .batch.fill)`, "The Batch views").
 - **The reference look.** This file describes the column, the card and the chip in words only; no
   picture ships in the package, and a pull request's screenshots are the visual record.
 
@@ -426,9 +427,11 @@ The Timeline is the Batch page's third tab, between the Graph and the Gantt (`js
 its geometry in `js/model/timeline.js`, its sheet `css/views/batch-timeline.css`). It draws the
 agents the steering session started, from the batch's `timeline` (`board/times.py`).
 
-- One canvas that scrolls sideways, 12px a minute, from the first start to the "now" line, with 44px of
-  air after it. The view opens on "now" the first time it is drawn in a page load, and a live redraw
-  keeps the place; a "now" chip shows while the line is out of view and brings it back.
+- One canvas that scrolls sideways and up and down in its own box, 12px a minute at zoom 1 (from the
+  scale at which the whole batch fits up to four times that, "The Batch views"), from the first start
+  to the "now" line, with 44px of air after it. The view opens on "now" the first time it is drawn in
+  a page load, and a live redraw keeps the place; a "now" chip shows while the line is out of view
+  and brings it back.
 - The lead (the Foreman, or the Chief of Staff in direct mode) is the first lane, in the accent: a solid
   line while a group of agents runs, dotted between two groups, with the `returned/started` count.
 - One lane per CR taken, then the stack driver and the QA drivers. A lane's colour is one of six pairs
@@ -443,15 +446,57 @@ agents the steering session started, from the batch's `timeline` (`board/times.p
 - A recorded pause is a hatched band across the lanes; one over 30 minutes is folded to 150px.
 - A start and a return are curves between the lead's line and the lane. Hovering or focusing a lane
   lights its curves and dims the others.
-- The read-out under the view says what the pointer or the focus is on; a block's tooltip says the same.
-- The keyboard: one tab stop; the arrows move between blocks and lane heads (left and right along the
-  page, up and down to the nearest block of the next lane); Enter on a CR's head opens its folder.
+- The read-out says what the pointer or the focus is on, in the one line above the box where the hint
+  is while it says nothing; a block's tooltip says the same.
+- The keyboard: the arrows move between blocks and lane heads, which are one tab stop (left and right
+  along the page, up and down to the nearest block of the next lane); Enter on a CR's head opens its
+  folder. The box is a tab stop of its own, before them, where Left and Right scroll it.
 - The colour pairs are checked at 4.5:1 (ink on tint) by the shipped-files test.
 - A position and a width go through `data-vars` (`--x`, `--w`), never a `style` attribute (the CSP
   forbids it); a margin cannot take a custom property, so a gap is a spacer element.
 - On a phone the tab bar scrolls sideways (five tabs) and the selected tab is brought into view; the
   Graph stays the default tab there. A closed batch keeps no events: its Timeline tab shows the same
   note as the Gantt.
+
+## The Batch views: height, navigation and zoom
+
+The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;
+sheet `css/views/batch-views.css`). The Graph and the time cards scroll with the page, and a closed
+batch's record too.
+
+**Height.** The view takes what is left under the title, the figures and the tabs, and the page does
+not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
+`100dvh`, never `100vh`; the rest is flex. Each view has one box that scrolls in itself: the
+Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
+cards. A very low window keeps 200px of view and lets the page scroll.
+
+**The PR column.** Above 1100px it stands beside the view and scrolls in itself. At 1100px and less
+it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes
+its room from the view and scrolls in itself; it stays as left through redraws and tab changes.
+
+**The line above the box.** The hint, or on the Timeline the read-out while it says something, is one
+line with an ellipsis, so it never moves the box (`aria-live="polite"` on the read-out). The view's
+buttons end it: left and right, and on the Timeline and the Gantt zoom out and in (`ui/pan.js`).
+
+**Navigation.** Everything that scrolls a box:
+
+- A drag of its background with a mouse or a pen (`grab`, then `grabbing`). A block, a card, a lane
+  head, a link or a button is not background, and a drag that moved opens nothing. A finger scrolls
+  the box itself.
+- The left and right buttons, by most of the box's visible width, smooth unless reduced motion is
+  asked for. A button at its end is disabled; with nothing to scroll sideways the two are hidden.
+- Left and Right while the box itself holds the focus (`tabindex="0"` and an `aria-label`), by the
+  same step. Elsewhere the arrows keep their meaning (the Timeline's blocks, the tab bar).
+- Shift and the wheel. A vertical wheel without Shift is never turned sideways.
+
+**Zoom** (Timeline, Gantt). From the scale at which the whole batch fits the box up to four times
+that of zoom 1, with the two buttons, Ctrl and the wheel (a trackpad's pinch) and, where there is no
+touch screen, Safari's gestures. The instant under the pointer stays in place; with the buttons, the
+instant at the box's middle. The level is kept for the page load. The Timeline scales the time only:
+folds, pips and lanes keep their size, and the ticks thin so their labels stay apart. The Gantt
+widens its time area; its CR labels keep their width and stick to the left.
+
+A redraw keeps the box's place (`data-scroll`).
 
 ## The Batch page on a phone
 
@@ -461,7 +506,8 @@ At 760px or less (`@media (max-width: 760px)`):
   figure only: the sub-line and the Spent meter are hidden. Home, Costs and History keep their
   tiles.
 - The open tab comes right below the figures, and the PR column below the open tab (from 1100px
-  down already, where the graph's column would be too narrow beside it).
+  down already, where the graph's column would be too narrow beside it). On a live batch's
+  Timeline, Gantt and Kanban the PR column is the panel above the view instead ("The Batch views").
 - The graph's card is lighter (the card's `lite` variant): its folder chip and its band go, but a
   merged CR's age and gate; it keeps its number, the "next" tag, its folder label, its burst, its
   state badge, its title and its step line, and a tap opens the CR as on desktop.

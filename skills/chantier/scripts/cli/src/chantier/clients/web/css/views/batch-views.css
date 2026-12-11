@@ -1,0 +1,227 @@
+/* The Batch's three wide views (Timeline, Gantt, Kanban): each fills what the main area leaves under
+   the title, the figures and the tabs, and its one box scrolls in itself (DESIGN.md "The Batch
+   views"). The line above the box carries the hint or the read-out and the view's pan and zoom
+   buttons; at 1100px and less the PR column is a panel above the view. Linked after the views'
+   sheets, whose rules it completes. */
+
+/* the page does not scroll on these tabs: the view ends at the window's end, or at the phone's bar */
+.view:has(> .batch.fill) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.view > .batch.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.batch.fill > .bhead {
+  flex: none;
+}
+
+.batch.fill > .bwrap {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.batch.fill .gcol {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.batch.fill .tabs {
+  flex: none;
+}
+
+/* the view takes what is left; the floor keeps it usable on a very low window */
+.batch.fill [role="tabpanel"] {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 200px;
+}
+
+.batch.fill .vframe {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* beside the view, a long PR column scrolls in itself */
+.batch.fill .prs {
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* the line above the box: the words on the left, one line, the controls on the right */
+.batch .vbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* a view with nothing to say and nothing to press has no line (the Kanban whose columns fit) */
+.batch .vbar:not(:has(button:not([hidden]), .vline)) {
+  display: none;
+}
+
+.batch .vline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch .readout {
+  color: var(--ink2);
+}
+
+/* the read-out takes the hint's place while it says something */
+.batch .readout:not(:empty) ~ .vhint {
+  display: none;
+}
+
+.batch .vctl {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.batch .vctl button {
+  justify-content: center;
+  min-width: 28px;
+  min-height: 24px;
+}
+
+.batch .vctl button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.batch .vctl button[hidden] {
+  display: none;
+}
+
+/* the boxes: what scrolls, dragged by its background */
+.batch [data-pan-box]:focus-visible {
+  outline-offset: -2px;
+}
+
+.batch .can-pan {
+  cursor: grab;
+}
+
+.batch .panning,
+.batch .panning * {
+  cursor: grabbing;
+  user-select: none;
+  scroll-snap-type: none;
+}
+
+.batch .tl .vbody {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.batch .tl-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.batch .tl-canvas {
+  min-height: 100%;
+}
+
+.batch.fill .gscroll[data-scroll="gantt"] {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.batch .gt {
+  min-height: 100%;
+}
+
+/* the board scrolls sideways only; each column's body scrolls up and down */
+.batch.fill .bkanban .board {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: hidden;
+}
+
+/* the PR panel above the view: closed, its header line; open, it takes its room and scrolls */
+.batch .prpanel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0 0 var(--space-3);
+}
+
+.batch .prpanel.open {
+  flex: 0 1 auto;
+}
+
+.batch .prtoggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-off-6);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--col-fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-off-13-5);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.batch .prtoggle .c {
+  margin-left: auto;
+  color: var(--ink3);
+  font-weight: 500;
+}
+
+.batch .prtoggle .svgi {
+  transform: rotate(-90deg);
+}
+
+.batch .prpanel.open .prtoggle .svgi {
+  transform: none;
+}
+
+.batch .prbody {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* the header says what the column's own title says */
+.batch .prbody .prcol h3 {
+  display: none;
+}
