@@ -139,7 +139,7 @@ def phase_text(c: CrEntry) -> str | None:
     n = _round(c)
     word = _PHASE_WORDS.get(c.phase, c.phase)
     detail = c.phase_detail or ""
-    if c.phase in {"coder", "inspector"}:
+    if c.phase in {"study", "coder", "inspector"}:
         return f"{word} r{n}"
     if c.phase == "review":
         return f"{detail} r{n}".strip()

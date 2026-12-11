@@ -105,7 +105,7 @@ def cr_facts(
         *facts[:at],
         *_archive_rule(facts[at - 1 : at], c),
         *facts[at:],
-        *([] if no_pr.is_study(c) else [_workers_line(batch, c)]),  # a study starts no child
+        *([_workers_line(batch, c)] if no_pr.opens_pr(c) else []),  # a plain study: no child
     ]
 
 
@@ -146,8 +146,13 @@ def unit_facts(
 
 
 def _workers_line(batch: str, c: CrEntry) -> str:
-    """The `brief` command for the roles `roles.yaml` says a Driver starts, in the file's order."""
-    started = ", ".join(r.name for r in load_roles() if "driver" in r.started_by)
+    """The `brief` command for the roles `roles.yaml` says a Driver starts, in the file's order;
+    for a study with a PR, those of them it marks `study_pr`."""
+    started = ", ".join(
+        r.name
+        for r in load_roles()
+        if "driver" in r.started_by and (r.study_pr or not no_pr.is_study(c))
+    )
     return f"workers: $CHANTIER brief <role> {c.id} --batch {batch} (roles: {started})"
 
 
@@ -184,16 +189,16 @@ def _cr_facts_head(
     lines += _status_lines(d, c)
     if wait_text := wait_view.wait_line(repo, d, c):
         lines.append(wait_text)
-    if c.kind != "release" and not no_pr.is_study(c):
+    if c.kind != "release" and no_pr.opens_pr(c):
         lines += gate_lines(repo, batch, d, c)
     lines += _gate_log(folder)
     return lines
 
 
 def _worktree_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str]) -> str:
-    """The CR's `worktree:` line: its branch and base; a study's is a detached worktree, its
+    """The CR's `worktree:` line: its branch and base; a plain study's is a detached worktree, its
     Driver's own, with no branch."""
-    if no_pr.is_study(c):
+    if not no_pr.opens_pr(c):
         return f"worktree: {c.worktree} (detached, the study Driver's own, removed at its end)"
     line = f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
     return (
@@ -206,8 +211,8 @@ def _external_lines(repo: Repo, c: CrEntry) -> list[str]:
     if not repo.external:
         return []
     clone = f"clone: {repo.clone.as_posix()} (`git -C` it to create the worktree)"
-    if no_pr.is_study(c):
-        return [clone]  # a study has no PR, so no archive
+    if not no_pr.opens_pr(c):
+        return [clone]  # no PR, so no archive
     path = archive_path(repo, c)
     return [clone, f"archive: in the PR at {path}" if path else "archive: not in the PR"]
 

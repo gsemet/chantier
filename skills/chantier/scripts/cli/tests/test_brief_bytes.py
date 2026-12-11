@@ -35,6 +35,8 @@ CR-613 added the issue Griller's figure and raised the Chief of Staff's by its l
 Griller's asks and the state comment's `/chantier` word.
 CR-618 raised the Griller's by the card's lines on the surface server an isolated Griller offers and
 on its watcher.
+CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both Grillers' by the
+lines on a study that ends with a PR.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -53,22 +55,22 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 7_750,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
-    "study-driver": 4_600,
+    "study-driver": 5_000,
     "coder": 4_400,
     "conflict-resolver": 4_200,
     "debugger": 4_000,
-    "inspector": 5_500,
+    "inspector": 5_700,
     "investigator": 4_200,
     "verifier": 8_600,
     "spec-writer": 3_300,
     "spec-critic": 3_000,
-    "board-griller": 3_000,
+    "board-griller": 3_100,
     "retro-critic": 3_000,
     "study-reviewer": 2_400,
     "demo-explorer": 3_000,
     "issue-griller": 5_700,
-    "chief-of-staff": 11_300,
-    "griller": 7_200,
+    "chief-of-staff": 11_400,
+    "griller": 7_300,
     "foreman": 7_600,
 }
 

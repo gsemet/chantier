@@ -78,42 +78,38 @@ def driver_table() -> list[list[str]]:
     return rows
 
 
-def driver_row(host: str, started: str, kind: str | None = None) -> DriverRow:
-    """The table's row for `started` (`take <cr>` with the CR's `kind`, `take stack` or
-    `order qa`), checked against the role's agent file on the host. A missing row or agent file
-    is an error that names it: the plugin's files are out of step, never a fallback. Call it
-    before any state changes."""
+PR_CELL = "; with a PR: "  # in a cell: the value for a study that ends with a PR
+
+
+def _cell(cells: list[str], at: int, pr: bool) -> str:
+    """A table cell's value, lower-case: of a study with a PR, what follows `PR_CELL`."""
+    plain, _, with_pr = cells[at].partition(PR_CELL)
+    return (with_pr if pr and with_pr else plain).strip("`").lower()
+
+
+def driver_row(host: str, started: str, kind: str | None = None, pr: bool = False) -> DriverRow:
+    """The table's row for `started` (`take <cr>` with the CR's `kind`, and `pr` for a study with
+    a PR; `take stack` or `order qa`), checked against the role's agent file on the host. A
+    missing row or agent file is an error that names it: the plugin's files are out of step,
+    never a fallback. Call it before any state changes."""
     out_of_step = "the plugin's files are out of step"
     for cells in driver_table():
         ticks = BACKTICKED.findall(cells[1])
         if not ticks or ticks[0] != started or (started == "take <cr>" and kind not in ticks[1:]):
             continue
         role = cells[0].strip("`")
+        writes, team = _cell(cells, 3, pr) != "none", _cell(cells, 4, pr) != "none"
+        rewrites = _cell(cells, 5, pr)
         if host == "t3code":
             found = next((r for r in load_roles() if r.name == role), None)
             if found is not None and found.first is not None:
-                return DriverRow(
-                    role,
-                    found.card,
-                    cells[3].strip("`").lower() != "none",
-                    cells[4].strip("`").lower() != "none",
-                    cells[5].strip("`").lower(),
-                    found.first,
-                    "",
-                )
+                return DriverRow(role, found.card, writes, team, rewrites, found.first, "")
         pattern = re.compile(rf"Prompt starts with: `(chantier {re.escape(role)} for [^`]*)`")
         for p in _agent_files(host)[1]:
             text = p.read_text(encoding="utf-8")
             if (m := pattern.search(text)) and "Started by the steering session" in text:
-                return DriverRow(
-                    role,
-                    next(r.card for r in load_roles() if r.name == role),
-                    cells[3].strip("`").lower() != "none",
-                    cells[4].strip("`").lower() != "none",
-                    cells[5].strip("`").lower(),
-                    m[1],
-                    text,
-                )
+                card = next(r.card for r in load_roles() if r.name == role)
+                return DriverRow(role, card, writes, team, rewrites, m[1], text)
         raise ChantierError(
             f"no agent file for the {role} on the {host} host ({started}): {out_of_step}"
         )

@@ -154,6 +154,11 @@ CASES: dict[str, tuple[list[EventRecord], CrEntry, dict[str, Any]]] = {
             ]
         },
     ),
+    "study-with-pr": (
+        [ev("09:01:00", "take"), ev("09:02:00", "round", round=1)],
+        CrEntry(id="CR-1", status="working", kind="study", study_pr=True),
+        {"rounds": [{"n": 1, "coder_at": at("09:02:00"), "inspector_at": None, "study": True}]},
+    ),
 }
 
 
@@ -201,6 +206,22 @@ TIMELINES: dict[str, tuple[list[EventRecord], list[CrEntry], list[Any], list[Any
                         ],
                     )
                 ],
+            }
+        ],
+        [],
+    ),
+    "study-with-pr-has-no-coder": (
+        [
+            ev("09:00:00", "take"),
+            ev("09:02:00", "round", round=1),
+            ev("09:02:00", "phase", phase="study"),
+        ],
+        [CrEntry(id="CR-1", status="working", kind="study", study_pr=True)],
+        [
+            {
+                "unit": "CR-1",
+                "ended": None,
+                "runs": [run("09:00:00", None, None, [step("study", "09:02:00", None, 1)])],
             }
         ],
         [],

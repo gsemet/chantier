@@ -27,7 +27,7 @@ function lines(times) {
     const insp = r.inspector_at
       ? stamp(at(r.inspector_at), 'insp')
       : html`<span class="tc-stamp">…</span>`;
-    return html`<div class="tc-line"><b class="tc-r">R${r.n}</b>${stamp(at(r.coder_at), 'coder')}${insp}</div>`;
+    return html`<div class="tc-line"><b class="tc-r">R${r.n}</b>${stamp(at(r.coder_at), r.study ? 'study' : 'coder')}${insp}</div>`;
   });
   if (!times.verifier_at && !times.verdict_at) return rounds;
   const word = String(times.verdict).toUpperCase() === 'VERIFIED' ? 'verified' : 'unverified';

@@ -114,7 +114,7 @@ def _open_owner(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
 def candidates(crs: list[CrEntry], c: CrEntry, mode: str | None) -> list[CrEntry]:
     """A dependent's candidates, in this order: in a series batch the open CR whose branch its
     `start_on` names (once it left `queued`), then its open `after` CRs in the order of `after`;
-    no study (it has no branch to stand on)."""
+    no study (it stands in no chain)."""
     found = {x.id: x for x in crs}
     out: list[CrEntry] = []
     if mode == "series" and c.status != "queued" and (owner := _open_owner(crs, c)):

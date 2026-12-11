@@ -31,7 +31,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of")
+OPTIONAL = ("session_model", "models_of", "study_pr")
 OUT_OF_STEP = "the plugin files are out of step"
 
 
@@ -51,7 +51,8 @@ class Role:
     names for the other roles (`None`: every row); `commands` the chantier commands the role
     runs, spelled as `chantier --help` prints them, which `help --for` lists; `session_model` a
     session, not an agent, whose model and effort a `chantier.yaml` sets; `models_of` the role
-    whose model and escalation lists (and effort) this one reads, having none of its own."""
+    whose model and escalation lists (and effort) this one reads, having none of its own;
+    `study_pr` a Driver's role that a study with a PR starts too."""
 
     name: str
     kind: str
@@ -67,6 +68,7 @@ class Role:
     hosts: dict[str, HostSpec]
     session_model: bool = False
     models_of: str | None = None
+    study_pr: bool = False
 
 
 def roles_file() -> Path:
@@ -106,6 +108,14 @@ def _host(where: str, name: str, value: Any) -> HostSpec:
     return HostSpec(wrapper, _strings(where, f"hosts.{name}.tools", value["tools"]))
 
 
+def _flag(where: str, raw: dict[str, Any], field: str) -> bool:
+    """An optional field that is true or false; false when absent."""
+    value = raw.get(field, False)
+    if not isinstance(value, bool):
+        raise _bad(where, f"{field}: true or false expected")
+    return value
+
+
 def _role(index: int, raw: Any) -> Role:
     where = f"role {index + 1}"
     if not isinstance(raw, dict):
@@ -123,9 +133,7 @@ def _role(index: int, raw: Any) -> Role:
         raise _bad(where, f"hosts: exactly {', '.join(HOSTS)} expected")
     first = raw["first"]
     rows = raw["rows"]
-    session = raw.get("session_model", False)
-    if not isinstance(session, bool):
-        raise _bad(where, "session_model: true or false expected")
+    session = _flag(where, raw, "session_model")
     models_of = raw.get("models_of")
     if models_of is not None:
         models_of = _text(where, "models_of", models_of)
@@ -146,6 +154,7 @@ def _role(index: int, raw: Any) -> Role:
         hosts={h: _host(where, h, hosts[h]) for h in HOSTS},
         session_model=session,
         models_of=models_of,
+        study_pr=_flag(where, raw, "study_pr"),
     )
 
 

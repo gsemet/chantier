@@ -28,8 +28,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # cards raises a figure in the same PR, or removes as much text elsewhere. Each figure is its
 # measure rounded up to the next 100 bytes, made by CR-617 on its base, a80a694e, with its edits.
 # CR-618 raised both by its lines on the surface server an isolated Griller starts and its watcher.
-TOPICS_TOTAL = 364_600
-REFERENCES_TOTAL = 683_500
+# CR-623 raised both by the `study-pr` topic and the cards' lines on a study with a PR.
+TOPICS_TOTAL = 367_800
+REFERENCES_TOTAL = 688_300
 
 
 def _run(

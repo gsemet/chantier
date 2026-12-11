@@ -171,6 +171,8 @@ def join_cr(b: Batch, item: str, kind: str = "change") -> tuple[CrEntry, str | N
         c = new_entry(b, cr_id, title, kind)
         c.path, c.specification = repo.rel(cdir), spec
         b.record.append("crs", c)
+    if prepared.study_pr or c.study_pr:  # written only for one that is, or was
+        c.study_pr = prepared.study_pr
     if found is not None:
         c.waits = waits.carried(c.waits if held is not None else None, found)
         b.consume(cdir / waits.FILE)

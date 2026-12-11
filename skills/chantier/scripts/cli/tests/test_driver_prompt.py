@@ -14,7 +14,7 @@ from test_plugin_files import DRIVERS, _front, agent_file
 from chantier.commands.brief_start import MARK
 from chantier.core import files
 from chantier.core.errors import EXIT_PRECONDITION
-from chantier.driver_prompt import BACKTICKED, driver_table
+from chantier.driver_prompt import BACKTICKED, PR_CELL, driver_table
 from chantier.roles_data import load_roles
 
 COMMAND_ARGUMENTS = {"<command>", "<role>", "<cr>", "<crs>", "<name>", "<rule>", "<n>"}
@@ -37,10 +37,13 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
         card = cells[2].strip("`")
         assert card == next(r.card for r in load_roles() if r.name == role)
         assert (SKILL / "references" / card).is_file()
-        assert cells[3].strip("`") == "none" or role == "cr-driver"
-        assert cells[4] in {"yes", "none"}
-        assert (cells[5] == "none") == (role in {"qa-driver", "study-driver"})
-        assert cells[5] in {"own branch", "batch branches", "none"}
+        plain, _, with_pr = zip(*(c.partition(PR_CELL) for c in cells[3:6]), strict=True)
+        assert bool(any(with_pr)) == (role == "study-driver")
+        assert plain[0].strip("`") == "none" or role == "cr-driver"
+        assert plain[1] in {"yes", "none"} and with_pr[1] in {"yes", ""}
+        assert (plain[2] == "none") == (role in {"qa-driver", "study-driver"})
+        assert plain[2] in {"own branch", "batch branches", "none"}
+        assert with_pr[2] in {"own branch", ""}
         head = _front(agent_file(role, host))[0]["description"]
         assert "Started by the steering session" in head
         assert f"Prompt starts with: `chantier {role} for " in head

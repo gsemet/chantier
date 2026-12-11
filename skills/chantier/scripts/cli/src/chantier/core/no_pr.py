@@ -21,28 +21,74 @@ NOT_VERIFIED = "NOT VERIFIED"
 NO_VERDICT = "no verdict"
 FINDINGS_READY = "findings ready"  # a CR handed back ready with no PR, in every ready CR's place
 WARNING = "warning: "
-STUDY = "study"  # the kind of a CR whose result is a report, never a PR
+STUDY = "study"  # the kind of a CR whose result is a report; it opens a PR only with `pr: yes`
 STUDY_REPORT = "04-study-report.md"  # a study's report, in its CR's folder
 STUDY_LINE = re.compile(r"^kind:[ \t]*study[ \t\r]*$", re.MULTILINE)
+PR_LINE = re.compile(r"^pr:[ \t]*yes[ \t\r]*$", re.MULTILINE)
+DELIVERED = re.compile(r"^##[ \t]+Delivered by the PR[ \t\r]*$", re.MULTILINE)
+
+
+def _header(text: str) -> str:
+    """What stands under a specification's title, before its first section."""
+    return re.split(r"^##\s", text, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 def says_study(text: str) -> bool:
     """A specification marked a study: its `kind: study` line, under the title, before the first
     section."""
-    header = re.split(r"^##\s", text, maxsplit=1, flags=re.MULTILINE)[0]
-    return STUDY_LINE.search(header) is not None
+    return STUDY_LINE.search(_header(text)) is not None
+
+
+def says_pr(text: str) -> bool:
+    """A `pr: yes` line under the title. It has an effect on a study only (`says_study_pr`)."""
+    return PR_LINE.search(_header(text)) is not None
+
+
+def says_study_pr(text: str) -> bool:
+    """A study that ends with a PR: its `kind: study` and `pr: yes` lines."""
+    return says_study(text) and says_pr(text)
+
+
+def study_marks(text: str) -> tuple[bool, bool]:
+    """`says_study` and `says_study_pr`, in the order of the record's two fields."""
+    return says_study(text), says_study_pr(text)
+
+
+def delivered_by_pr(text: str) -> list[str]:
+    """The paths a study's `## Delivered by the PR` section lists: of each bullet, its first
+    backticked word, else the text before a colon."""
+    found = DELIVERED.search(text)
+    if found is None:
+        return []
+    section = re.split(r"^##\s", text[found.end() :], maxsplit=1, flags=re.MULTILINE)[0]
+    paths = []
+    for line in section.splitlines():
+        if bullet := re.match(r"^[-*][ \t]+(.+)$", line.rstrip()):
+            quoted = re.search(r"`([^`]+)`", bullet[1])
+            paths.append(quoted[1] if quoted else bullet[1].partition(":")[0].strip())
+    return paths
 
 
 def is_study(c: CrEntry) -> bool:
     return c.kind == STUDY
 
 
+def opens_pr(c: CrEntry) -> bool:
+    """Every CR but a plain study: it has a branch and a worktree, and ends with a PR."""
+    return not is_study(c) or c.study_pr
+
+
+def none_opened(c: CrEntry) -> str:
+    """The warning of a study that asked for a PR and was handed back with none."""
+    return f'{c.id}\'s specification asks for a PR ("pr: yes"); handed back with none'
+
+
 def refuse_study(c: CrEntry) -> None:
-    """Refuse a step that ships a PR: a study opens none."""
-    if is_study(c):
+    """Refuse a step that ships a PR: a study with no `pr: yes` opens none."""
+    if not opens_pr(c):
         raise ChantierError(
-            f"refused: {c.id} is a study: it opens no PR; its Driver hands back with "
-            f"handback {c.id} ready <report> --no-pr",
+            f'refused: {c.id} is a study with no PR (no "pr: yes" in its specification): its '
+            f"Driver hands back with handback {c.id} ready <report> --no-pr",
             EXIT_PRECONDITION,
         )
 
@@ -98,6 +144,7 @@ def summary(c: CrEntry) -> str:
     parts = [verdict_words(c), "own commits not counted" if seen.uncounted else commits]
     if is_study(c):
         parts = ["a study: its report is its result"]
+        parts += [none_opened(c)] if c.study_pr else []
     if seen.above:
         parts.append(f"held above by {', '.join(seen.above)}")
     if seen.pr:

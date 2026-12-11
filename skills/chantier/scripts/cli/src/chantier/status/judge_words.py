@@ -123,6 +123,19 @@ def _state_part(repo: Repo, d: BatchRecord, c: CrEntry, word: str) -> str:
     return (grant_told(d, c) or "") if c.kind == "release" else ""
 
 
+def _study_part(repo: Repo, c: CrEntry) -> str:
+    """Of a study with a PR: where its report is, and the paths its specification says the PR
+    delivers."""
+    if not c.study_pr:
+        return ""
+    folder = cr_directory(repo, c)
+    spec = repo.rel(folder / c.specification)
+    text = repo.store.read_text(spec, errors="replace") if repo.store.is_file(spec) else ""
+    paths = ", ".join(no_pr.delivered_by_pr(text)) or "none listed"
+    report = (folder / no_pr.STUDY_REPORT).as_posix()
+    return f"a study; its report: {report}; delivered by the PR: {paths};"
+
+
 def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's view
     repo: Repo,
     d: BatchRecord,
@@ -141,6 +154,7 @@ def ask_text(  # noqa: PLR0913, PLR0917 - the record, the events and the host's 
     word = word_of(repo, d, c)
     parts = [word, f"{c.id} {cr_slug(Path(c.path or '').name)}".rstrip(), c.shown_pr() or ""]
     parts.append(_state_part(repo, d, c, word))
+    parts.append(_study_part(repo, c))
     parts.append(_gate_part(repo, d, c, events))
     if found := flat_gaps(events, c):
         parts.append(f"gaps: {found}")

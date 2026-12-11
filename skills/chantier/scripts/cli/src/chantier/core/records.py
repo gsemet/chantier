@@ -75,6 +75,7 @@ class CrEntry(Record):
     id: str
     title: str = ""
     kind: str = "change"
+    study_pr: bool = False  # a study whose specification says `pr: yes`: it ends with a PR
     status: str = "queued"
     order: int = 0
     path: str | None = None

@@ -57,8 +57,10 @@ def _findings(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{**s, "state": "findings"} if s["state"] == "draft" else s for s in segments]
 
 
-def _rounds(own: list[EventRecord]) -> list[dict[str, Any]]:
-    """One entry per round: its coder time and the first inspector phase before the next round."""
+def _rounds(own: list[EventRecord], study: bool = False) -> list[dict[str, Any]]:
+    """One entry per round: its coder time and the first inspector phase before the next round.
+    A `study`'s round (with a PR) has no Coder: its entry says so."""
+    mark = {"study": True} if study else {}
     rounds: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     for e in own:
@@ -66,7 +68,7 @@ def _rounds(own: list[EventRecord]) -> list[dict[str, Any]]:
             n = e.round if e.round is not None else (rounds[-1]["n"] + 1 if rounds else 1)
             current = None
             if n not in [r["n"] for r in rounds]:
-                current = {"n": n, "coder_at": e.t, "inspector_at": None}
+                current = {"n": n, "coder_at": e.t, "inspector_at": None, **mark}
                 rounds.append(current)
         elif (
             e.kind == "phase"
@@ -95,7 +97,7 @@ def cr_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:
         "segments": _findings(_segments(own, ended))
         if holds_no_place(c)
         else _segments(own, ended),
-        "rounds": _rounds(own),
+        "rounds": _rounds(own, c.study_pr),
         "verifier_at": verifier.t if verifier else None,
         "verdict": verdict.result if verdict else None,
         "verdict_at": verdict.t if verdict else None,
@@ -105,10 +107,10 @@ def cr_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:
 STEP_DETAIL_KINDS = {"gate", "review"}
 
 
-def _step(e: EventRecord) -> dict[str, Any] | None:
-    """The step an event starts in a Driver's lane, or `None`: a round is the coder's."""
+def _step(e: EventRecord, round_kind: str) -> dict[str, Any] | None:
+    """The step an event starts in a Driver's lane, or `None`: a round is `round_kind`'s."""
     if e.kind == "round":
-        return {"kind": "coder", "round": e.round, "start": e.t, "end": None, "detail": None}
+        return {"kind": round_kind, "round": e.round, "start": e.t, "end": None, "detail": None}
     if e.kind == "phase" and e.phase:
         detail = e.note if e.phase in STEP_DETAIL_KINDS and e.note else None
         return {"kind": e.phase, "round": None, "start": e.t, "end": None, "detail": detail}
@@ -123,7 +125,9 @@ def _close(run: dict[str, Any], at: str, result: str | None = None) -> None:
         run["steps"][-1]["end"] = at
 
 
-def _driver_runs(own: list[EventRecord], ended: str | None) -> list[dict[str, Any]]:
+def _driver_runs(
+    own: list[EventRecord], ended: str | None, round_kind: str = "coder"
+) -> list[dict[str, Any]]:
     """A CR's Driver runs: from a `take` to its `handback`, or to the CR's end with none; a step
     lasts until the next one of the run, or its return."""
     runs: list[dict[str, Any]] = []
@@ -135,10 +139,10 @@ def _driver_runs(own: list[EventRecord], ended: str | None) -> list[dict[str, An
             runs.append({"start": e.t, "end": None, "result": None, "steps": []})
         elif e.kind == "handback" and open_:
             _close(open_, e.t, e.result)
-        elif open_ and (step := _step(e)):
+        elif open_ and (step := _step(e, round_kind)):
             last = open_["steps"][-1] if open_["steps"] else None
-            if last and e.kind == "phase" and e.phase == "coder" and last["kind"] == "coder":
-                continue  # the round event already started this coder step
+            if last and e.kind == "phase" and e.phase == round_kind == last["kind"]:
+                continue  # the round event already started this step
             if last and last["end"] is None:
                 last["end"] = e.t
             open_["steps"].append(step)
@@ -179,7 +183,7 @@ def timeline(events: list[EventRecord], crs: list[CrEntry]) -> dict[str, Any]:
     lanes: list[dict[str, Any]] = []
     for c in crs:
         own = [e for e in events if e.cr == c.id]
-        runs = _driver_runs(own, _ended(own, c))
+        runs = _driver_runs(own, _ended(own, c), "study" if c.study_pr else "coder")
         if runs:
             lanes.append({"unit": c.id, "runs": runs, "ended": _ended(own, c)})
     units = dict.fromkeys(e.cr for e in events if e.kind == "agent" and e.cr)

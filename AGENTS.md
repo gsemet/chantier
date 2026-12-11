@@ -361,7 +361,8 @@
   user's answer simplify-cards-Q18 (2026-11-24), with no measured cost.
   `judge`: it words the steering session's ask to the user for a CR handed back, from the record
   only (its readiness word, gaps, gate exemption or waiver, local gate clause, open waits and
-  owed items, the facts of the `handed back:` line), and prints the facts with no ask for a
+  owed items, the facts of the `handed back:` line, and, for a study with a PR, its report's path
+  and the paths its specification in the planning folder delivers), and prints the facts with no ask for a
   blocked hand-back or a CR of a stack that is not alone; it reads no forge and runs no git, and
   it writes nothing but, with `--record`, the ask that `asks` records, with the steering
   session's one sentence; it decides no merge and no take-back; built on the user's answers
