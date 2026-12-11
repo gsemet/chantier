@@ -65,7 +65,7 @@ const nextTile = (state) => {
 export const TILES = [reviewTile, waitingTile, grillTile, nextTile];
 
 export const render = (state) =>
-  html`<div class="home"><div class="tiles">${TILES.map((tile) => tile(state))}</div><div class="blocks">${projectBlock(state)}${batchBlock(state)}${prsBlock(state)}${activityBlock(state)}${backlogBlock(state)}${historyBlock(state)}</div></div>`;
+  html`<div class="home"><div class="tiles">${TILES.map((tile) => tile(state))}</div><div class="blocks">${projectBlock(state)}${prsBlock(state)}${batchBlock(state)}${historyBlock(state)}${activityBlock(state)}${backlogBlock(state)}</div></div>`;
 
 // A CR row opens its folder; a PR link opens the PR only.
 export function mount(root) {

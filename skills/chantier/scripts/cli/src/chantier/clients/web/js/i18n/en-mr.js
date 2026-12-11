@@ -35,6 +35,6 @@ export default {
   'mr.overview.review': 'MRs to review',
   'mr.overview.card_review': '{n} MRs to review',
   'mr.overview.note':
-    'One line per project of the surface. A click opens the project; a CR link opens the MR to review.',
+    'One line per project of the surface. A click opens the project; a CR link, or a line of Open MRs, opens the MR to review.',
   'mr.pv.nomatch': 'No MR matches this filter.',
 };

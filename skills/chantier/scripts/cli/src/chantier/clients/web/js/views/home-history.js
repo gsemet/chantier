@@ -19,5 +19,5 @@ export function historyBlock(state) {
     ? html`<button class="more" type="button" data-go="costs">${t('home.history_see')}</button>`
     : '';
   const body = records.length ? records.map(line) : html`<div class="none">${t('home.none')}</div>`;
-  return html`<section class="block wide"><h2>${t('home.history')}${more}</h2><div class="list">${body}</div></section>`;
+  return html`<section class="block side"><h2>${t('home.history')}${more}</h2><div class="list">${body}</div></section>`;
 }

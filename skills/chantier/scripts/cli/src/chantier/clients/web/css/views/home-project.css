@@ -25,7 +25,6 @@
 .pjt,
 .home .pjt,
 .overview .pjt {
-  grid-column: 1 / -1;
   padding: var(--space-off-14) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);

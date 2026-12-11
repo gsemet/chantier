@@ -1,4 +1,9 @@
-/* The Overview view (All projects): a table on a desktop, cards on a phone. */
+/* The Overview view (All projects): the surface's Project card, then a table on a desktop, cards on
+   a phone. */
+.overview .pjt {
+  margin: var(--space-3) 0;
+}
+
 .overview .note {
   max-width: 760px;
   margin: var(--space-3) 0 0;
@@ -151,7 +156,8 @@
   }
 }
 
-/* All projects' feed and PR rows: they open their project, and take the Home blocks' look (home.css) */
+/* All projects' feed rows, and the PR rows with no web address, open their project; a PR row with one
+   is a link (`a.x`, hovered as the project Home's, home.css). All take the Home blocks' look. */
 .overview .feed li[data-project],
 .overview .x[data-project] {
   cursor: pointer;

@@ -231,7 +231,7 @@ export default {
   'overview.card_working': '{n} working',
   'overview.card_intake': '{n} intake',
   'overview.note':
-    'One line per project of the surface. A click opens the project; a CR link opens the PR to review.',
+    'One line per project of the surface. A click opens the project; a CR link, or a line of Open PRs, opens the PR to review.',
   'overview.no_events': 'No events',
   'overview.history_link': 'All the history →',
   'panel.close': 'Close',
