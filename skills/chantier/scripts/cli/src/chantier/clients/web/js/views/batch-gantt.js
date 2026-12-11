@@ -20,6 +20,7 @@ import { bindPan, panControls } from '../ui/pan.js';
 import { bindTips, forget, keepTip, say } from './batch-gantt-tip.js';
 import { badge, bindLight, marker, relight } from './batch-graph.js';
 import { dur } from './batch-timeline-lanes.js';
+import { leaveBar } from './batch-touch.js';
 
 const BAR = 16; // the height of a bar, in pixels
 const END = 5; // the radius of the end mark and the half size of the cross
@@ -93,7 +94,7 @@ export function render(state) {
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
   const width = vars({ '--z': String(zoom) });
   const slim = crCollapsed();
-  return html`<div class="vframe gt-frame" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
+  return html`<div class="vframe gt-frame" data-key="gantt-frame">${leaveBar()}<div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
 }
 
 // The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of

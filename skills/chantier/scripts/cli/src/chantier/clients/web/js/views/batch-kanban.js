@@ -10,6 +10,7 @@ import { html } from '../core/dom.js';
 import { t } from '../model/words.js';
 import { column } from '../ui/column.js';
 import { bindPan, panControls } from '../ui/pan.js';
+import { leaveBar } from './batch-touch.js';
 import { crCard } from './kanban-cards.js';
 
 const number = (c) => Number.parseInt(String(c.cr).replace(/\D/g, ''), 10) || 0;
@@ -41,7 +42,7 @@ export function kanbanBlock(state, rows) {
     });
   });
   const boxName = t('batch.box_label', { view: t('batch.tab_kanban') });
-  return html`<div class="vframe kanban bkanban" data-key="bkanban"><div class="vbar">${panControls()}</div><div class="board" data-scroll="kanban" data-pan-box data-key="bkanban-box" tabindex="0" role="group" aria-label="${boxName}">${columns}</div></div>`;
+  return html`<div class="vframe kanban bkanban" data-key="bkanban">${leaveBar()}<div class="vbar">${panControls()}</div><div class="board" data-scroll="kanban" data-pan-box data-key="bkanban-box" tabindex="0" role="group" aria-label="${boxName}">${columns}</div></div>`;
 }
 
 let pan = null; // the binding of `ui/pan.js`, while mounted

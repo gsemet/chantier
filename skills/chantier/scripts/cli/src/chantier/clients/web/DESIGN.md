@@ -507,12 +507,32 @@ The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/
 sheet `css/views/batch-views.css`). The Graph and the time cards scroll with the page, and a closed
 batch's record too.
 
-**Height.** The view takes what is left under the title, the figures and the tabs, and the page does
-not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
+**Height.** Outside the narrow touch screen (below), the view takes what is left under the title, the
+figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
 `100dvh`, never `100vh`; the rest is flex. Each view has one box that scrolls in itself: the
 Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
 cards. On a very low window the view keeps 200px, the PR column beside it too, and an open PR panel
 160px (a shorter one its content's height), and `.main` scrolls to the end of them.
+
+**The narrow touch screen** (a phone or a touch tablet: `(max-width: 1100px) and (pointer: coarse)`,
+one text in `js/views/batch-touch.js` as `NARROW_TOUCH` and in the `@media` rule of
+`css/views/batch-views.css`, held equal by a test; a desktop window narrowed with a mouse is not in
+it and keeps the rules above). The page scrolls again on these three tabs: the title, the figures,
+the tabs and the PR panel stay above the view, and the view's frame is as tall as the scroller's
+visible height, `100dvh` (the toolbar of the phone's browser shown or hidden), less `--bar-height`
+at 760px or less (the phone's bottom bar; the scroller is `.app`), the main area's whole height on a
+touch tablet beside the sidebar (the scroller is `.main`). Scrolled down to it, the view takes the
+whole screen; the breadcrumb bar (`.head`) is static there and scrolls away with the page. The view
+catches the top: a proximity scroll snap on the scroller, the frame and the page's top its points,
+with no smooth scroll under reduced motion. A move to another view or project goes to the top of
+`.main` and of `.app`. The thin bar is the frame's first line, a `button` (`aria-label` "Back to the
+top of the page", `batch.view_leave`) at least **32px** tall and the whole width of the frame, with
+an arrow up; drawn on this screen only, outside the box, so a drag from it scrolls the page, and a
+tap returns the page to its top (smooth unless reduced motion). In the box, one finger pans both
+ways (the browser's scroll, `touch-action: pan-x pan-y`) and does not go on to the page at its edge
+(`overscroll-behavior: contain`); two fingers, a pinch, zoom the Timeline and the Gantt through their
+zoom (`ui/pan-pinch.js`), the buttons staying; the Kanban has no zoom, its board leaves the pinch to
+the browser.
 
 **The PR column.** Above 1100px it stands beside the view and scrolls in itself. At 1100px and less
 it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes
@@ -549,7 +569,7 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 
 **Zoom** (Timeline, Gantt). From the scale at which the whole batch fits the box up to four times
 that of zoom 1, with the two buttons, Ctrl and the wheel (a trackpad's pinch) and, where there is no
-touch screen, Safari's gestures. The instant under the pointer stays in place; with the buttons, the
+touch screen, Safari's gestures; on a narrow touch screen, two fingers. The instant under the pointer stays in place; with the buttons, the
 instant at the box's middle. The level is kept for the page load. The Timeline scales the time only:
 folds, pips and lanes keep their size, and the ticks thin so their labels stay apart. The Gantt
 widens its time area; its CR labels keep their width and stick to the left.
@@ -565,7 +585,8 @@ At 760px or less (`@media (max-width: 760px)`):
   tiles.
 - The open tab comes right below the figures, and the PR column below the open tab (from 1100px
   down already, where the graph's column would be too narrow beside it). On a live batch's
-  Timeline, Gantt and Kanban the PR column is the panel above the view instead ("The Batch views").
+  Timeline, Gantt and Kanban the PR column is the panel above the view instead, and on a phone's
+  touch screen the view takes the whole screen once the page is scrolled to it ("The Batch views").
 - The graph's card is lighter (the card's `lite` variant): its folder chip and its band go, but a
   merged CR's age and gate; it keeps its number, the "next" tag, its folder label, its burst, its
   state badge, its title and its step line, and a tap opens the CR as on desktop.

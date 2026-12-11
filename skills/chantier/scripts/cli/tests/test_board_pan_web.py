@@ -11,7 +11,13 @@ import pytest
 WEB = Path(__file__).resolve().parents[1] / "src" / "chantier" / "clients" / "web"
 VIEWS = ("batch-timeline.js", "batch-gantt.js", "batch-kanban.js")
 # the sheets that hold the three views' height, boxes and controls
-SHEETS = ("batch-views.css", "batch-gantt.css", "batch-timeline.css", "batch-timeline-blocks.css")
+SHEETS = (
+    "batch-views.css",
+    "batch-prpanel.css",
+    "batch-gantt.css",
+    "batch-timeline.css",
+    "batch-timeline-blocks.css",
+)
 
 
 def read(name: str) -> str:
@@ -126,3 +132,93 @@ def test_the_design_file_holds_the_cr_column_rules() -> None:
         'Collapsed.** The "CR column" button',
     ):
         assert rule.lower() in design.lower(), rule
+
+
+# --- the narrow touch screen: the view takes the whole screen (CR-627) ---
+
+TOUCH = "js/views/batch-touch.js"
+VIEWS_CSS = "css/views/batch-views.css"
+BAR_MIN = 32  # the thin bar's minimum height in px (DESIGN.md)
+
+
+def _touch_query() -> str:
+    match = re.search(r"export const NARROW_TOUCH = '([^']+)'", read(TOUCH))
+    assert match
+    return match.group(1)
+
+
+def _touch_rule() -> str:
+    """The body of the views' sheet's `@media` rule on the narrow touch screen."""
+    sheet = read(VIEWS_CSS)
+    return sheet.split("@media " + _touch_query() + " {", 1)[1]
+
+
+def test_the_narrow_touch_query_is_one_text_in_the_script_and_the_sheet() -> None:
+    query = _touch_query()
+    assert query == "(max-width: 1100px) and (pointer: coarse)"
+    assert f"@media {query} {{" in read(VIEWS_CSS)
+    for code in ("js/ui/pan-pinch.js", "js/views/batch.js", TOUCH):
+        assert "narrowTouch" in read(code), code
+    assert "NARROW_TOUCH" not in read("js/ui/pan-pinch.js")  # one text: the constant's module
+
+
+def test_the_frame_is_sized_from_the_visible_viewport_on_the_narrow_touch_screen() -> None:
+    rule = _touch_rule()
+    assert re.search(r"\.batch\.fill \.vframe \{[^}]*height: 100dvh;", rule)
+    assert "calc(100dvh - var(--bar-height))" in rule and "@media (max-width: 760px)" in rule
+    assert "scroll-snap-type: y proximity" in rule and "scroll-snap-align: start" in rule
+    assert re.search(r"\.head \{[^}]*position: static;", rule)
+    assert "prefers-reduced-motion: reduce" in rule
+    assert all("100vh" not in read(f"css/views/{sheet}") for sheet in SHEETS)
+
+
+def test_the_box_contains_its_overscroll_and_takes_the_pinch_except_the_kanban() -> None:
+    rule = _touch_rule()
+    assert re.search(
+        r"\.batch\.fill \[data-pan-box\] \{[^}]*overscroll-behavior: contain;"
+        r"[^}]*touch-action: pan-x pan-y;",
+        rule,
+    )
+    assert re.search(r"\.bkanban \[data-pan-box\] \{[^}]*touch-action: auto;", rule)
+
+
+def test_a_pinch_goes_into_the_zoom_of_the_views_that_have_one() -> None:
+    pinch = read("js/ui/pan-pinch.js")
+    assert "zoom.by(" in pinch and "touches.length" in pinch and "touchmove" in pinch
+    pan = read("js/ui/pan.js")
+    assert "if (zoom) offs.push(bindPinch(root, boxOf, zoom))" in pan
+    for view, zooms in (
+        ("batch-timeline.js", True),
+        ("batch-gantt.js", True),
+        ("batch-kanban.js", False),
+    ):
+        assert bool(re.search(r"bindPan\(\s*root,\s*\w+", read(f"js/views/{view}"))) is zooms, view
+
+
+@pytest.mark.parametrize("view", VIEWS)
+def test_each_view_draws_the_thin_bar_and_the_sheet_sizes_it(view: str) -> None:
+    assert "${leaveBar()}" in read(f"js/views/{view}")
+    bar = read(TOUCH).split("export const leaveBar", 1)[1].split("\n\n", 1)[0]
+    assert '<button type="button" class="leave"' in bar and 'aria-label="${t(' in bar
+    assert "narrowTouch().matches" in bar
+    height = re.search(r"\.batch \.leave \{[^}]*min-height: (\d+)px", _touch_rule())
+    assert height and int(height.group(1)) >= BAR_MIN
+
+
+def test_the_bar_is_the_page_s_way_up_and_the_view_leave_word_is_in_both_languages() -> None:
+    assert "'[data-leave]'" in read("js/ui/pan.js") and "leaveTop" in read("js/ui/pan.js")
+    for lang in ("en", "fr"):
+        assert "'batch.view_leave'" in read(f"js/i18n/{lang}-batch.js")
+    assert "'batch.view_leave'" in read(TOUCH)
+
+
+def test_the_design_file_names_the_thin_bar_the_pinch_and_the_query() -> None:
+    design = " ".join(read("DESIGN.md").split())
+    for rule in (
+        "(max-width: 1100px) and (pointer: coarse)",
+        "least **32px** tall",
+        "two fingers, a pinch, zoom the Timeline and the Gantt",
+        "overscroll-behavior: contain",
+        "the Kanban has no zoom",
+    ):
+        assert rule in design, rule

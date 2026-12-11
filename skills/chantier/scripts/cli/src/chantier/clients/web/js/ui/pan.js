@@ -8,8 +8,10 @@
 
 import { $, $$, delegate, html } from '../core/dom.js';
 import { t } from '../model/words.js';
+import { leaveTop } from '../views/batch-touch.js';
 import { columnButton } from './cr-column.js';
 import { bindDrag } from './pan-drag.js';
+import { bindPinch } from './pan-pinch.js';
 
 const STEP = 0.8; // a press moves by this share of the box's visible width
 const ZOOM_STEP = 1.5;
@@ -75,7 +77,7 @@ function wheelPan(event, box) {
 }
 
 // Safari tells a trackpad's pinch as gestures, not as a wheel (a touch screen's pinch is left to the
-// page).
+// page, outside a narrow touch screen; there `pan-pinch.js` takes it).
 function gestures(boxOf, zoom) {
   let seen = 1;
   return (event) => {
@@ -124,6 +126,7 @@ function presses(root, boxOf, zoom) {
     delegate(root, 'click', '[data-zoom]', (_e, el) =>
       zoom?.by(el.dataset.zoom === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP),
     ),
+    delegate(root, 'click', '[data-leave]', (_e, el) => leaveTop(el)),
   ];
 }
 
@@ -151,6 +154,7 @@ export function bindPan(root, zoom = null) {
   for (const [target, type, handler, options] of listen)
     target.addEventListener(type, handler, options);
   const offs = [...presses(root, boxOf, zoom), bindDrag(root, boxOf)];
+  if (zoom) offs.push(bindPinch(root, boxOf, zoom));
 
   const stop = () => {
     cancel();

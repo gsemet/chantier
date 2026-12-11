@@ -1,0 +1,61 @@
+/* The PR panel above the Batch's three wide views at 1100px and less (DESIGN.md "The Batch views"):
+   linked after `batch-views.css`. */
+
+/* the PR panel above the view: closed, its header line; open, it takes its room and scrolls */
+.batch .prpanel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0 0 var(--space-3);
+}
+
+/* open, a long panel keeps 160px (its header and a card), however low the window, and a short one
+   its content's height: the automatic minimum is the smaller of `height` and the content */
+.batch .prpanel.open {
+  flex: 0 1 max-content;
+  height: 160px;
+  min-height: auto;
+}
+
+.batch .prtoggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-off-6);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--col-fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-off-13-5);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.batch .prtoggle .c {
+  margin-left: auto;
+  color: var(--ink3);
+  font-weight: 500;
+}
+
+.batch .prtoggle .svgi {
+  transform: rotate(-90deg);
+}
+
+.batch .prpanel.open .prtoggle .svgi {
+  transform: none;
+}
+
+.batch .prbody {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* the header says what the column's own title says */
+.batch .prbody .prcol h3 {
+  display: none;
+}

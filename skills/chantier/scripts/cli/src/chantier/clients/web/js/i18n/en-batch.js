@@ -27,6 +27,7 @@ export default {
   'batch.pan_right': 'Scroll right',
   'batch.zoom_in': 'Zoom in',
   'batch.zoom_out': 'Zoom out',
+  'batch.view_leave': 'Back to the top of the page',
   'batch.col_glyph': 'CR',
   'batch.col_collapse': 'Collapse the CR column',
   'batch.col_expand': 'Expand the CR column',
