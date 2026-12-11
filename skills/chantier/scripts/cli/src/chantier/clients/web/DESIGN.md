@@ -54,7 +54,8 @@ fails when the table and `tokens.css` disagree.
   of every element of the markup scrolled above 0, and puts each back where it was. An element is
   found again by its `data-scroll` (a name that wins, kept where it is written), else its
   `data-key`, else its place (its tag and classes, and its rank under its nearest `data-key`
-  ancestor), as focus is. A view needs no `data-scroll` and adds no scroll rule of its own for it;
+  ancestor), as focus is; a focused text field also keeps its caret and selection. A view needs no
+  `data-scroll` and adds no scroll rule of its own for it;
   only a move to another view or project goes to the top (`js/main.js`).
 - **The shell's height.** The shell (`.app`, `css/shell.css`) is as tall as the visible viewport
   (`100dvh`, a phone's browser toolbar shown or hidden), never `100vh`; `html` and `body` do not
@@ -539,7 +540,7 @@ the board wrote since the last rescan is Triage's journal button and panel, not 
 
 ## The Inbox page
 
-Shown as "Notifications" (`nav.inbox`; the view's id, files and classes keep `inbox`). The second view, after Home: what waits for the user, in one list, newest first. It reads only the
+Shown as "Notifications" (`nav.inbox`; the view's id, files and classes keep `inbox`). The second view, after Home: what waits for the user, in one list, newest first, and after it the Recent activity card (below). The list reads only the
 project line's `needs_you` of the `board` topic (built by the server from the record and the
 backlog's waits) and draws nothing of its own: each entry is one card built by `js/ui/card.js`
 (through `js/inbox/entry.js`), with its kind as a chip, a one-line title, the CR, how long it has
@@ -559,6 +560,28 @@ blocked; kind chips filter the list, and the filter is a preference.
 - **Look.** Tokens, the shared card, chip and column components; `css/views/inbox.css` only lays
   out. No new colour, size or side border. Words in both languages (`en-inbox.js`, `fr-inbox.js`,
   with `mr.inbox.sub` for GitLab).
+
+### Recent activity
+
+After the list and its hidden entries, one `.block` as on Home (`js/views/activity.js`), headed
+"Recent activity", on a project with the batch's id beside it: what happens in the current batch,
+newest first, live, as `chantier live`'s Flow shows it. The kind chips do not filter it.
+
+- **Lines.** Time (local, with the day when not today), Project (only on "All projects" with more
+  than one project watched), Who (the record's `actor`, a journal line's `source`), Event: a record
+  event as Home words it (`eventLine`) followed by its `result`, round, order kind, reason and note;
+  a journal line's `text`, else its `type`, with its CR. Home's block is unchanged.
+- **Feed.** `js/views/activity-feed.js`, subscribed only while the page is shown: the project's
+  record events and `events` topic; on "All projects", both topics of 15 projects at most, in the
+  board's order, with a line saying how many are left out. A journal subscription resumes after the
+  last `seq` seen. At most 2000 lines by scope, in memory for the tab's life, never in
+  `localStorage`; a project's record lines go when its batch changes. `js/model/activity.js` is
+  pure.
+- **Filter and scroll.** One text field filters on project, CR, who and event; it lasts the
+  session. While the reader is scrolled down, new lines wait, counted in a button beside the field
+  that shows them from the top; scrolling back up does the same.
+- **Look.** The Home's block and feed; `css/views/inbox.css` only lays out. At 375px a line wraps
+  to two (time, project and who, then the event), with no sideways scroll.
 
 ## History
 

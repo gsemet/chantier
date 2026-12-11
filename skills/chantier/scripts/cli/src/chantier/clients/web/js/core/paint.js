@@ -1,5 +1,6 @@
 // Draw markup into an element so that a refresh is not felt: nothing is redrawn when the markup is
-// the one already there, and a redraw keeps every scroll position and the keyboard focus.
+// the one already there, and a redraw keeps every scroll position, the keyboard focus and a text
+// field's caret.
 import { $, $$, applyVars, setHtml, textOf } from './dom.js';
 
 const SEEN = new WeakMap();
@@ -9,7 +10,12 @@ const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]';
 function focusOf(root) {
   const active = document.activeElement;
   if (!active || active === root || !root.contains(active)) return null;
-  return { key: active.dataset.key ?? null, index: $$(FOCUSABLE, root).indexOf(active) };
+  // a text field's caret and selection; the other elements have none
+  const caret =
+    active.selectionStart == null
+      ? null
+      : [active.selectionStart, active.selectionEnd, active.selectionDirection];
+  return { key: active.dataset.key ?? null, index: $$(FOCUSABLE, root).indexOf(active), caret };
 }
 
 const scrolled = (el) => el.scrollTop > 0 || el.scrollLeft > 0;
@@ -57,10 +63,16 @@ function restore(root, focus, { held, inner }) {
     const el = find(name, root);
     if (el) Object.assign(el, { scrollTop: top, scrollLeft: left });
   }
-  if (!focus) return;
+  if (focus) refocus(root, focus);
+}
+
+function refocus(root, focus) {
   const byKey = focus.key && $(`[data-key="${CSS.escape(focus.key)}"]`, root);
   const target = byKey || $$(FOCUSABLE, root)[focus.index];
-  if (target) target.focus({ preventScroll: true });
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  // a number input has no selection and refuses one
+  if (focus.caret && target.selectionStart != null) target.setSelectionRange(...focus.caret);
 }
 
 // Draw `markup` into `element` unless it is what the element already holds.

@@ -1,6 +1,7 @@
 // The Inbox view: what needs the user, one card per entry of the `board` topic's `needs_you`, with
 // Open, Snooze, Later and Discard. Open leads to the forge or the folder; the three others are kept
-// in this browser (`inbox/marks.js`), and the board writes nothing. On a project and on All projects.
+// in this browser (`inbox/marks.js`), and the board writes nothing. After the list, the Recent
+// activity card (`activity.js`). On a project and on All projects.
 //   render(state) returns the view's markup; mount(root) returns a cleanup; after(root) marks seen.
 
 import { delegate, html } from '../core/dom.js';
@@ -21,6 +22,7 @@ import { t, tf } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty, stateIcon } from '../ui/parts.js';
 import { projectsOf, sharedForge } from '../ui/picker.js';
+import * as activity from './activity.js';
 
 const STATE = { question: 'waits', approval: 'working', merge: 'ready', blocked: 'blocked' };
 
@@ -60,7 +62,7 @@ export function render(state) {
   const away = hidden.length
     ? html`<details class="inbox-hidden"${open}><summary>${t('inbox.hidden', { n: hidden.length })}</summary>${hidden.map((e) => card(e, state.inboxMarks[e.id]))}</details>`
     : '';
-  return html`<div class="inbox">${lead}${notifyControl(state)}${filter(state)}<div class="inbox-list">${body}</div>${away}</div>`;
+  return html`<div class="inbox">${lead}${notifyControl(state)}${filter(state)}<div class="inbox-list">${body}</div>${away}${activity.render(state)}</div>`;
 }
 
 function toggleKind(kind) {
@@ -96,6 +98,7 @@ export function mount(root) {
     }),
     delegate(root, 'click', '[data-ik]', (_, el) => toggleKind(el.dataset.ik)),
     delegate(root, 'click', '[data-inbox-notify]', toggleNotify),
+    activity.mount(root),
   ];
   const remember = (event) => {
     if (event.target.matches('.inbox-hidden')) folded = event.target.open;
