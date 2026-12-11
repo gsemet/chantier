@@ -36,7 +36,7 @@ const modeSwitch = (batch, live = false) =>
   html`<span class="ms">${MODES.map((m) => modeWord(batch, m, live))}</span>`;
 
 // "States and arrows": a grey pill that opens a tooltip on hover and on focus. It is in the title
-// row, so it stays visible on every tab: the Gantt's segments use the same colours.
+// row, so it stays visible on every tab: the Gantt's end marks use the same colours.
 const legend = () =>
   html`<div class="lgrow"><span class="lgpill" tabindex="0" aria-describedby="lgtip">${t('batch.legend')}<span class="tip" id="lgtip" role="tooltip">${STATE_ORDER.map((s) => html`<span class="k">${stateIcon(s)}${t(`state.${s}`)}</span>`)}<span class="k an">${t('batch.arrow')}</span></span></span><span class="lghint">${t('batch.legend_hint')}</span></div>`;
 
