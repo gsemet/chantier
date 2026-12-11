@@ -86,3 +86,43 @@ def test_the_sheet_is_linked_and_the_design_says_so() -> None:
     assert "The Batch views" in design.split("**The shell's height.**")[1].split("\n- ")[0]
     assert "The Batch views" in design.split("## The Batch Timeline")[1].split("\n## ")[0]
     assert "The Batch views" in design.split("## The Batch page on a phone")[1].split("\n## ")[0]
+
+
+COLUMN = "js/ui/cr-column.js"
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("key", ["batch.col_glyph", "batch.col_collapse", "batch.col_expand"])
+def test_the_cr_column_words_are_in_both_languages(lang: str, key: str) -> None:
+    assert f"'{key}'" in read(f"js/i18n/{lang}-batch.js")
+    assert f"'{key}'" in read(COLUMN)
+
+
+@pytest.mark.parametrize(
+    ("view", "button"),
+    [("batch-timeline.js", True), ("batch-gantt.js", True), ("batch-kanban.js", False)],
+)
+def test_only_the_timeline_and_the_gantt_write_the_column_button(view: str, button: bool) -> None:
+    assert ("column: true" in read(f"js/views/{view}")) is button
+    if button:
+        assert "bindCrColumn(root)" in read(f"js/views/{view}")
+
+
+def test_the_choice_goes_through_the_store_under_one_key_and_follows_760px() -> None:
+    code = read(COLUMN)
+    assert "localStorage" not in code and "pref(KEY)" in code and "setPref(KEY" in code
+    assert "const KEY = 'crColumn'" in code and "(max-width: 760px)" in code
+    assert "(max-width: 760px)" in read("js/core/store.js")
+    assert "try {" in code
+
+
+def test_the_design_file_holds_the_cr_column_rules() -> None:
+    design = " ".join(read("DESIGN.md").split())
+    for rule in (
+        "**The CR column** (Timeline, Gantt; the Kanban has none)",
+        "collapsed at 760px or less",
+        "first tap on a collapsed CR head shows the tooltip and opens nothing",
+        "the lane heads, collapsed",
+        'Collapsed.** The "CR column" button',
+    ):
+        assert rule.lower() in design.lower(), rule

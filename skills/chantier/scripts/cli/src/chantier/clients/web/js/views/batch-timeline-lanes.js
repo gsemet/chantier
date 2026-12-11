@@ -16,6 +16,7 @@ export const LANE_H = 62;
 export const RAIL_Y = AXIS + 38; // the lead's line, from the canvas top
 const TRACK_Y = 43; // the middle of a lane's track, from the lane's top
 export const HEAD_MAX = 380; // a lane head's widest (the sheet's `max-width`)
+export const HEAD_SLIM = 100; // a collapsed head's widest: the square and the chip (`.lhead.slim`)
 export const FORK = 10; // a start's curve falls this far before the block
 const BLOCK_PAD = 16; // a block's room around its text
 const TIGHT_PAD = 6;
@@ -184,14 +185,19 @@ function idle(run, next, scale) {
 
 // The head of a lane: a square in its colour, then the CR's chip, title and badge (it opens the CR's
 // folder), or the agent's name.
-function head({ lane, row, scale, key, tab, index }) {
+function head({ lane, row, scale, key, tab, index, slim }) {
   const first = scale.x(Date.parse(lane.runs[0].start));
   const sw = html`<i class="sw"></i>`;
   let body;
-  if (row) {
+  if (row && slim) {
+    const label = t('batch.tl_head_open', { cr: row.cr });
+    body = html`<span class="lhead slim" role="link" data-open="${crKey(row)}" data-head="${key}" data-cr="${row.cr}" data-tip="${title(row.title)}" data-key="${key}" data-nav tabindex="${tab(key)}" aria-label="${label}">${sw}${tag('cr', row.cr)}</span>`;
+  } else if (row) {
     const name = title(row.title);
     const label = t('batch.tl_head_open', { cr: row.cr });
     body = html`<span class="lhead" role="link" data-open="${crKey(row)}" data-key="${key}" data-nav tabindex="${tab(key)}" aria-label="${label}">${sw}${tag('cr', row.cr)}<span class="nm" title="${name}">${name}</span>${badge(row)}</span>`;
+  } else if (slim) {
+    body = html`<span class="lhead plain slim" data-head="tlh-${index}" data-tip="${laneName(lane.unit)}" data-key="tlh-${index}">${sw}</span>`;
   } else {
     const sub = lane.unit === 'stack' ? '' : html`<span class="sub">${lane.unit}</span>`;
     const name = lane.unit === 'stack' ? t('batch.tl_stack') : t('batch.tl_qa');
@@ -199,7 +205,7 @@ function head({ lane, row, scale, key, tab, index }) {
   }
   // A head never ends past the canvas: a lane that starts near "now" has its head set back, so it
   // can stay at the left edge to the end of the scroll.
-  const left = Math.min(first - 4, scale.width - HEAD_MAX - 4);
+  const left = Math.min(first - 4, scale.width - (slim ? HEAD_SLIM : HEAD_MAX) - 4);
   const gap = vars({ '--w': `${num(Math.max(left, 0))}px` });
   return html`<div class="hrow"><i class="gap" data-vars="${gap}"></i>${body}</div>`;
 }
@@ -253,8 +259,10 @@ function runParts(lane, n, i, ctx) {
 
 // One lane, and (in `ctx`) the curves and points it adds to the SVG.
 export function laneOf(lane, i, ctx) {
-  const { scale, rows, tab } = ctx;
-  const parts = [head({ lane, row: rows.get(lane.unit), scale, key: `tlh-${i}`, tab, index: i })];
+  const { scale, rows, tab, slim } = ctx;
+  const parts = [
+    head({ lane, row: rows.get(lane.unit), scale, key: `tlh-${i}`, tab, index: i, slim }),
+  ];
   for (let n = 0; n < lane.runs.length; n++) parts.push(...runParts(lane, n, i, ctx));
   return html`<div class="lane ${laneClass(i)}" data-lane="${i}">${parts}</div>`;
 }

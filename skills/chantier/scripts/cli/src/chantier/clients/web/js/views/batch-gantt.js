@@ -14,6 +14,7 @@ import { edges, vstate } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
 import { laneClass } from '../model/timeline.js';
 import { t } from '../model/words.js';
+import { bindCrColumn, crCollapsed, keepColumnTip } from '../ui/cr-column.js';
 import { opener } from '../ui/open.js';
 import { bindPan, panControls } from '../ui/pan.js';
 import { bindTips, forget, keepTip, say } from './batch-gantt-tip.js';
@@ -77,10 +78,12 @@ function pr(c) {
     : html`<span class="gt-pr">${prNumber(c.pr)}</span>`;
 }
 
-// The left cell, two lines: the CR chip, state badge and PR, then the title. It opens the CR's
-// folder.
-function row(c) {
+// The left cell, two lines: the CR chip, state badge and PR, then the title; collapsed (`ui/cr-column.js`),
+// the chip alone and the title in a tooltip. It opens the CR's folder.
+function row(c, slim) {
   const name = title(c.title);
+  if (slim)
+    return html`<div class="gt-row" data-id="${c.cr}" data-head="${c.cr}" data-cr="${c.cr}" data-tip="${name}" ${opener(crKey(c), 'gantt-')}><span class="tag cr">${c.cr}</span></div>`;
   return html`<div class="gt-row" data-id="${c.cr}" ${opener(crKey(c), 'gantt-')}><div class="gt-head"><span class="tag cr">${c.cr}</span>${badge(c)}${pr(c)}</div><div class="gt-name" title="${name}">${name}</div></div>`;
 }
 
@@ -89,7 +92,8 @@ export function render(state) {
   const hint = t('batch.gantt_hint');
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
   const width = vars({ '--z': String(zoom) });
-  return html`<div class="vframe gt-frame" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map(row)}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
+  const slim = crCollapsed();
+  return html`<div class="vframe gt-frame" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
 }
 
 // The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of
@@ -244,6 +248,7 @@ export function after(root, state) {
   relight(root, state.data.batch.crs);
   pan?.sync();
   keepTip(root);
+  keepColumnTip(root);
 }
 
 // A resize or the font's arrival changes the rows' heights: the area is drawn again, once per frame.
@@ -256,7 +261,8 @@ export function mount(root) {
   window.addEventListener('resize', onResize);
   let alive = true;
   document.fonts?.ready.then(() => alive && onResize());
-  const stops = [bindLight(root, rowsNow), bindTips(root), bindPrLinks(root)];
+  // the column's hover is heard before the bars' (the tooltip is one element)
+  const stops = [bindLight(root, rowsNow), bindCrColumn(root), bindTips(root), bindPrLinks(root)];
   pan = bindPan(root, zooming(root));
   return () => {
     alive = false;
