@@ -472,7 +472,8 @@ The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
   chip, the state badge, and the PR number, a link to the PR (not linked when its address is not a
   web one; nothing with no PR). Line 2: the title on the row's full width, one line. These four, and
   no batch folder chip. A row opens the CR's folder and lights what it waits for; its PR link opens
-  the PR only.
+  the PR only. Line 1 is one line: the CR's id and the PR number always show whole, and in a narrow
+  row the state badge gives way, its word cut with an ellipsis, the full word in its `title`.
 - **Bars.** A bar is in its CR's lane colour pair, by the same index as the Timeline's lanes
   (`laneClass`, `js/model/timeline.js`): tint fill, ink outline, one segment per period in a state, a
   gap between two. The open segment is hatched in the lane's ink and runs to the "now" line. A
