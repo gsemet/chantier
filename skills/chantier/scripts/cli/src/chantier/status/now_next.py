@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from chantier.core.no_pr import is_study
+from chantier.core.no_pr import opens_pr
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted
@@ -63,14 +63,15 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         )
     if c.status == "ready":
         return notify(repo, d, c, pr)
-    if c.status == "working" and is_study(c):
+    if c.status == "working" and not opens_pr(c):
         return ("The study Driver is at work.", "Its report, then a hand-back with no PR.")
+    working = "The study Driver" if c.study_pr else "A coder"
     return {
         "Queued": (
             f"Waits for {', '.join(waiting)}." if waiting else no_start(d, c),
             "A Driver starts it.",
         ),
-        "Round": ("A coder and its reviews are working.", "The long gate, then the ship."),
+        "Round": (f"{working} and its reviews are working.", "The long gate, then the ship."),
         "CI": (
             f"{pr} is open: CI, then the verifier at the pushed head (it records `verdict`).",
             "The hand-back.",

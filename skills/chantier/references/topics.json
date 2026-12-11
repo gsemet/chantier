@@ -98,6 +98,7 @@
         "cr-driver",
         "stack-driver",
         "release-driver",
+        "study-driver",
         "foreman",
         "chief-of-staff"
       ],
@@ -203,7 +204,8 @@
       "roles": [
         "cr-driver",
         "stack-driver",
-        "release-driver"
+        "release-driver",
+        "study-driver"
       ],
       "trigger": "CI runs on the pushed head"
     },
@@ -313,7 +315,8 @@
       ],
       "roles": [
         "cr-driver",
-        "chief-of-staff"
+        "chief-of-staff",
+        "study-driver"
       ],
       "trigger": "writing `pr-body.md` from the shipped template"
     },
@@ -323,7 +326,8 @@
       ],
       "roles": [
         "inspector",
-        "cr-driver"
+        "cr-driver",
+        "study-driver"
       ],
       "trigger": "auditing `pr-body.md`"
     },
@@ -374,9 +378,19 @@
         "topics/commits.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "study-driver"
       ],
       "trigger": "your path: workers, a round, a review step, the commit, the PR and `ship`, the closing, the ready hand-back"
+    },
+    "study-pr": {
+      "readings": [
+        "topics/study-pr.md"
+      ],
+      "roles": [
+        "study-driver"
+      ],
+      "trigger": "a specification with `pr: yes`: its worktree, its rounds, the reviews and the PR"
     },
     "commits": {
       "readings": [

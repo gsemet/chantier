@@ -10,7 +10,8 @@
 # runs, as `chantier --help` spells them, which `help --for` prints); hosts.<host>.wrapper and
 # .tools. Optional: session_model (true: a session, not an agent, whose model and effort a
 # chantier.yaml sets and `playbook` prints), models_of (a role with no lists of its own: it reads
-# that role's model and escalation lists and effort, per host; not with session_model).
+# that role's model and escalation lists and effort, per host; not with session_model),
+# study_pr (true: of the roles a Driver starts, one a study with a PR starts too).
 version: 1
 roles:
   - name: cr-driver
@@ -92,17 +93,17 @@ roles:
     reply: 'study-driver.md#Study Driver'
     card: study-driver.md
     first: 'chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.'
-    description: 'Answers one chantier study CR''s question with throwaway prototypes in its own detached worktree and hands back a report; opens no PR. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
+    description: 'Answers one chantier study CR''s question with throwaway prototypes in its own worktree and hands back a report; opens a PR only when its specification asks for one. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
     unit: cr
-    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, end-turn-background, stop-own-background-task, compact]
-    commands: [note, phase, handback, handoff, lease, wait, msg, next, host, help]
+    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, effort-at-start, end-turn-background, stop-own-background-task, compact]
+    commands: [round, note, phase, gate, push, ship, handback, handoff, lease, wait, msg, next, host, help]
     hosts:
       claude:
         wrapper: agents/study-driver.md
-        tools: [Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop]
+        tools: [Agent, Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop]
       copilot:
         wrapper: com.github.copilot/agents/chantier-study-driver.agent.md
-        tools: [execute, read, edit, search, read_agent, write_agent, list_agents]
+        tools: [agent, execute, read, edit, search, read_agent, write_agent, list_agents]
   - name: coder
     kind: worker
     started_by: [driver]
@@ -163,6 +164,7 @@ roles:
     writes: worktree
     reply: 'inspector.md#Inspector'
     card: inspector.md
+    study_pr: true
     first: 'chantier inspector for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Reviews one chantier round''s diff and returns a JSON verdict; read-only. Started by a Driver.'
     unit: cr
@@ -199,6 +201,7 @@ roles:
     writes: worktree
     reply: 'verifier.md#Verifier'
     card: verifier.md
+    study_pr: true
     first: 'chantier verifier for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Proves at the pushed head that a chantier CR does what its specification says. Started by a Driver.'
     unit: cr

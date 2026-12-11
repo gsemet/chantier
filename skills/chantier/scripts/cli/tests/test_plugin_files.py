@@ -207,7 +207,7 @@ def test_each_host_gives_a_role_its_own_frontmatter(role: str) -> None:
     assert (
         ("Agent" in claude["tools"])
         == ('"agent"' in copilot["tools"])
-        == (role in ("cr-driver", "stack-driver"))
+        == (role in ("cr-driver", "stack-driver", "study-driver"))
     )
     assert (claude.get("background") == "true") == (role in DRIVERS)
 

@@ -201,7 +201,7 @@ def take(args: argparse.Namespace) -> list[str]:
             return _take_stack(repo, b, batch, args, fresh)
         c = b.cr(args.cr)
         old = check_take_all(repo, d, c, note=args.note, reclaim=bool(args.reclaim))
-        row = driver_row(d.host, "take <cr>", c.kind)  # before any state changes
+        row = driver_row(d.host, "take <cr>", c.kind, c.study_pr)  # before any state changes
         reopened = _reopen(b)
         leases.reclaim(b, c.id, old)
         lease = leases.start(d, c.id)
@@ -243,7 +243,8 @@ def round_(args: argparse.Namespace) -> list[str]:
         seen = worktree_print(wt)
         check_stray_round(cr_events(repo, batch, c.id), c, seen)  # then a stray round
         repo.check_publish([work(repo, c)])
-        b.touch(c, round=c.round + 1, phase="coder", phase_at=now())
+        phase = "study" if c.study_pr else "coder"  # a study's round has no Coder
+        b.touch(c, round=c.round + 1, phase=phase, phase_at=now())
         c.unset("phase_detail")
         b.log("round", c.id, round=c.round, note=args.note, **seen)
         repo.store.make_folder(repo.rel(work(repo, c)), True)

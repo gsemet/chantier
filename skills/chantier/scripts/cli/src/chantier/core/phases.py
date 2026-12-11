@@ -2,6 +2,7 @@
 
 PHASES = (
     "investigator",
+    "study",  # the study Driver's own work, in a study with a PR
     "coder",
     "inspector",
     "review",

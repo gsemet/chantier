@@ -52,7 +52,7 @@ def in_order(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> list[
     """The open CRs that stand in the order of a stack or a series, bottom first
     (`releases.ranked`: each release above every CR it waits for, below every other). Outside it:
     a fix of a release that stays, a release whose PR is merged (for the order it counts as
-    merged), a CR held, parked or depending on one, a study (in any state: it has no branch), and
+    merged), a CR held, parked or depending on one, a study (in any state: it stands in none), and
     a CR `out_of_place` (ended, of `landed`: seen merged on the forge, see
     `hub.journal.seen_merged`, or handed back with no PR)."""
     return [
@@ -220,7 +220,7 @@ def start_on_for(
     series rule gives). None in a parallel batch and for any other CR; a stack CR with an open
     dependency gets none, its base follows its dependencies' places. A CR of `landed` (its PR seen
     merged on the forge) reads as ended, and no CR starts on the branch of one that carries a
-    release's changes. None for a study: it has no branch."""
+    release's changes. None for a study: it starts on the default branch."""
     if is_study(c):
         return None
     if b_data.mode == "series":
@@ -275,7 +275,7 @@ def _dependent_base(b_data: BatchRecord, c: CrEntry) -> str | None:
 
 def _outside_base(b_data: BatchRecord, c: CrEntry, default: str) -> str | None:
     """The base of a CR out of order, before the series and stack rules: an apart CR and a study
-    (it has no branch) are on the default branch, a dependent on its base owner's branch; None for
+    (it starts there) are on the default branch, a dependent on its base owner's branch; None for
     any other CR."""
     return default if apart(c) or is_study(c) else _dependent_base(b_data, c)
 

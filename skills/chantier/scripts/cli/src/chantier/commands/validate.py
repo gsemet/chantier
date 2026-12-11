@@ -4,8 +4,10 @@ misreads (exit 3); gaps are to fix and pass (exit 0); a folder it cannot find is
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_USAGE, ChantierError
+from chantier.core.no_pr import says_pr, says_study
 from chantier.core.repo import Repo
 from chantier.lifecycle.layout_check import Finding, Severity, placement, shape, stage_crs
 from chantier.lifecycle.links import broken_links
@@ -28,6 +30,17 @@ def _planning_folder() -> Repo:
     return repo
 
 
+def _pr_line_findings(repo: Repo, cr: Path) -> list[Finding]:
+    """A `pr: yes` line in a specification that is no study: it has no effect."""
+    spec = repo.rel(cr / "03-change-spec.md")
+    if not repo.store.is_file(spec):
+        return []
+    text = repo.store.read_text(spec, errors="replace")
+    if not says_pr(text) or says_study(text):
+        return []
+    return [Finding("gap", spec, "`pr: yes` has no effect without a `kind: study` line")]
+
+
 def findings(repo: Repo) -> tuple[list[Finding], int]:
     """Every finding, and the number of CR folders found in every stage."""
     live, closed = stage_crs(repo)
@@ -48,6 +61,7 @@ def findings(repo: Repo) -> tuple[list[Finding], int]:
         if gap and gap.kind not in ("unreadable", "no heading", "long title"):
             path, _, text = gap_line(repo, gap).partition(": ")
             found.append(Finding("gap", path, text))
+        found += _pr_line_findings(repo, cr)
     for shown in load_long_gate(repo).ignored:  # a surface's file: the root file alone names it
         found.append(
             Finding(

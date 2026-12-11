@@ -66,8 +66,23 @@ DRIVER_STEPS = (
     ),
     Step("handback", "`handback {cr} ready {pr}{no_gate} --lease {n}`, then send its line to {to}"),
 )
-# A study's two steps (`next <cr>` on a CR of kind `study`): `{report}` is its report's path and
-# `{name}` the report's file name.
+# A study with a PR walks a CR's steps, but for its round and the work in it: its Driver does that
+# work itself. `{report}` is its report's path.
+_STUDY_WORK = (
+    "answer the question in your worktree, then write the report {report}, the delivered paths in "
+    "{worktree} and work/pr-body.md; then the Inspector and the review steps; commit; then "
+)
+STUDY_PR_STEPS = (
+    Step("round", "`round {cr} --lease {n}` before your work"),
+    Step(
+        "in-round",
+        _STUDY_WORK + "the long gate (" + GATE_CALL + "); nothing to deliver: `help study-pr`",
+        _STUDY_WORK + "the hand-back: " + NO_GATE + "; nothing to deliver: `help study-pr`",
+    ),
+    *DRIVER_STEPS[2:],
+)
+# A plain study's two steps (`next <cr>`): `{report}` is its report's path and `{name}` the
+# report's file name.
 STUDY_WRITE = "answer the question in your detached worktree, then write the report {report}"
 STUDY_HANDBACK = (
     'remove your worktree, then `handback {cr} ready "{name}" --no-pr --lease {n}`, then '

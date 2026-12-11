@@ -139,7 +139,7 @@ def _cr_roles(
     host = d.host or host or detect_host()
     folder = cr_directory(repo, c)
     if role.name in DRIVERS:
-        row = driver_row(host, "take <cr>", c.kind)
+        row = driver_row(host, "take <cr>", c.kind, c.study_pr)
         if row.role != role.name:
             raise _refuse(f"{c.id} is a {c.kind} CR: its Driver is the {row.role}, not {role.name}")
         lease = leases.lease_of(d, c.id)

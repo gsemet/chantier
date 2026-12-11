@@ -430,6 +430,7 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
 The Timeline is the Batch page's third tab, between the Graph and the Gantt (`js/views/batch-timeline.js`,
 its geometry in `js/model/timeline.js`, its sheet `css/views/batch-timeline.css`). It draws the
 agents the steering session started, from the batch's `timeline` (`board/times.py`).
+A study with a PR has no Coder: its rounds read "Study" here and "study" on its time card.
 
 - One canvas that scrolls sideways and up and down in its own box, 12px a minute at zoom 1 (from the
   scale at which the whole batch fits up to four times that, "The Batch views"), from the first start

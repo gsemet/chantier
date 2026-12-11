@@ -39,7 +39,7 @@ def test_every_word_it_uses_is_in_both_languages(lang: str) -> None:
     missing = sorted(k for k in used if f"'{k}'" not in words)
     assert not missing, missing
     assert "'batch.tab_timeline'" in words
-    for kind in ("driver", "coder", "inspector", "verifier", "gate", "pr", "ci", "review"):
+    for kind in ("driver", "study", "coder", "inspector", "verifier", "gate", "pr", "ci", "review"):
         assert f"'batch.tl_step_{kind}'" in words and f"'batch.tl_short_{kind}'" in words
 
 

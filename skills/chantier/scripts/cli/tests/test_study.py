@@ -1,36 +1,39 @@
-"""A study (`kind: study` in its specification): how it joins, what its Driver's brief says, what
-is refused on it, its place (none) in a stack, and what `judge`, the board and the reviewer read."""
+"""A study (`kind: study` in its specification, with or without `pr: yes`): how it joins, what its
+Driver's brief says, what is refused on it, the steps of one that ends with a PR, and what `judge`,
+the board and the reviewer read."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 from batch_helpers import FROM_AGENTS_MD, batch_of, host, prepared, record, write_record
-from conftest import Chantier
+from conftest import Chantier, sh
 from release_world import join
-from test_driver_prompt import brief_facts, brief_of
+from test_carry_ship import PR, judge, remote
+from test_driver_prompt import PROJECT_SECTION, STEPS, brief_facts, brief_of
+from test_gate_carry import commit
 from test_model_lists import block, offered
 from test_no_pr_readers import FOUND, batch, entry
 
 from chantier.board.backlog import _first_paragraph
-from chantier.board.crs import _open_after as board_open_after
+from chantier.commands import delivery
 from chantier.core import no_pr
 from chantier.core.no_pr_record import NoPr
 from chantier.core.repo import Repo
 from chantier.history import cr_entry, table_lines
 from chantier.lifecycle.stages import cr_directory
 from chantier.rails import waits_for
-from chantier.stacks import _open_after, chain, forming, next_merge
 from chantier.status.judge_words import findings_ask
 
 JOIN = "refused: {cr} is a study (kind: study in its specification); it cannot join as a {kind}"
+DELIVERED = "\n## Delivered by the PR\n\n- `evals/bench.py`: the harness\n"
 
 
-def study(repo: Path, chantier: Chantier, title: str) -> Path:
+def study(repo: Path, chantier: Chantier, title: str, pr: bool = False) -> Path:
     folder = prepared(repo, chantier, title)
-    spec = f"# {title}\n\nkind: study\n\nMeasure it.\n"
+    marked, delivered = ("pr: yes\n", DELIVERED) if pr else ("", "")
+    spec = f"# {title}\n\nkind: study\n{marked}\nMeasure it.\n{delivered}"
     (folder / "03-change-spec.md").write_text(spec, encoding="utf-8")
     return folder
 
@@ -41,10 +44,15 @@ def opened(
     monkeypatch: pytest.MonkeyPatch,
     *args: str,
     change_first: bool = False,
+    pr: bool = False,
 ) -> list[str]:
-    """A batch (parallel with no `args`) of a study and a change, the seat taken."""
+    """A batch (parallel with no `args`) of a study (`pr`: one with a PR) and a change, the seat
+    taken."""
     host(monkeypatch)
-    folders = [study(repo, chantier, "Look into it"), prepared(repo, chantier, "Change it")]
+    folders = [
+        study(repo, chantier, "Look into it", pr),
+        prepared(repo, chantier, "Change it"),
+    ]
     if change_first:
         folders.reverse()
     code, _, err = chantier("open", *folders, *args, *FROM_AGENTS_MD)
@@ -118,8 +126,8 @@ def test_a_studys_driver_reads_its_card_and_hands_back_with_no_pr_and_no_worktre
     assert not [ln for ln in facts if ln.startswith(("writes:", "Team:", "Rewrites:"))]
     assert "not created yet" not in "\n".join(facts)
     line = (
-        f"refused: {first} is a study: it opens no PR; its Driver hands back with "
-        f"handback {first} ready <report> --no-pr"
+        f'refused: {first} is a study with no PR (no "pr: yes" in its specification): its '
+        f"Driver hands back with handback {first} ready <report> --no-pr"
     )
     for args in [
         ("round", first),
@@ -148,6 +156,129 @@ def test_a_studys_driver_reads_its_card_and_hands_back_with_no_pr_and_no_worktre
     assert its.as_posix() in "\n".join(brief_facts(out))
     code, _, err = chantier("brief", "study-reviewer", other)
     assert code != 0 and "is not a CR folder" in err, err
+
+
+def test_only_a_study_with_both_lines_records_study_pr_and_validate_names_a_stray_one(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(monkeypatch)
+    plain = study(repo, chantier, "Look into it")
+    asking = study(repo, chantier, "Look and deliver", pr=True)
+    stray = prepared(repo, chantier, "Change it")
+    (stray / "03-change-spec.md").write_text("# Change it\n\npr: yes\n", encoding="utf-8")
+    code, out, err = chantier("validate")
+    assert code == 0, err
+    said = [ln for ln in out if "`pr: yes` has no effect without a `kind: study` line" in ln]
+    assert len(said) == 1 and stray.name in said[0], out
+    code, _, err = chantier("open", plain, asking, stray, *FROM_AGENTS_MD)
+    assert code == 0, err
+    monkeypatch.setenv("CHANTIER_BATCH", record(repo)["id"])
+    assert [c.get("study_pr") for c in record(repo)["crs"]] == [None, True, None]
+    code, _, err = chantier("order", "add", "--note", study(repo, chantier, "Later", pr=True))
+    assert code == 0, err
+    assert record(repo)["crs"][-1]["study_pr"] is True
+
+
+@pytest.mark.parametrize("pr", [False, True])
+def test_a_study_drivers_brief_holds_a_crs_lines_only_for_a_study_with_a_pr(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, pr: bool
+) -> None:
+    with (repo / "AGENTS.md").open("a", encoding="utf-8") as f:
+        f.write(PROJECT_SECTION)
+    first, _ = opened(repo, chantier, monkeypatch, pr=pr)
+    code, out, err = chantier("take", first, "--epoch", 1)
+    assert code == 0, err
+    _, facts = brief_of(chantier, out)
+    cr = record(repo)["crs"][0]
+    tree = next(ln for ln in facts if ln.startswith("worktree: "))
+    assert ("detached" in tree) == (not pr)
+    on_default = f"worktree: {cr['worktree']} branch {cr['branch']} base origin/main"
+    assert tree.startswith(on_default) == pr
+    given = [ln.partition(":")[0] for ln in facts]
+    assert [n in given for n in ("writes", "Team", "Rewrites", "workers")] == [pr] * 4
+    if pr:
+        team = next(ln for ln in facts if ln.startswith("Team: "))
+        assert team.endswith(STEPS), team
+        workers = next(ln for ln in facts if ln.startswith("workers: "))
+        assert workers.endswith("(roles: inspector, verifier)"), workers
+    code, out, err = chantier("next", first)
+    assert code == 0, err
+    steps = "`round " if pr else "answer the question in your detached worktree"
+    assert any(steps in ln for ln in out), out
+
+
+def test_a_study_with_a_pr_takes_a_crs_steps_to_a_hand_back_with_its_pr_and_report(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, _ = opened(repo, chantier, monkeypatch, pr=True)
+    assert chantier("take", first, "--epoch", 1)[0] == 0
+    cr = record(repo)["crs"][0]
+    wt = Path(cr["worktree"])
+    sh("git", "worktree", "add", "-q", "-b", cr["branch"], cr["worktree"], "HEAD", cwd=repo)
+    code, _, err = chantier("round", first, "--note", "round 1")
+    assert code == 0, err
+    assert record(repo)["crs"][0]["phase"] == "study"
+    assert any("study r1" in ln for ln in chantier("status")[1])
+    code, out, err = chantier("next", first)
+    assert code == 0, err
+    assert any("answer the question in your worktree" in ln for ln in out), out
+    for args in [("push", first), ("gate", first, "scenario")]:  # refused, but not for a study
+        assert "is a study" not in chantier(*args)[2], args
+    base = sh("git", "rev-parse", "HEAD", cwd=repo)
+    remote(repo, "main", base)
+    head = commit(wt, "bench.py", "x\n", "bench")
+    remote(repo, cr["branch"], head)
+    monkeypatch.setattr(delivery, "read_state", lambda link: ("main", False, ""))
+    code, _, err = chantier("ship", first, PR)
+    assert code == 0, err
+    back = ("handback", first, "ready", PR, "--no-gate", "docs only")
+    before = record(repo)
+    code, _, err = chantier(*back)
+    assert code != 0 and "04-study-report.md is missing" in err and "verdict" in err, err
+    assert record(repo) == before
+    folder = cr_directory(Repo.find(), batch_of(repo).crs[0])
+    (folder / "04-study-report.md").write_text("# Report\n", encoding="utf-8")
+    code, _, err = chantier(*back)
+    assert code != 0 and "verdict" in err and "04-study-report.md" not in err, err
+    judge(repo, cr, head, base)
+    code, out, err = chantier(*back)
+    assert code == 0, err
+    found = record(repo)["crs"][0]
+    assert found["status"] == "ready" and found["pr"] == PR and "no_pr" not in found
+    assert not any("findings ready" in ln for ln in out), out
+    code, out, err = chantier("judge", first, "--epoch", 1)
+    assert code == 0, err
+    asked = next(ln for ln in out if ln.startswith("ask: "))
+    assert "findings ready" not in asked and "04-study-report.md; delivered by the PR: " in asked
+    assert "evals/bench.py" in asked, asked
+
+
+def test_a_study_with_a_pr_handed_back_with_none_is_warned_and_reads_findings_ready(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, _ = opened(repo, chantier, monkeypatch, pr=True)
+    assert chantier("take", first, "--epoch", 1)[0] == 0
+    code, out, err = chantier("handback", first, "ready", "04-study-report.md", "--no-pr")
+    assert code == 0, err
+    warned = f'{first}\'s specification asks for a PR ("pr: yes"); handed back with none'
+    assert f"warning: {warned}" in out and f"{first} findings ready" in "\n".join(out), out
+    assert record(repo)["crs"][0]["no_pr"]["warnings"] == [warned]
+    for args in [("judge", first, "--epoch", 1), ("status",)]:
+        code, out, err = chantier(*args)
+        assert code == 0 and any(warned in ln for ln in out), (args, out, err)
+
+
+def test_the_conflict_check_pairs_a_study_with_a_pr(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = opened(repo, chantier, monkeypatch, pr=True)
+    data = record(repo)
+    for n, cr in enumerate(data["crs"]):
+        cr |= {"status": "ready", "pr": f"https://example.com/pr/{n}"}
+    write_record(repo, data)
+    code, out, err = chantier("conflicts", second, "--epoch", 1)
+    assert code == 0, err
+    assert any(ln.startswith(f"{second} x {first}: ") for ln in out), out
 
 
 def test_a_study_reads_no_verdict_on_its_page_or_in_the_history_and_a_change_does(
@@ -180,31 +311,21 @@ def test_a_study_reads_no_verdict_on_its_page_or_in_the_history_and_a_change_doe
     assert history == [f"- {ids[0]} {said}", f"- {ids[1]} {said}; verdict: no verdict"]
 
 
-def stack_study(status: str, **fields: Any) -> tuple[Any, Any, Any]:
-    c = entry("CR-1", status, kind="study", **fields)
-    above = entry("CR-2", "ready", after=["CR-1"], pr="https://example.com/pr/2", branch="b2")
-    return batch("stack", c, above), c, above
-
-
-@pytest.mark.parametrize(
-    ("status", "back", "waits"),
-    [
-        ("working", False, True),
-        ("blocked", False, True),
-        ("ready", True, False),
-        ("done", True, False),
-    ],
-)
-def test_a_study_stands_in_no_stack_and_a_cr_after_it_still_waits(
-    status: str, back: bool, waits: bool
+@pytest.mark.parametrize("host_name", ["claude", "copilot", "t3code"])
+def test_a_study_with_a_pr_starts_its_inspector_and_verifier_as_a_change_does(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, host_name: str
 ) -> None:
-    d, _, above = stack_study(status, **({"no_pr": NoPr(**FOUND)} if back else {}))
-    assert [x.id for x in chain(d)] == ["CR-2"]
-    top = next_merge(d)
-    assert top is not None and top.id == "CR-2"
-    assert [x.id for x in _open_after(d, above)] == (["CR-1"] if waits else [])
-    assert [x.id for x in board_open_after(d, above)] == (["CR-1"] if waits else [])
-    assert [x.id for x in forming(d)] == ([] if waits else ["CR-2"])
+    ids = opened(repo, chantier, monkeypatch, pr=True)
+    write_record(repo, record(repo) | {"host": host_name})  # the batch's host is the record's
+    host(monkeypatch, host_name)
+    for cr in ids:
+        assert chantier("take", cr, "--epoch", 1)[0] == 0
+    words = []
+    if host_name == "t3code":  # the one host where `brief` takes what the host offers
+        words = [*offered("p/claude-sonnet-5-5"), "--provider", "p"]
+    for role in ("inspector", "verifier"):
+        asking, change = (block(chantier, role, cr, *words) for cr in ids)
+        assert asking == change and any(ln.startswith("model: ") for ln in asking), asking
 
 
 def test_judge_names_the_study_and_its_report_and_no_model(tmp_path: Path) -> None:
@@ -226,7 +347,7 @@ def test_help_for_the_study_driver_lists_its_topics_and_not_the_qa_results(
     code, out, err = chantier("help", "--for", "study-driver")
     assert code == 0, err
     names = {ln.split()[0].rstrip(":") for ln in out if ln.strip()}
-    assert {"session-shell", "lease", "steering-messages"} <= names
+    assert {"session-shell", "lease", "steering-messages", "study-pr", "cr-path"} <= names
     assert "qa-results" not in names
 
 

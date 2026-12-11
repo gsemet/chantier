@@ -52,7 +52,8 @@ export function dur(span) {
 // The name of a step: its full form, or its short one.
 function stepName(s, short = false) {
   const form = short ? 'short' : 'step';
-  if (s.kind === 'coder' && s.round == null) return t(`batch.tl_${form}_coder_plain`);
+  if ((s.kind === 'coder' || s.kind === 'study') && s.round == null)
+    return t(`batch.tl_${form}_${s.kind}_plain`);
   return t(`batch.tl_${form}_${s.kind}`, { n: s.round });
 }
 

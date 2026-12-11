@@ -1,9 +1,9 @@
 ---
 name: chantier-study-driver
-description: 'Answers one chantier study CR''s question with throwaway prototypes in its own detached worktree and hands back a report; opens no PR. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
+description: 'Answers one chantier study CR''s question with throwaway prototypes in its own worktree and hands back a report; opens a PR only when its specification asks for one. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
 model: [Claude Sonnet 5.5, claude-sonnet-5.5]
 model-policy: required
-tools: ["execute", "read", "edit", "search", "read_agent", "write_agent", "list_agents"]
+tools: ["agent", "execute", "read", "edit", "search", "read_agent", "write_agent", "list_agents"]
 strict-tools-list: true
 user-invocable: false
 ---

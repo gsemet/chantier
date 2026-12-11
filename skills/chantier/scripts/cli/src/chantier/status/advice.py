@@ -13,6 +13,7 @@ from chantier.core.driver_steps import (
     DRIVER_STEPS,
     HANDED_BACK,
     STUDY_HANDBACK,
+    STUDY_PR_STEPS,
     STUDY_WRITE,
     Step,
 )
@@ -162,11 +163,15 @@ def fields(d: BatchRecord, c: CrEntry, f: Facts) -> dict[str, str]:
     }
 
 
-def driver_step(d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts) -> str:
-    """The words of the first step of `DRIVER_STEPS` not done."""
+def driver_step(
+    d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts, report: str = ""
+) -> str:
+    """The words of the first step of `DRIVER_STEPS` not done, of a study with a PR (`report`:
+    its report's path) of `STUDY_PR_STEPS`."""
     a = _At(d, c, events, f)
-    s = next((s for s in DRIVER_STEPS if not DONE[s.name](a)), DRIVER_STEPS[-1])
-    return _words(a, s).format(**fields(d, c, f))
+    steps = STUDY_PR_STEPS if c.study_pr else DRIVER_STEPS
+    s = next((s for s in steps if not DONE[s.name](a)), steps[-1])
+    return _words(a, s).format(**fields(d, c, f), report=report)
 
 
 def study_step(repo: Repo, d: BatchRecord, c: CrEntry) -> str:
@@ -186,9 +191,10 @@ def cr_step(
         return now_next(repo, d, c, waits(d, c))[1]
     if c.kind == "release":
         return now_next(repo, d, c, waits(d, c))[0]
-    if is_study(c):
+    if is_study(c) and not c.study_pr:
         return study_step(repo, d, c)
-    return driver_step(d, c, events, f or read_facts(repo, c, d))
+    report = (cr_directory(repo, c) / STUDY_REPORT).as_posix() if c.study_pr else ""
+    return driver_step(d, c, events, f or read_facts(repo, c, d), report)
 
 
 NOTHING_DUE = "nothing due: wait"

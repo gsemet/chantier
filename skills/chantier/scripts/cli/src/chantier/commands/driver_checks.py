@@ -28,10 +28,11 @@ from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
-from chantier.core.no_pr import holds_no_place, is_study
+from chantier.core.no_pr import STUDY_REPORT, holds_no_place, is_study
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
 from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
+from chantier.lifecycle.stages import cr_directory
 from chantier.rails import ENDED
 from chantier.stack_parts import validating_cr, waived_gate
 from chantier.stacks import top_cr
@@ -40,9 +41,13 @@ from chantier.stacks import top_cr
 def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     """A release in an ordered batch with CRs open under it starts only once one branch holds all
     the work it ships: the branch of the highest CR under it holds the recorded head of every
-    other open CR it waits for. A release whose PR is merged stands on the default branch. Read
-    only (`git merge-base --is-ancestor`); the CLI changes nothing."""
-    top = None if c.kind != "release" or merged_release(c) else top_cr(d, c)
+    other open CR it waits for. A study with a PR it waits for stands in no chain, so it must be
+    merged first. A release whose PR is merged stands on the default branch. Read only
+    (`git merge-base --is-ancestor`); the CLI changes nothing."""
+    if d.mode not in {"stack", "series"} or c.kind != "release" or merged_release(c):
+        return
+    _check_studies_merged(d, c)
+    top = top_cr(d, c)
     if top is None:
         return
     ref = top.branch
@@ -53,7 +58,7 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     for x in sorted(d.crs, key=lambda x: x.order):
         if x.id == top.id or x.id not in c.after or x.status in ENDED or not is_change(d.crs, x):
             continue
-        if holds_no_place(x) or is_study(x):  # no PR of its own: nothing to ship, no head
+        if holds_no_place(x) or is_study(x):  # no PR to stack: nothing to ship, no head
             continue
         if not x.head:
             raise ChantierError(
@@ -75,6 +80,17 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
                 f"{c.id}: {top.branch} does not hold {x.id}'s head "
                 f"{short_head(x.head)}: the stack driver stacks the CRs first "
                 "(`take stack --epoch <n>`)",
+                EXIT_PRECONDITION,
+            )
+
+
+def _check_studies_merged(d: BatchRecord, c: CrEntry) -> None:
+    """A study with a PR the release waits for, neither ended nor handed back with none: only
+    its merge puts its work under the release."""
+    for x in sorted(d.crs, key=lambda x: x.order):
+        if x.study_pr and x.id in c.after and x.status not in ENDED and not holds_no_place(x):
+            raise ChantierError(
+                f"{c.id}: {x.id} is a study with a PR, merged apart from the stack: merge it first",
                 EXIT_PRECONDITION,
             )
 
@@ -291,6 +307,19 @@ class GateBasis:
         }
 
 
+def _report_missing(repo: Repo, c: CrEntry) -> list[str]:
+    """A study with a PR hands its report back with the PR: the file must be there."""
+    if not c.study_pr:
+        return []
+    report = cr_directory(repo, c) / STUDY_REPORT
+    if repo.store.is_file(repo.rel(report)):
+        return []
+    return [
+        f"refused: {c.id}'s report {report.as_posix()} is missing: write it, or "
+        f"`handback {c.id} blocked <reason>`"
+    ]
+
+
 def handback_refusals(
     repo: Repo, b: Batch, c: CrEntry, said: tuple[str, str | None, bool]
 ) -> GateBasis:
@@ -336,7 +365,7 @@ def handback_refusals(
         text, basis.verdict_carried = _verdict_missing(repo, b, c, events)
         if text:
             missing.append(text)
-    missing += text_missing(repo, c, note)
+    missing += text_missing(repo, c, note) + _report_missing(repo, c)
     if missing:
         raise ChantierError("\n".join(missing), EXIT_PRECONDITION)
     return basis

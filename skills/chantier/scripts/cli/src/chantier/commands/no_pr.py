@@ -1,8 +1,9 @@
 """`handback <cr> ready <note> --no-pr`: the CR opens no PR. Only uncommitted or untracked files
 refuse; the verdict, the branch's own commits, the CRs above that hold them, a recorded PR and
 the release cases are warnings, recorded with the head they were read at, for the user to see
-before `order accept`. A study has no branch: neither its worktree nor its commits are read, and
-only a recorded PR warns."""
+before `order accept`. A plain study has no branch: neither its worktree nor its commits are read,
+and only a recorded PR warns. A study that asked for a PR has one, read as a CR's but with no
+verdict, and is warned that it opens none."""
 
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ _GONE = ("cancelled", ABANDONED)  # a CR that left: it delivers nothing
 
 def hand_back(repo: Repo, b: Batch, c: CrEntry, note: str, reason: str) -> list[str]:
     """The ready hand-back with no PR; `reason` is the block it ends, when the CR was blocked."""
-    read = not no_pr.is_study(c) and c.worktree and Path(c.worktree).is_dir()
+    read = no_pr.opens_pr(c) and c.worktree and Path(c.worktree).is_dir()
     wt = Path(c.worktree) if read else None
     if wt is not None and dirty_files(wt):
         raise ChantierError(
@@ -73,9 +74,9 @@ def _lines(c: CrEntry, note: str, reason: str) -> list[str]:
 
 
 def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
-    """What the hand-back sees: a read of git and of the CR's events, nothing written. Of a study,
-    only a recorded PR."""
-    if no_pr.is_study(c):
+    """What the hand-back sees: a read of git and of the CR's events, nothing written. Of a plain
+    study, only a recorded PR."""
+    if not no_pr.opens_pr(c):
         pr = c.pr or c.merged_pr
         return NoPr(
             head="",
@@ -89,15 +90,19 @@ def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
             warnings=_pr_warning(pr),
         )
     cwd = wt or (repo.clone if repo.external else repo.root)
+    study = no_pr.is_study(c)  # it asked for a PR: its branch is read, no Verifier is awaited
+    unmade = study and wt is None and not _commit(cwd, _ref(c))  # no branch: nothing of its own
     head = git("rev-parse", "--verify", "--quiet", "HEAD" if wt else _ref(c), cwd=cwd, check=False)
-    verdict, older = _verdict(cr_events(repo, b.id, c.id), head)
-    found = _own_commits(repo, b.record, c, (cwd, head))
+    verdict, older = ("", None) if study else _verdict(cr_events(repo, b.id, c.id), head)
+    found = [] if unmade else _own_commits(repo, b.record, c, (cwd, head))
     commits = [f"{short_head(sha)} {subject}" for sha, subject in found or []]
     above = _above(cwd, b.record, c, [sha for sha, _ in found or []])
     pr = c.pr or c.merged_pr
+    unchecked = f"no worktree at {c.worktree or '(none)'}: its files were not checked"
     warnings = [
-        *([] if wt else [f"no worktree at {c.worktree or '(none)'}: its files were not checked"]),
-        *_verdict_warning(verdict, head, older),
+        *([no_pr.none_opened(c)] if study else []),
+        *([] if wt or unmade else [unchecked]),
+        *([] if study else _verdict_warning(verdict, head, older)),
         *_commit_warnings(repo, c, commits, found is None),
         *_above_warning(above),
         *_pr_warning(pr),
