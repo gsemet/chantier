@@ -11,6 +11,7 @@ import { update } from '../core/store.js';
 import { steeringWord } from '../model/semantics.js';
 import { AIR, groupsOf, scaleOf, ticksOf } from '../model/timeline.js';
 import { t } from '../model/words.js';
+import { bindCrColumn, crCollapsed, keepColumnTip } from '../ui/cr-column.js';
 import { bindPan, panControls } from '../ui/pan.js';
 import { tag } from '../ui/parts.js';
 import {
@@ -89,10 +90,12 @@ let stop = null; // the one tab stop: the key of the block or head that holds it
 let reading = ''; // the read-out's text, put back after each redraw
 let lit = null; // the lane whose curves are lit
 
-// The lead's head: a swatch and the steering session's name.
-function leadHead(batch, scale, first) {
+// The lead's head: a swatch and the steering session's name (collapsed, the swatch alone).
+function leadHead(batch, scale, first, slim) {
   const gap = vars({ '--w': `${num(Math.max(scale.x(first) - 4, 0))}px` });
   const name = batch.steering === 'direct' ? t('batch.tl_lead_chief') : steeringWord(batch);
+  if (slim)
+    return html`<div class="hrow"><i class="gap" data-vars="${gap}"></i><span class="lhead plain slim" data-head="tlh-lead" data-tip="${name}" data-key="tlh-lead"><i class="sw"></i></span></div>`;
   return html`<div class="hrow"><i class="gap" data-vars="${gap}"></i><span class="lhead plain" data-key="tlh-lead"><i class="sw"></i><span class="nm">${name}</span></span></div>`;
 }
 
@@ -113,20 +116,21 @@ export function render(state) {
   drawn = scale;
   if (!scale) return html`<p class="note">${t('batch.tl_none')}</p>`;
   const rows = new Map(batch.crs.map((c) => [c.cr, c]));
-  const ctx = { scale, rows, tab: (key) => (key === stop ? 0 : -1), curves: [], points: [] };
+  const slim = crCollapsed();
+  const ctx = { scale, rows, slim, tab: (key) => (key === stop ? 0 : -1), curves: [], points: [] };
   const lanes = tl.lanes.map((lane, i) => laneOf(lane, i, ctx));
   const { rails, chips } = lead(groupsOf(tl.lanes), scale);
   const ticks = ticksOf(scale);
   const height = AXIS + LEAD_H + tl.lanes.length * LANE_H;
   const first = Date.parse(tl.lanes[0].runs[0].start);
-  const head = leadHead(batch, scale, first);
+  const head = leadHead(batch, scale, first, slim);
   const width = vars({ '--w': `${num(scale.width)}px` });
   const label = t('batch.tl_label');
   const bands = scale.bands.map((b) => band(b, scale));
   const canvas = html`<div class="tl-canvas" data-vars="${width}">${bands}${svgOf(scale, ticks, height, rails, ctx)}${axis(scale, ticks)}<div class="lane lead l0">${head}${chips}</div>${lanes}</div>`;
   const boxName = t('batch.box_label', { view: label });
   const hint = t('batch.tl_hint');
-  return html`<div class="vframe tl" data-key="timeline"><div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div></div>`;
+  return html`<div class="vframe tl" data-key="timeline"><div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><div class="gt-tip" role="tooltip" data-key="tl-tip" hidden></div></div>`;
 }
 
 // The read-out above the view, on the one line it shares with the hint.
@@ -229,7 +233,7 @@ export function mount(root) {
   const onScroll = (event) => {
     if (event.target.matches?.('[data-scroll="timeline"]')) jumpState(root);
   };
-  const off = bind(root);
+  const off = [...bind(root), bindCrColumn(root)];
   root.addEventListener('scroll', onScroll, true);
   window.addEventListener('resize', onResize);
   pan = bindPan(
@@ -263,4 +267,5 @@ export function after(root, state) {
     toNow(root);
   }
   pan?.sync();
+  keepColumnTip(root);
 }

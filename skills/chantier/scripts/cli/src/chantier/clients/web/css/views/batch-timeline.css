@@ -224,6 +224,10 @@
   cursor: pointer;
 }
 
+.batch .tl .lhead.slim {
+  max-width: 100px; /* `HEAD_SLIM` of the lanes' script */
+}
+
 .batch .tl .lhead .nm {
   overflow: hidden;
   text-overflow: ellipsis;

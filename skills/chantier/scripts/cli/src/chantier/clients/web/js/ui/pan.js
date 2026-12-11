@@ -8,6 +8,7 @@
 
 import { $, $$, delegate, html } from '../core/dom.js';
 import { t } from '../model/words.js';
+import { columnButton } from './cr-column.js';
 import { bindDrag } from './pan-drag.js';
 
 const STEP = 0.8; // a press moves by this share of the box's visible width
@@ -17,12 +18,13 @@ const LINE = 16; // the pixels of a wheel's line
 const button = (kind, way, glyph, label) =>
   html`<button type="button" class="tag off" data-${kind}="${way}" data-key="vctl-${way}" aria-label="${label}" title="${label}">${glyph}</button>`;
 
-// The one control group of a view: left and right, and for a view that zooms, out and in.
-export function panControls({ zoom = false } = {}) {
+// The one control group of a view: left and right, and for a view that zooms, out and in; with
+// `column`, the button of the CR column first (`cr-column.js`, the Timeline's and the Gantt's).
+export function panControls({ zoom = false, column = false } = {}) {
   const zooms = zoom
     ? html`${button('zoom', 'out', '−', t('batch.zoom_out'))}${button('zoom', 'in', '+', t('batch.zoom_in'))}`
     : '';
-  return html`<div class="vctl" data-key="vctl">${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
+  return html`<div class="vctl" data-key="vctl">${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
 }
 
 function step(box, way) {

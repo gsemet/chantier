@@ -11,8 +11,10 @@
 /* `--z` (the zoom) widens the time area: 1 fits the box */
 .batch .gt {
   display: grid;
-  grid-template-columns: 240px minmax(calc(400px * var(--z, 1)), 1fr);
-  width: calc((100% - 240px) * var(--z, 1) + 240px);
+  --col: 240px; /* the left column's width */
+
+  grid-template-columns: var(--col) minmax(calc(400px * var(--z, 1)), 1fr);
+  width: calc((100% - var(--col)) * var(--z, 1) + var(--col));
   min-width: max-content;
 }
 
@@ -186,7 +188,8 @@
 }
 
 /* the tooltip: the title row's tips' look, placed by `--tip-x` and `--tip-y` */
-.batch .gt-frame {
+.batch .gt-frame,
+.batch .vframe.tl {
   position: relative;
 }
 
@@ -220,9 +223,22 @@
   font-weight: 600;
 }
 
+/* collapsed (`ui/cr-column.js`): the chip alone, in a row of one line */
+.batch .gt.gt-slim {
+  --col: 92px;
+}
+
+.batch .gt-slim .gt-row {
+  flex-direction: row;
+  align-items: center;
+}
+
 @media (width <= 700px) {
   .batch .gt {
-    grid-template-columns: 220px minmax(calc(400px * var(--z, 1)), 1fr);
-    width: calc((100% - 220px) * var(--z, 1) + 220px);
+    --col: 220px;
+  }
+
+  .batch .gt.gt-slim {
+    --col: 92px;
   }
 }

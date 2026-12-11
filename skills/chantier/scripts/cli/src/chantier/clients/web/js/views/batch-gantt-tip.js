@@ -77,6 +77,8 @@ export function bindTips(root) {
     if (event.pointerType === 'touch') return;
     const part = partOf(event);
     if (part) show(root, part);
+    else if (event.target.closest?.('[data-head]'))
+      shown = null; // a collapsed head's tooltip is its own
     else if (shown) hide(root);
   };
   const leave = (event) => {

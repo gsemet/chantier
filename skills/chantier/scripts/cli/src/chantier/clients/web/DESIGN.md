@@ -459,6 +459,14 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
 - The colour pairs are checked at 4.5:1 (ink on tint) by the shipped-files test.
 - A position and a width go through `data-vars` (`--x`, `--w`), never a `style` attribute (the CSP
   forbids it); a margin cannot take a custom property, so a gap is a spacer element.
+- **The lane heads, collapsed.** The "CR column" button of the control bar ("The Batch views") collapses
+  the heads: a CR's head keeps its colour square and the CR chip (no title, no state badge), the
+  lead's, the stack driver's and the QA drivers' keep their colour square alone. A head's set-back
+  near "now" and its `max-width` are those of the collapsed head (`HEAD_SLIM`, 100px), so a head
+  still never ends past the canvas. The heads stay in the arrow navigation and Enter on a CR's head
+  opens its folder. A collapsed head has the board's tooltip (`.gt-tip`, `role="tooltip"`, the
+  Gantt's element and style) that names the task: the CR's title, or a lane's full name; a mouse's
+  hover shows it, a touch follows the two-tap rule of "The Batch views".
 - On a phone the tab bar scrolls sideways (five tabs) and the selected tab is brought into view; the
   Graph stays the default tab there. A closed batch keeps no events: its Timeline tab shows the same
   note as the Gantt.
@@ -487,6 +495,11 @@ The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
   the end state and its time; the cross the CR and "Not started". It stays inside the Gantt's box
   and the window, placed through custom properties (`--tip-x`, `--tip-y`). The parts take no keyboard
   focus: the SVG is hidden from assistive tools and the row is the keyboard's reading of a CR.
+- **Collapsed.** The "CR column" button ("The Batch views") narrows the left column to the chip's
+  width (`--col`, 92px instead of 240px, 220px at 700px or less): a row is the CR chip alone, with no
+  state badge, no PR number and no title line, and keeps its `data-id`, its opening and its light.
+  Its title is in the same tooltip, placed right of the row (`ui/cr-column.js`); the bars are drawn
+  again from the rows' new places.
 
 ## The Batch views: height, navigation and zoom
 
@@ -508,6 +521,20 @@ its room from the view and scrolls in itself; it stays as left through redraws a
 **The line above the box.** The hint, or on the Timeline the read-out while it says something, is one
 line with an ellipsis, so it never moves the box (`aria-live="polite"` on the read-out). The view's
 buttons end it: left and right, and on the Timeline and the Gantt zoom out and in (`ui/pan.js`).
+
+**The CR column** (Timeline, Gantt; the Kanban has none). A real `<button>` in the same `tag off`
+style, first of the control group (`ui/cr-column.js`), at every width, with `aria-pressed` (true
+when collapsed) and an `aria-label` and `title` that say what a press does ("Collapse the CR
+column" / "Expand the CR column"). One choice, open or collapsed, is shared by the two views and
+kept in the browser through the store's `pref` / `setPref` (key `crColumn`; a storage that throws
+leaves it to the page's life). With no kept choice the width says, live: collapsed at 760px or less
+(`defaultTab`'s breakpoint, whatever the pointer), open above; once the button is pressed, the kept
+choice wins at every width. A press redraws the view and keeps the scroll place. Collapsed, a head
+shows the CR chip alone and its tooltip names the task ("The Batch Timeline", "The Batch Gantt"). A
+touch's first tap on a collapsed CR head shows the tooltip and opens nothing; a second tap on the
+same CR opens its folder; a tap on another head moves the tooltip; a press elsewhere closes it; a
+tap on a lane with no CR number shows its name and opens nothing. A click of a mouse, Enter, and
+every tap on an open column open the folder at once; a mouse's hover shows the tooltip.
 
 **Navigation.** Everything that scrolls a box:
 
