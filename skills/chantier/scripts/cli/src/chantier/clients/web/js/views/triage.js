@@ -8,6 +8,7 @@
 import { delegate, html } from '../core/dom.js';
 import { bindJournal, journalPanel, loadJournal } from '../journal/journal.js';
 import { bindFilter } from '../labels/filter.js';
+import { frozen } from '../model/newer.js';
 import { indicator, itemsIn, labelsOf, modifiedSlugs, READY } from '../model/triage.js';
 import { bar } from '../triage/bar.js';
 import { column, lanes, last } from '../triage/columns.js';
@@ -31,13 +32,14 @@ function contextOf(state) {
     indicator: indicator(state.data.next_batch, ready),
     batch: state.data.batch,
     folded: foldedOf(state),
+    frozen: frozen(state),
   };
 }
 
 export function render(state) {
   const backlog = state.data.backlog;
   const ctx = contextOf(state);
-  return html`<div class="triage">${bar(state, ctx.indicator)}${journalPanel(state)}<div class="tri">${column(backlog, 'inbox', ctx)}${lanes(backlog, ctx)}${last(backlog, ctx)}</div>${selectionBar(ctx.selected)}</div>`;
+  return html`<div class="triage">${bar(state, ctx.indicator)}${journalPanel(state)}<div class="tri">${column(backlog, 'inbox', ctx)}${lanes(backlog, ctx)}${last(backlog, ctx)}</div>${selectionBar(ctx.selected, ctx.frozen)}</div>`;
 }
 
 export function mount(root) {

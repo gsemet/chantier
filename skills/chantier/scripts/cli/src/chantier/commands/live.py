@@ -90,7 +90,7 @@ def _width() -> int:
         return ONCE_W
 
 
-def height_for(models: Model | list[Model]) -> int:
+def height_for(models: Model | list[Model], width: int) -> int:
     """`--once`'s height: what the tallest of the three columns needs, each box with its header
     row and borders. Projects and Ready are at most half the body, so the body is at least twice
     each of them."""
@@ -102,7 +102,7 @@ def height_for(models: Model | list[Model]) -> int:
     tasks = box + head + screen.tasks_height(models)
     flow = box + head + min(len(merged(models)), FLOW_SHOWN)
     body = max(projects + agents, ready + tasks, flow, 2 * projects, 2 * ready, 3 + box)
-    return screen.header_height(models) + screen.FOOTER_H + body
+    return screen.header_height(models, width) + screen.FOOTER_H + body
 
 
 def _read(
@@ -191,7 +191,8 @@ def once(links: list[Link], models: list[Model]) -> None:
         # a reader raises `--only`'s error after its last feed, so the loop may see every board
         # complete before the error is kept: judge the finished models here, whatever the order
         _check_only(models)
-        screen.plain(models, _width(), height_for(models), sys.stdout)
+        width = _width()
+        screen.plain(models, width, height_for(models, width), sys.stdout)
 
 
 def watch(

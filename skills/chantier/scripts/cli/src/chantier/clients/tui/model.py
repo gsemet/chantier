@@ -3,20 +3,24 @@ Rich and no network in it.
 
 From `board`: the projects and the server's version and folder served. From `project`: the batch's
 CR rows, its `stack_lease` and slots, and the record's last 40 events. From `events`: the journal
-lines. From `prs`: the batch's PRs as the forge says them. The flow keeps the last 2000 lines of
-every project shown, by time (per board: with several boards the screen merges the boards' flows).
+lines. From `prs`: the batch's PRs as the forge says them. Its banners say that data comes from a
+newer chantier, from `board`'s `newer` or its `version` above this build's. The flow keeps the last
+2000 lines of every project shown, by time (per board: with several boards the screen merges the
+boards' flows).
 "Now" is the server's: the `now` of the last frame plus the time elapsed since on the local
 monotonic clock, so a machine with a wrong clock shows the right time left. Every clock time the
 screen draws is in the local zone (`zone`, the system's when None)."""
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
+from chantier import __version__
 from chantier.clients.tui.link import Event, Idle, Linked, Refused, Wanted
 from chantier.clients.tui.times import FORMAT, NO_TIME, SECONDS, offset_text, parse
 
@@ -26,6 +30,18 @@ SEAT = "Chief of Staff (seat)"
 LATE = "  late"
 BEAT_LATE_MARGIN = 5  # minutes past the steering wake before the heartbeat is late
 EVENT_DETAILS = ("result", "round", "order_kind", "reason", "note")
+NEWER_LEAD = "newer data:"
+NEWER_SAID = "Some data was written by a newer version of chantier."
+
+
+def _higher(version: object, than: str) -> bool:
+    """Whether a version is above another, number by number; False for a text that is none."""
+    texts = (str(version or ""), than)
+    if not all(re.fullmatch(r"\d+(\.\d+)*", x) for x in texts):
+        return False
+    a, b = ([int(n) for n in x.split(".")] for x in texts)
+    size = max(len(a), len(b))
+    return a + [0] * (size - len(a)) > b + [0] * (size - len(b))
 
 
 @dataclass(frozen=True)
@@ -161,6 +177,28 @@ class Model:
         self.flow.append(line)
         self.flow.sort(key=lambda x: x.t)  # stable: lines of one time keep their order
         del self.flow[:-FLOW]
+
+    # data from a newer chantier
+
+    def newer(self) -> list[str]:
+        """The banners that stand: the board's own finding (it is read-only), and a board whose
+        version is above this build's (this view is behind). None, one or both."""
+        board = self.board or {}
+        label = f"[{self.label}] " if self.label else ""
+        lead = f"{NEWER_LEAD} {label}{NEWER_SAID}"
+        out = []
+        found = board.get("newer")
+        if isinstance(found, dict):
+            out.append(
+                f"{lead} This board runs {found.get('running')} and is read-only: update chantier "
+                f"and restart the board (chantier serve --restart). Cause: {found.get('cause')}"
+            )
+        if _higher(board.get("version"), __version__):
+            out.append(
+                f"{lead} This chantier live runs {__version__}: update chantier and restart "
+                "chantier live."
+            )
+        return out
 
     # what is watched
 

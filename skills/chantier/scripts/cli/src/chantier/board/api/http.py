@@ -16,7 +16,7 @@ from chantier.board.api import auth, ops, protocol, times, topics
 from chantier.board.api.push import Want
 from chantier.board.context import Context, Request
 from chantier.board.reply import Reply, as_json, text
-from chantier.core import clock
+from chantier.core import clock, newer_data
 from chantier.core.errors import ChantierError
 
 BAD_JSON = "the body is not JSON"
@@ -111,6 +111,8 @@ def serve(ctx: Context, req: Request, key: str) -> Reply:
     denied = auth.judge(req, found)
     if denied is not None or found is None:
         return auth.cors(denied or text(401, guard.NEEDS_KEY))
+    if found.access == "write":
+        newer_data.note_client(req.headers.get("user-agent"))
     try:
         reply = _route(ctx, req, found.access)
     except (OSError, ValueError, KeyError, ChantierError):

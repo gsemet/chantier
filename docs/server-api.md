@@ -57,6 +57,25 @@ a header. Behind a proxy that sets `X-Forwarded-Host`, the server's own origin i
 answers `board`, `version`, `pid`, `served`, `surface` and `protocols` (the list of protocol
 numbers the server speaks, `[1]` today).
 
+## Data from a newer chantier
+
+A server that finds data written by a higher chantier version than its own is read-only until its
+process ends. It finds it in its own build's `chantier/__init__.py` (read at most every 60 s), in a
+journal line's `v`, the open `batch.json`'s `version` or the `schema` of a closed batch's record,
+`waits.json`, `issues.json` or `summary.json` above what it reads, or in a client let in with the
+private key that declares a higher `chantier-<word>/<version>` (a WebSocket's `hello` `client`, an
+HTTP `User-Agent`). A change at the same version is not seen.
+
+`board.get` and the `board` topic carry `newer`: `null`, or `{since, running, cause}` (the time it
+was found, the server's version, and the first cause), given to the read key too. While it is set,
+only the read key's ops, `history.get`, `griller.get`, `griller.stop`, `griller.end`,
+`seats.register`, `costs.recompute`, `writer.sync` and `server.stop` answer. Any other op, present
+or added later, answers HTTP 409 (over a WebSocket, a `result` frame) and runs nothing, with
+`refused: data written by a newer chantier; this board (<running>) is read-only until it is
+restarted on the newer build (chantier serve --restart)`; `cli.run`, reads included, with `refused:
+data written by a newer chantier; this board (<running>) is read-only: restart it on the server's
+machine (chantier serve --restart there)`.
+
 ## The frames
 
 Every frame is a JSON object with a `t`. All times (`now`) are ISO 8601 UTC.
@@ -98,7 +117,7 @@ refused (400).
 
 | Op | Arguments | Data |
 | --- | --- | --- |
-| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `writer`, `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost) |
+| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `writer`, `newer` (see Data from a newer chantier, above), `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost) |
 | `project.state` | `project`, `rev`? | the project's state, with `rev` and `now`; with `rev` equal to the current one, `{"changed": false, "rev": ...}`. Each CR row of `batch.crs` has `lease`, and the batch `stack_lease`: `null` when the unit never had a lease, else `{n, renewed, expires, ended, gate}`, facts only (`gate`: `"gate running"`, `"gate queued"` or `null`); a client compares `expires` with `now` itself |
 | `project.tree` | `project`, `path`? | `{path, files, now}`: the files and folders of the planning folder at `path` |
 | `project.file` | `project`, `path` | a text file as `{text, cut, sha256}` (`cut` is true when the text was shortened); a binary file is 415 (read it over HTTP, below) |

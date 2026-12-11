@@ -10,6 +10,7 @@ from typing import Any
 from chantier.board import history_page, reads
 from chantier.board.context import Context
 from chantier.board.projects import Project
+from chantier.core import newer_data
 from chantier.core.ended import ENDED
 
 FEED_ROWS = 20
@@ -66,7 +67,8 @@ def open_prs(ctx: Context, project: Project, state: dict[str, Any]) -> list[dict
 
 
 def board_data(ctx: Context) -> dict[str, Any]:
-    """The board's data, with each project line's `open_prs` and the `activity` of every project."""
+    """The board's data, with each project line's `open_prs`, the `activity` of every project and
+    `newer` (the finding of data from a newer chantier, or None)."""
     data = reads.board_data(ctx)
     projects = ctx.projects.all()
     by_id = {p.id: p for p in projects}
@@ -74,4 +76,5 @@ def board_data(ctx: Context) -> dict[str, Any]:
         p = by_id[line["id"]]
         line["open_prs"] = open_prs(ctx, p, reads.state_of(ctx, p, ask=False)[0])
     data["activity"] = history_page.feed(ctx, projects, FEED_ROWS)
+    data["newer"] = newer_data.found()  # last: the reads above may be what met it
     return data

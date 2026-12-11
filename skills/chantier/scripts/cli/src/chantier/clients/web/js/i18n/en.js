@@ -66,6 +66,8 @@ export default {
   'foot.never': 'No data yet',
   'notice.key':
     'This board needs the link with its key: paste it here, or ask the Chief of Staff for it.',
+  'notice.newer':
+    'Some data was written by a newer version of chantier. This board runs {running} and is read-only: update chantier and restart the board (`chantier serve --restart`).',
   'view.empty': 'This view is drawn by a later change.',
   'state.working': 'working',
   'state.queued': 'queued',

@@ -18,7 +18,7 @@ from chantier.board import key as keys
 from chantier.board.api import auth, ops, protocol, times, topics
 from chantier.board.api.push import Subscription
 from chantier.board.context import Context
-from chantier.core import clock
+from chantier.core import clock, newer_data
 
 PATH = "/api/v1/ws"
 ID_MAX = 64  # characters of a frame's `id`
@@ -173,6 +173,8 @@ async def _hello(conn: Connection, found: auth.Grant | None) -> bool:
         if found is not None
         else keys.access_of(hello.key, ctx.key.current(), ctx.key.read_current())
     )
+    if access == "write":  # a newer client counts, even one this server then refuses
+        newer_data.note_client(hello.client)
     refused = _refusal(ctx, hello, access)
     if refused is not None or access is None:
         await conn.fault(*(refused or ("key", guard.NEEDS_KEY, BAD_KEY)))

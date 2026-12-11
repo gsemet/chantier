@@ -45,14 +45,15 @@ function bodyOf(project, entry, file) {
 }
 
 // The view of the open file, or nothing to show while no file is chosen. A Markdown file of a
-// backlog item has an "Edit" button; while it is edited, the editor takes the place of its text.
-export function fileView(target, list, file, editing) {
+// backlog item has an "Edit" button (disabled when `readOnly`); while it is edited, the editor takes
+// the place of its text.
+export function fileView(target, list, file, editing, readOnly = false) {
   const { project, folder } = target;
   const entry = list?.find((f) => f.path === file?.path);
   if (!entry) return html`<div class="info">${list ? '' : t('stats.loading')}</div>`;
   const cut = file.cut ? ` ${t('panel.cut')}` : '';
   const editor = editing?.path === file.path;
-  const action = !editor && canEdit(target, file) ? editButton() : '';
+  const action = !editor && canEdit(target, file) ? editButton(readOnly) : '';
   const body = editor ? editorPlace() : bodyOf(project, entry, file);
   return html`<div class="info"><span>${folder}/${entry.rel} · ${size(entry.size)}${cut}</span>${action}</div>${body}`;
 }

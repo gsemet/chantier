@@ -19,6 +19,7 @@ from chantier.board.forge_kind import forge_of
 from chantier.board.journal import since_rescan
 from chantier.board.needs import needs_you
 from chantier.board.times import timeline
+from chantier.core import batch_records, newer_data
 from chantier.core.batch import apply_batch_settings
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
@@ -145,6 +146,8 @@ def _history(store: PlanStore, changes: Path) -> list[Any]:
             record = json.loads(store.read_text(f"{RECORDS.as_posix()}/{name}"))
         except (OSError, ValueError):
             continue
+        if isinstance(record, dict):
+            newer_data.note_schema(record.get("schema"), batch_records.SCHEMA, name)
         closed = isinstance(record, dict) and record.get("state") == "closed"
         out.append(recovered_after(store, changes, record) if closed else record)
     return out

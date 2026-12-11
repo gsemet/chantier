@@ -66,6 +66,8 @@ export default {
   'foot.never': 'Aucune donnée pour le moment',
   'notice.key':
     'Ce board demande le lien avec sa clé : colle-le ici, ou demande-le au Chief of Staff.',
+  'notice.newer':
+    'Des données ont été écrites par une version plus récente de chantier. Ce board tourne en {running} et est en lecture seule : mets chantier à jour et redémarre le board (`chantier serve --restart`).',
   'view.empty': 'Cette vue est dessinée par un changement à venir.',
   'state.working': 'en cours',
   'state.queued': 'en file',

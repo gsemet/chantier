@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from chantier.core import newer_data
 from chantier.core.clock import now
 from chantier.core.ended import ENDED
 from chantier.core.files import rel_in
@@ -80,6 +81,8 @@ def read_file(store: PlanStore, folder: Path) -> list[dict[str, Any]] | None:
         data = json.loads(store.read_text(rel))
     except (OSError, ValueError) as e:
         raise WaitsInvalid(" ".join(str(e).split())) from e
+    if isinstance(data, dict):
+        newer_data.note_schema(data.get("schema"), SCHEMA, f"{folder.name}/{FILE}")
     why = problem(data)
     if why:
         raise WaitsInvalid(why)

@@ -32,8 +32,8 @@ const modified = (yes) => (yes ? html`<span class="chgm">${t('postit.modified')}
 const openButton = (item, slug) =>
   html`<button type="button" class="open" data-open="${itemKey(item)}" data-key="tri-open-${slug}" title="${t('postit.open')}" aria-label="${t('postit.open')}">${icon('expand')}</button>`;
 
-// `ctx`: { column, selected, pending, modified, labels } (the column the card sits in, sets and
-// lists of slugs).
+// `ctx`: { column, selected, pending, modified, labels, frozen } (the column the card sits in,
+// sets and lists of slugs, and whether the board is read-only).
 export function postit(item, ctx) {
   const slug = item.item;
   const sel = ctx.selected.includes(slug);
@@ -41,7 +41,7 @@ export function postit(item, ctx) {
   const classes = `pi${ctx.modified.has(slug) ? ' chg' : ''}`;
   const variants = ['pick-up', sel && 'picked', busy && 'pending'];
   const label = `${slug}, ${item.title ?? ''}${sel ? `, ${t('postit.selected')}` : ''}`;
-  const attrs = html`draggable="${!busy}" tabindex="0" role="group" aria-label="${label}" aria-busy="${busy}" data-slug="${slug}" data-key="pi-${slug}" title="${t(`postit.${stageOf(item)}`)}"`;
+  const attrs = html`draggable="${!busy && !ctx.frozen}" tabindex="0" role="group" aria-label="${label}" aria-busy="${busy}" data-slug="${slug}" data-key="pi-${slug}" title="${t(`postit.${stageOf(item)}`)}"`;
   const running = ctx.column === RUNNING;
   return itemCard(item, item.bucket ?? ctx.column, ctx.labels, {
     note: running ? html`<span>${t(markedWord(item))}</span>` : '',

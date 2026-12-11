@@ -19,20 +19,22 @@ const name = (column) => {
   return column === 'inbox' ? t('priority.inbox') : column;
 };
 
-export function selectionBar(selected) {
+// `readOnly`: the bar's writes (send, group, label) are disabled; open and clear stay.
+export function selectionBar(selected, readOnly = false) {
   if (!selected.length) return '';
+  const off = readOnly ? 'disabled' : '';
   const sends = TARGETS.map(
-    (c) => html`<button type="button" data-to="${c}">→ ${name(c)}</button>`,
+    (c) => html`<button type="button" data-to="${c}" ${off}>→ ${name(c)}</button>`,
   );
   const group =
     selected.length > 1
-      ? html`<button type="button" data-act="group">${t('sel.group')}</button>`
+      ? html`<button type="button" data-act="group" ${off}>${t('sel.group')}</button>`
       : '';
   const open =
     selected.length === 1
       ? html`<button type="button" data-act="open">${t('sel.open')}</button>`
       : '';
-  return html`<div class="selbar" role="toolbar" aria-label="${t('sel.bar')}"><span class="n">${t('sel.count', { n: selected.length })}</span>${sends}${group}<button type="button" data-act="label">${t('sel.label')}</button>${open}<button type="button" data-act="clear" aria-label="${t('sel.clear')}">✕</button></div>`;
+  return html`<div class="selbar" role="toolbar" aria-label="${t('sel.bar')}"><span class="n">${t('sel.count', { n: selected.length })}</span>${sends}${group}<button type="button" data-act="label" ${off}>${t('sel.label')}</button>${open}<button type="button" data-act="clear" aria-label="${t('sel.clear')}">✕</button></div>`;
 }
 
 function toggle(slug) {
