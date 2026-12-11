@@ -60,8 +60,8 @@ def test_every_new_word_is_in_both_languages(lang: str, key: str) -> None:
     ("lang", "words"), [("en", "Shift + wheel"), ("fr", "Maj + molette")], ids=["en", "fr"]
 )
 def test_the_two_hints_say_how_to_move(lang: str, words: str) -> None:
-    for file, key in ((f"{lang}-batch.js", "batch.tl_hint"), (f"{lang}.js", "batch.hover")):
-        text = read(f"js/i18n/{file}").split(f"'{key}':", 1)[1][:200]
+    for key in ("batch.tl_hint", "batch.gantt_hint"):
+        text = read(f"js/i18n/{lang}-batch.js").split(f"'{key}':", 1)[1][:200]
         assert words in text, key
 
 

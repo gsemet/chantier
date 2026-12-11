@@ -463,6 +463,30 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   Graph stays the default tab there. A closed batch keeps no events: its Timeline tab shows the same
   note as the Gantt.
 
+## The Batch Gantt
+
+The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
+`css/views/batch-gantt.css`): one line per CR on a real time scale, from the batch's start to "now".
+
+- **Rows.** The left cell is a two-line row, not a card, rows separated by hairlines. Line 1: the CR
+  chip, the state badge, and the PR number, a link to the PR (not linked when its address is not a
+  web one; nothing with no PR). Line 2: the title on the row's full width, one line. These four, and
+  no batch folder chip. A row opens the CR's folder and lights what it waits for; its PR link opens
+  the PR only.
+- **Bars.** A bar is in its CR's lane colour pair, by the same index as the Timeline's lanes
+  (`laneClass`, `js/model/timeline.js`): tint fill, ink outline, one segment per period in a state, a
+  gap between two. The open segment is hatched in the lane's ink and runs to the "now" line. A
+  started CR with no lane is in the neutral ink (`--ink3`, tint `--line`). Never a state colour on a
+  bar: the colour says whose bar it is, the badge says how it went.
+- **Markers.** The end mark (merged or done green, cancelled or abandoned grey) and the "not started"
+  cross keep their state colours.
+- **Tooltip.** One `role="tooltip"` element of the board (`js/views/batch-gantt-tip.js`), styled as
+  the title row's tips, over a segment, the end mark or the cross: on hover, and on a tap (a press elsewhere, or leaving the part,
+  closes it). A segment says the CR, the state, the span and how long it lasted; the end mark the CR,
+  the end state and its time; the cross the CR and "Not started". It stays inside the Gantt's box
+  and the window, placed through custom properties (`--tip-x`, `--tip-y`). The parts take no keyboard
+  focus: the SVG is hidden from assistive tools and the row is the keyboard's reading of a CR.
+
 ## The Batch views: height, navigation and zoom
 
 The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;

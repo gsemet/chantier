@@ -37,6 +37,10 @@ export default {
   'batch.gantt_now': 'now',
   'batch.gantt_not_started': 'Not started',
   'batch.gantt_span': '{from} – {to}',
+  'batch.gantt_lasted': 'Lasted {d}',
+  'batch.gantt_ended': 'Ended {time}',
+  'batch.gantt_hint':
+    'Hover or tap a bar for its state and times. Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. Hover a CR to see what it waits for; click to open its folder.',
   'timecard.title': 'TIME CARD',
   'timecard.number': 'No. {n}',
   'timecard.coder': 'coder',

@@ -1,23 +1,28 @@
-// The Batch Gantt: one line per CR on a real time scale, from the batch's start to now. A CR's bar
-// is split into segments, one per period in a state, in that state's colour; the open segment runs
-// to the "now" line, hatched. A CR that has not started is a cross at the right edge. The arrows
-// are the graph's (`edges`), vertical. The label cards are laid out by the browser; the time area
-// is one SVG drawn after paint from their measured rows, and again on a resize. Its box pans and
-// zooms (`ui/pan.js`): the zoom (`--z`) widens the time area, from the box's width up to four times,
-// and is kept for the page load.
+// The Batch Gantt: one line per CR on a real time scale, from the batch's start to now. On the left
+// a two-line row per CR (its chip, state badge and PR; its title). A CR's bar is split into
+// segments, one per period in a state, in the colour of the CR's lane on the Timeline; the open
+// segment runs to the "now" line, hatched. A CR that has not started is a cross at the right edge.
+// A part of a bar shows the board's tooltip on hover and on a tap. The arrows are the graph's
+// (`edges`), vertical. The rows are laid out by the browser; the time area is one SVG drawn after
+// paint from their measured places, and again on a resize. Its box pans and zooms (`ui/pan.js`): the
+// zoom (`--z`) widens the time area, from the box's width up to four times, and is kept for the page
+// load.
 import { $, html, setHtml, vars } from '../core/dom.js';
-import { hhmm, shortDate, title } from '../core/format.js';
+import { hhmm, prNumber, safeUrl, shortDate, title } from '../core/format.js';
 import { snapshot, update } from '../core/store.js';
-import { edges, STATE_ORDER, vstate } from '../model/semantics.js';
+import { edges, vstate } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
+import { laneClass } from '../model/timeline.js';
 import { t } from '../model/words.js';
-import { card } from '../ui/card.js';
 import { opener } from '../ui/open.js';
 import { bindPan, panControls } from '../ui/pan.js';
+import { bindTips, forget, keepTip, say } from './batch-gantt-tip.js';
 import { badge, bindLight, marker, relight } from './batch-graph.js';
+import { dur } from './batch-timeline-lanes.js';
 
 const BAR = 16; // the height of a bar, in pixels
 const END = 5; // the radius of the end mark and the half size of the cross
+const GAP = 3; // the room between two segments of a bar
 const HEAD = 22; // the height of the axis labels' band
 const LABEL_PX = 56; // the room an axis label needs
 const MINUTE = 60000;
@@ -63,23 +68,28 @@ function ticksOf({ start, now, pct }, width) {
   }));
 }
 
-// The label cell: the one card, compact, with its batch folder chip, CR chip, title and state badge.
-const label = (c) =>
-  card({
-    classes: 'glabel',
-    variants: ['compact'],
-    priority: c.stage,
-    attrs: html`data-id="${c.cr}" ${opener(crKey(c), 'gantt-')}`,
-    top: html`<span class="tag cr">${c.cr}</span>${badge(c)}`,
-    title: title(c.title),
-  });
+// The CR's PR: its number, a link when its address is a web one.
+function pr(c) {
+  if (!c.pr) return '';
+  const url = safeUrl(c.pr);
+  return url
+    ? html`<a class="gt-pr" href="${url}" target="_blank" rel="noopener" data-key="gantt-pr-${c.cr}">${prNumber(c.pr)}</a>`
+    : html`<span class="gt-pr">${prNumber(c.pr)}</span>`;
+}
+
+// The left cell, two lines: the CR chip, state badge and PR, then the title. It opens the CR's
+// folder.
+function row(c) {
+  const name = title(c.title);
+  return html`<div class="gt-row" data-id="${c.cr}" ${opener(crKey(c), 'gantt-')}><div class="gt-head"><span class="tag cr">${c.cr}</span>${badge(c)}${pr(c)}</div><div class="gt-name" title="${name}">${name}</div></div>`;
+}
 
 export function render(state) {
   const rows = state.data.batch.crs;
-  const hint = t('batch.hover');
+  const hint = t('batch.gantt_hint');
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
   const width = vars({ '--z': String(zoom) });
-  return html`<div class="vframe" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map(label)}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div></div>`;
+  return html`<div class="vframe gt-frame" data-key="gantt-frame"><div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map(row)}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
 }
 
 // The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of
@@ -108,36 +118,60 @@ function zooming(root) {
   };
 }
 
-const defs = () =>
-  html`<defs>${marker()}${STATE_ORDER.map((s) => html`<pattern id="hatch-${s}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch ${s}" x1="0" y1="0" x2="0" y2="6"></line></pattern>`)}</defs>`;
+// The class of a CR's bar: its lane's on the Timeline; with no lane, the neutral ink.
+function colourOf(batch, cr) {
+  const i = (batch.timeline?.lanes ?? []).findIndex((lane) => lane.unit === cr);
+  return i < 0 ? 'nolane' : laneClass(i);
+}
 
-// One segment: solid in its state's colour, or hatched when it is the CR's open one (then in the
-// row's visible state, so it matches the badge).
-function segment(c, s, scale, cy) {
+// The arrow's head, and one hatch per colour the bars take.
+const defs = (colours) =>
+  html`<defs>${marker()}${colours.map((colour) => html`<pattern id="hatch-${colour}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg ${colour}" width="6" height="6"></rect><line class="hatch ${colour}" x1="0" y1="0" x2="0" y2="6"></line></pattern>`)}</defs>`;
+
+// One segment: its CR's colour, tinted, or hatched when it is the open one (then said in the row's
+// visible state, so it matches the badge). A gap sets it apart from the next.
+function segment(c, i, { scale, cy, width, colour }) {
+  const s = c.times.segments[i];
   const open = s.to === null;
-  const state = open ? vstate(c) : s.state;
-  const x = scale.pct(s.from);
-  const width = (open ? 100 : scale.pct(s.to)) - x;
+  const x = (scale.pct(s.from) * width) / 100;
+  const end = open ? width : (scale.pct(s.to) * width) / 100;
+  const gap = i < c.times.segments.length - 1 ? GAP : 0;
+  const part = `${c.cr}:${i}`;
   const span = t('batch.gantt_span', {
     from: hhmm(s.from),
     to: open ? t('batch.gantt_now') : hhmm(s.to),
   });
-  const fill = open ? `url(#hatch-${state})` : 'currentColor';
-  return html`<rect class="seg ${state}" x="${x}%" y="${cy - BAR / 2}" width="${width}%" height="${BAR}" rx="3" fill="${fill}"><title>${t(`state.${state}`)} ${span}</title></rect>`;
+  const length = dur((open ? scale.now : Date.parse(s.to)) - Date.parse(s.from));
+  const word = t(`state.${open ? vstate(c) : s.state}`);
+  say(part, c.cr, word, span, t('batch.gantt_lasted', { d: length }));
+  const hatch = open ? html` fill="url(#hatch-${colour})"` : '';
+  return html`<rect class="seg ${colour}${open ? ' open' : ''}" data-part="${part}" x="${x}" y="${cy - BAR / 2}" width="${Math.max(end - x - gap, 1)}" height="${BAR}" rx="3"${hatch}></rect>`;
 }
 
-const cross = (width, cy) =>
-  html`<g class="cross queued"><title>${t('batch.gantt_not_started')}</title><line x1="${width - 2 * END}" y1="${cy - END}" x2="${width - 2}" y2="${cy + END}"></line><line x1="${width - 2 * END}" y1="${cy + END}" x2="${width - 2}" y2="${cy - END}"></line></g>`;
+function cross(c, width, cy) {
+  const part = `${c.cr}:cross`;
+  say(part, c.cr, t('batch.gantt_not_started'));
+  const left = width - 2 * END;
+  return html`<g class="cross" data-part="${part}"><rect x="${left}" y="${cy - END}" width="${2 * END - 2}" height="${2 * END}" fill="none"></rect><line x1="${left}" y1="${cy - END}" x2="${width - 2}" y2="${cy + END}"></line><line x1="${left}" y1="${cy + END}" x2="${width - 2}" y2="${cy - END}"></line></g>`;
+}
 
-// A started CR's bar: its segments, its start time at the left end and, once finished, its end
-// time and a round end mark (merged or done green, cancelled or abandoned grey).
-function bar(c, scale, cy) {
+// The round mark of a finished CR (merged or done green, cancelled or abandoned grey) and its end
+// time.
+function endMark(c, scale, cy, top) {
+  const { ended_at: to } = c.times;
+  const part = `${c.cr}:end`;
+  say(part, c.cr, t(`state.${c.state}`), t('batch.gantt_ended', { time: hhmm(to) }));
+  const kind = ['merged', 'done'].includes(c.state) ? c.state : 'queued';
+  return html`<circle class="mark ${kind}" data-part="${part}" cx="${scale.pct(to)}%" cy="${cy}" r="${END}" fill="currentColor"></circle><text class="gt-t" x="${scale.pct(to)}%" y="${top}" text-anchor="end">${hhmm(to)}</text>`;
+}
+
+// A started CR's bar: its segments, its start time at the left end and, once finished, its end.
+function bar(c, at) {
+  const { scale, cy } = at;
   const { started_at: from, ended_at: to, segments } = c.times;
   const top = cy - BAR / 2 - 4;
-  const end = to
-    ? html`<circle class="mark ${['merged', 'done'].includes(c.state) ? c.state : 'queued'}" cx="${scale.pct(to)}%" cy="${cy}" r="${END}" fill="currentColor"></circle><text class="gt-t" x="${scale.pct(to)}%" y="${top}" text-anchor="end">${hhmm(to)}</text>`
-    : '';
-  return html`${segments.map((s) => segment(c, s, scale, cy))}<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>${end}`;
+  const parts = segments.map((_, i) => segment(c, i, at));
+  return html`${parts}<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>${to ? endMark(c, scale, cy, top) : ''}`;
 }
 
 // The arrow of one dependency: vertical, at the waiting CR's start (the right edge when it has not
@@ -171,15 +205,35 @@ function drawn(root, state) {
     (c) =>
       html`<line class="gt-tick" x1="0" y1="${ys.get(c.cr)}" x2="100%" y2="${ys.get(c.cr)}"></line>`,
   );
+  const colours = new Map(rows.map((c) => [c.cr, colourOf(state.data.batch, c.cr)]));
+  forget();
   const bars = rows.map((c) =>
-    c.times.started_at ? bar(c, scale, ys.get(c.cr)) : cross(area.width, ys.get(c.cr)),
+    c.times.started_at
+      ? bar(c, { scale, cy: ys.get(c.cr), width: area.width, colour: colours.get(c.cr) })
+      : cross(c, area.width, ys.get(c.cr)),
   );
   const now = html`<line class="gt-now" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" y="${HEAD - 8}" text-anchor="end">${t('batch.gantt_now')}</text>`;
   const arrows = edges(rows).map((pair) => arrow(pair, rows, ys, scale, area.width));
-  return { area, markup: html`${defs()}${guides}${lines}${now}${bars}${arrows}` };
+  const patterns = defs([...new Set(colours.values())]);
+  return { area, markup: html`${patterns}${guides}${lines}${now}${bars}${arrows}` };
 }
 
-// Draw the time area for the live batch's rows; the light in force is put back.
+// The PR link sits in a row that opens the folder: its click and its Enter stay the link's own.
+// Returns the function that removes the listeners.
+function bindPrLinks(root) {
+  const keep = (event) => {
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target.closest?.('a.gt-pr')) event.stopPropagation();
+  };
+  root.addEventListener('click', keep, true);
+  root.addEventListener('keydown', keep, true);
+  return () => {
+    root.removeEventListener('click', keep, true);
+    root.removeEventListener('keydown', keep, true);
+  };
+}
+
+// Draw the time area for the live batch's rows; the light in force and the tooltip are put back.
 export function after(root, state) {
   const svg = $('svg.gt-svg', root);
   if (!svg) return;
@@ -189,6 +243,7 @@ export function after(root, state) {
   setHtml(svg, markup);
   relight(root, state.data.batch.crs);
   pan?.sync();
+  keepTip(root);
 }
 
 // A resize or the font's arrival changes the rows' heights: the area is drawn again, once per frame.
@@ -201,13 +256,13 @@ export function mount(root) {
   window.addEventListener('resize', onResize);
   let alive = true;
   document.fonts?.ready.then(() => alive && onResize());
-  const stop = bindLight(root, rowsNow);
+  const stops = [bindLight(root, rowsNow), bindTips(root), bindPrLinks(root)];
   pan = bindPan(root, zooming(root));
   return () => {
     alive = false;
     window.removeEventListener('resize', onResize);
     cancelAnimationFrame(frame);
-    stop();
+    for (const stop of stops) stop();
     pan.stop();
     pan = null;
   };

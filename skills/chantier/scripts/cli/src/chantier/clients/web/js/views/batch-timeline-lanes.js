@@ -5,7 +5,7 @@
 import { html, vars } from '../core/dom.js';
 import { hhmm, title } from '../core/format.js';
 import { crKey } from '../model/targets.js';
-import { blocksOf, isAgentLane, MINUTE, stepsOf } from '../model/timeline.js';
+import { blocksOf, isAgentLane, laneClass, MINUTE, stepsOf } from '../model/timeline.js';
 import { t } from '../model/words.js';
 import { stateIcon, tag } from '../ui/parts.js';
 import { badge } from './batch-graph.js';
@@ -17,7 +17,6 @@ export const RAIL_Y = AXIS + 38; // the lead's line, from the canvas top
 const TRACK_Y = 43; // the middle of a lane's track, from the lane's top
 export const HEAD_MAX = 380; // a lane head's widest (the sheet's `max-width`)
 export const FORK = 10; // a start's curve falls this far before the block
-const COLORS = 6; // the lane colours cycle through six pairs
 const BLOCK_PAD = 16; // a block's room around its text
 const TIGHT_PAD = 6;
 const MIN_WAIT_ROOM = 24;
@@ -236,7 +235,7 @@ function runParts(lane, n, i, ctx) {
   const run = lane.runs[n];
   const next = lane.runs[n + 1];
   const yc = AXIS + LEAD_H + i * LANE_H + TRACK_Y;
-  const found = curves(run, yc, `l${(i % COLORS) + 1}`, i, scale);
+  const found = curves(run, yc, laneClass(i), i, scale);
   ctx.curves.push(...found.paths);
   ctx.points.push(...found.points);
   const who = laneName(lane.unit);
@@ -257,5 +256,5 @@ export function laneOf(lane, i, ctx) {
   const { scale, rows, tab } = ctx;
   const parts = [head({ lane, row: rows.get(lane.unit), scale, key: `tlh-${i}`, tab, index: i })];
   for (let n = 0; n < lane.runs.length; n++) parts.push(...runParts(lane, n, i, ctx));
-  return html`<div class="lane l${(i % COLORS) + 1}" data-lane="${i}">${parts}</div>`;
+  return html`<div class="lane ${laneClass(i)}" data-lane="${i}">${parts}</div>`;
 }
