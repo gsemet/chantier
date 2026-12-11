@@ -36,6 +36,18 @@ def test_a_row_is_two_lines_and_no_card() -> None:
     assert 'role="tooltip"' in GANTT and "a.gt-pr" in GANTT
 
 
+def test_in_a_narrow_row_the_state_gives_way_never_the_cr_s_id_or_the_pr_number() -> None:
+    row = {sel: dict(decls) for sel, decls in rules(SHEET)}
+    chip = row[".batch .gt-head .tag"]
+    assert chip == {"flex": "none"}, chip  # no shrink, no clipping
+    assert row[".batch .gt-pr"]["flex"] == "none"
+    badge, word = row[".batch .gt-head .sb"], row[".batch .gt-head .sbw"]
+    assert badge["min-width"] == "0" and "flex" not in badge
+    assert word == {"overflow": "hidden", "text-overflow": "ellipsis", "white-space": "nowrap"}
+    markup = _read("js", "views", "batch-graph.js").split("export const badge", 1)[1][:200]
+    assert 'title="${t(`state.' in markup and 'class="sbw"' in markup  # the full word stays
+
+
 def test_a_bar_takes_its_lane_s_colour_and_has_no_svg_title() -> None:
     parts = _between("function segment(", "function arrow(")
     assert "<title>" not in parts and "STATE_ORDER" not in GANTT

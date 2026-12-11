@@ -53,15 +53,20 @@
   min-width: 0;
 }
 
-/* in a narrow row the CR's chip gives way, never the state or the PR */
+/* in a narrow row the state's word gives way: the CR's id and the PR number always show whole */
 .batch .gt-head .tag {
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
 }
 
 .batch .gt-head .sb {
-  flex: none;
+  min-width: 0;
   margin-left: 0;
+}
+
+.batch .gt-head .sbw {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .batch .gt-pr {
