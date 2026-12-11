@@ -55,6 +55,8 @@ const data = {
   inboxKinds: ['question', 'approval', 'merge', 'blocked'], // Inbox: the kinds the filter shows (session only)
   inboxTick: 0, // Inbox: a hide ended (device milliseconds), to redraw
   inboxNotifyBlocked: false, // Inbox: this browser refused or failed a notification
+  activity: null, // Inbox, Recent activity: the shown scope's { scope, lines, seen: { project: seq }, held, unseen, watched, more }; `held` while the reader is scrolled down, `unseen` the lines that wait then
+  activityFilter: '', // Inbox, Recent activity: the filter's text (session only)
 };
 const listeners = new Set();
 

@@ -9,11 +9,12 @@ copy (loopback, any free port, the clock fixed), opens the board's pages in Chro
 and a phone size, and writes `docs/web-board/<view>-pc.png` and `<view>-phone.png`. The server is
 stopped whatever happens. Nothing falls back: a step that fails stops the script.
 
-With no argument it writes the whole set into `docs/web-board/`. A PR's before and after use three
-options: `--out <folder>` (where the pictures go), `--views a,b` (only those views, by file name
-without the size, for instance `config,editor`) and `--checkout <folder>` (run the board, and its
-demo, of another checkout: the detached base worktree for the before, the PR's worktree for the
-after). The same file names come out of both runs.
+With no argument it writes the whole set into `docs/web-board/` (not `inbox-all`, which is taken
+only when `--views` names it). A PR's before and after use three options: `--out <folder>` (where
+the pictures go), `--views a,b` (only those views, by file name without the size, for instance
+`config,editor`) and `--checkout <folder>` (run the board, and its demo, of another checkout: the
+detached base worktree for the before, the PR's worktree for the after). The same file names come
+out of both runs.
 """
 
 from __future__ import annotations
@@ -53,9 +54,14 @@ SIZES = {"pc": {"width": 1400, "height": 860}, "phone": {"width": 375, "height":
 SURFACE_SHOWN = "/home/demo/planning-surface"  # the surface's name and path in the pictures
 
 
+NAMED_ONLY = {"inbox-all"}  # no page of the docs shows it: taken only when --views names it
+
+
 def want(*names: str) -> bool:
     """True when one of these views is to be taken."""
-    return Cfg.only is None or any(name in Cfg.only for name in names)
+    if Cfg.only is None:
+        return not NAMED_ONLY.issuperset(names)
+    return any(name in Cfg.only for name in names)
 
 
 def run(*cmd: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
@@ -267,6 +273,21 @@ def simple(view: str, project: str, name: str, ready: str | None = None) -> Step
     return step
 
 
+def inbox(project: str, name: str) -> Step:
+    """The Notifications page in a taller view, so what follows the list (the Recent activity
+    card) is in the picture. It waits for nothing of the card: a base checkout may have none."""
+
+    def step(page: Page, url: str, size: str) -> None:
+        goto(page, url, "inbox", project)
+        page.wait_for_selector(".inbox")
+        page.set_viewport_size({"width": SIZES[size]["width"], "height": 1700})
+        settle(page)
+        shot(page, name, size)
+        page.set_viewport_size(SIZES[size])
+
+    return step
+
+
 def tab(name: str) -> Step:
     """A tab of the Batch page, at pc size only (a phone opens on the Graph tab)."""
 
@@ -368,7 +389,8 @@ def selection(page: Page, url: str, size: str) -> None:
 STEPS = {
     "home": simple("home", "*", "home"),
     "project": simple("home", "shop-api", "project"),
-    "inbox": simple("inbox", "shop-api", "inbox", ".inbox"),
+    "inbox": inbox("shop-api", "inbox"),
+    "inbox-all": inbox("*", "inbox-all"),
     "help": simple("help", "shop-api", "help", ".help"),
     "batch": simple("batch", "shop-api", "batch"),
     "batch-graph": tab("graph"),
