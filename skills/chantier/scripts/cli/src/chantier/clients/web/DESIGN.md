@@ -59,13 +59,17 @@ fails when the table and `tokens.css` disagree.
   only a move to another view or project goes to the top (`js/main.js`).
 - **The shell's height.** The shell (`.app`, `css/shell.css`) is as tall as the visible viewport
   (`100dvh`, a phone's browser toolbar shown or hidden), never `100vh`; `html` and `body` do not
-  scroll, `.main` does. On a phone the page is a column: the shell takes what the bottom bar
-  (`.bnav`) leaves and the bar takes its own room in the flow, so the main area, and its last item,
-  end at the bar's top. The bar is as tall as `--bar-height`, its one source, and every layer that
-  floats above it (the toast, `css/dialog.css`; the selection bar, `css/views/postit.css`) is offset
-  by that token, so it clears the bar. A view whose columns scroll in themselves
-  (Triage, `.view:has(> .triage)`) is as tall as the main area leaves it, at every width, and so
-  is a live batch's Timeline, Gantt and Kanban (`.view:has(> .batch.fill)`, "The Batch views").
+  scroll, `.main` does. The main area is as tall as the shell, never as the sidebar: where the
+  sidebar is taller than the window, the shell scrolls to its end while the main area stays at the
+  window's top (a scroll over the main area moves the shell once the main area is at its end). On a
+  phone the page is a column: the shell takes what the bottom bar (`.bnav`) leaves and the bar takes
+  its own room in the flow, so the main area, and its last item, end at the bar's top. The bar is as
+  tall as `--bar-height`, its one source, and every layer that floats above it (the toast,
+  `css/dialog.css`; the selection bar, `css/views/postit.css`) is offset by that token, so it clears
+  the bar. A view whose columns scroll in themselves (Triage, `.view:has(> .triage)`) is as tall as
+  the main area leaves it, at every width (its columns no lower than 200px: `.main` then scrolls to
+  them), and so is a live batch's Timeline, Gantt and Kanban (`.view:has(> .batch.fill)`,
+  "The Batch views").
 - **The reference look.** This file describes the column, the card and the chip in words only; no
   picture ships in the package, and a pull request's screenshots are the visual record.
 
@@ -468,7 +472,8 @@ batch's record too.
 not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
 `100dvh`, never `100vh`; the rest is flex. Each view has one box that scrolls in itself: the
 Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
-cards. A very low window keeps 200px of view and lets the page scroll.
+cards. On a very low window the view keeps 200px, the PR column beside it too, and an open PR panel
+160px (a shorter one its content's height), and `.main` scrolls to the end of them.
 
 **The PR column.** Above 1100px it stands beside the view and scrolls in itself. At 1100px and less
 it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes

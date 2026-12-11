@@ -92,7 +92,8 @@
 
 .tri {
   flex: 1;
-  min-height: 0;
+  /* a very low window: the columns keep this and the main area scrolls to them */
+  min-height: 200px;
   display: grid;
   /* The inbox and 3-ready hold one capped card, plus 14px for a group frame; the backlog takes the rest
      of the width. Every card is --card-w wide: the cap, or what the 30% column leaves when it is
