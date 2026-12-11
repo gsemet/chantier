@@ -30,7 +30,7 @@ from chantier.board.api.result import fail as fail  # noqa: PLC0414
 from chantier.board.context import Context
 from chantier.board.projects import Project
 from chantier.board.reply import Reply
-from chantier.core import clock
+from chantier.core import clock, newer_data
 from chantier.core.errors import ChantierError
 from chantier.core.files import inside, rel_in
 from chantier.playbook import edit
@@ -53,6 +53,27 @@ READ_OPS = frozenset(
         "journal.get",
         "config.get",
     }
+)
+# What a board that met data from a newer chantier still does: the reads, the Griller's reading,
+# stop and end, the seats, the costs read again, the writer's sync and the stop of the server.
+# Every other op, one added later included, is refused until the board is restarted.
+NEWER_OPS = READ_OPS | {
+    "history.get",
+    "griller.get",
+    "griller.stop",
+    "griller.end",
+    "seats.register",
+    "costs.recompute",
+    "writer.sync",
+    "server.stop",
+}
+NEWER_REFUSED = (
+    "refused: data written by a newer chantier; this board ({running}) is read-only until it is "
+    "restarted on the newer build (chantier serve --restart)"
+)
+NEWER_REFUSED_RUN = (
+    "refused: data written by a newer chantier; this board ({running}) is read-only: restart it "
+    "on the server's machine (chantier serve --restart there)"
 )
 
 
@@ -280,11 +301,21 @@ def deny(access: str, name: str, allowed: frozenset[str]) -> Result | None:
     return fail(403, READ_ONLY) if access != "write" and name not in allowed else None
 
 
+def newer_refusal(name: str) -> Result | None:
+    """The 409 of an op that writes, once the board met data from a newer chantier."""
+    found = newer_data.found()
+    if found is None or name in NEWER_OPS or name not in HANDLERS:
+        return None
+    line = NEWER_REFUSED_RUN if name == "cli.run" else NEWER_REFUSED
+    return fail(409, line.format(running=found["running"]))
+
+
 def call(ctx: Context, name: str, args: Any, access: str = "write") -> Result:
     """One op: 403 for the read-only key outside `READ_OPS` (before anything else is looked at),
-    404 for an unknown one, 400 naming the argument that is missing, extra or mistyped, 500 when
-    the record could not be read."""
-    refused = deny(access, name, READ_OPS)
+    409 for a write of a board that met newer data (`NEWER_OPS`), 404 for an unknown one, 400
+    naming the argument that is missing, extra or mistyped, 500 when the record could not be
+    read."""
+    refused = deny(access, name, READ_OPS) or newer_refusal(name)
     if refused is not None:
         return refused
     model, handler = protocol.OP_ARGS.get(name), HANDLERS.get(name)

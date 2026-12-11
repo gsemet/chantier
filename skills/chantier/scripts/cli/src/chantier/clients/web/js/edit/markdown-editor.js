@@ -8,6 +8,7 @@ import { $, delegate, html, setHtml } from '../core/dom.js';
 import { guardLeave } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
 import { loadJournal } from '../journal/journal.js';
+import { frozen } from '../model/newer.js';
 import { t } from '../model/words.js';
 import { loadFile } from '../panel/load.js';
 import { confirmDialog } from '../ui/dialog.js';
@@ -40,8 +41,8 @@ export function canEdit(target, file) {
 
 export const isEditing = (state, file) => state.editing?.path === file?.path;
 
-export const editButton = () =>
-  html`<button type="button" class="btn small" data-edit="start" data-key="edit-start">${t('edit.edit')}</button>`;
+export const editButton = (readOnly = false) =>
+  html`<button type="button" class="btn small" data-edit="start" data-key="edit-start" ${readOnly ? 'disabled' : ''}>${t('edit.edit')}</button>`;
 
 // The empty place the editor is put in.
 export const editorPlace = () => html`<div class="editor" data-editor></div>`;
@@ -79,7 +80,7 @@ export function syncEditor(root, state) {
     return;
   }
   if (!box) build(state.editing);
-  $('[data-edit="save"]', box).disabled = state.editing.saving;
+  $('[data-edit="save"]', box).disabled = state.editing.saving || frozen(state);
   show(state.editing.error);
   if (box.parentNode === place) return;
   place.append(box);

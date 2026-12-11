@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from chantier.core import newer_data
 from chantier.core.errors import ChantierError
 from chantier.core.files import LOCK_TIMEOUT_S, rel_in
 from chantier.core.repo import Repo
@@ -46,6 +47,8 @@ def read(repo: Repo) -> tuple[dict[str, Any] | None, str | None]:
         data: Any = json.loads(store.read_text(rel))
     except (OSError, ValueError) as e:
         return None, f"{FILE} unreadable: {e}"
+    if isinstance(data, dict):
+        newer_data.note_schema(data.get("schema"), SCHEMA, FILE)
     if not _valid(data):
         return None, f"{FILE} unreadable: not a schema {SCHEMA} record"
     return data, None

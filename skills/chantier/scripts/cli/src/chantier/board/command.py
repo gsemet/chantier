@@ -49,6 +49,7 @@ from chantier.board.start_lines import (
 )
 from chantier.board.start_lines import running_lines as _running_lines
 from chantier.board.watch_files import FileWatchThread
+from chantier.core import newer_data
 from chantier.core.errors import ChantierError
 from chantier.declare.serve import SHIPPED_UI
 from chantier.hub import lock, state
@@ -166,6 +167,17 @@ def _observer(args: argparse.Namespace, loop: PushLoop) -> Callable[[], bool]:
     return (lambda: True) if args.forge_always else loop.observed
 
 
+def _each_pass(git_dir: Path, ctx: Context, stop: _Stopper) -> Callable[[], None]:
+    """The server's pass: the version of its build on disk read again, then the claim's tick."""
+    build, claimed = newer_data.BuildCheck(), claim.tick(git_dir, ctx, stop)
+
+    def one() -> None:
+        build()
+        claimed()
+
+    return one
+
+
 def _run(
     ctx: Context, sock: socket.socket, files: FileWatchThread, args: argparse.Namespace
 ) -> None:
@@ -181,11 +193,7 @@ def _run(
     hub = HubThread(HubLoop(projects.home, held=ctx.claim), stop, observed)
     hub.start()
     git_dir = projects.home.git_dir
-    push = PushThread(
-        loop,
-        stop,
-        claim.tick(git_dir, ctx, stop),
-    )
+    push = PushThread(loop, stop, _each_pass(git_dir, ctx, stop))
     push.start()
 
     def watched() -> bool:  # a client observes, or a client's command runs

@@ -67,6 +67,11 @@
   background: var(--hover);
 }
 
+.grpf .x:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* the selection bar floats at the bottom of the view */
 .selbar {
   position: sticky;
@@ -97,6 +102,11 @@
 
 .selbar button:hover {
   background: var(--dark-button-hover);
+}
+
+.selbar button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* labels: the grey chip with its coloured square is in components/chip.css */

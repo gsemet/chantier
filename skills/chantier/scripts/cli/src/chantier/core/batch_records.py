@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from chantier.core import newer_data
 from chantier.core.errors import EXIT_CONFLICT, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord
@@ -58,7 +59,10 @@ def read_record(store: PlanStore, path: Path) -> Rec | None:
         data = json.loads(store.read_text(rel_in(store.root, path)))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    newer_data.note_schema(data.get("schema"), SCHEMA, path.name)
+    return data
 
 
 def blank_record(number: int) -> Rec:

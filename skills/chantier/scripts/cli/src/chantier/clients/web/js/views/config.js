@@ -7,6 +7,7 @@ import { changeConfig, readConfig } from '../api/config.js';
 import { delegate, html } from '../core/dom.js';
 import { paint } from '../core/paint.js';
 import { snapshot } from '../core/store.js';
+import { frozen } from '../model/newer.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
 import { limitChange, limitsTab, mineOf } from './config-limits.js';
@@ -115,25 +116,29 @@ function banner(view) {
   return html`${lines}<details class="files"><summary>${t('config.files')}</summary><ul>${files}</ul></details>`;
 }
 
-function actions() {
+function actions(readOnly) {
   const saved = local.saved.map((l) => html`<div class="note ok">${l}</div>`);
   const refused = local.lines.map((l) => html`<div class="note bad">${l}</div>`);
   const save = local.pending.length
-    ? html`<div class="bar"><button class="btn pri" type="button" data-save>${t('config.save')}</button><button class="btn" type="button" data-cancel>${t('config.cancel')}</button></div>`
+    ? html`<div class="bar"><button class="btn pri" type="button" data-save ${readOnly ? 'disabled' : ''}>${t('config.save')}</button><button class="btn" type="button" data-cancel>${t('config.cancel')}</button></div>`
     : '';
   return html`${saved}${refused}${save}`;
 }
 
-export function render() {
+export function render(state = snapshot()) {
+  const readOnly = frozen(state);
   if (local.failed) return html`<div class="config">${empty(t('config.unreadable'))}</div>`;
   const view = local.view;
   if (!view) return html`<div class="config">${empty(t('stats.loading'))}</div>`;
+  const editable = { ...view, writable: view.writable && !readOnly };
   if (local.tab === 'timing')
     return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${timingTab(view)}</div>`;
   if (local.tab === 'limits')
-    return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions()}${limitsTab(view)}</div>`;
-  const blocks = Object.entries(view.hosts).map(([id, host]) => hostBlock(id, host, view.writable));
-  return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions()}${blocks}${others(view)}</div>`;
+    return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions(readOnly)}${limitsTab(editable)}</div>`;
+  const blocks = Object.entries(view.hosts).map(([id, host]) =>
+    hostBlock(id, host, editable.writable),
+  );
+  return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions(readOnly)}${blocks}${others(view)}</div>`;
 }
 
 // The answer of a refused write: the board's text, or its status when it said nothing.

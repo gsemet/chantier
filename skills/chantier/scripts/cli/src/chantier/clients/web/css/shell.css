@@ -89,6 +89,17 @@
   display: none;
 }
 
+/* data from a newer chantier: its sentence, then the cause on a line of its own */
+.notice .newer {
+  flex-basis: 100%;
+}
+
+.notice .newer small {
+  display: block;
+  color: var(--ink3);
+  overflow-wrap: anywhere;
+}
+
 .keyfield {
   flex: 1 1 auto;
   min-width: 0;

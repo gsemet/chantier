@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from typing import Any
 
 from chantier.clients.tui.model import Model
@@ -20,6 +21,16 @@ STATE_COLOURS = {
     "local": "#8b6bd8",
 }
 COUNT_COLOURS = {"working": "working", "ready": "ready", "held": "blocked", "done": "merged"}
+
+
+def banner_lines(models: list[Model], width: int) -> list[str]:
+    """The newer-data banners of the boards, wrapped to the width (never cut)."""
+    return [
+        line
+        for m in models
+        for text in m.newer()
+        for line in textwrap.wrap(text, max(width, 1), break_on_hyphens=False)
+    ]
 
 
 def grid(*widths: int | None) -> Any:

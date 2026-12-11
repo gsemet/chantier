@@ -762,6 +762,21 @@ loads (a link with no key, a browser with no cookie), belongs to the server (`bo
 not to this client, and shows with `--ui none` too. Another tab of the same board that is denied
 too recovers at its next reload, the cookie being the browser's.
 
+## The newer-data notice
+
+When the board's data carries `newer` (`board.get` and the `board` topic: `{since, running, cause}`,
+data written by a newer chantier than the one serving), the header's notice (`ui/header.js`'s
+`notice`) holds the sentence naming the running version and the remedy (`notice.newer`), and under it
+the cause on a smaller line of its own (the server's text, not translated). It stands until the board
+is restarted (nothing dismisses it), beside the key's line when both apply, and shows with the public
+key too. While it stands (`model/newer.js`'s `frozen`), the write controls are drawn disabled: the
+"New" button, the selection bar's send, group and label (open and clear stay), card and group
+dragging, ungroup, "Declare the batch", the journal's rescan, the file editor's "Edit" and "Save",
+the Configuration page's fields and "Save", and the Griller's "Send" (Stop and End stay, as do the
+writer's sync, the costs' recompute and the Inbox's own actions, which write nothing on the board).
+A disabled button is faded with the default cursor. The server refuses those writes whatever the
+page shows. Tokens only, no new one.
+
 ## The board's Griller
 
 A discussion with a Griller, in the file panel, for an item of the inbox, the backlog (P1 to P4) or

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
+from chantier.core import newer_data
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import SUMMARY_FILE, SUMMARY_SCHEMA, CrSummary
@@ -40,10 +41,16 @@ def read(store: PlanStore, folder: Path) -> CrSummary | None:
     rel = rel_in(store.root, folder / SUMMARY_FILE)
     if not store.is_file(rel):
         return None
+    name = f"{folder.name}/{SUMMARY_FILE}"
+    text = ""
     try:
-        return CrSummary.model_validate_json(store.read_text(rel))
+        text = store.read_text(rel)
+        summary = CrSummary.model_validate_json(text)
     except (ValueError, OSError) as e:
+        newer_data.note_json_schema(text, SUMMARY_SCHEMA, name)
         raise UnreadableSummary(_why(e)) from e
+    newer_data.note_schema(summary.schema_version, SUMMARY_SCHEMA, name)
+    return summary
 
 
 def read_or_new(store: PlanStore, folder: Path) -> CrSummary:

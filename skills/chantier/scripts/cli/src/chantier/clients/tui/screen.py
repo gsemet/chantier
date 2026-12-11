@@ -2,14 +2,15 @@
 renderable, and the loop that redraws it once a second, so the lease times count down between
 events, and reads the keys and the mouse. Rich and `blessed` load here, when `live` runs.
 
-A header (the board or boards, the transport, the link's state, the server's time with its UTC
-offset and the four counts), a left column (projects, agents), the flow in the centre (newest
+A header (first, when data comes from a newer chantier, the banner that says so, wrapped; then the
+board or boards, the transport, the link's state, the server's time with its UTC offset and the four
+counts), a left column (projects, agents), the flow in the centre (newest
 first, the live end at the top) and, on the right, Ready (the PRs to review or to merge) above the
 tasks. Boxes are rounded; the Flow, Ready and Tasks are tables with a header row. One panel is
 active (its title starts with `▸`, so it reads without colour): Tab moves it, the scroll keys move
 it only, `m` maximizes it over the whole body. The Flow's `Ago` column is as wide as the widest
-time drawn (3 to 8 columns) and right-aligned. Text is only cut with `…`, never wrapped; no colour
-carries a meaning alone (each state has its word).
+time drawn (3 to 8 columns) and right-aligned. Text is only cut with `…`, never wrapped (the banner
+aside); no colour carries a meaning alone (each state has its word).
 
 The widths of the left and right columns and of the Flow's `Project` and `Who`, and how a narrow
 screen closes them up, are `widths.py`'s. The `Time` column's width counts in both modes, so `t`
@@ -35,6 +36,7 @@ from chantier.clients.tui.model import Model, merged
 from chantier.clients.tui.parts import (
     COUNT_COLOURS,
     STATE_COLOURS,
+    banner_lines,
     dim,
     grid,
     models_of,
@@ -68,19 +70,20 @@ KEY_NAMES = {
 }
 
 
-def header_height(models: list[Model]) -> int:
-    """2 lines with one board, `2 + n` with `n` boards (one line each)."""
-    return 2 if len(models) == 1 else 2 + len(models)
+def header_height(models: list[Model], width: int) -> int:
+    """The banner's lines, then 2 lines with one board, `2 + n` with `n` boards (one line each)."""
+    lines = 2 if len(models) == 1 else 2 + len(models)
+    return len(banner_lines(models, width)) + lines
 
 
-def body_height(models: list[Model], height: int) -> int:
+def body_height(models: list[Model], width: int, height: int) -> int:
     """The body's height, the boxes' borders included."""
-    return max(height - header_height(models) - FOOTER_H, 0)
+    return max(height - header_height(models, width) - FOOTER_H, 0)
 
 
-def body_rows(models: list[Model], height: int) -> int:
+def body_rows(models: list[Model], width: int, height: int) -> int:
     """The lines of the Flow's table under its header row (a maximized table's too)."""
-    return max(body_height(models, height) - BORDERS - HEADER_ROW, 0)
+    return max(body_height(models, width, height) - BORDERS - HEADER_ROW, 0)
 
 
 def counts(models: list[Model]) -> dict[str, int]:
@@ -92,7 +95,7 @@ def counts(models: list[Model]) -> dict[str, int]:
     return out
 
 
-def header(models: Model | list[Model]) -> Any:
+def header(models: Model | list[Model], width: int) -> Any:
     from rich.text import Text
 
     models = models_of(models)
@@ -118,7 +121,10 @@ def header(models: Model | list[Model]) -> Any:
                 f"v{version}" if version else "",
             ]
             lines.append("  ".join(x for x in [*line, state] if x))
-    text = Text("\n".join(lines), no_wrap=True, overflow="ellipsis")
+    text = Text(no_wrap=True, overflow="ellipsis")
+    for said in banner_lines(models, width):
+        text.append(f"{said}\n", style=f"bold {STATE_COLOURS['blocked']}")
+    text.append("\n".join(lines))
     text.append("\n")
     for i, (k, v) in enumerate(counts(models).items()):
         if i:
@@ -202,11 +208,11 @@ def _plan(
     (Ready's box, Projects' box)."""
     drawn = ["projects", "agents"] if column_widths(models, width, view).left else []
     drawn += ["flow", "ready", "tasks"]
-    total = body_height(models, height)
+    total = body_height(models, width, height)
     half = total // 2
     ready_h = min(_boxed(HEADER_ROW + max(len(ready_rows(models, view)), 1)), half)
     projects_h = min(_boxed(project_lines(models)), half)
-    rows = body_rows(models, height)
+    rows = body_rows(models, width, height)
     if view.maximized:
         lines = {p: rows for p in ("flow", "ready", "tasks")}
         lines |= {p: rows + HEADER_ROW for p in ("projects", "agents")}
@@ -248,7 +254,7 @@ def render(
     models, view = models_of(models), view or View()
     root = Layout()
     root.split_column(
-        Layout(header(models), size=header_height(models)),
+        Layout(header(models, width), size=header_height(models, width)),
         Layout(name="body"),
         Layout(footer(models, view), size=FOOTER_H),
     )
@@ -334,7 +340,7 @@ def _event(models: list[Model], view: View, key: Any, size: tuple[int, int]) -> 
     if name := key_name(key):
         return view.press(name), True
     width, height = size
-    body = range(header_height(models), height - FOOTER_H)
+    body = range(header_height(models, width), height - FOOTER_H)
     return False, mouse.handle(models, view, key, width, body)
 
 

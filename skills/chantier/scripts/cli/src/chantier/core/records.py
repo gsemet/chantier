@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import Field, ValidationError, field_validator
 
+from chantier.core import newer_data
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
 from chantier.core.no_pr_record import NoPr
@@ -333,6 +334,7 @@ def read_batch_json(store: PlanStore, path: Path) -> BatchRecord:
         raise ChantierError(f"{path} is not valid JSON: {e}") from e
     if not isinstance(data, dict):
         return BatchRecord()
+    newer_data.note_version(data.get("version"), "batch.json was written by chantier")
     try:
         return BatchRecord.model_validate(data)
     except ValidationError as e:

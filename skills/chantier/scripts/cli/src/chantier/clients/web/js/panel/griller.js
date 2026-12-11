@@ -15,6 +15,7 @@ import { paint } from '../core/paint.js';
 import { snapshot, update } from '../core/store.js';
 import { confirmLeave } from '../edit/markdown-editor.js';
 import { BUCKETS } from '../model/grill.js';
+import { frozen } from '../model/newer.js';
 import { t } from '../model/words.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
@@ -70,7 +71,7 @@ function fill(root, state) {
   const elsewhere = Boolean(g?.running) && !here;
   const blocked = !g?.available;
   $('.gtext', box).disabled = blocked || here;
-  $('[data-g="send"]', box).disabled = blocked || Boolean(g.running) || sending;
+  $('[data-g="send"]', box).disabled = blocked || Boolean(g.running) || sending || frozen(state);
   $('[data-g="stop"]', box).hidden = !here;
   $('[data-g="end"]', box).hidden = here;
   $('[data-g="end"]', box).disabled = !g?.conversation;

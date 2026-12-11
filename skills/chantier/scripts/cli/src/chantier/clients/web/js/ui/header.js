@@ -1,5 +1,5 @@
-// The header: the breadcrumb bar, the title of the view with its stats line, and the notice for a
-// key the board refused.
+// The header: the breadcrumb bar, the title of the view with its stats line, and the notices (a
+// key the board refused, data written by a newer chantier).
 import { html } from '../core/dom.js';
 import { ALL } from '../core/router.js';
 import { grillItems, handedCrs, inboxItems, progressCrs } from '../model/columns.js';
@@ -62,10 +62,23 @@ export const title = (state) =>
   state.project === ALL && state.view === 'home' ? surfaceName(state) : t(entry(state.view).word);
 
 // The line, the field and the button of a refused key (`bindKeyNotice` makes them work).
-export const notice = (state) =>
-  state.denied
-    ? html`<span>${t('notice.key')}</span><input type="text" class="keyfield" data-key-field autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${t('notice.key_field')}" placeholder="${t('notice.key_field')}"><button type="button" class="btn small" data-key-open>${t('notice.key_open')}</button>`
-    : '';
+const keyNotice = () =>
+  html`<span>${t('notice.key')}</span><input type="text" class="keyfield" data-key-field autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${t('notice.key_field')}" placeholder="${t('notice.key_field')}"><button type="button" class="btn small" data-key-open>${t('notice.key_open')}</button>`;
+
+// A sentence whose `backquoted` parts are commands: each is set as code.
+const withCode = (text) =>
+  text.split('`').map((part, i) => (i % 2 ? html`<code>${part}</code>` : part));
+
+// Data from a newer chantier: the board is read-only, and the cause stands on a line of its own.
+const newerNotice = (newer) =>
+  html`<div class="newer"><span>${withCode(t('notice.newer', { running: newer.running }))}</span><small>${newer.cause}</small></div>`;
+
+// The notices that stand, or nothing (the empty string hides the line).
+export function notice(state) {
+  const newer = state.board?.newer;
+  const parts = [state.denied ? keyNotice() : '', newer ? newerNotice(newer) : ''];
+  return parts.some(Boolean) ? html`${parts}` : '';
+}
 
 const sepc = html`<span class="sepc" aria-hidden="true">/</span>`;
 

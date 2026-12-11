@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from chantier.board.crs import followed_pr
-from chantier.core import clock
+from chantier.core import clock, newer_data
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
@@ -131,6 +131,7 @@ def read(
         effective, status = _effective(entry)
         found.append(effective)
         if status == "newer":
+            newer_data.note_schema(entry["v"], VERSION, FILE, "line version")
             later.append((n, entry["v"]))
         elif status == "refused":
             bad.append(n)

@@ -10,6 +10,7 @@ import { confirmLeave } from './edit/markdown-editor.js';
 import { openNew } from './edit/new-idea.js';
 import { inboxCount } from './inbox/count.js';
 import { watchInbox } from './inbox/watch.js';
+import { frozen } from './model/newer.js';
 import { nextLanguage, pick, setLanguage, t } from './model/words.js';
 import { afterPanel, bindPanel, closePanel, panelMarkup, syncPanel } from './panel/panel.js';
 import { navigator } from './ui/batch-nav.js';
@@ -46,6 +47,7 @@ function drawFrame(state) {
   paint($('#bottom-nav'), bottomBar(state));
   paint($('#new'), t('new.button'));
   $('#new').hidden = state.project === ALL || !state.data;
+  $('#new').disabled = frozen(state);
   paintTitle(state);
 }
 

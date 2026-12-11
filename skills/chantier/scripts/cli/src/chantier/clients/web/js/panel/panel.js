@@ -5,6 +5,7 @@
 import { $, delegate, html } from '../core/dom.js';
 import { snapshot, update } from '../core/store.js';
 import { bindEditor, confirmLeave, syncEditor } from '../edit/markdown-editor.js';
+import { frozen } from '../model/newer.js';
 import { targetFor } from '../model/targets.js';
 import { t } from '../model/words.js';
 import { fileView } from './file-view.js';
@@ -49,7 +50,9 @@ export function panelMarkup(state) {
   const list = tree?.list ?? null;
   const grilling = isOn(state);
   const open = grilling ? 'doc:grill' : file ? `doc:${file.path}` : 'doc';
-  const doc = grilling ? grillerPlace() : fileView(target, list, file, state.editing);
+  const doc = grilling
+    ? grillerPlace()
+    : fileView(target, list, file, state.editing, frozen(state));
   const count = list?.length ?? target.files ?? 0;
   return html`${head(target, state.data?.batch, count, grillAction(state, target))}<div class="pbody"><nav class="tree" data-scroll="tree" aria-label="${t('panel.tree')}">${treeMarkup(list, file?.path, tree?.failed)}</nav><div class="doc" data-scroll="${open}" tabindex="0" role="region" aria-label="${t('panel.doc')}">${doc}</div></div>`;
 }

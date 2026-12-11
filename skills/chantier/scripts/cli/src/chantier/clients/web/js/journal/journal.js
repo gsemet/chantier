@@ -5,6 +5,7 @@ import { readJournal, rescan } from '../api/backlog.js';
 import { delegate, html } from '../core/dom.js';
 import { hhmm } from '../core/format.js';
 import { snapshot, update } from '../core/store.js';
+import { frozen } from '../model/newer.js';
 import { t, tn } from '../model/words.js';
 import { toast } from '../ui/toast.js';
 
@@ -35,7 +36,7 @@ export function journalPanel(state) {
   if (!state.journalOpen) return '';
   const entries = (state.journal?.entries ?? []).filter((e) => e.kind !== 'rescan');
   const list = entries.length ? entries.map(entryRow) : html`<li>${t('journal.nothing')}</li>`;
-  return html`<section class="dlist" role="dialog" aria-label="${t('journal.heading')}"><b>${t('journal.heading')}</b><p class="note">${t('journal.what')}</p><p class="note">${t('journal.why')}</p><p class="note">${t('journal.todo')}</p><ul data-scroll="journal">${list}</ul><div class="row"><button type="button" class="btn pri" data-journal="rescan" ${entries.length ? '' : 'disabled'}>${t('journal.rescan')}</button><button type="button" class="btn" data-journal="close" data-key="journal-close">${t('journal.close')}</button></div></section>`;
+  return html`<section class="dlist" role="dialog" aria-label="${t('journal.heading')}"><b>${t('journal.heading')}</b><p class="note">${t('journal.what')}</p><p class="note">${t('journal.why')}</p><p class="note">${t('journal.todo')}</p><ul data-scroll="journal">${list}</ul><div class="row"><button type="button" class="btn pri" data-journal="rescan" ${entries.length && !frozen(state) ? '' : 'disabled'}>${t('journal.rescan')}</button><button type="button" class="btn" data-journal="close" data-key="journal-close">${t('journal.close')}</button></div></section>`;
 }
 
 async function said() {

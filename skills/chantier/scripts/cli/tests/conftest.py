@@ -7,7 +7,7 @@ import os
 import shutil
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any, NamedTuple
@@ -17,7 +17,7 @@ from forge_world import World
 from lease_args import learn, with_lease
 
 from chantier.cli import main
-from chantier.core import clock
+from chantier.core import clock, newer_data
 from chantier.core import git as git_module
 from chantier.core import repo as repo_module
 from chantier.hub import state as hub_state
@@ -29,6 +29,14 @@ SKILL = Path(__file__).resolve().parents[3]
 PLUGIN_ROOT = SKILL.parents[1]
 Chantier = Callable[..., tuple[int, list[str], str]]
 SEEDED_COMMON_DIRS: dict[str, str] = {}  # folder -> its git common dir, for the `repo` copies
+
+
+@pytest.fixture(autouse=True)
+def _no_newer_data() -> Iterator[None]:
+    """The finding of a newer chantier lasts as long as the process: each test starts with none."""
+    newer_data.reset()
+    yield
+    newer_data.reset()
 
 
 def _key(folder: Path | str | None) -> str:

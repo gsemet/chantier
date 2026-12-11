@@ -77,6 +77,11 @@
   font-weight: 500;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .btn.pri:hover {
   background: var(--accent-dark);
 }

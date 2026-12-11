@@ -35,7 +35,7 @@ function counts(items) {
 
 function frame(group, ctx) {
   const n = group.members.length;
-  const handle = html`<span class="gh" draggable="true" data-gdrag="${group.name}">⠿ ${group.name} · ${n}<button type="button" class="x" data-ungroup="${group.name}">${t('groups.undo')}</button></span>`;
+  const handle = html`<span class="gh" draggable="${!ctx.frozen}" data-gdrag="${group.name}">⠿ ${group.name} · ${n}<button type="button" class="x" data-ungroup="${group.name}" ${ctx.frozen ? 'disabled' : ''}>${t('groups.undo')}</button></span>`;
   return html`<div class="grpf" data-gid="${group.name}">${handle}${group.members.map((i) => postit(i, ctx))}</div>`;
 }
 
@@ -57,7 +57,7 @@ function readyFoot(ctx) {
     ? html`<small>${t('triage.ready_counts', { specified, auto })}</small>`
     : '';
   const label = done ? t('triage.declared') : t('triage.declare');
-  return html`<div class="rfoot">${summary}<button type="button" class="btn pri" data-ready="next"${ready.length && !done ? '' : ' disabled'}>${label}</button></div>`;
+  return html`<div class="rfoot">${summary}<button type="button" class="btn pri" data-ready="next"${ready.length && !done && !ctx.frozen ? '' : ' disabled'}>${label}</button></div>`;
 }
 
 // The Inbox, one column.

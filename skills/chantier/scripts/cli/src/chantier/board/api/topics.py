@@ -45,7 +45,7 @@ def _on_project(read: Callable[[Context, Project, Any, str | None], Reading]) ->
 
 def _board(ctx: Context, a: Any, last: str | None) -> Reading:
     data = overview.board_data(ctx)
-    rev = _hash(data["projects"], data["seats"], data["writer"], data["activity"])
+    rev = _hash(*(data[k] for k in ("projects", "seats", "writer", "activity", "newer")))
     return _unchanged(rev, last, lambda: data)
 
 
