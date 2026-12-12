@@ -319,6 +319,7 @@ def test_unpriced_keeps_the_total_when_only_the_chief_of_staffs_meta_json_is_unr
     data, page = _archive(world.repo, world.tmp, NOW, CHIEF_ID)
     assert "closed_unpriced" not in data and "final cost unknown" not in page
     assert data["cost_usd"] > 0 and data["cost_receipt"]["outside_unknown"] == cause
+    assert set(data["cost_receipt"]["shares"]) == {"orchestration", "chief"}  # kept whole
     assert f"unknown ({cause})" in page, page
 
 

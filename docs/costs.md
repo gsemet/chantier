@@ -6,8 +6,10 @@ How chantier measures what a batch costs, and the budget.
 line for the Foreman, one per Driver type and one per worker type (or by CR), and the lines add up
 to the total. `chantier cost --explain` adds what explains each figure: the agents, the calls, the
 model, the shares of cost in cache reads, cache writes and output, the calls made after the cache
-expired and the Drivers restarted. The reports show them as a table with the ratio of orchestration
-(steering + Drivers over the batch's spend), the figures as printed. On Claude, chantier
+expired and the Drivers restarted. The reports show them as a table with two shares: orchestration
+(steering and the CR Drivers' own work over the batch's spend) and the Chief of Staff's (grill and
+steering outside the budget over the total), the figures as printed. The board shows both on the
+receipt, the Costs page and Home, each with its change in points since the previous closed batch. On Claude, chantier
 prices the transcripts with its own rates for the models the host offers; on Copilot, it reads
 per-call costs from
 [copilot-session-usage](https://github.com/gsemet/copilot-session-usage), which uv fetches from

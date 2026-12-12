@@ -102,8 +102,12 @@ def check_status_shares_summary_and_pages(world: CostWorld) -> None:
         for ln, m in zip(spend, shares, strict=True)
         if m and ln.startswith(("Foreman", "Driver"))
     )
-    assert f"Orchestration (steering + Drivers): {steering}% of the batch's spend" in out
-    assert not any("%" in ln for ln in out if ln.startswith("Chief of Staff"))
+    assert f"Orchestration (Foreman + CR Drivers): {steering}% of the batch's spend" in out
+    assert not any(
+        "%" in ln
+        for ln in out
+        if ln.startswith("Chief of Staff") and "(outside the budget):" not in ln
+    )
     out = world.cost("--summary")
     assert out[0] == "Total: $1.00 of a $50 budget"
     assert out[1] == "Foreman $0.39 (39%), Drivers $0.46 (46%), workers $0.15 (15%)"
@@ -284,7 +288,7 @@ def check_no_price_is_a_floor_until_chantier_yaml_prices_it(
     )
     shared = [ln for ln in out if re.match(r"(Foreman|Driver|Worker|Agent)\b", ln)]
     assert shared and all("share not measured" in ln for ln in shared)
-    assert "Orchestration (steering + Drivers): not measured (calls not priced)" in out
+    assert "Orchestration (Foreman + CR Drivers): not measured (calls not priced)" in out
     assert out.count(unpriced) == 1
     explained = world.cost("--explain")
     assert any("mystery-model (not priced)" in ln for ln in explained)

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from chantier.core.driver_roles import agent_unit
 from chantier.core.errors import ChantierError
 from chantier.core.record_base import Record
 from chantier.core.records import BatchRecord
@@ -57,23 +58,6 @@ def record_limits(repo: Repo, rec: Record) -> None:
         setattr(rec, KEY, limits)
 
 
-def _unit(d: BatchRecord, agent: str | None) -> tuple[str, Record | None]:
-    """The Driver role of the unit an agent runs, and the record holding its limits: a CR, the
-    stack, then a QA order; with no agent, the CR Driver's role and no record."""
-    if agent:
-        for c in d.crs:
-            if c.agent == agent:
-                return {"release": "release-driver", "study": "study-driver"}.get(
-                    c.kind, "cr-driver"
-                ), c
-        if d.stack_agent == agent:
-            return "stack-driver", d
-        for o in d.orders:
-            if o.agent == agent:
-                return "qa-driver", o
-    return "cr-driver", None
-
-
 def _window(d: BatchRecord, role: str, setting: int | None) -> int | None:
     """The window the role's Driver compacts at: the plugin's agent file's on Claude Code when the
     role runs the plugin's agent, else the setting."""
@@ -90,7 +74,7 @@ def _shown(value: int | None) -> str:
 
 def limits_text(repo: Repo, d: BatchRecord, agent: str | None, tokens: int | None) -> str:
     """The limits part of the `context:` line, after `; `."""
-    role, rec = _unit(d, agent)
+    role, rec = agent_unit(d, agent)
     held = getattr(rec, KEY, None) if rec is not None else None
     limits = held if isinstance(held, dict) else current_limits(repo)
     current = " (current settings)" if held is None else ""

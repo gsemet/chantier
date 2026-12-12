@@ -333,18 +333,3 @@ def _split(rows: list[dict[str, Any]], steer: str, total: float, un: dict[str, A
         f"({'not measured' if un else str(p['share']) + '%'})"
         for p in split_parts(rows, steer, total, un)
     )
-
-
-def orchestration(
-    d: BatchRecord, rows: list[dict[str, Any]], shares: list[int], un: dict[str, Any]
-) -> str:
-    """The ratio of orchestration: the steering session (its own subagents with it) and the
-    Drivers, from the shares printed on the lines, so the figures add up as printed."""
-    head = "Orchestration (steering + Drivers):"
-    if d.host in ("copilot", "t3code"):  # a Driver cannot be told from a worker there
-        return f"{head} not measured (no parent link on this host)"
-    if un:
-        return f"{head} not measured (calls not priced)"
-    kinds = [e["kind"] for e in breakdown(rows)]
-    steering = sum(s for k, s in zip(kinds, shares, strict=False) if k in ("Foreman", "Driver"))
-    return f"{head} {steering}% of the batch's spend"

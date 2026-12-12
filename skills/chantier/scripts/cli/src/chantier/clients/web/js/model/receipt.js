@@ -8,6 +8,7 @@
 
 import { usd } from '../core/format.js';
 import { closedBatches } from './history.js';
+import { sharesOf } from './shares.js';
 import { t } from './words.js';
 
 const MINUTE_MS = 60000;
@@ -142,5 +143,6 @@ export function receiptOf(state) {
     ...countsOf(crs, total, sum),
     rest: restOf(total ?? 0, sum, receipt),
     outside: outsideOf(receipt, figures),
+    shares: sharesOf(receipt, rec.cost_trend, rec.steering),
   };
 }

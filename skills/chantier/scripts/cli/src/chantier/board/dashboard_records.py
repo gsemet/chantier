@@ -64,6 +64,30 @@ def receipt_of(rec: dict[str, Any]) -> dict[str, Any]:
     return receipt if isinstance(receipt, dict) else {}
 
 
+def _share_of(value: Any) -> dict[str, Any] | None:
+    """One share of a receipt: `pct` an int or None, `floor` a bool, `cause` a str or None."""
+    if not isinstance(value, dict):
+        return None
+    pct, floor, cause = value.get("pct"), value.get("floor"), value.get("cause")
+    if not isinstance(floor, bool) or not (cause is None or isinstance(cause, str)):
+        return None
+    if pct is not None and (not isinstance(pct, int) or isinstance(pct, bool)):
+        return None
+    return {"pct": pct, "floor": floor, "cause": cause}
+
+
+def shares_of(rec: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
+    """The record's `cost_receipt.shares` (orchestration and chief), each checked; `None` for a
+    record closed before they existed or whose value has the wrong type."""
+    found = receipt_of(rec).get("shares")
+    if not isinstance(found, dict):
+        return None
+    got = {k: _share_of(found.get(k)) for k in ("orchestration", "chief")}
+    if any(v is None for v in got.values()):
+        return None
+    return {k: v for k, v in got.items() if v is not None}
+
+
 def kept_parts(rec: dict[str, Any]) -> list[dict[str, Any]] | None:
     """The split's entries that are drawn: when the split has an `agents` part, it stands in
     place of `drivers` and `workers` (the Costs card's own rule). `None` when

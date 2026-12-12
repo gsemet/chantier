@@ -5587,7 +5587,8 @@ def unpriced_model(w: World, main: Path, name: str) -> None:
     check("each share reads `share not measured` and the ratio `not measured (calls not priced)`, "
           "with the one line that gives the id to add",
           shared and all("share not measured" in ln for ln in shared)
-          and "Orchestration (steering + Drivers): not measured (calls not priced)" in out
+          and any(ln.startswith("Orchestration (") and ln.endswith(": not measured (calls not priced)")
+                  for ln in out)
           and out.count("mystery-model has no price: add it under prices: in chantier.yaml "
                         "(exact id: mystery-model)") == 1, str(out))
     _, out = w.chantier("cost", "--explain", "--batch", name)

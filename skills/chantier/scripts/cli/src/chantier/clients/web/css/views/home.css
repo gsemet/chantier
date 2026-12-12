@@ -76,7 +76,7 @@
 
 .home .mini {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-off-10);
   margin-top: var(--space-off-14);
 }

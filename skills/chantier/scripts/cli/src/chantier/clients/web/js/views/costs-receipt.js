@@ -4,7 +4,9 @@
 import { html, vars } from '../core/dom.js';
 import { title } from '../core/format.js';
 import { driverName, money, steeringName } from '../model/receipt.js';
+import { pendingShares } from '../model/shares.js';
 import { t, tn } from '../model/words.js';
+import { shareTrend } from '../ui/shares.js';
 
 const SHADE = { steering: 'd1', drivers: 'd2', workers: 'd3', agents: 'd3' };
 
@@ -66,6 +68,21 @@ function steeringLine(r) {
 
 const driverLine = (d) =>
   html`<div class="ln"><div>${driverName(d.type)}<small>${t('costs.receipt_calls', { n: d.calls.toLocaleString('en-US') })}</small></div><span class="amt">${money(d.usd, d.unpriced)}</span></div>`;
+
+// The two shares, before the groups: a line each, with its trend under it. Only a receipt not
+// computed yet shows a dash and "not computed yet"; an older record with no shares shows none.
+function sharesBlock(r) {
+  const views =
+    r.figures === 'pending' ? pendingShares() : r.figures === 'figures' ? r.shares : null;
+  if (!views) return '';
+  const lines = views.map((s) => {
+    const sub = s.pending
+      ? html`<small>${t('costs.receipt_pending')}</small>`
+      : shareTrend(s.trend);
+    return html`<div class="ln" title="${s.title}"><div>${s.label}${sub}</div><span class="amt">${s.text}</span></div>`;
+  });
+  return group('d1', t('costs.receipt_shares'), lines);
+}
 
 function groups(r) {
   if (r.figures !== 'figures') {
@@ -158,5 +175,5 @@ const stamp = (r) =>
   r.stateName === 'closed' ? '' : html`<div class="stamp">${t('costs.receipt_stamp')}</div>`;
 
 export function receipt(r) {
-  return html`<section class="ticket" aria-label="${t('costs.receipt_label', { batch: r.id })}">${stamp(r)}${head(r)}${groups(r)}${split(r)}<div class="cut" aria-hidden="true"></div><div class="total"><span class="label">${t('costs.receipt_total')}</span><span class="big">${money(r.total, r.unpriced)}</span></div>${foot(r)}${detail(r)}<div class="code" aria-hidden="true"></div><div class="thanks">${tn('costs.receipt_thanks', r.prs)}</div></section>`;
+  return html`<section class="ticket" aria-label="${t('costs.receipt_label', { batch: r.id })}">${stamp(r)}${head(r)}${sharesBlock(r)}${groups(r)}${split(r)}<div class="cut" aria-hidden="true"></div><div class="total"><span class="label">${t('costs.receipt_total')}</span><span class="big">${money(r.total, r.unpriced)}</span></div>${foot(r)}${detail(r)}<div class="code" aria-hidden="true"></div><div class="thanks">${tn('costs.receipt_thanks', r.prs)}</div></section>`;
 }

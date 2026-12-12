@@ -2,9 +2,11 @@
 import { html } from '../core/dom.js';
 import { age, usd } from '../core/format.js';
 import { counts, heartbeat, noCrYet, steeringWord } from '../model/semantics.js';
+import { pendingShares, sharesOf } from '../model/shares.js';
 import { spentAge } from '../model/spend-age.js';
 import { t } from '../model/words.js';
 import { dot, meter, stateIcon, tag } from '../ui/parts.js';
+import { shareTrend } from '../ui/shares.js';
 
 const PARTS = [
   ['merged', 'home.merged'],
@@ -50,6 +52,21 @@ function sign(batch, now) {
   return { text: t('time.ago', { age: t('time.min', { n: beat.minutes }) }), late: beat.late };
 }
 
+// The two share cells: the figure and its trend; a dash and "not computed yet" while the receipt is
+// not computed; none for an older record whose receipt has no shares.
+function shareCells(batch) {
+  const views = batch.cost_receipt
+    ? sharesOf(batch.cost_receipt, batch.cost_trend, batch.steering)
+    : pendingShares();
+  if (!views) return '';
+  return views.map((v) => {
+    const sub = v.pending
+      ? html`<small class="mut">${t('costs.receipt_pending')}</small>`
+      : shareTrend(v.trend);
+    return html`<div title="${v.title}"><small>${v.label}</small><b>${v.text}</b>${sub}</div>`;
+  });
+}
+
 function figures(batch, now) {
   const beat = sign(batch, now);
   const who = batch.steering === 'direct' ? 'home.sign_cos' : 'home.sign_foreman';
@@ -60,7 +77,7 @@ function figures(batch, now) {
   const old = spentAge(batch, now);
   const figure = none ? t('batch.spent_none_yet') : usd(batch.spent_usd);
   const opened = batch.created ? t('time.ago', { age: age(batch.created, now) }) : '—';
-  return html`<div class="mini"><div><small>${t('home.spent')}</small><b>${figure}</b> <span class="mut">/ ${usd(batch.budget_usd)}</span>${spent}${old ? html`<small class="mut">${old}</small>` : ''}</div><div><small>${t('home.slots')}</small><b>${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}</b></div><div><small>${t(who)}</small><b class="${beat.late ? 'late' : ''}">${beat.text}</b></div><div><small>${t('home.opened')}</small><b>${opened}</b></div></div>`;
+  return html`<div class="mini"><div><small>${t('home.spent')}</small><b>${figure}</b> <span class="mut">/ ${usd(batch.budget_usd)}</span>${spent}${old ? html`<small class="mut">${old}</small>` : ''}</div><div><small>${t('home.slots')}</small><b>${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}</b></div><div><small>${t(who)}</small><b class="${beat.late ? 'late' : ''}">${beat.text}</b></div><div><small>${t('home.opened')}</small><b>${opened}</b></div>${shareCells(batch)}</div>`;
 }
 
 export function batchBlock(state) {

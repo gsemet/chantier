@@ -94,6 +94,10 @@
   gap: var(--space-3);
 }
 
+.costs .kpis.shares {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .costs .hbar,
 .costs .kpi .meter i {
   background: var(--accent);

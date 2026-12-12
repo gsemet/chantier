@@ -118,8 +118,9 @@ def test_copilot_cost_lists_the_foreman_then_each_agent_type_and_attributes_by_c
         "Foreman: $1.000 (1 calls, 53%)",
         "Agent cr-driver: $0.500 (1 calls, 27%)",
         "Agent coder: $0.375 (2 calls, 20%)",
-        "Orchestration (steering + Drivers): not measured (no parent link on this host)",
+        "Orchestration (Foreman + CR Drivers): not measured (no parent link on this host)",
         *CHIEF,
+        "Chief of Staff (outside the budget): not measured on this host",
     ]
     assert "$0.00" not in "\n".join(out[-3:])
     code, out, _ = chantier("cost", "--explain", "--batch", "batch-01")
