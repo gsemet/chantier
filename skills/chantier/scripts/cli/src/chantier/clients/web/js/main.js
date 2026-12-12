@@ -39,6 +39,7 @@ function drawFrame(state) {
   paint($('#writer-phone'), dot(state));
   paint($('#heard'), heard(state));
   paint($('#lang'), languageButton());
+  paint($('#lang-phone'), languageButton());
   paint($('#project-phone'), [trigger(state, 'pbtn'), menu(state)]);
   paint($('#title'), title(state));
   paint($('#stats'), stats(state));

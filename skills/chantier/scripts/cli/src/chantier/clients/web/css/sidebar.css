@@ -86,6 +86,13 @@
   margin-top: var(--space-1);
 }
 
+/* the phone's copy sits at the end of the top bar; it shows only where the bar does */
+.langph {
+  flex: none;
+  margin-top: 0;
+  margin-left: auto;
+}
+
 @media (max-width: 760px) {
   /* the sidebar only: a Home's narrow column is a `section.block.side` and stays on the phone */
   aside.side {

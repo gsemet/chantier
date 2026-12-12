@@ -129,6 +129,23 @@ def _phone_main_move_resets_both_scrollers() -> bool:
     return "$('.main').scrollTop = 0;" in code and "$('.app').scrollTop = 0;" in code
 
 
+def _phone_has_a_language_button() -> bool:
+    """The top bar ends with a `data-lang` button painted like the sidebar's; the bar is shown on a
+    phone only and the sidebar's button goes with the sidebar."""
+    bar = _web("index.html").split('class="phonebar"')[1].split("</header>")[0]
+    button = re.search(r'<button[^>]*id="lang-phone"[^>]*>', bar)
+    return (
+        button is not None
+        and "data-lang" in button.group(0)
+        and bar.rindex("lang-phone") > bar.rindex("writer-phone")
+        and "paint($('#lang-phone'), languageButton());" in _web("js", "main.js")
+        and bool(
+            re.search(r"\.phonebar,\s*\.bnav\s*\{\s*display:\s*none", _web("css", "shell.css"))
+        )
+        and _decls("sidebar.css", ".langph").get("margin-left") == "auto"
+    )
+
+
 @pytest.mark.parametrize(
     "check",
     [
@@ -141,6 +158,7 @@ def _phone_main_move_resets_both_scrollers() -> bool:
         _phone_home_has_four_tiles,
         _phone_triage_is_bounded_and_its_heads_stick,
         _phone_history_switch_groups_and_memory,
+        _phone_has_a_language_button,
     ],
 )
 def test_the_board_on_a_phone_as_shipped(check: Callable[[], bool]) -> None:

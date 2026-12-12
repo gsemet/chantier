@@ -73,6 +73,11 @@ fails when the table and `tokens.css` disagree.
 - **The reference look.** This file describes the column, the card and the chip in words only; no
   picture ships in the package, and a pull request's screenshots are the visual record.
 
+- **The language button.** The sidebar's foot holds it on a desktop; where the sidebar is hidden
+  (760px or less) the phone's top bar (`.phonebar`) holds the same button at its end (`#lang-phone`,
+  `.langph`), taking no slot of the bottom bar. Both carry `data-lang` and the same words
+  (`lang.switch`), and only one is visible at any width.
+
 ## The last column of Triage
 
 - The last column holds two halves, "running batch" over "next batch" (`3-ready`), always drawn: in
