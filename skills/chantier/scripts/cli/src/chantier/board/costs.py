@@ -13,6 +13,7 @@ from chantier.commands.cost.chief import chief_read
 from chantier.commands.cost.pricing import sum_unpriced
 from chantier.commands.cost.receipt import cost_receipt
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
+from chantier.commands.cost.shares import driver_units
 from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.records import read_batch_json
@@ -35,7 +36,11 @@ def compute(repo: Repo) -> dict[str, Any]:
         "unpriced": sum_unpriced(rows),
         "per_cr": {k: {"calls": v[0], "usd": v[1], "unpriced": v[2]} for k, v in groups.items()},
         "receipt": cost_receipt(
-            d, rows, cost_groups(repo, d.id, rows, "driver"), chief_read(repo, d)
+            d,
+            rows,
+            cost_groups(repo, d.id, rows, "driver"),
+            chief_read(repo, d),
+            driver_units(repo, d),
         ),
         "at": clock.now(),
         "error": None,

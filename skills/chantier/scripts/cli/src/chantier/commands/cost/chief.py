@@ -86,6 +86,7 @@ class _Chief:
     inside_calls: int = 0
     whole_un: dict[str, Any] = field(default_factory=dict[str, Any])
     compactions_read: bool = True  # T3 Code: not checked there, so not measured
+    missed: dict[str, Any] = field(default_factory=dict[str, Any])  # T3 Code: parts not read
 
 
 def _claimed_windows(d: BatchRecord, uuid: str) -> Windows | None:
@@ -255,6 +256,7 @@ def _t3_chief(
     if not any(paths for _, paths, _ in found):
         return causes(un)
     add_unpriced(c.whole_un, un)
+    add_unpriced(c.missed, un)
     return c
 
 

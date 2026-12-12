@@ -11,11 +11,13 @@
 # .tools. Optional: session_model (true: a session, not an agent, whose model and effort a
 # chantier.yaml sets and `playbook` prints), models_of (a role with no lists of its own: it reads
 # that role's model and escalation lists and effort, per host; not with session_model),
-# study_pr (true: of the roles a Driver starts, one a study with a PR starts too).
+# study_pr (true: of the roles a Driver starts, one a study with a PR starts too),
+# orchestration (true: a Driver whose own spend counts in the batch's orchestration share).
 version: 1
 roles:
   - name: cr-driver
     kind: driver
+    orchestration: true
     started_by: [foreman, chief-of-staff]
     writes: cr-folder
     reply: 'cr-driver.md#CR Driver'
@@ -34,6 +36,7 @@ roles:
         tools: [agent, execute, read, edit, search, read_agent, write_agent, list_agents]
   - name: release-driver
     kind: driver
+    orchestration: true
     started_by: [foreman, chief-of-staff]
     writes: none
     reply: 'release-driver.md#Release Driver'
@@ -52,6 +55,7 @@ roles:
         tools: [execute, read, edit, search, read_agent, write_agent, list_agents]
   - name: stack-driver
     kind: driver
+    orchestration: true
     started_by: [foreman, chief-of-staff]
     writes: none
     reply: 'stack-driver.md#Stack Driver'

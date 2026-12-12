@@ -13,12 +13,13 @@ from chantier.commands.cost.breakdown import (
     cost_groups,
     cost_summary,
     explain_line,
-    orchestration,
     restarted_drivers,
 )
-from chantier.commands.cost.chief import chief_line
+from chantier.commands.cost.chief import chief_line, chief_read
 from chantier.commands.cost.pricing import hints, spend, sum_unpriced
+from chantier.commands.cost.receipt import cost_receipt
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
+from chantier.commands.cost.shares import chief_text, driver_units, orchestration_text
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
@@ -165,7 +166,8 @@ def cost(args: argparse.Namespace) -> list[str]:
     rows = batch_rows(repo, d)
     total = sum(r["usd"] for r in rows)
     un = sum_unpriced(rows)
-    chief = chief_line(repo, d)
+    read = chief_read(repo, d)
+    chief = chief_line(repo, d, read)
     if args.summary:
         by_cr = cost_groups(repo, batch, rows, "cr")
         return cost_summary(d, rows, by_cr, cost_groups(repo, batch, rows, "driver"), chief)
@@ -185,10 +187,16 @@ def cost(args: argparse.Namespace) -> list[str]:
     for i, (line, m) in enumerate(zip(lines, mills, strict=False)):
         share = None if shares is None else "share not measured" if un else f"{shares[i]}%"
         out += _line_text(line, m, share, context)
+    got = None
     if shares is not None:
-        out.append(orchestration(d, rows, shares, un))
+        got = cost_receipt(
+            d, rows, cost_groups(repo, batch, rows, "driver"), read, driver_units(repo, d)
+        )["shares"]
+        out.append(orchestration_text(d, got["orchestration"]))
     out += hints(sorted(un))
     out += chief
+    if got is not None:
+        out.append(chief_text(got["chief"]))
     if args.explain:
         out += _explain_notes(rows, repo, d.host)
     return list(dict.fromkeys(out))  # a model the Chief of Staff shares gets one hint

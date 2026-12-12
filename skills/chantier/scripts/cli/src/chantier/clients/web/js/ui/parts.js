@@ -51,10 +51,11 @@ const TONES = { go: 'ready', hot: 'blocked' };
 
 // A figure with its label and sub-line: `tone` is calm, go or hot (go and hot carry a state
 // icon before the label); `go` the view a click opens; `extra` is markup under the figure.
-export function kpi({ tone = '', label, value, sub = '', go = null, extra = '' }) {
+export function kpi({ tone = '', label, value, sub = '', go = null, extra = '', tip = '' }) {
   const attrs = go ? html` data-go="${go}" role="link" tabindex="0"` : '';
   const mark = TONES[tone] ? stateIcon(TONES[tone]) : '';
-  return html`<div class="kpi ${tone}"${attrs}><span class="l">${mark}${label}</span><b>${value}</b>${extra}<span class="sub">${sub}</span></div>`;
+  const tipAttr = tip ? html` title="${tip}"` : '';
+  return html`<div class="kpi ${tone}"${attrs}${tipAttr}><span class="l">${mark}${label}</span><b>${value}</b>${extra}<span class="sub">${sub}</span></div>`;
 }
 
 // Findings ready and done have no colour of their own: they take working's and merged's.

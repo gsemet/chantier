@@ -9,9 +9,11 @@ import { age } from '../core/format.js';
 import { href } from '../core/router.js';
 import { recordState } from '../model/history.js';
 import { money, receiptOf } from '../model/receipt.js';
+import { pendingShares } from '../model/shares.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty, kpi, meter } from '../ui/parts.js';
+import { shareTrend } from '../ui/shares.js';
 import { recomputeCosts, watchCosts } from './costs-action.js';
 import { bindHistory, historyBlock } from './costs-history.js';
 import { copyReceipt } from './costs-image.js';
@@ -75,6 +77,19 @@ function outsideSub(o) {
 const REST_MIN = 0.005;
 const REST_SUB = { steer: 'costs.rest_steer', agents: 'costs.rest_agents' };
 
+// The two shares, in two tiles above the four figures; a dash while they are not computed, none
+// for an older record with no shares.
+function shareTiles(r) {
+  const views =
+    r.figures === 'pending' ? pendingShares() : r.figures === 'figures' ? r.shares : null;
+  if (!views) return '';
+  const tile = (s) => {
+    const sub = s.pending ? t('costs.receipt_pending') : shareTrend(s.trend);
+    return kpi({ label: s.label, value: s.text, sub, tip: s.title });
+  };
+  return html`<div class="kpis shares">${views.map(tile)}</div>`;
+}
+
 function figures(r) {
   const gauge = r.budget ? meter([{ n: r.total ?? 0, color: 'var(--accent)' }], r.budget) : '';
   const spentSub = t(`costs.spent_${r.stateName}`, { d: lasted(r.minutes) });
@@ -105,7 +120,7 @@ export function render(state) {
   if (!r) {
     return html`<div class="costs">${empty(t('batch.none'))}${historyBlock(state)}${merged}</div>`;
   }
-  const side = html`<div class="cside">${ageLine(r, state)}${figures(r)}${spendCard(r, state)}${perCr(rowsOf(state, r))}${historyBlock(state)}${merged}</div>`;
+  const side = html`<div class="cside">${ageLine(r, state)}${shareTiles(r)}${figures(r)}${spendCard(r, state)}${perCr(rowsOf(state, r))}${historyBlock(state)}${merged}</div>`;
   return html`<div class="costs"><div class="cwrap">${receipt(r)}${side}</div></div>`;
 }
 

@@ -14,18 +14,46 @@ from chantier.commands.cost.breakdown import (
 )
 from chantier.commands.cost.chief import _Chief, chief_outside
 from chantier.commands.cost.pricing import sum_unpriced, unpriced_of
+from chantier.commands.cost.shares import chief_share, orchestration_share, share, shares
 from chantier.core.records import BatchRecord
 from chantier.core.steering import NO_SESSION, never_steered
 from chantier.rails import UNKNOWN_PART
 
 
-def unread_receipt(chief: _Chief | str, cause: str) -> dict[str, Any]:
+def _shares(
+    d: BatchRecord,
+    rows: list[dict[str, Any]],
+    chief: _Chief | str,
+    units: dict[str, str] | None,
+    cause: str | None = None,
+) -> dict[str, Any]:
+    """The receipt's `shares`: each one's figure, or its cause when nothing can be told."""
+    out = chief_outside(chief)
+    if cause:  # no figure for the batch's spend: neither share has a base
+        return shares(
+            orchestration_share(d, rows, units, cause),
+            share(None, cause=out.get("outside_unknown") or cause),
+        )
+    total = sum(r["usd"] for r in rows)
+    return shares(
+        orchestration_share(d, rows, units),
+        chief_share(
+            out["outside"],
+            out.get("outside_unknown"),
+            total,
+            not sum_unpriced(rows),
+            isinstance(chief, _Chief) and bool(chief.missed),
+        ),
+    )
+
+
+def unread_receipt(d: BatchRecord, chief: _Chief | str, cause: str) -> dict[str, Any]:
     """The receipt of a batch closed with `close --unpriced --yes`, its final cost unknown on any
     host: `unknown`, with its cause (no path or id), never a $0.00."""
-    return {**_unsteered(chief, cause), "unknown": [cause]}
+    return {**_unsteered(d, chief, cause), "unknown": [cause]}
 
 
-def _unsteered(chief: _Chief | str, none: str = NO_SESSION) -> dict[str, Any]:
+def _unsteered(d: BatchRecord, chief: _Chief | str, none: str = NO_SESSION) -> dict[str, Any]:
     """The receipt of a batch no session steered: steering has no figure, only its cause."""
     steering: dict[str, Any] = {"label": "Foreman", "usd": None, "calls": 0, "unpriced": {}}
     steering.update(wakes=0, context_avg=None, none=none)
@@ -35,6 +63,7 @@ def _unsteered(chief: _Chief | str, none: str = NO_SESSION) -> dict[str, Any]:
         "split": [],
         "models": [],
         **chief_outside(chief),
+        "shares": _shares(d, [], chief, None, none),
     }
 
 
@@ -43,15 +72,16 @@ def cost_receipt(
     rows: list[dict[str, Any]],
     by_driver: dict[str, list[Any]],
     chief: _Chief | str,
+    units: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Steering, Drivers, the split and what is outside the budget. `split` adds up to the
     rows' total in cents. `drivers` is empty where a Driver cannot be told from a worker (no
     parent link). `chief` is `chief_read`'s: a string (the cause) when the Chief of Staff's
     session cannot be measured, then `outside` is `None` beside `outside_unknown`; `outside`
     holds the grill and the Chief of Staff's steering outside its claim windows,
-    as the text's line."""
+    as the text's line. `units` is each agent's unit (`driver_units`), for `shares`."""
     if not rows and never_steered(d):  # nothing steered it: no figure, never a $0.00
-        return _unsteered(chief)
+        return _unsteered(d, chief)
     total = sum(r["usd"] for r in rows)
     un = sum_unpriced(rows)
     mains = [r for r in rows if r["agent"] == "main"]
@@ -82,6 +112,7 @@ def cost_receipt(
         "models": _models(rows, total),
         **({"unknown": unread} if (unread := _unread(un)) else {}),
         **chief_outside(chief),
+        "shares": _shares(d, rows, chief, units),
     }
 
 

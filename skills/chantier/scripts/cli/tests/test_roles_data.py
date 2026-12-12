@@ -17,6 +17,7 @@ from test_plugin_files import ALL_ROLES, agent_file
 
 from chantier.cli import _parser as chantier_parser
 from chantier.cli import main as chantier_main
+from chantier.core.errors import ChantierError
 from chantier.roles_data import KINDS, WRITES, load_roles
 
 CHECK = load_script("roles_check", PLUGIN_ROOT / "scripts" / "roles_check.py")
@@ -204,3 +205,34 @@ def test_each_command_a_role_card_runs_is_in_its_list() -> None:
                 role.name,
                 name,
             )
+
+
+def test_only_the_cr_release_and_stack_drivers_are_orchestration() -> None:
+    assert {r.name for r in load_roles() if r.orchestration} == {
+        "cr-driver",
+        "release-driver",
+        "stack-driver",
+    }
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "problem"),
+    [
+        ("worker", "true", "only a role of kind driver"),
+        ("driver", "yes please", "true or false expected"),
+    ],
+)
+def test_orchestration_is_a_boolean_on_a_driver_only(
+    tmp_path: Path, kind: str, value: str, problem: str
+) -> None:
+    text = (SKILL / "roles.yaml").read_text(encoding="utf-8")
+    first = text.index("  - name: ")
+    end = text.index("  - name: ", first + 1)
+    block = text[first:end].replace("kind: driver", f"kind: {kind}", 1)
+    block = block.replace("orchestration: true", f"orchestration: {value}") + (
+        f"    orchestration: {value}\n" if "orchestration:" not in block else ""
+    )
+    path = tmp_path / "roles.yaml"
+    path.write_text(text[:first] + block + text[end:], encoding="utf-8")
+    with pytest.raises(ChantierError, match=problem):
+        load_roles(path)

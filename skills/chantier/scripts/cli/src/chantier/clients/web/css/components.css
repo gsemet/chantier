@@ -283,3 +283,18 @@ th.num {
     display: none;
   }
 }
+
+/* A cost share's trend: a rise is red, a fall green, no change muted. */
+.trend {
+  display: block;
+  color: var(--ink3);
+  font-size: var(--text-small);
+}
+
+.trend.up {
+  color: var(--bad-ink);
+}
+
+.trend.down {
+  color: var(--ok-ink);
+}

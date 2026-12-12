@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from chantier.board import crs
 from chantier.board.archived import recovered_after
 from chantier.board.backlog import backlog_items
+from chantier.board.cost_trend import live_with_trend, with_trends
 from chantier.board.forge_kind import forge_of
 from chantier.board.journal import since_rescan
 from chantier.board.needs import needs_you
@@ -181,7 +182,7 @@ def _project_state(
         apply_batch_settings(repo, d)
         events = read_events(repo.store, folders[0])
         batch = _batch(repo, d, folders[0], events)
-    history = _history(repo.store, repo.changes)
+    history = with_trends(_history(repo.store, repo.changes))
     return {
         "project": project_id,
         "surface": surface,
@@ -199,7 +200,7 @@ def _project_state(
         "trashed": dash["trashed"],
         "trashed_total": dash["trashed_total"],
         "history": history,
-        "live": live,
+        "live": live_with_trend(live, batch, history),
     }
 
 

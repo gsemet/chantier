@@ -31,7 +31,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of", "study_pr")
+OPTIONAL = ("session_model", "models_of", "study_pr", "orchestration")
 OUT_OF_STEP = "the plugin files are out of step"
 
 
@@ -52,7 +52,8 @@ class Role:
     runs, spelled as `chantier --help` prints them, which `help --for` lists; `session_model` a
     session, not an agent, whose model and effort a `chantier.yaml` sets; `models_of` the role
     whose model and escalation lists (and effort) this one reads, having none of its own;
-    `study_pr` a Driver's role that a study with a PR starts too."""
+    `study_pr` a Driver's role that a study with a PR starts too; `orchestration` a Driver whose
+    own spend counts in the batch's orchestration share."""
 
     name: str
     kind: str
@@ -69,6 +70,7 @@ class Role:
     session_model: bool = False
     models_of: str | None = None
     study_pr: bool = False
+    orchestration: bool = False
 
 
 def roles_file() -> Path:
@@ -116,6 +118,13 @@ def _flag(where: str, raw: dict[str, Any], field: str) -> bool:
     return value
 
 
+def _orchestration(where: str, raw: dict[str, Any]) -> bool:
+    flag = _flag(where, raw, "orchestration")
+    if flag and raw.get("kind") != "driver":
+        raise _bad(where, "orchestration: only a role of kind driver")
+    return flag
+
+
 def _role(index: int, raw: Any) -> Role:
     where = f"role {index + 1}"
     if not isinstance(raw, dict):
@@ -155,6 +164,7 @@ def _role(index: int, raw: Any) -> Role:
         session_model=session,
         models_of=models_of,
         study_pr=_flag(where, raw, "study_pr"),
+        orchestration=_orchestration(where, raw),
     )
 
 

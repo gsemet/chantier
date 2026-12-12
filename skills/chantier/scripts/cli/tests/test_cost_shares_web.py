@@ -1,0 +1,189 @@
+"""The cost shares in the web client, rendered for real: the receipt, the Costs page's tiles and the
+Home are built by the client's own modules under Node (`web_cost_shares_render.mjs`, browser
+globals stubbed) from fixture states. Plus two reads of the shipped files: the words in both
+languages and the trend colours. Node is on every runner the project's CI uses; a machine with
+none skips the renders."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+WEB = HERE.parent / "src" / "chantier" / "clients" / "web"
+KEY = re.compile(r"^\s*'([\w.]+)':", re.M)
+ZERO = re.compile(r"(?<![\d.])0 %")
+NODE = shutil.which("node")
+
+CAUSE = "untied tasks hold spend"
+RECEIPT: dict[str, Any] = {
+    "steering": {"label": "Foreman, x", "usd": 1.0},
+    "drivers": [],
+    "split": [],
+}
+MEASURED = {
+    "orchestration": {"pct": 31, "floor": False, "cause": None},
+    "chief": {"pct": 18, "floor": False, "cause": None},
+}
+FLOOR = {**MEASURED, "orchestration": {"pct": 31, "floor": True, "cause": CAUSE}}
+UNMEASURED = {
+    "orchestration": {"pct": None, "floor": False, "cause": "calls not priced"},
+    "chief": {"pct": None, "floor": False, "cause": "no thread"},
+}
+
+
+def state(
+    shares: dict[str, Any] | None,
+    *,
+    live: bool = True,
+    receipt: bool = True,
+    trend: dict[str, Any] | None = None,
+    steering: str = "foreman",
+) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "id": "batch-9",
+        "batch": "batch-9",
+        "state": "paused" if live else "closed",
+        "mode": "stack",
+        "steering": steering,
+        "crs": [],
+        "spent_usd": 10,
+        "cost_usd": 10,
+        "budget_usd": 50,
+        "cost_trend": trend,
+    }
+    if receipt:
+        body["cost_receipt"] = {**RECEIPT, **({"shares": shares} if shares else {})}
+    data = {"batch": body, "history": []} if live else {"batch": None, "history": [body]}
+    return {
+        "data": data,
+        "historyOpen": [],
+        "batchId": None,
+        "now": "2026-12-12T10:00:00Z",
+        "project": "p",
+    }
+
+
+FIXTURES: dict[str, dict[str, Any]] = {
+    "measured": {
+        "state": state(
+            MEASURED,
+            trend={
+                "orchestration": {"delta": 2, "since": "batch-8", "floor": False},
+                "chief": {"delta": -3, "since": "batch-8", "floor": False},
+            },
+        )
+    },
+    "floor": {
+        "state": state(
+            FLOOR, trend={"orchestration": {"delta": 2, "since": "batch-8", "floor": True}}
+        )
+    },
+    "unmeasured": {"state": state(UNMEASURED)},
+    "direct": {"state": state(MEASURED, steering="direct")},
+    "pending": {"state": state(None, receipt=False)},
+    "old": {"state": state(None, live=False)},
+    "oldlive": {"state": state(None)},
+    "french": {"lang": "fr", "state": state(UNMEASURED)},
+}
+
+
+@pytest.fixture(scope="module")
+def pages() -> dict[str, dict[str, str]]:
+    if NODE is None:
+        pytest.skip("node is not installed")
+    done = subprocess.run(
+        [NODE, str(HERE / "web_cost_shares_render.mjs"), str(WEB)],
+        input=json.dumps(FIXTURES),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    found: dict[str, dict[str, str]] = json.loads(done.stdout)
+    return found
+
+
+PLACES = ("receipt", "costs", "home")
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_a_measured_share_is_a_percent_with_its_trend_in_colour(
+    pages: dict[str, dict[str, str]], place: str
+) -> None:
+    page = pages["measured"][place]
+    assert "31 %" in page and "18 %" in page
+    assert "▲ 2 pts since batch-8" in page and "trend up" in page
+    assert "▼ 3 pts since batch-8" in page and "trend down" in page
+    assert ">not measured<" not in page and "not computed yet" not in page
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_a_floor_reads_at_least_with_its_cause_and_its_trend_mark_in_tooltips(
+    pages: dict[str, dict[str, str]], place: str
+) -> None:
+    page = pages["floor"][place]
+    assert "at least 31 %" in page
+    assert re.search(rf'title="[^"]*{CAUSE}', page)
+    assert re.search(r'class="trend up" title="A floor', page)
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_a_share_not_measured_says_so_with_its_cause_in_a_tooltip_and_never_zero(
+    pages: dict[str, dict[str, str]], place: str
+) -> None:
+    page = pages["unmeasured"][place]
+    assert ">not measured<" in page
+    assert "calls not priced" in page and "no thread" in page
+    assert re.search(r'title="[^"]*calls not priced', page)
+    assert not ZERO.search(page) and "not computed yet" not in page
+    assert ">calls not priced<" not in page  # the cause is the tooltip, not the value
+    assert "non mesuré" in pages["french"][place]
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_the_orchestration_tooltip_names_its_steering(
+    pages: dict[str, dict[str, str]], place: str
+) -> None:
+    assert re.search(r'title="Foreman \+ CR Drivers', pages["measured"][place])
+    assert re.search(r'title="steering \+ CR Drivers', pages["direct"][place])
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_a_receipt_not_computed_yet_shows_a_dash_and_not_computed_yet(
+    pages: dict[str, dict[str, str]], place: str
+) -> None:
+    page = pages["pending"][place]
+    assert "not computed yet" in page and "—" in page
+    assert ">not measured<" not in page and not ZERO.search(page)
+
+
+@pytest.mark.parametrize("place", PLACES)
+@pytest.mark.parametrize("name", ("old", "oldlive"))
+def test_a_receipt_with_figures_and_no_shares_shows_none(
+    pages: dict[str, dict[str, str]], place: str, name: str
+) -> None:
+    page = pages[name][place]
+    assert "Orchestration" not in page and "Chief of Staff" not in page
+    assert "not computed yet" not in page and "not measured" not in page
+
+
+def test_the_share_words_are_in_both_languages_and_the_trend_uses_the_ink_tokens() -> None:
+    keys = {
+        lang: set(KEY.findall((WEB / "js" / "i18n" / f"{lang}-costs.js").read_text("utf-8")))
+        for lang in ("en", "fr")
+    }
+    shares = {k for k in keys["en"] if k.startswith("costs.share_")}
+    assert keys["en"] == keys["fr"]
+    assert {"costs.share_unmeasured", "costs.share_tip_foreman", "costs.share_trend_up"} <= shares
+    css = (WEB / "css" / "components.css").read_text("utf-8")
+    assert re.search(r"\.trend\.up\s*\{[^}]*var\(--bad-ink\)", css)
+    assert re.search(r"\.trend\.down\s*\{[^}]*var\(--ok-ink\)", css)

@@ -18,6 +18,7 @@ export function withLive(data) {
       spent_usd: live.spent_usd,
       unpriced: live.unpriced ?? data.batch.unpriced,
       cost_receipt: live.receipt ?? null,
+      cost_trend: live.trend ?? null,
       cost_at: live.at ?? data.batch.cost_at,
       crs,
     },

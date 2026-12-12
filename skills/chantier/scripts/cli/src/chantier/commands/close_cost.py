@@ -9,6 +9,7 @@ from chantier.commands.close_archive import Unpriceable, final_rows, unpriced_re
 from chantier.commands.cost.breakdown import cost_groups, cost_summary
 from chantier.commands.cost.chief import chief_line, chief_read
 from chantier.commands.cost.receipt import cost_receipt, unread_receipt
+from chantier.commands.cost.shares import driver_units
 from chantier.commands.cost.t3rows import unknown
 from chantier.core.batch_records import Rec
 from chantier.core.leases import is_order
@@ -38,7 +39,7 @@ def _unknown_cost(repo: Repo, d: BatchRecord, cause: str, passed_meta: bool = Fa
             raise
         chief, passed_meta = meta, True
     summary = [f"Spent: unknown: {cause}", *chief_line(repo, d, chief)]
-    return [], summary, unread_receipt(chief, cause), cause, passed_meta
+    return [], summary, unread_receipt(d, chief, cause), cause, passed_meta
 
 
 def _count_unread(rows: list[Rec], declared: list[Ending]) -> None:
@@ -98,4 +99,10 @@ def close_cost(
     summary = cost_summary(
         d, rows, cost_groups(repo, batch, rows, "cr"), by_driver, chief_line(repo, d, chief)
     )
-    return rows, summary, cost_receipt(d, rows, by_driver, chief), None, meta is not None
+    return (
+        rows,
+        summary,
+        cost_receipt(d, rows, by_driver, chief, driver_units(repo, d)),
+        None,
+        meta is not None,
+    )

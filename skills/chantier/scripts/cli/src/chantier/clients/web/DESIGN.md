@@ -825,6 +825,22 @@ writer's sync, the costs' recompute and the Inbox's own actions, which write not
 A disabled button is faded with the default cursor. The server refuses those writes whatever the
 page shows. Tokens only, no new one.
 
+## The cost shares and their trend
+
+The Orchestration and Chief of Staff shares of a batch's total show on the Costs receipt (a group
+before Steering), at the top of the Costs page (two tiles in `.kpis.shares`) and on Home's batch
+block (two cells after the four small figures). They do not show on the Batch page. The server
+computes the figures and the trend (`cost_receipt.shares`, `cost_trend`); `model/shares.js` only
+words them and `ui/shares.js` draws the trend line (`.trend` in `css/components.css`), so the client
+computes nothing. A share not computed yet (a paused batch's receipt, `figures` `pending`) shows a
+dash and "not computed yet"; an older closed record whose receipt has no `shares` shows nothing; one
+not measured says "not measured"; a floor reads "at least N %". The cause of a floor or of a share
+not measured, what the orchestration share counts ("Foreman + CR Drivers", or "steering + CR
+Drivers" in a direct batch) and the mark of a trend that rests on a floor are in `title` tooltips. The trend is a small line under the figure, in
+points since the previous closed batch: `.trend.up` (a rise) in `--bad-ink`, `.trend.down` (a fall)
+in `--ok-ink`, no change in `--ink3`. With no previous batch, or a share not measured on either
+side, there is no trend line. Tokens only, no new one.
+
 ## The board's Griller
 
 A discussion with a Griller, in the file panel, for an item of the inbox, the backlog (P1 to P4) or
