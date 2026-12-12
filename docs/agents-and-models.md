@@ -223,7 +223,7 @@ no longer reach it until you `--reset` it. Agents run `models set` only on your 
 
 ## The Drivers' context limits
 
-Two settings say how large a Driver's context grows (the CR, stack, release, QA and study Drivers alike):
+Two settings say how large a Driver's context grows (the CR, stack, release, QA, study and pruning Drivers alike):
 
 ```yaml
 context:
@@ -301,6 +301,7 @@ under the table:
 | CR driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | QA driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | Study driver | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
+| Pruning driver (mutation testing) | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | Coder | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
 | Investigator, Demo explorer | Sonnet 5.5 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
 | Inspector | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
@@ -325,7 +326,7 @@ The board's Griller runs only the plugin's own agent: its models are yours to se
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
 takes a layer's value back and passes none. The shipped defaults set `medium` for the Foreman, the
-five Drivers (CR, stack, QA, study and release), the Retro critic and the Study reviewer on Claude Code and T3 Code; every other
+six Drivers (CR, stack, QA, study, pruning and release), the Retro critic and the Study reviewer on Claude Code and T3 Code; every other
 role keeps its host's default. The effort applies to whichever model of the list runs. `brief`'s
 start block prints each worker's effort, that default included, for the Driver to pass, so its own
 effort does not lower its workers. Claude Code and T3 Code apply it at the agent's start

@@ -63,7 +63,7 @@ chantier is four things in one repository:
    [`skills/griller/`](skills/griller/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
    `floor.md` (the ten rules no role, card, order or message overrides) and `concepts.md` (the shared
    words); one card per role (`chief-of-staff.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
-   `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `study-driver.md`, the worker cards `investigator.md`,
+   `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `study-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
    `coder.md`, `inspector.md`, `debugger.md`, `verifier.md`, `conflict-resolver.md` and
    `demo-explorer.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
    and `griller.md` for the board's Griller); `topics/` (the pieces read at their moment, with
