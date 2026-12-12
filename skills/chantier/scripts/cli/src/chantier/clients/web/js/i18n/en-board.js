@@ -100,5 +100,5 @@ export default {
   'batchnav.label': 'Batches',
   'batchnav.prev': 'Previous batch',
   'batchnav.next': 'Next batch',
-  'batchnav.latest': 'Latest',
+  'batchnav.latest': 'Go to latest',
 };

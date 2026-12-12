@@ -1,5 +1,5 @@
 /* The batch navigator, next to the title of the Costs and Batch pages: two ghost arrows around the
-   batch's id, and a "Latest" pill when the page is not on the latest batch. */
+   batch's id, and a "Go to latest" action when the page is not on the latest batch. */
 .batchnav {
   display: flex;
   align-items: center;
