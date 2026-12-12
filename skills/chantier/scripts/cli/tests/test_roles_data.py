@@ -21,9 +21,9 @@ from chantier.core.errors import ChantierError
 from chantier.roles_data import KINDS, WRITES, load_roles
 
 CHECK = load_script("roles_check", PLUGIN_ROOT / "scripts" / "roles_check.py")
-AGREE = "roles: 21 roles, 17 wrappers on 2 hosts agree"
+AGREE = "roles: 22 roles, 18 wrappers on 2 hosts agree"
 STEERING = ("chief-of-staff", "griller", "foreman", "issue-griller")
-ROLE_COUNT = 21
+ROLE_COUNT = 22
 CLAUDE, COPILOT = "agents/coder.md", "com.github.copilot/agents/chantier-coder.agent.md"
 DATA = "skills/chantier/roles.yaml"
 
@@ -210,9 +210,20 @@ def test_each_command_a_role_card_runs_is_in_its_list() -> None:
 def test_only_the_cr_release_and_stack_drivers_are_orchestration() -> None:
     assert {r.name for r in load_roles() if r.orchestration} == {
         "cr-driver",
+        "pruning-driver",
         "release-driver",
         "stack-driver",
     }
+
+
+def test_the_pruning_driver_is_a_cr_folder_driver_with_its_card() -> None:
+    role = next(r for r in load_roles() if r.name == "pruning-driver")
+    assert (role.kind, role.orchestration, role.writes) == ("driver", True, "cr-folder")
+    assert role.card == "pruning-driver.md"
+    assert role.hosts["claude"].wrapper == "agents/pruning-driver.md"
+    assert role.hosts["copilot"].wrapper == (
+        "com.github.copilot/agents/chantier-pruning-driver.agent.md"
+    )
 
 
 @pytest.mark.parametrize(

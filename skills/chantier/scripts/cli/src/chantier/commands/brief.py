@@ -55,7 +55,14 @@ from chantier.stack_final import shape
 from chantier.status.views import shown_title
 
 STEERING_ROLES = ("foreman", "chief-of-staff")
-DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver", "study-driver")
+DRIVERS = (
+    "cr-driver",
+    "release-driver",
+    "stack-driver",
+    "qa-driver",
+    "study-driver",
+    "pruning-driver",
+)
 ORDER, STACK, FOLDER, NONE = "order", "stack", "folder", "none"
 
 

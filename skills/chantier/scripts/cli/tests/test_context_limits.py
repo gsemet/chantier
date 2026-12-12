@@ -31,7 +31,7 @@ WARNINGS = [
     ("W2 all", 250000, 400000, "claude", None, True, [W2.format(250000, ALL)]),
     ("W2 own agents", 250000, 400000, "claude", OWN, True, []),
     ("W2 one own", 250000, 400000, "claude", CR_OWN, True,
-     [W2.format(250000, "stack-driver, release-driver, qa-driver, study-driver")]),
+     [W2.format(250000, "stack-driver, release-driver, qa-driver, study-driver, pruning-driver")]),
     ("W2 no plugin", 250000, 400000, "claude", None, False, []),
     ("W3", 50000, 400000, "claude", OWN, True, [W3.format(50000)]),
     ("copilot", 50000, 40000, "copilot", None, True, [W1.format(50000, 40000)]),

@@ -12,7 +12,7 @@ from chantier.board.times import cr_times
 from chantier.core import leases
 from chantier.core import waits as typed_waits
 from chantier.core.files import rel_in, subject
-from chantier.core.no_pr import holds_no_place, is_study, summary
+from chantier.core.no_pr import holds_no_place, in_no_chain, summary
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, round_limit
 from chantier.core.releases import fix_apart, merged_release, ranked, releases
 from chantier.core.repo import Repo
@@ -62,7 +62,7 @@ def base_of(d: BatchRecord, c: CrEntry, repo: Repo) -> dict[str, str]:
     it), the CR under it in a series, else its last open dependency, else the default branch; the
     default branch for a study, and no study's branch for any other."""
     default: str = repo.config["default_branch"] or "main"
-    if is_study(c):
+    if in_no_chain(c):
         return {"on": default, "why": "default"}
     if d.mode == "stack" and c.id in [x.id for x in chain(d)]:
         branch = stack_base(d, c, repo)
@@ -72,7 +72,9 @@ def base_of(d: BatchRecord, c: CrEntry, repo: Repo) -> dict[str, str]:
     if d.mode == "series":
         if under := _series_under(d, c):
             return {"on": under.id, "why": "series"}
-    elif not fix_apart(d.crs, c) and (open_ := [x for x in _open_after(d, c) if not is_study(x)]):
+    elif not fix_apart(d.crs, c) and (
+        open_ := [x for x in _open_after(d, c) if not in_no_chain(x)]
+    ):
         return {"on": open_[-1].id, "why": "dependency"}
     return {"on": default, "why": "default"}
 

@@ -35,6 +35,8 @@ CR-613 added the issue Griller's figure and raised the Chief of Staff's by its l
 Griller's asks and the state comment's `/chantier` word.
 CR-618 raised the Griller's by the card's lines on the surface server an isolated Griller offers and
 on its watcher.
+CR-632 added the Pruning Driver's figure and raised the Verifier's by its sentence on a pruning
+CR's raw report.
 CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both Grillers' by the
 lines on a study that ends with a PR.
 The paths of the run are counted as one byte each, so the figures hold on
@@ -42,12 +44,15 @@ every machine."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 from conftest import PLUGIN_ROOT, SKILL, Chantier
-from test_brief import NAMES, ROLES, _run, _world
+from test_brief import NAMES, REFS, ROLES, _run, _world
 from test_driver_prompt import brief_path
+
+FLOOR_BYTES = 1200
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
@@ -56,12 +61,13 @@ BRIEF_BYTES: dict[str, int] = {
     "stack-driver": 8_000,
     "qa-driver": 3_500,
     "study-driver": 5_000,
+    "pruning-driver": 11_000,
     "coder": 4_400,
     "conflict-resolver": 4_200,
     "debugger": 4_000,
     "inspector": 5_700,
     "investigator": 4_200,
-    "verifier": 8_600,
+    "verifier": 8_900,
     "spec-writer": 3_300,
     "spec-critic": 3_000,
     "board-griller": 3_100,
@@ -111,3 +117,13 @@ def test_a_roles_list_of_models_adds_nothing_to_a_brief(
         encoding="utf-8",
     )
     assert brief() == before
+
+
+def test_the_floor_is_short_lf_only_and_holds_the_ten_rules() -> None:
+    raw = (REFS / "floor.md").read_bytes()
+    assert len(raw) <= FLOOR_BYTES and b"\r" not in raw
+    lines = raw.decode("utf-8").splitlines()
+    assert lines[0] == "# The floor"
+    assert [ln.split(".")[0] for ln in lines if re.match(r"\d+\. ", ln)] == [
+        str(i) for i in range(1, 11)
+    ]

@@ -7,7 +7,11 @@ from chantier.core.record_base import Record
 from chantier.core.records import BatchRecord
 
 CR_DRIVER = "cr-driver"
-KIND_ROLES = {"release": "release-driver", "study": "study-driver"}
+KIND_ROLES = {
+    "release": "release-driver",
+    "study": "study-driver",
+    "pruning": "pruning-driver",
+}
 
 
 def unit_role(d: BatchRecord, unit: str) -> str | None:

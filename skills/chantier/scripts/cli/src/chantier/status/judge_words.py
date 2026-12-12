@@ -123,9 +123,16 @@ def _state_part(repo: Repo, d: BatchRecord, c: CrEntry, word: str) -> str:
     return (grant_told(d, c) or "") if c.kind == "release" else ""
 
 
+def _pruning_report(repo: Repo, c: CrEntry) -> str:
+    """Where a pruning campaign's report is: `04-pruning-report.md` in the CR's folder."""
+    return (cr_directory(repo, c) / no_pr.PRUNING_REPORT).as_posix()
+
+
 def _study_part(repo: Repo, c: CrEntry) -> str:
     """Of a study with a PR: where its report is, and the paths its specification says the PR
     delivers."""
+    if no_pr.is_pruning(c):
+        return f"a pruning campaign; its report: {_pruning_report(repo, c)};"
     if not c.study_pr:
         return ""
     folder = cr_directory(repo, c)
@@ -187,6 +194,8 @@ def findings_ask(repo: Repo, d: BatchRecord, c: CrEntry) -> str:
         report = (cr_directory(repo, c) / no_pr.STUDY_REPORT).as_posix()
         parts.append(f"a study; its report: {report};")
     else:
+        if no_pr.is_pruning(c):
+            parts.append(f"a pruning campaign; its report: {_pruning_report(repo, c)};")
         parts.append(f"{no_pr.verdict_words(c)};")
     parts += [f"{w};" for w in no_pr.warnings_of(c)]
     if waits := open_counted(c):

@@ -25,10 +25,11 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
     table = driver_table()
     assert sorted(cells[0].strip("`") for cells in table) == sorted(DRIVERS)
     started = [BACKTICKED.findall(cells[1]) for cells in table]
-    assert sorted(t[0] for t in started) == ["order qa", *["take <cr>"] * 3, "take stack"]
+    assert sorted(t[0] for t in started) == ["order qa", *["take <cr>"] * 4, "take stack"]
     assert sorted(k for t in started if t[0] == "take <cr>" for k in t[1:]) == [
         "change",
         "fix",
+        "pruning",
         "release",
         "study",
     ]
@@ -39,7 +40,7 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
         assert (SKILL / "references" / card).is_file()
         plain, _, with_pr = zip(*(c.partition(PR_CELL) for c in cells[3:6]), strict=True)
         assert bool(any(with_pr)) == (role == "study-driver")
-        assert plain[0].strip("`") == "none" or role == "cr-driver"
+        assert plain[0].strip("`") == "none" or role in {"cr-driver", "pruning-driver"}
         assert plain[1] in {"yes", "none"} and with_pr[1] in {"yes", ""}
         assert (plain[2] == "none") == (role in {"qa-driver", "study-driver"})
         assert plain[2] in {"own branch", "batch branches", "none"}

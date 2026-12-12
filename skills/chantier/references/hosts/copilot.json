@@ -115,6 +115,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -133,6 +134,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -152,6 +154,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -171,6 +174,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -189,6 +193,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -311,6 +316,7 @@
       "name": "A Driver's final report to a Foreman's Desktop session",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -327,6 +333,7 @@
       "name": "A Driver messages its steering session in direct mode",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -368,7 +375,8 @@
       "capability": "driver-start-folder",
       "name": "A CR Driver's start folder",
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "A Driver starts in the folder the host gives it; no mod moves it.",
@@ -381,6 +389,7 @@
       "name": "Stop a background task of one's own",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -636,6 +645,7 @@
       "name": "End a subagent's turn with nothing running in the background",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -717,6 +727,7 @@
       "name": "The write guard",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "coder",
         "conflict-resolver",
         "debugger",
@@ -750,7 +761,8 @@
         "chief-of-staff",
         "foreman",
         "griller",
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "A session in a planning surface writes the project's clone and worktrees outside its own folder; that folder may be the surface's checkout or the clone.",
@@ -777,6 +789,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -793,6 +806,7 @@
       "roles": [
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],

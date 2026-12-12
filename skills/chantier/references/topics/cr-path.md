@@ -1,6 +1,6 @@
 # Your path
 
-`next <cr> --lease <n>` and the `next:` lines give the order of the steps; this page holds what they do not say.
+`next <cr> --lease <n>` and the `next:` lines give the steps' order; this page holds what they do not say.
 
 ## Workers
 

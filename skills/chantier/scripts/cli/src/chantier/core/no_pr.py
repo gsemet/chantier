@@ -24,6 +24,9 @@ WARNING = "warning: "
 STUDY = "study"  # the kind of a CR whose result is a report; it opens a PR only with `pr: yes`
 STUDY_REPORT = "04-study-report.md"  # a study's report, in its CR's folder
 STUDY_LINE = re.compile(r"^kind:[ \t]*study[ \t\r]*$", re.MULTILINE)
+PRUNING = "pruning"  # the kind of a CR that runs a pruning campaign on a project's test suite
+PRUNING_REPORT = "04-pruning-report.md"  # a pruning campaign's report, in its CR's folder
+PRUNING_LINE = re.compile(r"^kind:[ \t]*pruning[ \t\r]*$", re.MULTILINE)
 PR_LINE = re.compile(r"^pr:[ \t]*yes[ \t\r]*$", re.MULTILINE)
 DELIVERED = re.compile(r"^##[ \t]+Delivered by the PR[ \t\r]*$", re.MULTILINE)
 
@@ -39,6 +42,12 @@ def says_study(text: str) -> bool:
     return STUDY_LINE.search(_header(text)) is not None
 
 
+def says_pruning(text: str) -> bool:
+    """A specification marked a pruning campaign: its `kind: pruning` line, under the title,
+    before the first section."""
+    return PRUNING_LINE.search(_header(text)) is not None
+
+
 def says_pr(text: str) -> bool:
     """A `pr: yes` line under the title. It has an effect on a study only (`says_study_pr`)."""
     return PR_LINE.search(_header(text)) is not None
@@ -49,9 +58,10 @@ def says_study_pr(text: str) -> bool:
     return says_study(text) and says_pr(text)
 
 
-def study_marks(text: str) -> tuple[bool, bool]:
-    """`says_study` and `says_study_pr`, in the order of the record's two fields."""
-    return says_study(text), says_study_pr(text)
+def study_marks(text: str) -> tuple[str, bool]:
+    """The kind a specification marks (`study`, else `pruning`, else none) and `says_study_pr`."""
+    marked = STUDY if says_study(text) else PRUNING if says_pruning(text) else ""
+    return marked, says_study_pr(text)
 
 
 def delivered_by_pr(text: str) -> list[str]:
@@ -71,6 +81,16 @@ def delivered_by_pr(text: str) -> list[str]:
 
 def is_study(c: CrEntry) -> bool:
     return c.kind == STUDY
+
+
+def is_pruning(c: CrEntry) -> bool:
+    return c.kind == PRUNING
+
+
+def in_no_chain(c: CrEntry) -> bool:
+    """A study or a pruning CR: it stands in no stack's or series' chain, its base is the default
+    branch and no CR stands on it."""
+    return is_study(c) or is_pruning(c)
 
 
 def opens_pr(c: CrEntry) -> bool:

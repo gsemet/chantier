@@ -7,7 +7,7 @@ from typing import Any
 from chantier.core import ended
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import holds_no_place, is_study
+from chantier.core.no_pr import holds_no_place, in_no_chain
 from chantier.core.records import (
     LIVE,
     BatchRecord,
@@ -105,7 +105,7 @@ def _open_owner(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
             and x.id != c.id
             and x.status not in ENDED
             and not holds_no_place(x)
-            and not is_study(x)
+            and not in_no_chain(x)
         ),
         None,
     )
@@ -120,7 +120,7 @@ def candidates(crs: list[CrEntry], c: CrEntry, mode: str | None) -> list[CrEntry
     if mode == "series" and c.status != "queued" and (owner := _open_owner(crs, c)):
         out.append(owner)
     after = [found[i] for i in c.after if i in found]
-    out += [x for x in after if x.status not in ENDED and not is_study(x)]
+    out += [x for x in after if x.status not in ENDED and not in_no_chain(x)]
     return out
 
 
@@ -159,7 +159,7 @@ def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
     met. None
     for a release (its waits say what is under it), for such a fix and for a study (no place in
     the order)."""
-    if not is_change(crs, c) or is_study(c):
+    if not is_change(crs, c) or in_no_chain(c):
         return None
     order = ranked(crs)
     ids = [x.id for x in order]
@@ -171,7 +171,7 @@ def series_predecessor(crs: list[CrEntry], c: CrEntry) -> CrEntry | None:
             if not fix_apart(crs, x)
             and x.status not in {"cancelled", ABANDONED}
             and not holds_no_place(x)
-            and not is_study(x)
+            and not in_no_chain(x)
             and not out_of_order(crs, x, "series")
         ),
         None,
