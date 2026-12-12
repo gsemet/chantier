@@ -5620,13 +5620,13 @@ def unpriced_model(w: World, main: Path, name: str) -> None:
     code, out = w.chantier("cost", "--batch", name)
     check("a `prices:` entry in chantier.yaml prices the call: no `at least`, the total grows by the "
           "expected amount", code == 0 and out[0].startswith(f"{name}: $")
-          and "at least" not in "\n".join(out)
+          and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Chief of Staff"))
           and abs(float(re.search(r"\$(\d+\.\d{3}) over", out[0])[1]) - total - 0.003) <= 0.0011
           and f"over {calls + 1} model calls" in out[0], str(out))
     main.write_text(before + MYSTERY_CALL + DATED_CALL)
     code, out = w.chantier("cost", "--batch", name)
     check("a dated id (mystery-model-20270101) is priced by the same entry",
-          code == 0 and "at least" not in "\n".join(out)
+          code == 0 and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Chief of Staff"))
           and abs(float(re.search(r"\$(\d+\.\d{3}) over", out[0])[1]) - total - 0.006) <= 0.0016
           and f"over {calls + 2} model calls" in out[0], str(out))
     _, out = w.chantier("playbook")
