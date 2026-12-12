@@ -120,6 +120,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -160,6 +161,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -180,6 +182,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -201,6 +204,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -219,6 +223,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -343,6 +348,7 @@
       "name": "A Driver's final report to a Foreman's Desktop session",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -359,6 +365,7 @@
       "name": "A Driver messages its steering session in direct mode",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -400,7 +407,8 @@
       "capability": "driver-start-folder",
       "name": "A CR Driver's start folder",
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "With `isolation: \"shared\"`, a Driver starts in the parent checkout; it creates and works in the CR's git worktree as its card directs.",
@@ -413,6 +421,7 @@
       "name": "Stop a background task of one's own",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -471,6 +480,7 @@
         "chief-of-staff",
         "foreman",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -702,6 +712,7 @@
       "name": "End a subagent's turn with nothing running in the background",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -784,6 +795,7 @@
       "name": "The write guard",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "coder",
         "conflict-resolver",
         "debugger",
@@ -817,7 +829,8 @@
         "chief-of-staff",
         "foreman",
         "griller",
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "In T3 Code, attach the planning surface as a tracked workspace folder (or open the surface with the project clone tracked) so both repositories are writable.",
@@ -844,6 +857,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -859,6 +873,7 @@
       "roles": [
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],

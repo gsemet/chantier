@@ -22,7 +22,14 @@ from chantier.plugin_files import sync_check_command
 CLAUDE_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"}
 
 
-DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver", "study-driver")
+DRIVERS = (
+    "cr-driver",
+    "stack-driver",
+    "qa-driver",
+    "release-driver",
+    "study-driver",
+    "pruning-driver",
+)
 
 
 WORKERS = (
@@ -207,7 +214,7 @@ def test_each_host_gives_a_role_its_own_frontmatter(role: str) -> None:
     assert (
         ("Agent" in claude["tools"])
         == ('"agent"' in copilot["tools"])
-        == (role in ("cr-driver", "stack-driver", "study-driver"))
+        == (role in ("cr-driver", "stack-driver", "study-driver", "pruning-driver"))
     )
     assert (claude.get("background") == "true") == (role in DRIVERS)
 

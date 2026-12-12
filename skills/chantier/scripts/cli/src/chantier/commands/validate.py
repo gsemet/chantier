@@ -7,7 +7,7 @@ import argparse
 from pathlib import Path
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_USAGE, ChantierError
-from chantier.core.no_pr import says_pr, says_study
+from chantier.core.no_pr import says_pr, says_pruning, says_study
 from chantier.core.repo import Repo
 from chantier.lifecycle.layout_check import Finding, Severity, placement, shape, stage_crs
 from chantier.lifecycle.links import broken_links
@@ -31,14 +31,28 @@ def _planning_folder() -> Repo:
 
 
 def _pr_line_findings(repo: Repo, cr: Path) -> list[Finding]:
-    """A `pr: yes` line in a specification that is no study: it has no effect."""
+    """A `pr: yes` line in a specification that is no study: it has no effect; both kinds on one
+    specification are a gap."""
     spec = repo.rel(cr / "03-change-spec.md")
     if not repo.store.is_file(spec):
         return []
     text = repo.store.read_text(spec, errors="replace")
-    if not says_pr(text) or says_study(text):
-        return []
-    return [Finding("gap", spec, "`pr: yes` has no effect without a `kind: study` line")]
+    study, pruning = says_study(text), says_pruning(text)
+    found = []
+    if study and pruning:
+        found.append(Finding("gap", spec, "`kind: pruning` and `kind: study` on one specification"))
+    if says_pr(text) and pruning and not study:
+        found.append(
+            Finding(
+                "gap",
+                spec,
+                "`pr: yes` has no effect with a `kind: pruning` line (a pruning CR opens its PR "
+                "without it)",
+            )
+        )
+    elif says_pr(text) and not study:
+        found.append(Finding("gap", spec, "`pr: yes` has no effect without a `kind: study` line"))
+    return found
 
 
 def findings(repo: Repo) -> tuple[list[Finding], int]:

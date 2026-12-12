@@ -118,6 +118,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -136,6 +137,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -155,6 +157,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -174,6 +177,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -192,6 +196,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -314,6 +319,7 @@
       "name": "A Driver's final report to a Foreman's Desktop session",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -332,6 +338,7 @@
       "name": "A Driver messages its steering session in direct mode",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -373,7 +380,8 @@
       "capability": "driver-start-folder",
       "name": "A CR Driver's start folder",
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "A CR Driver starts in the folder the plugin's mod gives it, as `write-guard` says.",
@@ -386,6 +394,7 @@
       "name": "Stop a background task of one's own",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -645,6 +654,7 @@
       "name": "End a subagent's turn with nothing running in the background",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -729,6 +739,7 @@
       "name": "The write guard",
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "coder",
         "conflict-resolver",
         "debugger",
@@ -764,7 +775,8 @@
         "chief-of-staff",
         "foreman",
         "griller",
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "means": [
         "A session in a planning surface writes the planning folder by absolute paths, and the project's clone and worktrees outside its own folder.",
@@ -791,6 +803,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -806,6 +819,7 @@
       "roles": [
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],

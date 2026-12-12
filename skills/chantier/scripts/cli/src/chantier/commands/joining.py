@@ -20,12 +20,12 @@ from chantier.core import waits
 from chantier.core.batch import Batch, next_cr_number
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import STUDY, says_study
+from chantier.core.no_pr import STUDY, study_marks
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
 from chantier.lifecycle.filing import slugify
 from chantier.lifecycle.running_batch import mark_path
-from chantier.lifecycle.stages import ensure_unclaimed, prepared_cr, stage_layout
+from chantier.lifecycle.stages import PreparedCR, ensure_unclaimed, prepared_cr, stage_layout
 
 
 def new_entry(b: Batch, cr_id: str, title: str, kind: str) -> CrEntry:
@@ -45,23 +45,25 @@ def new_entry(b: Batch, cr_id: str, title: str, kind: str) -> CrEntry:
     )
 
 
-def refuse_study_join(cr_id: str, kind: str) -> ChantierError:
-    """A study joins as a study only: never a release, never a fix."""
+def refuse_study_join(cr_id: str, kind: str, marked: str = STUDY) -> ChantierError:
+    """A study (or a pruning campaign) joins as its own kind only: never a release, never a
+    fix."""
     return ChantierError(
-        f"refused: {cr_id} is a study (kind: study in its specification); it cannot join as a "
-        f"{kind}",
+        f"refused: {cr_id} is a {marked} (kind: {marked} in its specification); it cannot join "
+        f"as a {kind}",
         EXIT_PRECONDITION,
     )
 
 
-def _joined_kind(study: bool, cr_id: str, kind: str) -> str:
-    """The kind the entry records: `study` for a specification marked one, which joins as no
-    other."""
-    if not study:
+def _joined_kind(prepared: PreparedCR, cr_id: str, kind: str) -> str:
+    """The kind the entry records: `study` or `pruning` for a specification marked one, which
+    joins as no other."""
+    marked = prepared.marked
+    if not marked:
         return kind
     if kind != "change":
-        raise refuse_study_join(cr_id, kind)
-    return STUDY
+        raise refuse_study_join(cr_id, kind, marked)
+    return marked
 
 
 def _numbered(repo: Repo, directories: list[Path]) -> Iterator[tuple[Path, Formerly | None, int]]:
@@ -78,9 +80,10 @@ def _numbered(repo: Repo, directories: list[Path]) -> Iterator[tuple[Path, Forme
 def check_study_file(repo: Repo, source: Path, folder: Path) -> None:
     """Refuse a release's fix file marked a study, before it is filed in the inbox folder
     `folder`."""
-    if says_study(repo.store.read_text(repo.rel(source), errors="replace")):
+    text = repo.store.read_text(repo.rel(source), errors="replace")
+    if marked := study_marks(text)[0]:
         _, _, number = next(iter(_numbered(repo, [folder])))
-        raise refuse_study_join(f"CR-{number}", "fix")
+        raise refuse_study_join(f"CR-{number}", "fix", marked)
 
 
 def join_paths(repo: Repo, directories: list[Path]) -> list[Path]:
@@ -117,7 +120,7 @@ def check_joins(
     for p, (directory, came, number), kind in zip(
         prepared, _numbered(repo, directories), kinds, strict=False
     ):
-        _joined_kind(p.study, f"CR-{number}", kind)
+        _joined_kind(p, f"CR-{number}", kind)
         if came:
             check_former(repo.rel(directory), came, kind)
     repo.check_publish([*extra, *join_paths(repo, directories)])
@@ -153,7 +156,7 @@ def join_cr(b: Batch, item: str, kind: str = "change") -> tuple[CrEntry, str | N
             (paths["archives"], paths["trash"], paths["pending"], paths["actives"], paths["done"]),
         )
         cr_id = f"CR-{number}"
-    kind = _joined_kind(prepared.study, cr_id, kind)
+    kind = _joined_kind(prepared, cr_id, kind)
     if came:
         check_former(repo.rel(prepared.directory), came, kind, held)
     slug = re.sub(r"^(?:CR-)?\d+-", "", prepared.directory.name, flags=re.I)

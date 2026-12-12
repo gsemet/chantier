@@ -112,7 +112,7 @@ class PreparedCR:
     directory: Path
     specification: Path
     title: str
-    study: bool = False
+    marked: str = ""  # `study` or `pruning`: the kind its specification marks
     study_pr: bool = False
 
 

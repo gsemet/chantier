@@ -8,6 +8,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver",
         "stack-driver",
         "qa-driver",
@@ -80,6 +81,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "study-driver",
@@ -96,6 +98,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver",
         "study-driver",
@@ -110,6 +113,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -121,6 +125,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -132,6 +137,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver",
         "study-driver"
@@ -144,6 +150,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -155,6 +162,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -170,6 +178,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -181,6 +190,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -203,6 +213,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver",
         "study-driver"
@@ -215,6 +226,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -230,6 +242,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver"
       ],
       "trigger": "a pipeline job named as the long gate, the `ci: beside the long gate` line"
@@ -242,6 +255,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -252,7 +266,8 @@
         "topics/conflicts-early-push.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "trigger": "a rebase of a CR with a PR that needs a long gate"
     },
@@ -262,6 +277,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver"
       ],
       "trigger": "a rule that asks a local run"
@@ -274,6 +290,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver"
       ],
       "trigger": "a hand-back out of the ordinary"
@@ -284,6 +301,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver"
       ],
       "trigger": "a hand-back that is refused"
@@ -294,6 +312,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver"
       ],
       "trigger": "`--no-gate`, a waived long gate, a PR in draft"
@@ -304,6 +323,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],
@@ -315,6 +335,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "chief-of-staff",
         "study-driver"
       ],
@@ -327,6 +348,7 @@
       "roles": [
         "inspector",
         "cr-driver",
+        "pruning-driver",
         "study-driver"
       ],
       "trigger": "auditing `pr-body.md`"
@@ -337,6 +359,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "qa-driver",
         "release-driver"
@@ -350,7 +373,8 @@
         "topics/retake-notes.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "trigger": "a first `take` that shows a `PR:` link, a `rebase:` note"
     },
@@ -359,7 +383,8 @@
         "topics/retake-stack.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "trigger": "a CR placed on another CR's branch, an `off chain:` line"
     },
@@ -368,7 +393,8 @@
         "topics/retake-notes.md"
       ],
       "roles": [
-        "cr-driver"
+        "cr-driver",
+        "pruning-driver"
       ],
       "trigger": "a note `unhold:`, `rebase: <cr> dropped`, `rebase: mode`, `folded:`"
     },
@@ -379,6 +405,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "study-driver"
       ],
       "trigger": "your path: workers, a round, a review step, the commit, the PR and `ship`, the closing, the ready hand-back"
@@ -408,6 +435,7 @@
       ],
       "roles": [
         "cr-driver",
+        "pruning-driver",
         "release-driver"
       ],
       "trigger": "a CR whose specification says it opens no PR (findings, a release that published nothing, a fix with no code)"
@@ -1919,6 +1947,7 @@
         "foreman",
         "chief-of-staff",
         "cr-driver",
+        "pruning-driver",
         "stack-driver",
         "release-driver"
       ],

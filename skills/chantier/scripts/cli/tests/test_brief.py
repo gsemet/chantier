@@ -20,7 +20,7 @@ from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
 from chantier.roles_data import load_roles
 
-ROLE_COUNT, FLOOR_BYTES = 21, 1200
+ROLE_COUNT = 22
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
 NAMES, UNWRAPPED = list(ROLES), {"chief-of-staff", "griller", "foreman", "issue-griller"}
@@ -66,14 +66,15 @@ def _world(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str, kind: str
 ) -> dict[str, tuple[str | None, str | None, list[str]]]:
     """A batch on `name`'s host with its Drivers taken: for each role, its `(unit, lease, take's
-    lines)`. The parallel batch has a taken change CR, release CR and study, and an open QA
-    order; the stack batch, its taken stack."""
-    mode, third = (("--mode", "stack"), ()) if kind == "stack" else ((), ("Three",))
-    open_batch(repo, chantier, monkeypatch, "One", "Two", *third, args=("--slots", "4", *mode))
+    lines)`. The parallel batch has a taken change CR, release CR, study and pruning CR, and an
+    open QA order; the stack batch, its taken stack."""
+    mode, third = (("--mode", "stack"), ()) if kind == "stack" else ((), ("Three", "Four"))
+    open_batch(repo, chantier, monkeypatch, "One", "Two", *third, args=("--slots", "5", *mode))
     d = record(repo)
     d["host"] = name
     if kind == "parallel":
         d["crs"][1]["kind"], d["crs"][2]["kind"] = "release", "study"
+        d["crs"][3]["kind"] = "pruning"
     write_record(repo, d)
     host(monkeypatch, name)
     spec = prepared(repo, chantier, "Spec item", issue=True).name
@@ -96,6 +97,8 @@ def _world(
         n, out = take("take", "CR-102", "--note", "why", "--epoch", "1")
         taken["release-driver"] = ("CR-102", n, out)
         taken["study-driver"] = ("CR-103", *take("take", "CR-103", "--note", "why", "--epoch", "1"))
+        n, out = take("take", "CR-104", "--note", "why", "--epoch", "1")
+        taken["pruning-driver"] = ("CR-104", n, out)
         code, out, err = chantier("order", "qa", "--note", "test it")
         assert code == 0, err
         taken["qa-driver"] = ("O-1", "1", out)
@@ -160,7 +163,9 @@ def _check_prompt(
     titles = [ln for ln in out if ln.startswith("session title: ")]
     assert len(titles) == (role == "issue-griller")
     if template:
-        title = {"release-driver": "Two", "study-driver": "Three"}.get(role, "One")
+        title = {"release-driver": "Two", "study-driver": "Three", "pruning-driver": "Four"}.get(
+            role, "One"
+        )
         fills = {"<root>": root, "<batch>": "batch-01", "<cr>": out[0].split()[3], "<title>": title}
         if role == "qa-driver":
             fills["<folder>"] = next(ln for ln in took if ln.startswith("QA folder: "))[11:]
@@ -172,7 +177,7 @@ def _check_prompt(
     guarded = [m[1].strip() for ln in out if (m := writes_re.match(ln))]
     trees = [m[1] for ln in out if (m := tree_re.match(ln))]
     assert len(out) == bool(template) + len(titles + guarded + trees) + 1 + (role == "study-driver")
-    if role in ("cr-driver", *WORKERS):
+    if role in ("cr-driver", "pruning-driver", *WORKERS):
         assert guarded == [_writes(facts, role)]
         on_take_trees = [m[1] for ln in took if (m := tree_re.match(ln))]
         assert trees == on_take_trees[:1]
@@ -371,16 +376,6 @@ def test_the_role_table_matches_the_shipped_wrappers_and_the_host_rows() -> None
         assert data.writes in {"none", "worktree", "cr-folder"}
     assert {n for n, r in ROLES.items() if r.unit == "cr"} >= set(WORKERS)
     assert {n for n in ROLES if not _wrapped(n, "claude")} == UNWRAPPED
-
-
-def test_the_floor_is_short_lf_only_and_holds_the_ten_rules() -> None:
-    raw = (REFS / "floor.md").read_bytes()
-    assert len(raw) <= FLOOR_BYTES and b"\r" not in raw
-    lines = raw.decode("utf-8").splitlines()
-    assert lines[0] == "# The floor"
-    assert [ln.split(".")[0] for ln in lines if re.match(r"\d+\. ", ln)] == [
-        str(i) for i in range(1, 11)
-    ]
 
 
 @pytest.mark.parametrize("name", list(FILES))

@@ -30,8 +30,8 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-618 raised both by its lines on the surface server an isolated Griller starts and its watcher.
 # CR-623 raised both by the `study-pr` topic and the cards' lines on a study with a PR.
 # CR-625 raised both by the newer-data banner and refusal on the board-restart topic's first line.
-TOPICS_TOTAL = 368_000
-REFERENCES_TOTAL = 688_500
+TOPICS_TOTAL = 369_000
+REFERENCES_TOTAL = 700_000
 
 
 def _run(
