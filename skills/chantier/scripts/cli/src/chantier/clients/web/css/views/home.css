@@ -277,3 +277,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* a CR id in a feed row stays whole: the row's text wraps, never the id ("CR-" over "144") */
+.home .feed b,
+.inbox .act-text b {
+  white-space: nowrap;
+}

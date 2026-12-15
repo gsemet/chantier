@@ -102,3 +102,8 @@
     display: none;
   }
 }
+
+/* a CR id in the ranked table stays whole: it never breaks at its hyphen ("CR-" over "33") */
+.dash td b {
+  white-space: nowrap;
+}

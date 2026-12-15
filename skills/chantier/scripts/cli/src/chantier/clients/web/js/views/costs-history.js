@@ -35,7 +35,7 @@ function row(r, open) {
     ? html` ${tag('waits', t('costs.unpriced'), { badge: true })}`
     : '';
   const merged = `${mergedOf(r)}/${totalOf(r)}`;
-  return html`<tr class="click" data-hist="${r.batch}" data-key="hist-${r.batch}" tabindex="0" role="button" aria-expanded="${open}"><td><b>${r.batch}</b></td><td>${dayOf(r.closed) || DASH}</td><td class="hide-phone">${r.mode ?? DASH}</td><td class="num">${merged}</td><td class="num">${spend(r)}${unpriced}</td></tr>${open ? crTable(r) : ''}`;
+  return html`<tr class="click" data-hist="${r.batch}" data-key="hist-${r.batch}" tabindex="0" role="button" aria-expanded="${open}"><td><b>${r.batch}</b></td><td class="day">${dayOf(r.closed) || DASH}</td><td class="hide-phone">${r.mode ?? DASH}</td><td class="num">${merged}</td><td class="num">${spend(r)}${unpriced}</td></tr>${open ? crTable(r) : ''}`;
 }
 
 export function historyBlock(state) {
