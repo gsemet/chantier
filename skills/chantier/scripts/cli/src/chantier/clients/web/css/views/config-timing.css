@@ -2,6 +2,7 @@
    with a value pill per column (grey: a shipped default; teal with a dot: set in chantier.yaml). */
 .config .ttabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-off-6);
   margin: var(--space-1) 0 var(--space-4);
@@ -106,7 +107,7 @@
   opacity: 0.7;
 }
 
-@media (max-width: 900px) {
+@container page (max-width: 760px) {
   .config .tcards {
     grid-template-columns: 1fr;
   }

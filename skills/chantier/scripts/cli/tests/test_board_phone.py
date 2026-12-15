@@ -10,7 +10,7 @@ import pytest
 from test_board_design import WEB, rules
 
 HOME_TILES = ("reviewTile", "waitingTile", "grillTile", "nextTile")
-LAYERS_ABOVE_THE_BAR = {"dialog.css", "postit.css"}  # the toast, the selection bar
+LAYERS_ABOVE_THE_BAR = {"dialog.css"}  # the toast (the selection bar sticks in the page)
 
 
 def _web(*parts: str) -> str:

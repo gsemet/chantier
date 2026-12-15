@@ -4,7 +4,7 @@
 // view. The graph's arrows are
 // measured, so they are drawn in `after` and on a resize. The Kanban, the Timeline and the Gantt
 // fill the window's height (`.batch.fill`), their one box panning in itself (`ui/pan.js`); at
-// 1100px and less their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
+// 960px of page and less (`core/page-width.js`) their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
@@ -12,6 +12,7 @@
 
 import { $, delegate, html } from '../core/dom.js';
 import { usd } from '../core/format.js';
+import { onPageResize, pageNarrow, WIDE } from '../core/page-width.js';
 import { TABS } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
 import {
@@ -127,7 +128,8 @@ function recorded(rec, state) {
 }
 
 const FILL_TABS = ['kanban', 'timeline', 'gantt'];
-const narrow = () => window.matchMedia('(max-width: 1100px)');
+let drawnNarrow = null; // the page's width class at the last draw: a resize redraws only past the step
+const narrow = () => pageNarrow(WIDE);
 let prsOpen = false; // the PR panel of the three views, for the page load
 
 export function render(state) {
@@ -144,7 +146,8 @@ export function render(state) {
       graph: () => graphBlock(batch.crs, batch, state.now),
     }[state.batchTab]?.() ?? lazyTab(state);
   const fill = FILL_TABS.includes(state.batchTab);
-  const above = fill && narrow().matches;
+  drawnNarrow = narrow();
+  const above = fill && drawnNarrow;
   const view = html`<div class="gcol">${tabBar(state.batchTab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(state.batchTab, panel)}</div>`;
   const aside = above ? '' : prsBlock(state);
   return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}<div class="bwrap">${view}${aside}</div></div>`;
@@ -246,13 +249,14 @@ let mounted = null; // the module whose `mount` is live
 let unmount = null;
 
 export function mount(root) {
-  const medias = [narrow(), narrowTouch()];
+  const media = narrowTouch();
   const redraw = () => update({});
-  for (const media of medias) media.addEventListener('change', redraw);
+  media.addEventListener('change', redraw);
   const off = [
-    () => {
-      for (const media of medias) media.removeEventListener('change', redraw);
-    },
+    () => media.removeEventListener('change', redraw),
+    onPageResize(() => {
+      if (drawnNarrow !== null && narrow() !== drawnNarrow) redraw();
+    }),
     bindOpen(root),
     bindGateLinks(root),
     delegate(root, 'keydown', '[role="tab"]', arrows),

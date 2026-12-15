@@ -69,7 +69,7 @@ function escalationCell(hostId, host, row, writable) {
   if (!esc.applies) notes.push(t('config.esc_not_applied'));
   const lines = notes.map((n) => html`<div class="inh">${n}</div>`);
   const bad = esc.refusal ? html`<div class="note bad">${esc.refusal}</div>` : '';
-  return html`<td class="esc">${listCell(hostId, host, row, 'escalation', writable)}${lines}${bad}</td>`;
+  return html`<td class="esc" data-th="${t('config.th_escalation')}">${listCell(hostId, host, row, 'escalation', writable)}${lines}${bad}</td>`;
 }
 
 function agentCell(row, writable) {
@@ -77,13 +77,13 @@ function agentCell(row, writable) {
   const over = (row.overridden_keys ?? []).includes('agent')
     ? html`<div class="over">${t('config.overridden', { path: row.overridden_by })}</div>`
     : '';
-  return html`<td><input type="text" data-field data-key="agent" value="${mine(row, 'agent') ?? ''}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div>${over}</td>`;
+  return html`<td data-th="${t('config.th_agent')}"><input type="text" data-field data-key="agent" value="${mine(row, 'agent') ?? ''}" placeholder="${t('config.inherited')}" ${writable ? '' : 'disabled'} />${inherited(row, 'agent')}<div class="eff">${t('config.effective')} ${effective(row, 'agent')}</div>${over}</td>`;
 }
 
 const startWord = (row) => (row.refusal ? row.refusal : t(`config.start_${row.start}`));
 
 function roleRow(hostId, host, row, writable) {
-  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td>${listCell(hostId, host, row, 'model', writable)}</td>${escalationCell(hostId, host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}">${startWord(row)}</td></tr>`;
+  return html`<tr data-host="${hostId}" data-role="${row.role}"><td class="role">${row.role}${row.description ? html`<div class="desc">${row.description}</div>` : ''}</td>${agentCell(row, writable)}<td data-th="${t('config.th_model')}">${listCell(hostId, host, row, 'model', writable)}</td>${escalationCell(hostId, host, row, writable)}<td class="start${row.refusal ? ' bad' : ''}" data-th="${t('config.th_start')}">${startWord(row)}</td></tr>`;
 }
 
 function hostBlock(hostId, host, writable) {

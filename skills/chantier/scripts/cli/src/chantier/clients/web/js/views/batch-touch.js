@@ -1,9 +1,10 @@
 // The narrow touch screen of the Batch's three wide views (Timeline, Gantt, Kanban): a phone or a
 // touch tablet, where the view takes the whole screen once the page is scrolled to it (DESIGN.md
 // "The Batch views"). One media query, written here once and, with the same text, in the `@media`
-// rule of `css/views/batch-views.css` (a test holds the two equal). 1100px is the width at which the
-// PR column becomes a panel (`css/views/batch.css`); `batch.js`'s own `narrow()` is that one, with
-// any pointer.
+// rule of `css/views/batch-views.css` (a test holds the two equal). 1100px of window is a touch
+// screen's own step, the one the rule for a narrow touch screen keeps; the PR column's panel follows
+// the page's width, 960px (`core/page-width.js`), for any pointer, and a touch screen of 1100px or
+// less always has a page narrower than that.
 //   leaveBar()   the thin bar at the top of a view's frame, a button; empty off this screen
 //   leaveTop(el) scroll the page back to its top (the header in view)
 

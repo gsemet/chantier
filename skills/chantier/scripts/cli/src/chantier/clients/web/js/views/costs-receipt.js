@@ -175,5 +175,5 @@ const stamp = (r) =>
   r.stateName === 'closed' ? '' : html`<div class="stamp">${t('costs.receipt_stamp')}</div>`;
 
 export function receipt(r) {
-  return html`<section class="ticket" aria-label="${t('costs.receipt_label', { batch: r.id })}">${stamp(r)}${head(r)}${sharesBlock(r)}${groups(r)}${split(r)}<div class="cut" aria-hidden="true"></div><div class="total"><span class="label">${t('costs.receipt_total')}</span><span class="big">${money(r.total, r.unpriced)}</span></div>${foot(r)}${detail(r)}<div class="code" aria-hidden="true"></div><div class="thanks">${tn('costs.receipt_thanks', r.prs)}</div></section>`;
+  return html`<section class="ticket" aria-label="${t('costs.receipt_label', { batch: r.id })}">${head(r)}${stamp(r)}${sharesBlock(r)}${groups(r)}${split(r)}<div class="cut" aria-hidden="true"></div><div class="total"><span class="label">${t('costs.receipt_total')}</span><span class="big">${money(r.total, r.unpriced)}</span></div>${foot(r)}${detail(r)}<div class="code" aria-hidden="true"></div><div class="thanks">${tn('costs.receipt_thanks', r.prs)}</div></section>`;
 }

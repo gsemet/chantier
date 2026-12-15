@@ -242,7 +242,7 @@
   text-align: right;
 }
 
-@media (max-width: 760px) {
+@container page (max-width: 760px) {
   /* the four attention tiles on one row, so they take the least height */
   .home .tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));

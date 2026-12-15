@@ -15,11 +15,19 @@ the pictures go), `--views a,b` (only those views, by file name without the size
 `config,editor`) and `--checkout <folder>` (run the board, and its demo, of another checkout: the
 detached base worktree for the before, the PR's worktree for the after). The same file names come
 out of both runs.
+
+The audit of a narrow window (CR-634) uses more options. `--widths 375,600,760,900,1100` takes every
+view (the missing ones too: PRs, History, Dashboard, Configuration's Limits and Timing, a Costs
+batch not finished, a closed batch) at each width as a desktop (mouse) window `--height` tall (800),
+into `<view>-w<width>.png`; `--lang en|fr` sets the board's language; `--hide-sidebar` hides the
+sidebar, so a page shows the width it will have with the menu at the bottom. Without `--widths` the
+run takes the same pictures as before. `scripts/web_narrow_audit.py` measures the same pages.
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import re
@@ -31,6 +39,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import ClassVar
 
 from playwright.sync_api import Page, Route, WebSocketRoute, sync_playwright
 
@@ -47,6 +56,15 @@ class Cfg:
     demo: Path = _HERE / "docs" / "demo"
     out: Path = _HERE / "docs" / "web-board"
     only: set[str] | None = None  # the views to take (None: all)
+    widths: list[int] | None = None  # the audit's widths (None: the laptop and the phone)
+    height: int = 800  # the audit windows' height
+    lang: str = "en"  # the board's language: en or fr
+    hide_sidebar: bool = False  # the page with the menu at the bottom: no sidebar beside it
+    scrub: ClassVar[
+        list[tuple[str, str]]
+    ] = []  # real text of this machine, and the made-up text shown
+    write: bool = True  # False: take no picture (the measuring script only reads the pages)
+    hook: Callable[[Page, str, str], None] | None = None  # called once a view is ready
 
 
 CLOCK = "2026-06-18T10:30:00Z"
@@ -55,13 +73,37 @@ SURFACE_SHOWN = "/home/demo/planning-surface"  # the surface's name and path in 
 
 
 NAMED_ONLY = {"inbox-all"}  # no page of the docs shows it: taken only when --views names it
+# The views only the audit takes (with --widths, or when --views names them): no page of the docs
+# shows them, so the default run does not.
+AUDIT_ONLY = {
+    "prs",
+    "history",
+    "history-all",
+    "dashboard",
+    "dashboard-spending",
+    "dashboard-all",
+    "dashboard-all-spending",
+    "config-limits",
+    "config-timing",
+    "costs-open",
+    "batch-closed",
+}
 
 
 def want(*names: str) -> bool:
     """True when one of these views is to be taken."""
     if Cfg.only is None:
-        return not NAMED_ONLY.issuperset(names)
+        if Cfg.widths is not None:
+            return True
+        return not (NAMED_ONLY | AUDIT_ONLY).issuperset(names)
     return any(name in Cfg.only for name in names)
+
+
+def sizes() -> dict[str, dict[str, int]]:
+    """The windows to open: the laptop and the phone, or one desktop window per audit width."""
+    if Cfg.widths is None:
+        return SIZES
+    return {f"w{w}": {"width": w, "height": Cfg.height} for w in Cfg.widths}
 
 
 def run(*cmd: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
@@ -164,6 +206,11 @@ def stop(proc: subprocess.Popen[str]) -> None:
 
 def settle(page: Page) -> None:
     page.wait_for_load_state("networkidle")
+    # a page still drawing its "Loading..." line is not ready (it is not taken for a page)
+    page.wait_for_function(
+        "() => !/^(Loading|Chargement)/m.test(document.querySelector('.main')?.innerText ?? '')",
+        timeout=20000,
+    )
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(400)
 
@@ -171,15 +218,29 @@ def settle(page: Page) -> None:
 def goto(page: Page, url: str, view: str, project: str) -> None:
     base = url.split("#", 1)[0]
     sep = "&" if "?" in base else "?"
-    page.goto(f"{base}{sep}p={project}&v={view}&lang=en")
+    page.goto(f"{base}{sep}p={project}&v={view}&lang={Cfg.lang}")
     page.wait_for_selector("[data-key]", state="attached")
+    if Cfg.hide_sidebar:
+        page.evaluate(
+            "() => { const s = new CSSStyleSheet(); s.replaceSync("
+            "'aside.side{display:none!important}.app{grid-template-columns:1fr!important}');"
+            " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }"
+        )
     settle(page)
 
 
 def shot(page: Page, name: str, size: str) -> None:
     if not want(name):
         return
+    if Cfg.hook is not None:
+        Cfg.hook(page, name, size)
+    if not Cfg.write:
+        return
     Cfg.out.mkdir(parents=True, exist_ok=True)
+    text = page.inner_text("body")
+    for private in (getpass.getuser(), str(Path.home())):
+        if private and private.lower() in text.lower():
+            raise SystemExit(f"{name}-{size}: the page shows {private!r}: add it to the scrub")
     page.screenshot(path=str(Cfg.out / f"{name}-{size}.png"), animations="disabled", caret="hide")
     print(f"wrote {name}-{size}.png")
 
@@ -207,6 +268,26 @@ def fix_board_call(route: Route) -> None:
     route.fulfill(response=response, json=body)
 
 
+def set_scrub(work: Path) -> None:
+    """What the server may print of this machine (the temporary folder, which holds the user's
+    name, as a path, as JSON, and as the transcripts folder's dashed name) becomes made-up text."""
+    shown = "/home/demo/tmp"
+    dashed = re.sub(r"[^A-Za-z0-9]", "-", str(work))
+    raw = str(work)
+    Cfg.scrub = [
+        (json.dumps(raw)[1:-1], shown),
+        (raw, shown),
+        (raw.replace("\\", "/"), shown),
+        (dashed, "-home-demo-tmp"),
+    ]
+
+
+def scrubbed(text: str) -> str:
+    for real, shown in Cfg.scrub:
+        text = text.replace(real, shown)
+    return text
+
+
 def fix_board_socket(ws: WebSocketRoute) -> None:
     """The page's WebSocket, passed through to the real server with the board's data fixed: the
     `result` of each `board.get` call (matched by the call's `id`) and each `board` topic event."""
@@ -222,6 +303,7 @@ def fix_board_socket(ws: WebSocketRoute) -> None:
 
     def from_server(message: str | bytes) -> None:
         if isinstance(message, str):
+            message = scrubbed(message)
             frame = json.loads(message)
             board = (frame.get("t") == "result" and frame.get("id") in board_calls) or (
                 frame.get("t") == "event" and frame.get("topic") == "board"
@@ -239,10 +321,10 @@ def capture(url: str) -> None:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         try:
-            for size, viewport in SIZES.items():
+            for size, viewport in sizes().items():
                 ctx = browser.new_context(
                     viewport=viewport,
-                    locale="en-US",
+                    locale="fr-FR" if Cfg.lang == "fr" else "en-US",
                     timezone_id="UTC",
                     color_scheme="light",
                     reduced_motion="reduce",
@@ -280,10 +362,13 @@ def inbox(project: str, name: str) -> Step:
     def step(page: Page, url: str, size: str) -> None:
         goto(page, url, "inbox", project)
         page.wait_for_selector(".inbox")
-        page.set_viewport_size({"width": SIZES[size]["width"], "height": 1700})
+        tall = Cfg.widths is None  # the audit keeps its window's height
+        if tall:
+            page.set_viewport_size({"width": SIZES[size]["width"], "height": 1700})
         settle(page)
         shot(page, name, size)
-        page.set_viewport_size(SIZES[size])
+        if tall:
+            page.set_viewport_size(SIZES[size])
 
     return step
 
@@ -297,7 +382,7 @@ def tab(name: str) -> Step:
     screen, its thin bar at the top."""
 
     def step(page: Page, url: str, size: str) -> None:
-        if size != "pc" and name not in WIDE:
+        if size == "phone" and name not in WIDE:
             return
         goto(page, url, "batch&t=" + name, "shop-api")
         page.wait_for_selector(
@@ -305,7 +390,7 @@ def tab(name: str) -> Step:
             state="attached",
         )
         settle(page)
-        if size != "pc":
+        if size == "phone":
             page.locator(".vframe").evaluate("el => el.scrollIntoView({block: 'start'})")
             page.wait_for_timeout(300)
         shot(page, "batch-" + name, size)
@@ -349,6 +434,8 @@ def writer(page: Page, url: str, size: str) -> None:
     pill = page.locator('[data-key="writer-pill"], [data-key="writer-dot"]')
     # the writer's first cycle sets `synced`; the page shows it at its next refresh
     page.wait_for_selector(".adot.synced", state="attached")
+    if pill.locator("visible=true").count() == 0:
+        return  # a sidebar hidden on a wide window leaves no button for the writer's panel
     pill.locator("visible=true").first.click()
     page.locator(".apop").locator("visible=true").first.wait_for()
     settle(page)
@@ -368,9 +455,15 @@ def editor(page: Page, url: str, size: str) -> None:
     shot(page, "editor", size)
 
 
+NEW_LABEL = {"en": "+ New", "fr": "+ Nouveau"}
+
+
 def new_dialog(page: Page, url: str, size: str) -> None:
     goto(page, url, "triage", "shop-api")
-    page.get_by_role("button", name="+ New").locator("visible=true").first.click()
+    button = page.get_by_role("button", name=NEW_LABEL[Cfg.lang]).locator("visible=true")
+    if button.count() == 0:
+        return  # a sidebar hidden on a wide window leaves no button
+    button.first.click()
     page.wait_for_selector("dialog[open]")
     settle(page)
     shot(page, "new", size)
@@ -378,14 +471,17 @@ def new_dialog(page: Page, url: str, size: str) -> None:
 
 def picker(page: Page, url: str, size: str) -> None:
     goto(page, url, "home", "shop-api")
-    page.locator('[data-menu="toggle"]').locator("visible=true").first.click()
+    toggle = page.locator('[data-menu="toggle"]').locator("visible=true")
+    if toggle.count() == 0:
+        return  # a sidebar hidden on a wide window leaves no project button
+    toggle.first.click()
     page.locator('.menu[role="menu"]').locator("visible=true").first.wait_for()
     settle(page)
     shot(page, "picker", size)
 
 
 def selection(page: Page, url: str, size: str) -> None:
-    if size != "phone":
+    if size == "pc":
         return
     goto(page, url, "triage", "shop-api")
     for index in range(2):
@@ -393,6 +489,31 @@ def selection(page: Page, url: str, size: str) -> None:
     page.wait_for_selector(".selbar")
     settle(page)
     shot(page, "triage-selection", size)
+
+
+def dashboard(project: str, name: str, spending: bool = False) -> Step:
+    """The Dashboard (a project, or All projects), on Productivity or on Spending."""
+
+    def step(page: Page, url: str, size: str) -> None:
+        goto(page, url, "dashboard" + ("&dt=spending" if spending else ""), project)
+        page.wait_for_selector('[data-key^="dash-tab-"]')
+        settle(page)
+        shot(page, name, size)
+
+    return step
+
+
+def config_tab(tab_id: str, name: str) -> Step:
+    """Configuration on one of its tabs (Models is the page `config`)."""
+
+    def step(page: Page, url: str, size: str) -> None:
+        goto(page, url, "config", "shop-api")
+        page.wait_for_selector('.config[data-key="config"]')
+        page.locator(f'[data-tab="{tab_id}"]').click()
+        settle(page)
+        shot(page, name, size)
+
+    return step
 
 
 STEPS = {
@@ -416,7 +537,37 @@ STEPS = {
     "writer": writer,
     "picker": picker,
     "triage-selection": selection,
+    # the audit's views (AUDIT_ONLY)
+    "prs": simple("prs", "shop-api", "prs"),
+    "history": simple("history", "shop-api", "history"),
+    "history-all": simple("history", "*", "history-all"),
+    "dashboard": dashboard("shop-api", "dashboard"),
+    "dashboard-spending": dashboard("shop-api", "dashboard-spending", True),
+    "dashboard-all": dashboard("*", "dashboard-all"),
+    "dashboard-all-spending": dashboard("*", "dashboard-all-spending", True),
+    "config-limits": config_tab("limits", "config-limits"),
+    "config-timing": config_tab("timing", "config-timing"),
+    "costs-open": simple("costs", "shop-api", "costs-open", "[data-recompute]:not([disabled])"),
+    "batch-closed": simple("batch&b=batch-01", "mobile-app", "batch-closed"),
 }
+
+
+def add_audit_options(parser: argparse.ArgumentParser) -> None:
+    """The options of the audit of a narrow window; the measuring script takes the same."""
+    parser.add_argument("--widths", help="audit windows, desktop, e.g. 375,600,760,900,1100")
+    parser.add_argument("--height", type=int, default=800, help="the audit windows' height")
+    parser.add_argument("--lang", choices=("en", "fr"), default="en", help="the board's language")
+    parser.add_argument(
+        "--hide-sidebar", action="store_true", help="hide the sidebar (the menu at the bottom)"
+    )
+
+
+def apply_audit_options(args: argparse.Namespace) -> None:
+    if args.widths:
+        Cfg.widths = [int(w) for w in args.widths.split(",") if w.strip()]
+    Cfg.height = args.height
+    Cfg.lang = args.lang
+    Cfg.hide_sidebar = args.hide_sidebar
 
 
 def main() -> None:
@@ -428,18 +579,21 @@ def main() -> None:
         "--views", help="only these views, by file name without the size, e.g. config,editor"
     )
     parser.add_argument("--checkout", type=Path, help="run the board and the demo of this checkout")
+    add_audit_options(parser)
     args = parser.parse_args()
     if args.checkout:
         Cfg.root = args.checkout.resolve()
         Cfg.demo = Cfg.root / "docs" / "demo"
     if args.out:
         Cfg.out = args.out.resolve()
+    apply_audit_options(args)
     if args.views:
         Cfg.only = {v.strip() for v in args.views.split(",") if v.strip()}
     run(sys.executable, "-m", "playwright", "install", "chromium")
     work = Path(tempfile.mkdtemp(prefix="chantier-docs-"))
     proc: subprocess.Popen[str] | None = None
     try:
+        set_scrub(work)
         surface = make_surface(work)
         home = work / "home"
         home.mkdir()

@@ -225,7 +225,7 @@
   --crumb-height: 58px;
   --nav-height: 36px;
   --gap-main: 32px;
-  --phone-max: 760px;
+  --kpi-min: 150px; /* a figure card's least width where the figures wrap (`auto-fit`) */
   --chart-height: 160px;
   --graph-width: 720px; /* the Batch graph's column, centred, never wider */
 

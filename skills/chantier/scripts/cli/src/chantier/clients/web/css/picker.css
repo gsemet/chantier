@@ -78,7 +78,7 @@ button.pbtn:hover {
 
 .project.phone {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 7.5rem; /* the name stays readable; the language label gives way first */
 }
 
 .ws .mark,

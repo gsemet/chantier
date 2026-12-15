@@ -233,7 +233,7 @@
   align-items: center;
 }
 
-@media (width <= 700px) {
+@container page (width <= 760px) {
   .batch .gt {
     --col: 220px;
   }

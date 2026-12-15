@@ -3,7 +3,7 @@
 .ticket {
   position: sticky;
   top: 20px;
-  width: var(--ticket-width);
+  width: min(var(--ticket-width), 100%);
   flex: none;
   align-self: flex-start;
   padding: var(--space-off-28) var(--space-off-30) var(--space-off-22);
