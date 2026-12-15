@@ -1,10 +1,10 @@
 // One line of the batch's story, from one event of the record: `{ mark, tone, body }`, the body
 // being markup. Every value that comes from the record goes through `html`, so it is escaped.
-import { html } from '../core/dom.js';
+import { html, whole } from '../core/dom.js';
 import { prNumber } from '../core/format.js';
 import { t } from './words.js';
 
-const who = (e) => (e.cr ? html`<b>${e.cr}</b> ` : '');
+const who = (e) => (e.cr ? html`<b>${whole(e.cr)}</b> ` : '');
 const pass = (e) => e.result === 'pass';
 const line = (mark, tone, body) => ({ mark, tone, body });
 
@@ -28,7 +28,7 @@ const TEXT = {
       html`${who(e)}${ok ? t('ev.verified') : t('ev.unverified')}`,
     );
   },
-  ship: (e) => line('⇪', 'pr', html`${who(e)}${t('ev.ship', { pr: prNumber(e.pr) })}`),
+  ship: (e) => line('⇪', 'pr', html`${who(e)}${whole(t('ev.ship', { pr: prNumber(e.pr) }))}`),
   handback: (e) =>
     line(
       '⇠',

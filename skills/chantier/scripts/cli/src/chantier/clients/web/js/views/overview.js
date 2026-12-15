@@ -3,7 +3,7 @@
 // open PR's line, opens the PR only.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
-import { delegate, html } from '../core/dom.js';
+import { delegate, html, whole } from '../core/dom.js';
 import { age, hhmm, isMergeRequest, prNumber, safeUrl, title, usd } from '../core/format.js';
 import { t, tf } from '../model/words.js';
 import { card } from '../ui/card.js';
@@ -18,8 +18,8 @@ const none = '—';
 const prLink = (e) => {
   const url = safeUrl(e.pr);
   return url
-    ? html`<a class="prlink" href="${url}" target="_blank" rel="noopener" title="${title(e.title)}">${e.cr} <span aria-hidden="true">↗</span></a>`
-    : html`<span class="prlink">${e.cr}</span>`;
+    ? html`<a class="prlink" href="${url}" target="_blank" rel="noopener" title="${title(e.title)}">${whole(e.cr)} <span aria-hidden="true">↗</span></a>`
+    : html`<span class="prlink">${whole(e.cr)}</span>`;
 };
 
 // "batch-NN · state", with the batch's mode under it.
@@ -91,7 +91,7 @@ const prState = (s) => {
 // The line is one link to the PR or MR, as the project Home's; with no web address it opens the
 // project. The CR's number opens nothing: its folder is another project's.
 function prRow(p, c) {
-  const inner = html`${prState(c.state)}${mark(p.id)}<b>${c.cr}</b><span class="ell" title="${title(c.title)}">${title(c.title)}</span><span class="r">${prNumber(c.pr)}</span>`;
+  const inner = html`${prState(c.state)}${mark(p.id)}<b>${whole(c.cr)}</b><span class="ell" title="${title(c.title)}">${title(c.title)}</span><span class="r">${whole(prNumber(c.pr))}</span>`;
   const url = safeUrl(c.pr);
   if (!url)
     return html`<div class="x" data-project="${p.id}" tabindex="0" data-key="ovr-${p.id}-${c.cr}">${inner}</div>`;
@@ -109,7 +109,7 @@ function prsBlock(projects) {
 function eventRow(e) {
   const variant = VARIANT[e.kind] ?? 'queued';
   const chip = tag(`st ${variant}`, html`${stateIcon(variant)}${t(`history.kind.${e.kind}`)}`);
-  return html`<li data-project="${e.project}" tabindex="0" data-key="ova-${e.project}-${e.cr}-${e.kind}"><span class="t at">${e.at.slice(5, 10)} ${hhmm(e.at)}</span>${mark(e.project)}${chip}<b>${e.cr}</b><span class="ell" title="${title(e.title)}">${title(e.title)}</span></li>`;
+  return html`<li data-project="${e.project}" tabindex="0" data-key="ova-${e.project}-${e.cr}-${e.kind}"><span class="t at">${e.at.slice(5, 10)} ${hhmm(e.at)}</span>${mark(e.project)}${chip}<b>${whole(e.cr)}</b><span class="ell" title="${title(e.title)}">${title(e.title)}</span></li>`;
 }
 
 function activityBlock(events) {

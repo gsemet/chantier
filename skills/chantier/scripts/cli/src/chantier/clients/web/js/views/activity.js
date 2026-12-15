@@ -3,7 +3,7 @@
 // filter, and the new lines counted while the reader is scrolled down. It reads only.
 //   render(state) returns the card's markup; mount(root) starts its feed and returns a cleanup.
 
-import { $, delegate, html } from '../core/dom.js';
+import { $, delegate, html, whole } from '../core/dom.js';
 import { ALL } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
 import { details, holds, plain, stamp } from '../model/activity.js';
@@ -18,7 +18,7 @@ const NOTHING = { lines: [], unseen: [], watched: [], more: 0 };
 // journal line as its sentence.
 function wording(line) {
   if (!line.event) {
-    const cr = line.cr ? html`<b>${line.cr}</b> ` : '';
+    const cr = line.cr ? html`<b>${whole(line.cr)}</b> ` : '';
     return { mark: '·', tone: '', body: html`${cr}${line.said}` };
   }
   const { mark, tone, body } = eventLine(line.event);
