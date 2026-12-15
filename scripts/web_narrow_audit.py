@@ -12,6 +12,8 @@ steps), at the audit widths as desktop windows, and for each page and width repo
   a chart, Triage's columns), or cuts its text with an ellipsis (a rule of DESIGN.md), or the
   element lies in an SVG (the SVG is the element measured); one a box clips (`overflow-x: hidden`)
   is reported with "(clipped)";
+- every CR id (`CR-144`) and figure (`$63.18`, `#14`, `06-18`, `10:15`) broken over two lines
+  ("CR-" above "144"), in the text shown;
 - any sideways scroll of the page: `document`, `.app` or `.main` wider than they show.
 
 A `fixed` element (a dialog, the selection bar, a toast) is measured against the window.
@@ -43,7 +45,7 @@ PROBE = """
   const app = document.querySelector('.app');
   const mr = main.getBoundingClientRect().right;
   const vw = document.documentElement.clientWidth;
-  const out = { over: [], scroll: [], main: Math.round(mr), window: vw };
+  const out = { over: [], scroll: [], split: [], main: Math.round(mr), window: vw };
   const sideways = (el) => {
     const o = getComputedStyle(el).overflowX;
     return o === 'auto' || o === 'scroll';
@@ -119,6 +121,34 @@ PROBE = """
       out.scroll.push({ el: label(over), scrollWidth, clientWidth });
     }
   }
+  // a CR id or a figure that a line break cuts in two: its range has boxes on two lines
+  const token = /CR-\\d+|[#$]\\d[\\d.,]*|\\b\\d{1,4}[-:/.]\\d{1,4}(?:[-:/.]\\d{1,4})*\\b/g;
+  const roots = [main, ...document.querySelectorAll(overlays)];
+  const walked = new Set();
+  for (const root of roots) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (walked.has(n)) continue;
+      walked.add(n);
+      const host = n.parentElement;
+      if (!host || host.closest('svg, script, style')) continue;
+      const hs = getComputedStyle(host);
+      if (hs.display === 'none' || hs.visibility === 'hidden') continue;
+      if (host.getBoundingClientRect().width === 0) continue;
+      for (const m of n.textContent.matchAll(token)) {
+        const range = document.createRange();
+        range.setStart(n, m.index);
+        range.setEnd(n, m.index + m[0].length);
+        const rects = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+        if (rects.length < 2) continue;
+        const top = Math.min(...rects.map((q) => q.top));
+        const low = Math.max(...rects.map((q) => q.top));
+        if (low - top > rects[0].height / 2) {
+          out.split.push({ el: label(host), text: m[0] });
+        }
+      }
+    }
+  }
   const boxes = [['document', document.documentElement], ['.app', app], ['.main', main]];
   for (const [name, el] of boxes) {
     if (el.scrollWidth > el.clientWidth + 1) {
@@ -138,7 +168,10 @@ def probe(page: Page, name: str, size: str) -> None:
 
 
 def table() -> str:
-    lines = ["| page | width | past the edge | sideways scroll |", "| --- | --- | --- | --- |"]
+    lines = [
+        "| page | width | past the edge | sideways scroll | broken id or figure |",
+        "| --- | --- | --- | --- | --- |",
+    ]
     for name, width, found in ROWS:
         over = "; ".join(f"{o['el']} +{o['past']}px" for o in found["over"][:SHOWN])
         if len(found["over"]) > SHOWN:
@@ -146,7 +179,12 @@ def table() -> str:
         scroll = "; ".join(
             f"{s['el']} {s['scrollWidth']}>{s['clientWidth']}" for s in found["scroll"]
         )
-        lines.append(f"| {name} | {width} | {over or 'none'} | {scroll or 'none'} |")
+        split = "; ".join(f"{x['text']} in {x['el']}" for x in found["split"][:SHOWN])
+        if len(found["split"]) > SHOWN:
+            split += f"; (+{len(found['split']) - SHOWN} more)"
+        lines.append(
+            f"| {name} | {width} | {over or 'none'} | {scroll or 'none'} | {split or 'none'} |"
+        )
     return "\n".join(lines)
 
 
@@ -186,7 +224,7 @@ def main() -> int:
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(out + "\n", encoding="utf-8")
-    bad = [row for row in ROWS if row[2]["over"] or row[2]["scroll"]]
+    bad = [row for row in ROWS if row[2]["over"] or row[2]["scroll"] or row[2]["split"]]
     print(f"\n{len(ROWS)} page and width pairs measured, {len(bad)} with a defect")
     return 1 if bad else 0
 

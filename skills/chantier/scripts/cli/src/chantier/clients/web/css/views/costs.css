@@ -163,3 +163,9 @@
     display: none;
   }
 }
+
+/* a CR id or a date in a table stays whole: it never breaks at its hyphen ("CR-" over "33") */
+.costs td b,
+.costs td.day {
+  white-space: nowrap;
+}
