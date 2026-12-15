@@ -8,6 +8,7 @@
 
 import { usd } from '../core/format.js';
 import { closedBatches } from './history.js';
+import { isOpen } from './semantics.js';
 import { sharesOf } from './shares.js';
 import { t } from './words.js';
 
@@ -44,6 +45,10 @@ export function shownBatch(data, chosen = null) {
   const closed = (data?.history ?? []).find((r) => r.state === 'closed');
   return closed ? { live: false, rec: closed } : null;
 }
+
+// A paused batch with at least one CR and none open: only its close is left.
+const readyToClose = (rec, live) =>
+  live && rec.state === 'paused' && (rec.crs ?? []).length > 0 && !(rec.crs ?? []).some(isOpen);
 
 function figuresCase(shown, data) {
   if (!shown.live) return shown.rec.cost_receipt ? 'figures' : 'unrecorded';
@@ -129,6 +134,7 @@ export function receiptOf(state) {
   return {
     ...headOf(shown, state),
     live,
+    toClose: readyToClose(rec, live),
     project: state.project,
     figures,
     note: data.live?.error ?? null,
