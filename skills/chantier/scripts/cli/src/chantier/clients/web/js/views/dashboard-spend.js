@@ -1,7 +1,7 @@
 // The Dashboard's Spending tab: the cost per merged CR, the spend per batch (by model or by role,
 // the Costs card's switch), the outside-the-batches line and the ranking of the most expensive CRs.
 //   spending(a, by, all) returns the tab's markup; bindTop(root) opens a ranked CR's PR in a new tab.
-import { delegate, html } from '../core/dom.js';
+import { delegate, html, whole } from '../core/dom.js';
 import { safeUrl, title } from '../core/format.js';
 import { parseModel } from '../model/models.js';
 import { money } from '../model/receipt.js';
@@ -99,8 +99,8 @@ function perCrTile(a) {
 function row(c, all) {
   const url = safeUrl(c.pr);
   const number = url
-    ? html`<a href="${url}" target="_blank" rel="noopener"><b>${c.cr}</b></a>`
-    : html`<b>${c.cr}</b>`;
+    ? html`<a href="${url}" target="_blank" rel="noopener"><b>${whole(c.cr)}</b></a>`
+    : html`<b>${whole(c.cr)}</b>`;
   const own = all && c.project;
   const id = own ? html`${mark(c.project)}${number}` : number;
   let attrs = url ? html` class="click" data-pr="${url}"` : '';

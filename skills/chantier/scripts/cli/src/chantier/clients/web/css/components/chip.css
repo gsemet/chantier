@@ -88,7 +88,7 @@ button.tag {
   overflow: hidden;
   border-radius: var(--radius-s);
   background: var(--chip);
-  color: var(--ink2);
+  color: var(--lbl-ink, var(--ink2));
   font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;

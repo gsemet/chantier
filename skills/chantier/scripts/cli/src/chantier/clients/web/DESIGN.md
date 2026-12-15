@@ -78,6 +78,16 @@ fails when the table and `tokens.css` disagree.
   `.langph`), taking no slot of the bottom bar. Both carry `data-lang` and the same words
   (`lang.switch`), and only one is visible at any width.
 
+- **Links.** Every `a` takes `--link` (`css/base.css`), visited or not, and so does a button or a
+  label that is a link (`a.btn`, but not a primary `a.btn.pri`, which keeps white on its ground;
+  `a.lbl`): `css/base.css` sets `--lbl-ink` and `--btn-ink`, which `.lbl` and `.btn` read, and a
+  `button` or `span` of the same class keeps its colour. A whole row or card that is one link
+  (`a.x`, `a.pvrow`, `a.card`) and the gate link inside a PR card (`.gl`) keep the text's colour. A
+  CR number (`CR-507`) or a PR or MR number (`#566`, `!12`) the board writes is never cut in two: a
+  view passes it through `whole()` (`js/core/dom.js`), which escapes the text and puts each number
+  in a `.nw` span (`white-space: nowrap`), so a copied number stays the plain text and a search
+  still finds it. Text the board only repeats (titles, reasons, notes, files) is not covered.
+
 ## Layout organisation
 
 A page is laid out by the room it has, not by the window, because the sidebar takes 248px of the

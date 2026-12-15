@@ -32,7 +32,23 @@
 }
 
 a {
+  color: var(--link);
   text-underline-offset: 3px;
+}
+
+/* a label or a button that is a link takes the link colour: it hands it to the component's own
+   colour (`.lbl`, `.btn`), whose sheet keeps the rule; a primary button keeps its white */
+a.lbl {
+  --lbl-ink: var(--link);
+}
+
+a.btn {
+  --btn-ink: var(--link);
+}
+
+/* a CR, PR or MR number the board writes: never cut in two after its hyphen */
+.nw {
+  white-space: nowrap;
 }
 
 html,

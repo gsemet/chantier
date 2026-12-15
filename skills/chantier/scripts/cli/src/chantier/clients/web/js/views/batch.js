@@ -10,7 +10,7 @@
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
 //   after(root, state) runs after each paint.
 
-import { $, delegate, html } from '../core/dom.js';
+import { $, delegate, html, whole } from '../core/dom.js';
 import { usd } from '../core/format.js';
 import { onPageResize, pageNarrow, WIDE } from '../core/page-width.js';
 import { TABS } from '../core/router.js';
@@ -79,7 +79,7 @@ function lazyTab(state) {
 const slotsSub = (batch, c) => {
   const next = batch.crs.find((r) => r.next_to_start);
   const queued = t('batch.queued', { n: c.queued });
-  return next ? t('batch.queued_next', { q: queued, cr: next.cr }) : queued;
+  return whole(next ? t('batch.queued_next', { q: queued, cr: next.cr }) : queued);
 };
 
 function figures(batch, now) {

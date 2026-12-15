@@ -1,6 +1,6 @@
 // The cards of the Batch's PR columns. A card is a link to the PR when its address is a web one,
 // else a plain box. The folder control opens the CR's folder and leaves the link alone.
-import { delegate, html } from '../core/dom.js';
+import { delegate, html, whole } from '../core/dom.js';
 import { prNumber, safeUrl, title, usd } from '../core/format.js';
 import { gateLink, gateWords } from '../model/gate.js';
 import { baseOf, draftWhy, isFix, isRelease, placeOf } from '../model/semantics.js';
@@ -36,8 +36,8 @@ function gateLine(c) {
   if (!words) return '';
   const url = gateLink(c);
   const text = url
-    ? html`<span class="gl" data-gate-pr="${url}" tabindex="0" role="link" title="${t('gate.open')}">${words}</span>`
-    : html`<span>${words}</span>`;
+    ? html`<span class="gl" data-gate-pr="${url}" tabindex="0" role="link" title="${t('gate.open')}">${whole(words)}</span>`
+    : html`<span>${whole(words)}</span>`;
   return html`<span class="gate"><span class="lbl">${t('gate.label')}</span>${text}</span>`;
 }
 
@@ -71,7 +71,7 @@ export function prCard(c, batch, index, draft) {
     attrs: url ? html`title="${t('pr.open')}"` : '',
     top: html`<b class="num">${prNumber(c.pr)}</b><span class="tag cr">${c.cr}</span>${kindTag(c)}${place(c, batch, index, draft)}`,
     title: title(c.title),
-    meta: html`<span>${baseOf(c, batch).text}</span>${why ? html`<span>${why}</span>` : ''}`,
+    meta: html`<span>${whole(baseOf(c, batch).text)}</span>${why ? html`<span>${why}</span>` : ''}`,
     end: html`${usd(c.cost_usd)}${folder(c)}`,
     foot: gateLine(c),
   });

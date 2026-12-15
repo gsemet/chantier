@@ -36,6 +36,23 @@ export function html(strings, ...values) {
 // skip a redraw.
 export const textOf = part;
 
+// A CR number ("CR-507") or a PR or MR number ("#566", "!12") in a text.
+const NUMBER = /CR-\d+|[#!]\d+/g;
+
+// A text, escaped, with each CR, PR and MR number in a `nw` span, so a browser never breaks
+// "CR-507" after its hyphen. The text copied stays the plain number. Markup passes unchanged.
+export function whole(value) {
+  if (value instanceof Markup || Array.isArray(value)) return new Markup(part(value));
+  let out = '';
+  let from = 0;
+  const text = String(value ?? '');
+  for (const found of text.matchAll(NUMBER)) {
+    out += `${esc(text.slice(from, found.index))}<span class="nw">${found[0]}</span>`;
+    from = found.index + found[0].length;
+  }
+  return new Markup(out + esc(text.slice(from)));
+}
+
 // The only innerHTML of the page. A plain string is escaped, never taken as markup.
 export function setHtml(element, markup) {
   element.innerHTML = textOf(markup);

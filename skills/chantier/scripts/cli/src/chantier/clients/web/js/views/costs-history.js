@@ -1,6 +1,6 @@
 // Costs, the earlier batches: one row per closed batch, newest first; a click on a row unfolds that
 // batch's CRs, a second click folds it. Which rows are open is the page's state (`historyOpen`).
-import { delegate, html } from '../core/dom.js';
+import { delegate, html, whole } from '../core/dom.js';
 import { title, usd } from '../core/format.js';
 import { snapshot, update } from '../core/store.js';
 import { closedBatches, dayOf, hasUnpriced, mergedOf, totalOf } from '../model/history.js';
@@ -17,7 +17,7 @@ const spend = (r) =>
   r.budget_usd == null ? usd(r.cost_usd) : `${usd(r.cost_usd)} / ${usd(r.budget_usd)}`;
 
 const crRow = (c) =>
-  html`<tr><td><b>${c.cr}</b></td><td class="hide-phone"><span class="ct" title="${title(c.title)}">${title(c.title)}</span></td><td>${c.result ?? DASH}</td><td class="num">${c.rounds ?? DASH}</td><td class="num">${usd(c.cost_usd)}</td></tr>`;
+  html`<tr><td><b>${whole(c.cr)}</b></td><td class="hide-phone"><span class="ct" title="${title(c.title)}">${title(c.title)}</span></td><td>${c.result ?? DASH}</td><td class="num">${c.rounds ?? DASH}</td><td class="num">${usd(c.cost_usd)}</td></tr>`;
 
 const crTable = (r) => {
   const cells = [

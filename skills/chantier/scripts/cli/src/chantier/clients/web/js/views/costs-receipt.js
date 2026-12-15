@@ -1,7 +1,7 @@
 // The Costs receipt: the batch's cost as a supermarket ticket (lines, a cut, the total, the per-CR
 // detail, a barcode). Built from the plain object of `model/receipt.js`. The cut line and the
 // barcode are CSS only.
-import { html, vars } from '../core/dom.js';
+import { html, vars, whole } from '../core/dom.js';
 import { title } from '../core/format.js';
 import { driverName, money, steeringName } from '../model/receipt.js';
 import { pendingShares } from '../model/shares.js';
@@ -165,7 +165,7 @@ function restLine(r) {
 function detail(r) {
   const lines = r.crs.map(
     (c) =>
-      html`<div class="r-cr"><b>${c.cr}</b><span class="t">${title(c.title)}</span><span class="amt">${money(c.usd, c.unpriced)}</span></div>`,
+      html`<div class="r-cr"><b>${whole(c.cr)}</b><span class="t">${title(c.title)}</span><span class="amt">${money(c.usd, c.unpriced)}</span></div>`,
   );
   return html`<div class="rule" aria-hidden="true"></div><div class="eyebrow">${t('costs.receipt_detail')}</div><div class="r-crs">${lines}</div><div class="sum"><span>${t('costs.receipt_sum')}</span><b>${money(r.sum)}</b></div>${restLine(r)}`;
 }

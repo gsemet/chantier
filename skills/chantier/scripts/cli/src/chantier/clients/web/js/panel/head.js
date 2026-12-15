@@ -1,6 +1,6 @@
 // The panel's head: the close button, the facts row, the title, the folder's path and its file
 // count, and the empty place the editor will fill.
-import { html } from '../core/dom.js';
+import { html, whole } from '../core/dom.js';
 import { isMergeRequest, prNumber, safeUrl, title, usd } from '../core/format.js';
 import { gateLink, gateWords } from '../model/gate.js';
 import { stageWord } from '../model/grill.js';
@@ -13,7 +13,7 @@ import { stateTag, tag } from '../ui/parts.js';
 function gateFact(c) {
   const words = gateWords(c);
   if (!words) return '';
-  const label = `${t('gate.label')}: ${words}`;
+  const label = whole(`${t('gate.label')}: ${words}`);
   const url = gateLink(c);
   if (!url) return html`<span class="lbl">${label}</span>`;
   return html`<a class="lbl" href="${url}" target="_blank" rel="noopener" title="${t('gate.open')}">${label}</a>`;

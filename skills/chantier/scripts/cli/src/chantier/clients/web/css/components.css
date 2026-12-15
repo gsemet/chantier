@@ -63,7 +63,7 @@
   background: var(--panel);
   border-radius: var(--radius-nav);
   padding: var(--space-off-7) var(--space-3);
-  color: var(--ink);
+  color: var(--btn-ink, var(--ink));
 }
 
 .btn:hover {

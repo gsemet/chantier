@@ -1,5 +1,5 @@
 // Home, the open PRs block, and under it the blocked CRs with their reason.
-import { html } from '../core/dom.js';
+import { html, whole } from '../core/dom.js';
 import { isMergeRequest, prNumber, safeUrl, title } from '../core/format.js';
 import { crsOf, openPr } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
@@ -18,7 +18,7 @@ function prRow(c) {
 }
 
 const blockedRow = (c) =>
-  html`<div class="x" ${opener(crKey(c), 'bl-')}><b>${c.cr}</b><span class="ell">${c.blocked ?? ''}</span></div>`;
+  html`<div class="x" ${opener(crKey(c), 'bl-')}><b>${whole(c.cr)}</b><span class="ell">${c.blocked ?? ''}</span></div>`;
 
 export function prsBlock(state) {
   const rows = crsOf(state.data.batch);

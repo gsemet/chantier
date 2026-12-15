@@ -1,5 +1,5 @@
 // One row of the PRs view: a PR read on the forge, set against the CR the record keeps for it.
-import { html } from '../core/dom.js';
+import { html, whole } from '../core/dom.js';
 import { age, prNumber, safeUrl, title } from '../core/format.js';
 import { crKey } from '../model/targets.js';
 import { t } from '../model/words.js';
@@ -41,7 +41,7 @@ function into(row) {
   const words = m.cr
     ? t('pv.into_cr', { branch: m.branch, cr: m.cr })
     : t('pv.into', { branch: m.branch });
-  return html`<span>${words}</span>`;
+  return html`<span>${whole(words)}</span>`;
 }
 
 const readyNow = (row) => {

@@ -11,7 +11,7 @@
 // carries a small burst. An arrow is a line only: one head is drawn per waiting CR, where all its
 // arrows meet, and the lit arrows and heads are drawn again in a layer above the cards
 // (`svg.edges.top`), so an arrow can be followed end to end.
-import { $, $$, delegate, html, setHtml } from '../core/dom.js';
+import { $, $$, delegate, html, setHtml, whole } from '../core/dom.js';
 import { age, slug, title, usd } from '../core/format.js';
 import { gateWords } from '../model/gate.js';
 import {
@@ -40,7 +40,7 @@ export const badge = (c) =>
 function mergedBand(c, now) {
   if (c.state !== 'merged') return '';
   const gate = gateWords(c);
-  const line = gate ? html`<span class="gate">${t('gate.label')}: ${gate}</span>` : '';
+  const line = gate ? html`<span class="gate">${t('gate.label')}: ${whole(gate)}</span>` : '';
   return html`<span>${t('prs.merged_ago', { age: age(mergedAt(c), now) })}</span>${line}`;
 }
 
