@@ -24,6 +24,7 @@ export default {
   'costs.receipt_state_running': 'running',
   'costs.receipt_state_paused': 'paused',
   'costs.receipt_stamp': 'NOT FINISHED',
+  'costs.receipt_stamp_close': 'READY TO CLOSE',
   'costs.receipt_merged': '{n}/{total} merged',
   'costs.receipt_now': 'now',
   'costs.receipt_steering': 'Steering',

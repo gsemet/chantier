@@ -94,6 +94,32 @@ FIXTURES: dict[str, dict[str, Any]] = {
 }
 
 
+def stamped(
+    crs: tuple[str, ...] = (), *, batch_state: str = "paused", receipt: bool = True
+) -> dict[str, Any]:
+    """A paused (or other) batch whose CRs are in the given states."""
+    out = state(MEASURED if receipt else None, live=batch_state != "closed", receipt=receipt)
+    body = out["data"]["batch"] or out["data"]["history"][0]
+    body["state"] = batch_state
+    body["crs"] = [{"cr": f"CR-{n}", "title": "t", "state": c} for n, c in enumerate(crs, 1)]
+    return out
+
+
+ENDED = ("merged", "done", "cancelled", "abandoned")
+STAMPS: dict[str, tuple[dict[str, Any], str | None]] = {
+    "ended": (stamped(ENDED), "READY TO CLOSE"),
+    "cancelled": (stamped(("cancelled", "cancelled")), "READY TO CLOSE"),
+    "pending": (stamped(ENDED, receipt=False), "READY TO CLOSE"),
+    "open": (stamped(("merged", "ready", "merged")), "NOT FINISHED"),
+    "empty": (stamped(), "NOT FINISHED"),
+    "running": (stamped(("merged", "merged"), batch_state="running"), "NOT FINISHED"),
+    "closed": (stamped(("merged",), batch_state="closed"), None),
+}
+for _name, (_state, _) in STAMPS.items():
+    FIXTURES[f"stamp-{_name}"] = {"state": _state}
+FIXTURES["stamp-french"] = {"lang": "fr", "state": STAMPS["ended"][0]}
+
+
 @pytest.fixture(scope="module")
 def pages() -> dict[str, dict[str, str]]:
     if NODE is None:
@@ -187,3 +213,27 @@ def test_the_share_words_are_in_both_languages_and_the_trend_uses_the_ink_tokens
     css = (WEB / "css" / "components.css").read_text("utf-8")
     assert re.search(r"\.trend\.up\s*\{[^}]*var\(--bad-ink\)", css)
     assert re.search(r"\.trend\.down\s*\{[^}]*var\(--ok-ink\)", css)
+
+
+@pytest.mark.parametrize("name", STAMPS)
+def test_the_receipt_holds_the_stamp_its_batch_earns_and_only_that_one(
+    pages: dict[str, dict[str, str]], name: str
+) -> None:
+    page = pages[f"stamp-{name}"]["receipt"]
+    wanted = STAMPS[name][1]
+    for word in ("READY TO CLOSE", "NOT FINISHED"):
+        assert (word in page) == (word == wanted)
+
+
+def test_the_green_stamp_reads_in_french(pages: dict[str, dict[str, str]]) -> None:
+    page = pages["stamp-french"]["receipt"]
+    assert "PRÊT À CLORE" in page and "PAS FINI" not in page
+
+
+def test_the_stamp_variant_is_green_and_the_base_stamp_stays_red() -> None:
+    css = (WEB / "css" / "views" / "costs-stamp.css").read_text("utf-8")
+    base = re.search(r"\.ticket \.stamp \{([^}]*)\}", css)
+    variant = re.search(r"\.ticket \.stamp\.to-close \{([^}]*)\}", css)
+    assert base and variant
+    assert "var(--bad-ink)" in base.group(1)
+    assert "var(--ok-ink)" in variant.group(1) and "--bad-ink" not in variant.group(1)

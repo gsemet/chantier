@@ -1,4 +1,5 @@
-/* The red "NOT FINISHED" stamp on the Costs ticket of a batch that is not closed. */
+/* The stamp on the Costs ticket of a batch that is not closed: red "NOT FINISHED", or, once a paused
+   batch has every CR ended, green "READY TO CLOSE" (`.to-close`, which sets only the colour). */
 .ticket .stamp {
   --stamp-tilt: -12deg;
   --stamp-ink: 0.8;
@@ -25,6 +26,11 @@
   transform: rotate(var(--stamp-tilt));
   z-index: 1;
   pointer-events: none;
+}
+
+.ticket .stamp.to-close {
+  border-color: var(--ok-ink);
+  color: var(--ok-ink);
 }
 
 @media (max-width: 760px) {

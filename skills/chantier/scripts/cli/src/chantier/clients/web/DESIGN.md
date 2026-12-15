@@ -404,8 +404,9 @@ on the user's word.
 
 - The Costs page's paper receipt: warm paper, grain, perforation, scissors
   (`css/views/costs-receipt.css`, the `--paper-*` tokens).
-- Its red "NOT FINISHED" / "PAS FINI" stamp on a batch that is not closed
-  (`css/views/costs-stamp.css`).
+- Its two stamps on a batch that is not closed (`css/views/costs-stamp.css`): the green
+  "READY TO CLOSE" / "PRÊT À CLORE" on a paused batch with at least one CR and none open, the red
+  "NOT FINISHED" / "PAS FINI" on every other batch not closed.
 - The receipt's "Copy as image", which carries both (`js/views/costs-image.js`).
 - The Batch page's time card: a paper card, the receipt's paper, ink and shadow, one ruled line per
   round and its rubber stamps tilted (the `paper` variant and the `card-stamp-*` classes of
