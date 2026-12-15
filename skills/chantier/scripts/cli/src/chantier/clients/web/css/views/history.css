@@ -145,7 +145,7 @@
 
 /* on a phone the page is tight: the head on two lines, each filter on one scrolling line, the four
    counts on one row over the cost, and a row on two lines (time, chip, CR and title, then its facts) */
-@media (max-width: 760px) {
+@container page (max-width: 760px) {
   .histview .hhead {
     gap: var(--space-2);
     margin: var(--space-1) 0 var(--space-2);
@@ -162,6 +162,7 @@
 
   .histview .hfilters {
     flex-direction: column;
+    flex-wrap: nowrap; /* a wrapping column takes its widest line's width: the filters would stretch the page */
     align-items: stretch;
     gap: var(--space-1);
     margin-bottom: var(--space-2);

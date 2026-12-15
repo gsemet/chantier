@@ -4,7 +4,11 @@
   --stamp-ink: 0.8;
   --stamp-border: var(--space-1);
   position: absolute;
-  top: calc(var(--space-5) * 5 + var(--space-2));
+  /* no `top`: the stamp sits where it stands in the ticket (right after the head), so a head that
+     wraps (a long project name, a narrow ticket) pushes it down, never under it; the margin puts it
+     over the first lines of the receipt, as it has always been */
+  top: auto;
+  margin-top: calc(var(--space-4) * 2);
   right: var(--space-5);
   padding: var(--space-1) var(--space-3);
   border: var(--stamp-border) double var(--bad-ink);
@@ -25,7 +29,7 @@
 
 @media (max-width: 760px) {
   .ticket .stamp {
-    top: calc(var(--space-5) * 4 + var(--space-4));
+    margin-top: var(--space-5);
     right: var(--space-3);
     padding: var(--space-1) var(--space-2);
     font-size: var(--text);

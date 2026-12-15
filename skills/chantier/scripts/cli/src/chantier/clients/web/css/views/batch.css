@@ -26,9 +26,9 @@
   font-size: var(--text-small);
 }
 
-/* below about 1100px wide the graph's column would be too narrow beside the PR column (its cards
+/* below 960px of page the graph's column would be too narrow beside the PR column (its cards
    shrink, the graph does not scroll sideways): the PR column goes below the open tab */
-@media (max-width: 1100px) {
+@container page (width <= 960px) {
   .batch .bwrap {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -172,12 +172,15 @@
 }
 
 /* on a phone: the four figures in one row, the open tab right below, the PR column after it */
-@media (max-width: 760px) {
+@container page (max-width: 760px) {
   .batch .bhead {
     gap: var(--space-2);
     margin: var(--space-3) 0;
   }
+}
 
+/* the title row's slot is outside the page's box: it follows the window (the menu's step) */
+@media (max-width: 760px) {
   .bmode {
     position: relative;
   }
@@ -252,7 +255,7 @@
   background: var(--accent);
 }
 
-@media (max-width: 760px) {
+@container page (max-width: 760px) {
   .kanban .board {
     gap: var(--space-off-10);
     scroll-snap-type: x mandatory;
@@ -268,7 +271,7 @@
   flex: none;
 }
 
-@media (min-width: 761px) {
+@container page (width > 760px) {
   .batch .bkanban .column {
     flex: 1 1 0;
     min-width: 200px;

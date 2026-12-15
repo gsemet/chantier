@@ -90,12 +90,12 @@
 
 .costs .kpis {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
 .costs .kpis.shares {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .costs .hbar,
@@ -134,19 +134,29 @@
   width: 28%;
 }
 
-@media (max-width: 760px) {
+/* the receipt and the data side by side need about 900px of page; under 960px the receipt goes above
+   the data, centred and not sticky, and the four figures go two by two */
+@container page (max-width: 960px) {
   .costs .cwrap {
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-4);
   }
 
-  .costs .cside .age .note {
-    display: none;
+  .costs .cwrap > .ticket {
+    position: relative;
+    top: 0;
+    align-self: center;
   }
 
   .costs .kpis {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(var(--kpi-min), 1fr));
+  }
+}
+
+@container page (max-width: 760px) {
+  .costs .cside .age .note {
+    display: none;
   }
 
   .costs .hide-phone {

@@ -19,7 +19,9 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow-x: hidden;
+  /* what does not fit is reached by scrolling, never cut off in silence: a page that overflows
+     shows it (DESIGN.md "The layout organisation") */
+  overflow-x: auto;
   overflow-y: auto;
   background: var(--panel);
 }
@@ -112,6 +114,9 @@
 }
 
 .view {
+  /* the page's width, not the window's: a page lays itself out by the width it has (the sidebar,
+     the collapsed strip and the bottom menu change it), through `@container page (...)` */
+  container: page / inline-size;
   flex: 1 0 auto;
   min-height: 0;
   padding: var(--space-4) var(--gap-main) var(--space-5);
@@ -204,6 +209,8 @@
     padding: var(--space-off-6) 0 var(--space-off-10);
     overflow-x: auto;
     overflow-y: hidden;
+    /* the bar scrolls sideways: its right edge fades to say there is more */
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-5)), transparent);
   }
 
   .bnav .n {

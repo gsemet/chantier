@@ -149,7 +149,7 @@ def test_the_batch_page_on_a_phone_opens_on_the_graph_with_one_row_of_figures() 
     assert "defaultTab" in router and not re.search(r"(?<!DASH_)TABS\[0\]", router)
 
     batch = _read("css", "views", "batch.css")
-    phone = batch[batch.index("@media (max-width: 760px)") :]
+    phone = batch[batch.index("@container page (max-width: 760px)") :]
     assert "1fr 1fr" not in phone and ".gcol" not in phone.split("/* the Kanban tab")[0]
     kpi = _read("css", "components.css")
     small = kpi[kpi.index(".batch .bhead .kpi") :]
@@ -162,9 +162,9 @@ def test_the_batch_page_on_a_phone_opens_on_the_graph_with_one_row_of_figures() 
     once = _read("js", "views", "batch.js")
     assert "let opened = false;" in once and once.count("scrollIntoView") == 1
     # the opening's scroll counts the sticky bar: the heading lands below it, and the PR column
-    # comes after the open tab on a phone (and from 1100px down)
+    # comes after the open tab on a phone (and from 960px of page down)
     assert "viewTop()" in once and "viewBottom()" in once
     css = _read("css", "views", "batch-graph.css")
     assert "scroll-margin-top: calc(var(--crumb-height) + var(--space-3));" in css
     assert not re.search(r"(?<![-\w])order:", _read("css", "views", "batch-prs.css"))
-    assert "@media (max-width: 1100px)" in batch
+    assert "@container page (width <= 960px)" in batch

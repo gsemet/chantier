@@ -259,7 +259,7 @@ th.num {
 }
 
 /* the Batch page's figures on a phone: one row of four small tiles, the label and the figure only */
-@media (max-width: 760px) {
+@container page (max-width: 760px) {
   .batch .bhead .kpi {
     gap: var(--space-off-2);
     min-width: 0;

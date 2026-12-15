@@ -74,9 +74,49 @@ fails when the table and `tokens.css` disagree.
   picture ships in the package, and a pull request's screenshots are the visual record.
 
 - **The language button.** The sidebar's foot holds it on a desktop; where the sidebar is hidden
-  (760px or less) the phone's top bar (`.phonebar`) holds the same button at its end (`#lang-phone`,
+  (760px or less of window) the phone's top bar (`.phonebar`) holds the same button at its end (`#lang-phone`,
   `.langph`), taking no slot of the bottom bar. Both carry `data-lang` and the same words
   (`lang.switch`), and only one is visible at any width.
+
+## Layout organisation
+
+A page is laid out by the room it has, not by the window, because the sidebar takes 248px of the
+window beside it. `#view` (`.view`) is a size container named `page` (`container: page /
+inline-size`, `css/shell.css`) and a page's sheet asks the container: `@container page (max-width:
+760px)`. "Page width" below is `.view`'s content box (the window less the sidebar and the paddings).
+`css/` holds two page steps, the same in every sheet and in the scripts (`js/core/page-width.js`:
+`STACK = 760`, `WIDE = 960`), held equal by a test:
+
+- **760px of page, stacked.** Columns stack, a row of tiles keeps what it can, secondary detail goes
+  (a sub-line, a note), the Triage columns swipe, a table that does not fit becomes blocks (the
+  Models table of Configuration: each row a block, a cell's name above its value, via `data-th`).
+- **960px of page, the side column goes above or below.** The Costs receipt goes above the data
+  (`.cwrap` in a column, the receipt centred, no longer sticky; the figures wrap with
+  `repeat(auto-fit, minmax(var(--kpi-min), 1fr))`), and the Batch PR column goes above the view.
+
+What a step may do, in order: wrap, stack, scroll in its own box (a table, a Timeline, a Kanban
+board: `overflow-x: auto`), hide secondary detail, and nothing else. A page never cuts what it
+shows: `.main` scrolls sideways (`overflow-x: auto`) if one box goes past, so a defect is seen at
+once, and `scripts/web_narrow_audit.py` fails on it. A title shortened with an ellipsis keeps its
+whole text in `title`.
+
+**The menu.** The menu (the sidebar, the phone's top bar and bottom bar, the panel covering the page,
+the title row's mode switch) is a function of the window, not of a page's room: it moves at **760px
+of window** (`@media (max-width: 760px)`, the sheets `shell.css`, `sidebar.css`, `picker.css`,
+`panel.css` and the others that hold chrome). That is the state today. The value that serves the
+pages better is **1000px** (`web-sidebar` applies it): with the sidebar, the main area is the window
+less 248px, so at 1001px the page is about 689px, under the 760px step. Until `web-sidebar` moves
+it, a window from 761px to 1000px shows the sidebar and a page in its stacked layout (this is
+whole, not squeezed). The threshold is one number, written here and tested (a value above 760).
+
+**The touch screen** keeps its own window step, `(max-width: 1100px) and (pointer: coarse)`
+("The Batch views"), and `css/views/costs-receipt.css` and `costs-stamp.css` keep their
+`@media (max-width: 760px)` rules: "Copy as image" inlines them into an image that has no page
+container, and its output does not change.
+
+**The Costs receipt.** The stamp ("NOT FINISHED") follows the receipt's head in the page and sits
+below it (`margin-top`, not a place of its own), so a head that wraps pushes the stamp down and never
+meets it. A receipt is at most `--ticket-width` wide and as wide as the page when that is less.
 
 ## The last column of Triage
 
@@ -289,7 +329,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--crumb-height`       | `58px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--nav-height`         | `36px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--gap-main`           | `32px`                                                                                                                                                                  | space  | the gap between a page's main regions                           |
-| `--phone-max`          | `760px`                                                                                                                                                                 | size   | a frame's size                                                  |
+| `--kpi-min`            | `150px`                                                                                                                                                                 | size   | a figure card's least width where the figures wrap              |
 | `--chart-height`       | `160px`                                                                                                                                                                 | size   | a chart's plot height                                           |
 | `--graph-width`        | `720px`                                                                                                                                                                 | size   | the Batch graph's column                                        |
 
@@ -539,8 +579,8 @@ ways (the browser's scroll, `touch-action: pan-x pan-y`) and does not go on to t
 zoom (`ui/pan-pinch.js`), the buttons staying; the Kanban has no zoom, its board leaves the pinch to
 the browser.
 
-**The PR column.** Above 1100px it stands beside the view and scrolls in itself. At 1100px and less
-it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes
+**The PR column.** Above 960px of page it stands beside the view and scrolls in itself. At 960px of
+page and less it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes
 its room from the view and scrolls in itself; it stays as left through redraws and tab changes.
 
 **The line above the box.** The hint, or on the Timeline the read-out while it says something, is one
@@ -583,13 +623,14 @@ A redraw keeps the box's place (`data-scroll`).
 
 ## The Batch page on a phone
 
-At 760px or less (`@media (max-width: 760px)`):
+At 760px of page or less (`@container page (max-width: 760px)`, "Layout organisation"; the title row's
+mode switch follows the window's 760px):
 
 - The four figures sit in one row of four small tiles (`.batch .bhead`), each with its label and its
   figure only: the sub-line and the Spent meter are hidden. Home, Costs and History keep their
   tiles.
-- The open tab comes right below the figures, and the PR column below the open tab (from 1100px
-  down already, where the graph's column would be too narrow beside it). On a live batch's
+- The open tab comes right below the figures, and the PR column below the open tab (from 960px
+  of page down already, where the graph's column would be too narrow beside it). On a live batch's
   Timeline, Gantt and Kanban the PR column is the panel above the view instead, and on a phone's
   touch screen the view takes the whole screen once the page is scrolled to it ("The Batch views").
 - The graph's card is lighter (the card's `lite` variant): its folder chip and its band go, but a
@@ -783,7 +824,7 @@ takes its taller block's height.
 A dimmed layer (`#backdrop`, `.backdrop`, in `css/components.css`) sits under the open file panel (z-index 9, the
 panel's 10) and over the page, painted with the `--backdrop` token. A click on it asks `confirmLeave()` and then
 closes the panel, as the panel's own close does, so unsaved edits still ask first. It is hidden on a phone
-(760px or less), where the panel already covers the page.
+(760px of window or less), where the panel already covers the page.
 
 ## The Help page
 

@@ -1,7 +1,7 @@
 // The left column of the Timeline (the lane heads) and of the Gantt (the CR rows): one choice, open
 // or collapsed, shared by the two views and kept in the browser (`pref`, `setPref`, key `crColumn`;
 // a storage that throws leaves the choice to the page's life). With no kept choice the width says:
-// collapsed at 760px or less (the board's phone breakpoint, as `defaultTab()` in the store), open
+// collapsed at 760px of window or less (the menu's step, the phone's, as `defaultTab()` in the store), open
 // above, followed live. A collapsed head shows the CR's chip alone (a lane with no CR number, its
 // colour square alone); the board's tooltip (`.gt-tip`, `role="tooltip"`) names the task: a mouse's
 // hover shows it, a touch's first tap shows it and opens nothing, a second tap on the same head

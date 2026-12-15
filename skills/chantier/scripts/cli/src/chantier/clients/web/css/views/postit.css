@@ -77,7 +77,10 @@
   position: sticky;
   bottom: 0;
   align-self: center;
+  box-sizing: border-box;
+  max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   background: var(--dark);
@@ -135,13 +138,17 @@
   font-size: var(--text-small);
 }
 
-@media (max-width: 760px) {
+/* the page is a box of its own (`container`), which would place a fixed bar against it: the bar
+   sticks to the bottom of the scroller instead (above the menu's bar), the page's width */
+@container page (max-width: 760px) {
   .selbar {
-    position: fixed;
-    left: var(--space-3);
-    right: var(--space-3);
-    bottom: calc(var(--bar-height) + var(--space-2));
-    flex-wrap: wrap;
+    bottom: var(--space-2);
+    align-self: stretch;
     z-index: 5;
+  }
+
+  /* a lane inside a narrow column leaves less than a card and its frame: the members shrink to fit */
+  .grpf {
+    min-width: 0;
   }
 }
