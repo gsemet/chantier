@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from chantier.commands.carry_place import kept_place
 from chantier.core.batch import Batch, find_cr_batch, read_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
@@ -207,12 +208,22 @@ def _readable(wt: Path, ref: str) -> None:
         )
 
 
-def _patch_pairs(wt: Path, base: str, head: str) -> list[tuple[str, str]]:
+def _patch_pairs(wt: Path, base: str, head: str, *, zero: bool = False) -> list[tuple[str, str]]:
     """The exact patch-ids (`git patch-id --verbatim`) of `base..head`'s commits with their
-    SHAs, oldest first. Git computes them; the diff text is never compared here. A failing git
-    call raises a ChantierError naming it, never an empty list."""
+    SHAs, oldest first; with `zero`, those of their `-U0` diffs, which ignore context lines. Git
+    computes them; the diff text is never compared here. A failing git call raises a
+    ChantierError naming it, never an empty list."""
     log = subprocess.run(
-        ["git", "log", "--reverse", "-p", "--no-merges", "--format=commit %H", f"{base}..{head}"],
+        [
+            "git",
+            "log",
+            "--reverse",
+            "-p",
+            "--no-merges",
+            "--format=commit %H",
+            *(["-U0"] if zero else []),
+            f"{base}..{head}",
+        ],
         cwd=wt,
         capture_output=True,
         check=False,
@@ -235,9 +246,9 @@ def _patch_pairs(wt: Path, base: str, head: str) -> list[tuple[str, str]]:
     return [(p[0], p[1]) for p in pairs]
 
 
-def _patch_ids(wt: Path, base: str, head: str) -> list[str]:
-    """The exact patch-ids of `base..head`'s commits, oldest first."""
-    return [pid for pid, _ in _patch_pairs(wt, base, head)]
+def _patch_ids(wt: Path, base: str, head: str, *, zero: bool = False) -> list[str]:
+    """The exact patch-ids of `base..head`'s commits, oldest first (`-U0` ones with `zero`)."""
+    return [pid for pid, _ in _patch_pairs(wt, base, head, zero=zero)]
 
 
 def _merges(wt: Path, base: str, head: str) -> bool:
@@ -260,21 +271,34 @@ def _unproved(g: Judged, head: str, head_base: str | None, what: str) -> str | N
     return None
 
 
-def _changed(wt: Path, g: Judged, head: str, head_base: str) -> str | None:
+def _changed(wt: Path, g: Judged, head: str, head_base: str, *, zero: bool = False) -> str | None:
     """Why the CR's own commits at `head` (above `head_base`) are not the judged ones, or None
     when their exact patch-ids are the same, in order. Both lists are counted against the new
     base: the judged own commits are those of `g.base..g.head` that `head_base` does not hold by
     SHA (`head_base..g.head`), less each one whose exact patch-id is among `g.head..head_base`,
-    which the new base holds as rewritten copies (a rebase merge, a restacked CR below)."""
+    which the new base holds as rewritten copies (a rebase merge, a restacked CR below).
+    With `zero` (the verdict and the inspections), the ids are those of the `-U0` diffs, so a
+    change of context lines alone does not count, and each block must also have kept its place;
+    the commit that changed or lost its place is named."""
     try:
-        seen = _patch_pairs(wt, str(g.base), g.head)
+        seen = _patch_pairs(wt, str(g.base), g.head, zero=zero)
         above = {sha for _, sha in _patch_pairs(wt, head_base, g.head)}
-        held = set(_patch_ids(wt, g.head, head_base))
-        judged = [pid for pid, sha in seen if sha in above and pid not in held]
-        now = _patch_ids(wt, head_base, head)
+        held = set(_patch_ids(wt, g.head, head_base, zero=zero))
+        kept = [(pid, sha) for pid, sha in seen if sha in above and pid not in held]
+        judged = [pid for pid, _ in kept]
+        shown = _patch_pairs(wt, head_base, head, zero=zero)
+        now = [pid for pid, _ in shown]
     except ChantierError as e:
         return str(e)
     if judged == now:
+        if not zero:
+            return None
+        for i, ((_, old), (_, new)) in enumerate(zip(kept, shown, strict=True), 1):
+            if not kept_place(wt, old, new):
+                return (
+                    f"the rebase moved a change out of its place (commit {i} of {len(now)}, "
+                    f"{short_head(new)})"
+                )
         return None
     if len(judged) != len(now):
         return (
@@ -283,7 +307,8 @@ def _changed(wt: Path, g: Judged, head: str, head_base: str) -> str | None:
             f"above {short_head(head_base)})"
         )
     i = next(k for k, (x, y) in enumerate(zip(judged, now, strict=True), 1) if x != y)
-    return f"the rebase changed the patch (commit {i} of {len(now)} differs)"
+    who = f"; the commit is {short_head(shown[i - 1][1])}" if zero else ""
+    return f"the rebase changed the patch (commit {i} of {len(now)} differs){who}"
 
 
 def carry_check(
@@ -291,7 +316,8 @@ def carry_check(
 ) -> str | None:
     """Why the long gate pass (or the verdict, `what`) judged at `g` does not carry to `head` on
     `head_base`, or None when it carries: the CR's own commits (above its base) have the same
-    exact patch-ids, in order. Git does the proof, not the Driver's word; no other method. A ref
+    exact patch-ids, in order; for the verdict, the same `-U0` ones, each block in its place.
+    Git does the proof, not the Driver's word; no other method. A ref
     git cannot read raises a ChantierError."""
     why = _unproved(g, head, head_base, what)
     if why or not (g.base and head_base):
@@ -302,7 +328,7 @@ def carry_check(
         return f"a merge commit in {short_head(g.head)}'s commits"
     if _merges(wt, head_base, head):
         return f"a merge commit in {short_head(head)}'s commits"
-    return _changed(wt, g, head, head_base)
+    return _changed(wt, g, head, head_base, zero=what == "verdict")
 
 
 def last_verdict(events: list[EventRecord], head: str | None) -> str | None:

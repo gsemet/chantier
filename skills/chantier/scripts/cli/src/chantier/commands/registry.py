@@ -223,3 +223,17 @@ def add_offered(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--provider", help="T3 Code only: the starting thread's own provider instance"
     )
+
+
+def add_pass(parser: argparse.ArgumentParser) -> None:
+    """`--pass` and `--image`: which pass a verifier's brief is for."""
+    parser.add_argument(
+        "--pass",
+        dest="pass_kind",
+        choices=["normal", "matrix", "description", "image"],
+        help="the verifier's pass (default normal): matrix probe, the posted description, or "
+        "the images named by --image",
+    )
+    parser.add_argument(
+        "--image", action="append", metavar="PATH", help="an image of an image pass, repeatable"
+    )

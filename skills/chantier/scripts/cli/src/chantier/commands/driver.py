@@ -6,6 +6,8 @@ import argparse
 from pathlib import Path
 
 from chantier.commands import no_pr as no_pr_commands
+from chantier.commands.body_check import log_drift
+from chantier.commands.brief_once import body_drift
 from chantier.commands.carry import handback_words
 from chantier.commands.chain_check import off_chain_lines
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
@@ -369,6 +371,9 @@ def _record_ready(
     lines = _ready_lines(repo, b.record, c, prepared, f"{gate} {note}")
     if reason:
         lines[-1] += f"; it was blocked: {reason}"
+    if drift := body_drift(repo, c):
+        log_drift(b, c.id, c.head, drift)
+        lines.append(f"note: {drift}")
     return [*lines, *local_run_reminder(repo, b, c, handed)]
 
 

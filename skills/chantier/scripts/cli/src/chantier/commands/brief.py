@@ -1,7 +1,13 @@
 """`chantier brief`: one role's whole start brief, written in the repository's git folder, and the
 short prompt that points at it. It reads the record, the planning folder, the retro critic's
 `--points` file and, for a Driver's `Team:` line, the review steps of the project's `chantier`
-section: it records nothing, renews no lease and appends no journal line. The roles it knows are
+section: it records nothing, renews no lease and appends no journal line, and runs no git write.
+It writes, besides the brief, only copies in a CR's `work/scratch/` (never published): for an
+inspector, the diff under review (`inspector-diff-<n>.patch`, untracked files included); for a
+verifier's description pass, the checked description (`pr-body.checked-<n>.md`), which `ship` and
+`handback` compare with `pr-body.md`. A repeat pass of the inspector or the verifier gets a delta
+block (`brief_once.py`), and `brief verifier` takes `--pass normal|matrix|description|image`. The
+roles it knows are
 data, read from `roles.yaml` (`roles_data`); the facts come from the builders `take`,
 `take stack`, `order qa` and `handoff` use."""
 
@@ -16,11 +22,13 @@ from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_folder import cr_folder
 from chantier.commands.brief_issue import issue_facts, session_title
+from chantier.commands.brief_once import check_pass_args, inspector_lines, verifier_lines
 from chantier.commands.brief_parts import card_files, host_rows, read_text
 from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_start import own_contract, start_block
-from chantier.commands.crs import batch_cr
+from chantier.commands.carry import head_base
+from chantier.commands.crs import batch_cr, cr_worktree
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.orders import qa_block, qa_default_branch
@@ -28,8 +36,9 @@ from chantier.core import leases
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.files import write_file
+from chantier.core.git import git
 from chantier.core.ids import normalize_cr
-from chantier.core.records import BatchRecord, read_events
+from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
 from chantier.driver_prompt import (
     DriverBlock,
@@ -161,10 +170,24 @@ def _cr_roles(
     head = unit_facts(repo, batch, d, c)
     writes = worker_writes(c, folder)
     lines = [*head, *role_contract_lines(host, role.name, read_starts(repo, host, d)[0]), writes]
+    if role.name == "inspector":
+        lines += inspector_lines(repo, c, _base_sha(repo, d, c))
+    elif role.name == "verifier":
+        lines += verifier_lines(repo, batch, c, args)
     title = shown_title(repo.store, c.title, folder)
     fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": repo.root.as_posix()}
     found = Facts(lines, fill, writes.removeprefix("writes: "), _worktree(head))
     return found, batch, host, d
+
+
+def _base_sha(repo: Repo, d: BatchRecord, c: CrEntry) -> str | None:
+    """The base the worktree's head sits on, None when there is no worktree or no base found."""
+    try:
+        wt = cr_worktree(c)
+    except ChantierError:
+        return None
+    found = head_base(repo, d, c, wt, git("rev-parse", "HEAD", cwd=wt, check=False))
+    return found.sha if found else None
 
 
 def _worktree(lines: list[str]) -> str | None:
@@ -295,6 +318,7 @@ def brief(args: argparse.Namespace) -> list[str]:
     role = _role(args.role)
     _check_words(role, args)
     check_points_word(role.name, args.points)
+    check_pass_args(role.name, args)
     repo = Repo.find(readonly=True)
     card, floor = card_files(role, args.cards)
     card_text, floor_text = read_text(card), read_text(floor)

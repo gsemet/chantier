@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import re
-import subprocess
 from pathlib import Path
 
-from chantier.commands.carry import _ancestor, base_keys, head_base, ship_carry
+from chantier.commands.body_check import body_notes, log_drift, stale_body_shas
+from chantier.commands.carry import _ancestor, base_keys, base_sha_key, head_base, ship_carry
 from chantier.commands.chain_check import check_chain, rebase_messages, refuse_off_chain
 from chantier.commands.crs import (
     batch_cr,
@@ -40,7 +39,6 @@ from chantier.stack_apart import refuse_out_of_stack
 from chantier.stacks import chain
 
 VERDICTS = ("VERIFIED", "NOT VERIFIED")
-HISTORY_CHARS = 120
 
 
 def verdict(args: argparse.Namespace) -> list[str]:
@@ -98,67 +96,6 @@ def _verify_note_gap(note: Path, head: str) -> str | None:
     if any(v.lower() == head.lower() for v in values):
         return None
     return f"its Head: line names {values[0][:7]}"
-
-
-def _stale_body_shas(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
-    """The lines of the posted PR body (`work/pr-body.md`) that name a commit of the worktree
-    which is not in the new head's history (a restack made it stale). Per line, the images first,
-    on every line (`STALE` and `carried from` lines included): the target of a Markdown image
-    (up to the first space or `)`) or the `src` of an HTML `<img>` that holds such a commit gives
-    one "shows an image from" line, and no other for that line. Then the text, the image URLs
-    removed: a line holding `STALE` is left out (the template's own mark), and the SHA right
-    after `carried from` (spaces, at most one backtick) is exempt by position, being the SHA the
-    proof came from; the same SHA elsewhere on the line is still checked. Read-only git."""
-    body = work(repo, c) / "pr-body.md"
-    if not body.is_file():
-        return []
-    found = []
-    for n, line in enumerate(read_text(body).splitlines(), 1):
-        text = line.strip()
-        if len(text) > HISTORY_CHARS:
-            text = text[: HISTORY_CHARS - 3] + "..."
-        urls = _IMAGE_MD.findall(line) + _IMAGE_HTML.findall(line)
-        tok = _stale_token(" ".join(urls), wt, head) if urls else None
-        if tok:
-            found.append(
-                f"pr-body.md line {n} shows an image from {tok[:7]}, not in "
-                f"{short_head(head)}'s history: attach it with the forge's CLI: {text}"
-            )
-            continue
-        if "STALE" in line:
-            continue
-        stripped = line
-        for url in urls:
-            stripped = stripped.replace(url, " ")
-        stripped = _CARRIED_FROM.sub("carried from ", stripped)
-        tok = _stale_token(stripped, wt, head)
-        if tok:
-            found.append(
-                f"pr-body.md line {n} names {tok[:7]}, not in {short_head(head)}'s history: {text}"
-            )
-    return found
-
-
-_IMAGE_MD = re.compile(r"!\[[^\]]*\]\(\s*<?([^\s)]+)")
-_IMAGE_HTML = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)", re.IGNORECASE)
-_CARRIED_FROM = re.compile(r"carried from[ \t]*`?[0-9a-f]{7,40}\b")
-
-
-def _stale_token(line: str, wt: Path, head: str) -> str | None:
-    """The first commit the text names that exists in the worktree and is not in the head. A token
-    of digits only (a PR number, a date) is not read as a commit."""
-    for tok in dict.fromkeys(re.findall(r"\b(?=[0-9a-f]{0,39}[a-f])[0-9a-f]{7,40}\b", line)):
-        if not git("rev-parse", "--verify", "--quiet", f"{tok}^{{commit}}", cwd=wt, check=False):
-            continue
-        ancestor = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", tok, head],
-            cwd=wt,
-            capture_output=True,
-            check=False,
-        )
-        if ancestor.returncode != 0:
-            return str(tok)
-    return None
 
 
 def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
@@ -267,7 +204,8 @@ def ship(args: argparse.Namespace) -> list[str]:
         gate_passed(events, head) or carry_at(events, head, "gate_from") or "gate_from" in carry
     ):
         off.append(f"no long gate passed at {short} (`chantier gate`)")
-    off += _stale_body_shas(repo, c, wt, head)
+    off += stale_body_shas(repo, c, wt, head)
+    said, drift = body_notes(repo, c)
     base, draft, shown = read_state(args.pr)  # the PR's base and draft on the forge, one read
     if base == repo.config["default_branch"] and draft is False:
         _refuse_foreign(_foreign_crs(repo, d, c, wt, head), c, args.pr, base, head)
@@ -281,13 +219,14 @@ def ship(args: argparse.Namespace) -> list[str]:
         if cleared:
             b.cr(c.id).unset("carries")
         found = {"pr": args.pr, "base": base or "", "head": head, "draft": draft, "off": off}
-        b.log("ship", c.id, **found, **extra)
+        b.log("ship", c.id, **found, **extra, **base_sha_key(repo, d, c, wt, head))
         if carry:
             b.log("carry", c.id, **carry)
+        log_drift(b, c.id, head, drift)
         record_own_phase(b, c.id, claimed, "ci", hold=args.hold)
     state = "draft not read" if draft is None else "draft" if draft else "out of draft"
     first = f"recorded {args.pr} ({shown or f'base {base}'}, head {short}, {state})"
-    return [first, *carry_lines, *(f"off: {x}" for x in off)]
+    return [first, *carry_lines, *(f"off: {x}" for x in off), *said]
 
 
 def stack(args: argparse.Namespace) -> list[str]:

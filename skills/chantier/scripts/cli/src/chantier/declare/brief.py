@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command, add_offered
+from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command, add_offered, add_pass
 
 HELP = (
     "write one role's start brief (its card, the floor, its unit's facts, its host rows (a "
     "worker's whole, the other roles' by name)) in the git folder and print the short prompt "
     "that points at it, then a `=== start` block (agent, model, escalation, effort, read from "
     "the configuration now); for the retro critic it reads the points file --points names; it "
-    "records nothing and renews no lease"
+    "records nothing and renews no lease; it saves, in the CR's work/scratch/, the diff an "
+    "inspector reviews and the description a verifier's description pass checks"
 )
 
 
@@ -34,6 +35,7 @@ def register(sub: Subparsers) -> None:
         help="read the card and the floor from this folder (<card's file name>, floor.md)",
     )
     add_offered(s)
+    add_pass(s)
     s.add_argument(
         "--points",
         metavar="FILE",

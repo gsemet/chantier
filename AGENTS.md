@@ -333,7 +333,7 @@
   Staff passes `--offered` limited to one entry of the study reviewer's list when the user picked
   that entry at a study's review ask, the pick being the yes for that model and that review; it reads the record,
   the configuration, the planning folder and, for the Retro critic, the points file `--points` names (in the planning folder or the
-  working folder, or at its absolute path), and records nothing; built on the user's answer simplify-cards-Q22 (F1,
+  working folder, or at its absolute path), and records nothing and runs no git write, but for the copies it saves in a CR's `work/scratch/` (never published): at `brief inspector`, the diff under review (`inspector-diff-<n>.patch`, untracked files included), and at `brief verifier --pass description`, the checked description (`pr-body.checked-<n>.md`), which `ship` and `handback` compare with `pr-body.md`, SHA marks apart (CR-640); built on the user's answer simplify-cards-Q22 (F1,
   F10, F19) and the measured start readings (a Driver 44 KB, the Foreman 144 KB).
   `models`: it prints each role's model and escalation lists per host and the layer that set
   each, and `models set` writes one role's whole list on one host (`--host` required, `--reset`
