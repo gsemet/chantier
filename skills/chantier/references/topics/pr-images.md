@@ -7,3 +7,4 @@ No image shows the user's username or home folder; every image you keep or uploa
 - Yours that fails: capture again with made-up paths. The Verifier's that fails: ask the Verifier again. None is kept or uploaded meanwhile.
 - The user's own screenshot (`evidence: <path>`) that fails: do not upload or copy it, keep its Known gap, and say why in a `note` and in the hand-back report.
 - A leak found after an upload: replace the image in the description with a clean capture and say in a `note` and the report that the old one was uploaded (PR, which image, which SHA); a removed attachment can stay reachable, so the user is told. The user's own screenshot: remove it from the description, put the Known gap back, say so. Nothing about the leak goes in the public PR.
+- An image attached after the description's one check gets a short `verifier` pass (`brief verifier <cr> --pass image`) on that image alone, not a description pass; one that fails is never left on the PR.

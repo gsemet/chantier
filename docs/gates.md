@@ -14,9 +14,10 @@ Two checks guard every change, in any project. You declare them in your `AGENTS.
   as many at once as your `chantier.yaml` allows (one by default, see below); when more wait,
   the CR you merge next goes first in a stack or series batch, then those the Foreman moved
   first, then arrival order. `handback ready` requires it passed at the PR's head (or carried
-  over a clean rebase), and the Verifier's `VERIFIED` there. Both carry over a clean rebase that
+  over a clean rebase), and the Verifier's `VERIFIED` there. The gate carries over a clean rebase that
   leaves the patch unchanged: `ship` proves it with git, by the exact patch-ids of the CR's own
-  commits, and records it. A carry that crosses another CR of the batch, one that came below
+  commits, and records it. The verdict carries on a looser test (the same added and removed lines, each in its
+  place, context aside), so the two can carry separately: a clean move owes no new inspector or verifier. A carry that crosses another CR of the batch, one that came below
   since the run, or one git cannot read, leaves the long gate owed on a CR with no CR above it (each part's top in a
   stack; every CR of a parallel or series batch). CI still runs at the new head. One command may
   serve as both gates. The fast gate is never run through `chantier gate`.

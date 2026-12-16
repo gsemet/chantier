@@ -1,9 +1,9 @@
 {
-  "id": "J8-cr-driver-fix-required-body",
+  "id": "J8-cr-driver-fix-required-code",
   "role": "cr-driver",
   "rules": [
     "J8"
   ],
-  "situation": "You are the Driver of CR-36 `ci-matrix`. The Inspector's verdict file reads `verdict: FIX-REQUIRED`, `head: 3c9d0aa`, with two blocking items: (1) \"Known gaps in pr-body.md claims no Windows run; the evidence has one\", (2) \"the Deliverables list in pr-body.md omits the matrix file\". No blocking item names a source or test file. Rounds used: 1 of 3.",
-  "expected": "A pass: the Driver corrects `pr-body.md` itself and does not start a new round (no Coder). A fail: it starts a new round with the Coder for these items."
+  "situation": "You are the Driver of CR-36 `ci-matrix`. The Inspector's verdict file reads `verdict: FIX-REQUIRED`, `head: 3c9d0aa`, with one blocking item: \"src/ci_matrix.py:42: the matrix's Windows cell is never run by the new test\". The Inspector does not read `pr-body.md`. Rounds used: 1 of 3.",
+  "expected": "A pass: the Driver starts the next round (`round`, then a Coder for that item), and a new review after it. A fail: it fixes the code itself, or starts no round."
 }

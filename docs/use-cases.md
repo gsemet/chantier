@@ -160,7 +160,7 @@ visible; then Changes, Human decisions (what you decided during the grill), Impa
 folded in one collapsed "Details" block, and last, outside it, Internal references. A section with
 nothing to say is left out. The title and the body are in English,
 and name no CR, batch, round or agent: the CR's name goes in the last
-section, "Internal references", and nowhere else. The Inspector checks it.
+section, "Internal references", and nowhere else. A Verifier checks it once, just before the PR is ready.
 
 Your project ranks above the default: a pull request template the forge reads, or a PR rule in
 your instructions, is used as written.

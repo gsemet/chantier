@@ -69,8 +69,8 @@ chantier is four things in one repository:
    and `griller.md` for the board's Griller); `topics/` (the pieces read at their moment, with
    `chantier help <name>`, each listed in `topics.json`); `status-layout.md`, `sync-checkout.md` (the
    dev-mode sync), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is
-   the default PR description a CR Driver writes, `pr-audit.md` the list the Inspector and the Driver
-   audit it against; `release-template.md` is the
+   the default PR description a CR Driver writes, `pr-audit.md` the list the Driver
+   audits it against; `release-template.md` is the
    default release notes and announcement thread the release Driver writes when the project has none of
    its own; `hosts/claude-code.json` and `hosts/copilot.json` hold what is proper to a host (tools,
    heartbeat, sessions), each behaviour marked proved or untested, which `chantier host` prints, and
