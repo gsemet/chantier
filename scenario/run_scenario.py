@@ -8790,8 +8790,8 @@ def hub_cycle(w: World) -> None:
     is read, and a `merged@1` line is appended for a PR it shows merged and the record does not."""
     code = ("import time\n"
             "from chantier.core.repo import Repo\n"
-            "from chantier.forge.cycle import Hub\n"
-            "Hub(Repo.find()).cycle(time.monotonic())\n")
+            "from chantier.forge.cycle import ForgeReader\n"
+            "ForgeReader(Repo.find()).cycle(time.monotonic())\n")
     p = subprocess.run([sys.executable, "-c", code], cwd=w.work, env=w.env, capture_output=True,
                        text=True, encoding="utf-8")
     check("the forge reader's cycle ran against the fake forge", p.returncode == 0, p.stderr[-300:])
