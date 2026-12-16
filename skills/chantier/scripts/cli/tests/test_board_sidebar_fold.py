@@ -45,3 +45,14 @@ def test_the_choice_goes_through_the_store_under_one_key_that_names_no_project()
     assert "applyFold();" in early and "localStorage" not in early
     index = _read("index.html")
     assert index.index("js/fold-early.js") < index.index("js/main.js")
+
+
+@pytest.mark.parametrize("path", ["css/sidebar.css"])
+def test_the_sidebars_fold_rules_are_scoped_to_its_head(path: str) -> None:
+    """A bare `.fold` rule would also size the PR columns' fold chevrons (27x17) as 36x36."""
+    css = _read(path)
+    selectors = re.findall(r"^([^{}/\n][^{}]*)\{", css, flags=re.M)
+    for selector in selectors:
+        for part in (p.strip() for p in selector.split(",")):
+            if re.search(r"\.fold\b(?!ed)", part):
+                assert part.startswith((".sidehead ", ".app.folded .sidehead ")), part
