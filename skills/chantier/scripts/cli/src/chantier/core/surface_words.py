@@ -11,7 +11,15 @@ from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 
 if TYPE_CHECKING:
-    from chantier.core.records import BatchRecord
+    from chantier.core.records import BatchRecord, EventRecord
+
+
+def _events(repo: Repo, d: BatchRecord, given: list[EventRecord] | None) -> list[EventRecord]:
+    """The batch's events: the caller's, else read from the batch's folder (a record or an
+    unreadable folder gives none)."""
+    from chantier.core.records import read_events  # noqa: PLC0415
+
+    return given if given is not None else read_events(repo.store, repo.batch_dir(d.id))
 
 
 def take_words(repo: Repo, d: BatchRecord, new_slot: bool) -> str:
@@ -23,7 +31,9 @@ def take_words(repo: Repo, d: BatchRecord, new_slot: bool) -> str:
     return f", surface {s.running} of {s.limit}" if s else ""
 
 
-def slots_view(repo: Repo, d: BatchRecord) -> dict[str, Any]:
+def slots_view(
+    repo: Repo, d: BatchRecord, events: list[EventRecord] | None = None
+) -> dict[str, Any]:
     """The `slots` figure of the board and the dashboard: the project's `taken` and `total`, and
     with a limit set the surface's (`running`, `limit`, `others` by project, `above`, and the
     live reservation's project and end) and the `reason` the free slot of the project is not
@@ -52,11 +62,11 @@ def slots_view(repo: Repo, d: BatchRecord) -> dict[str, Any]:
         "reserved_for": booked["project"] if booked else None,
         "until": booked["until"] if booked else None,
     }
-    out["reason"] = idle_text(repo, d, s)
+    out["reason"] = idle_text(repo, d, s, events)
     return out
 
 
-def status_lines(repo: Repo, d: BatchRecord) -> list[str]:
+def status_lines(repo: Repo, d: BatchRecord, events: list[EventRecord] | None = None) -> list[str]:
     """The `slots:` line of `status` when a limit is set, with the sentence that says why a free
     slot of the project is not filled; nothing with no limit."""
     from chantier import rails  # noqa: PLC0415
@@ -68,13 +78,19 @@ def status_lines(repo: Repo, d: BatchRecord) -> list[str]:
     if s is None:
         return []
     line = f"slots: {len(rails.held(d))} of {d.slots} held; surface {s.running} of {s.limit}"
-    why = idle_text(repo, d, s)
+    why = idle_text(repo, d, s, events)
     return [line, *([why] if why else [])]
 
 
-def idle_text(repo: Repo, d: BatchRecord, s: surface_slots.Surface | None = None) -> str | None:
+def idle_text(
+    repo: Repo,
+    d: BatchRecord,
+    s: surface_slots.Surface | None = None,
+    events: list[EventRecord] | None = None,
+) -> str | None:
     """The first sentence that says why the project's free slot is not filled, else None (no free
-    slot, or one the next `take` fills)."""
+    slot, or one the next `take` fills). A CR the budget does not stop is takeable by
+    `words.takeable`: the same list as `next`."""
     from chantier import rails  # noqa: PLC0415
     from chantier.status.words import next_to_start, waits  # noqa: PLC0415
 
@@ -87,13 +103,24 @@ def idle_text(repo: Repo, d: BatchRecord, s: surface_slots.Surface | None = None
             return str(e)
     if d.status == "paused":
         return "slots idle: the batch is paused"
-    if next_to_start(d) is None:
+    if next_to_start(d, _events(repo, d, events)) is None:
         queued = [c for c in d.crs if c.status == "queued"]
         if not queued:
             return "slots idle: no queued CR"
-        said = "; ".join(f"{c.id} waits for {', '.join(waits(d, c)) or 'its turn'}" for c in queued)
+        said = "; ".join(f"{c.id} {_why_not(d, c, waits(d, c))}" for c in queued)
         return f"slots idle: every queued CR waits: {said}"
     return _held_back(repo, d, s)
+
+
+def _why_not(d: BatchRecord, c: Any, waiting: list[str]) -> str:
+    """What a queued CR with nothing to start it waits for: its `after`, its hold, else its turn."""
+    from chantier import rails  # noqa: PLC0415
+
+    if waiting:
+        return f"waits for {', '.join(waiting)}"
+    if rails.is_held(c):
+        return f"is held (order {c.held}): only the user's `order unhold` releases it"
+    return "waits for its turn"
 
 
 def _held_back(repo: Repo, d: BatchRecord, s: surface_slots.Surface | None = None) -> str | None:
@@ -105,12 +132,16 @@ def _held_back(repo: Repo, d: BatchRecord, s: surface_slots.Surface | None = Non
         return None
 
 
-def take_held_back(repo: Repo, d: BatchRecord) -> str | None:
+def take_held_back(
+    repo: Repo, d: BatchRecord, events: list[EventRecord] | None = None
+) -> str | None:
     """The sentence when the project has a free slot and a CR ready that the surface holds back
     (`next` gives it in place of the `take` line), else None."""
     from chantier import rails  # noqa: PLC0415
     from chantier.status.words import next_to_start  # noqa: PLC0415
 
-    if d.status != "running" or not rails.slot_free(d) or next_to_start(d) is None:
+    if d.status != "running" or not rails.slot_free(d):
+        return None
+    if next_to_start(d, _events(repo, d, events)) is None:
         return None
     return _held_back(repo, d)

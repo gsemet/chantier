@@ -377,7 +377,7 @@ def dashboard_view(repo: Repo, paths: dict[str, Path]) -> dict[str, Any]:
                 "heartbeat": v["heartbeat"],
                 "heartbeat_stopped": v["heartbeat_stopped"],
                 "orders_pending": v["orders_pending"],
-                "slots": surface_words.slots_view(repo, d),
+                "slots": surface_words.slots_view(repo, d, events),
                 "mode": v["mode"],
                 "crs": [_row(repo, d, c, start, events) for c in active],
                 **batch_figures(repo, d, start),

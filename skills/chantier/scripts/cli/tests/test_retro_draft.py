@@ -160,7 +160,8 @@ def test_the_window_is_the_current_pause_unless_since_says(
     assert code == 0, err
     assert out[0].startswith(f"retro draft: batch-01, {first} (")
     assert out[1] == "cost: not read (no Foreman transcript recorded: the Foreman runs x)"
-    assert out[2] == OPEN_LINE and END_LINE in out
+    assert out[2].startswith("idle slots:")  # after the cost line, before the draft
+    assert OPEN_LINE in out[3:] and END_LINE in out
     assert out[-1].startswith("next: judge each point")
     if crs:
         point = next(x for x in out if x.startswith("- [<tag>] "))
@@ -245,7 +246,8 @@ def test_write_appends_after_the_authors_text_once(
     assert data.startswith(original + sep) and rest.startswith(OPEN_LINE.encode())
     assert data.count(OPEN_LINE.encode()) == 1 and END_LINE.encode() in rest
     lines = rest.decode().splitlines()
-    assert lines[3].startswith("- [<tag>] CR-3: long gate") and tuple(lines[4:7]) == FIELDS
+    assert lines[3].startswith("idle slots:")  # the facts go into the draft with --write
+    assert lines[5].startswith("- [<tag>] CR-3: long gate") and tuple(lines[6:9]) == FIELDS
     assert {k: v for k, v in planning(repo).items() if k != "4-batch/retro.md"} == before
     code, _, err = run(chantier, "--write", "--epoch", 1)
     assert code == EXIT_PRECONDITION and "retro draft --epoch 1" in err

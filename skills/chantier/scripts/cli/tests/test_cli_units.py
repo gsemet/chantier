@@ -172,12 +172,12 @@ def test_next_to_start_is_the_queued_cr_of_the_lowest_order_with_nothing_to_wait
         ]
         return BatchRecord(mode=mode, crs=crs, **more)
 
-    assert next_to_start(batch()) == "CR-3"  # CR-2 waits for CR-1
-    assert next_to_start(batch("series")) is None  # a series waits for its predecessor
-    assert next_to_start(batch(budget_usd=1, spent_usd=2)) is None  # the budget is spent
+    assert next_to_start(batch(), []) == "CR-3"  # CR-2 waits for CR-1
+    assert next_to_start(batch("series"), []) is None  # a series waits for its predecessor
+    assert next_to_start(batch(budget_usd=1, spent_usd=2), []) is None  # the budget is spent
     d = batch()
     d.crs[0].status = "merged"
-    assert next_to_start(d) == "CR-2"
+    assert next_to_start(d, []) == "CR-2"
 
 
 @pytest.mark.parametrize(

@@ -26,7 +26,7 @@ from chantier.stack_words import (
 )
 from chantier.stacks import chain, forming, needed
 from chantier.status.release_due import done_releases, marked_restacks, moved_restacks, restacks
-from chantier.status.words import parked_reason, unheld, waits, waits_on
+from chantier.status.words import parked_reason, takeable, unheld, waits, waits_on
 
 NOT_DUE = "delivery final, not due"
 TOPIC = "stack-final"
@@ -52,36 +52,44 @@ def _take_stack_owed(d: BatchRecord) -> bool:
 
 def can_start(d: BatchRecord, c: CrEntry) -> bool:
     """A queued CR `take` would accept once a slot is free: no `order slots 0`, no budget spent,
-    nothing it waits for, no release amount spent."""
+    nothing it waits for, not held, no release amount spent."""
     return (
         c.status == "queued"
         and d.slots > 0
         and not over_budget(d)
+        and not is_held(c)
         and not waits(d, c)
         and not over_amount(d, c)
     )
 
 
-def comes_back(c: CrEntry) -> bool:
+def comes_back(c: CrEntry, cleared: set[str]) -> bool:
     """A blocked CR that comes back with nobody's word: a `waits:` reason or an open pipeline wait,
-    an `unheld:` CR to take back, a parked CR whose wait is cleared."""
+    an `unheld:` CR to take back, a parked CR whose wait is cleared, or a cleared CR of any ground
+    (`words.takeable`: `cleared` holds their ids)."""
     if c.status != "blocked" or is_held(c):
         return False
     pipeline = any(w["type"] == "pipeline" for w in open_counted(c))
     parked = parked_reason(c) and not open_counted(c)
-    return waits_on(c) or unheld(c) or pipeline or parked
+    return waits_on(c) or unheld(c) or pipeline or parked or c.id in cleared
 
 
-def moving(d: BatchRecord) -> bool:
+def _cleared(d: BatchRecord, events: list[EventRecord]) -> set[str]:
+    return {x.cr for x in takeable(d, events) if x.why != "queued"}
+
+
+def moving(d: BatchRecord, events: list[EventRecord]) -> bool:
     """Some CR is working, can start or comes back: the batch can still move."""
-    return any(c.status == "working" or can_start(d, c) or comes_back(c) for c in d.crs)
+    cleared = _cleared(d, events)
+    return any(c.status == "working" or can_start(d, c) or comes_back(c, cleared) for c in d.crs)
 
 
-def complete(d: BatchRecord) -> bool:
+def complete(d: BatchRecord, events: list[EventRecord]) -> bool:
     """Every CR of the chain has handed back ready (a release included) and no parked CR whose
     wait is cleared is about to come back into it."""
     order = chain(d)
-    back = any(c.status == "blocked" and is_parked(c) and comes_back(c) for c in d.crs)
+    cleared = _cleared(d, events)
+    back = any(c.status == "blocked" and is_parked(c) and comes_back(c, cleared) for c in d.crs)
     return bool(order) and all(c.status == "ready" for c in order) and not back
 
 
@@ -90,7 +98,7 @@ def holds(d: BatchRecord, events: list[EventRecord]) -> bool:
     restack owed, and the stack is complete or nothing more can move. False outside `final`."""
     if not is_final(d) or d.stack_agent or _take_stack_owed(d) or _restacks_owed(d, events):
         return False
-    return complete(d) or not moving(d)
+    return complete(d, events) or not moving(d, events)
 
 
 class Final(NamedTuple):
@@ -224,7 +232,7 @@ def reading(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> Final:
     delivery): the predicate, the mergeable part and what it holds back."""
     order = chain(d)
     part = mergeable(repo, d)
-    done = complete(d)
+    done = complete(d, events)
     after = _after(d, part)
     return Final(
         holds(d, events),

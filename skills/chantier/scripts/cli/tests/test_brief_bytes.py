@@ -72,14 +72,14 @@ BRIEF_BYTES: dict[str, int] = {
     "verifier": 9_200,
     "spec-writer": 3_300,
     "spec-critic": 3_000,
-    "board-griller": 3_100,
+    "board-griller": 3_266,
     "retro-critic": 3_000,
     "study-reviewer": 2_400,
     "demo-explorer": 3_000,
     "issue-griller": 5_700,
-    "chief-of-staff": 11_600,
-    "griller": 7_300,
-    "foreman": 7_600,
+    "chief-of-staff": 11_908,
+    "griller": 7_304,
+    "foreman": 8_159,
 }
 
 

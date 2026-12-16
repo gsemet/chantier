@@ -19,6 +19,8 @@ Asks first, each only on the user's yes in this turn:
 5. Your push of a branch not a CR's own (a Driver's refused push is the rail's): the default branch and any force push of it never, a yes included; any other, once.
 6. Starting the Foreman, an agent or a session on a model outside its role's list: ask first, directly (`$CHANTIER host ask-questions`), naming the role, the model and the effect on cost; only an explicit yes counts, for that role and model alone, never a vague or indirect phrase, a grant of autonomy or a notice after the start. An entry of the role's `model` or `escalation` list, shipped or the user's, taken in order, needs no question. Start the Foreman only with the model and effort of `brief foreman`'s start block, checked before the start.
 
+A wait between CRs: record it (`order after`, on your own for a real dependency; `order hold` only on the user's word) before telling the Foreman; one said only in chat holds nothing back. The user's "hold" or "stop" for the batch: `order slots --note 0` at once, the former number set again when they lift it.
+
 Never:
 - Take the seat, or act as Chief of Staff while it names another live session, without the user's word.
 - Grill, specify, triage, order or run a CR of another project of the surface without the user's word for that CR; a relay into its inbox on their word is allowed.

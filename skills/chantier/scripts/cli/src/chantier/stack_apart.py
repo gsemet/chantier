@@ -122,7 +122,8 @@ def parked_lines(b_data: BatchRecord) -> list[str]:
 def held_lines(b_data: BatchRecord, repo: Repo) -> list[str]:
     """One `status` line per held CR, in order: a ready CR held in a stack (where it sits and how
     it comes back), or a CR held while it was live (out of the slots, with the CRs that wait with
-    it). An unheld CR still `blocked` is not held: its row says so."""
+    it), or a queued CR held before any start (out of the order). An unheld CR still `blocked` is
+    not held: its row says so."""
     default: str = repo.config["default_branch"]
     lines = []
     for c in sorted(b_data.crs, key=lambda x: x.order):
@@ -137,6 +138,12 @@ def held_lines(b_data: BatchRecord, repo: Repo) -> list[str]:
         waiting = [x.id for x in dependents(b_data.crs, c, b_data.mode)]
         tail = f"; waiting with it: {', '.join(waiting)}" if waiting else ""
         where = " and the stack" if b_data.mode == "stack" else ""
+        if c.status == "queued":
+            lines.append(
+                f"held: {c.id} (order {c.held}), queued, out of the order{where}: only the "
+                f"user's `order unhold {c.id}` brings it back{tail}"
+            )
+            continue
         lines.append(
             f"held: {c.id} (order {c.held}), was working, out of the slots{where}: only the "
             f"user's `order unhold {c.id}` brings it back{tail}"

@@ -18,6 +18,7 @@ from chantier.stacks import chain, forming, needed, stack_due, standing
 from chantier.status.release_due import freed_since
 
 OVERDUE_MIN = 30  # minutes a due `take stack` waits before `status` calls the stack overdue
+IDLE_MIN = 20  # minutes a slot stands free with a CR takeable before the watcher calls it idle
 TAKE_STACK = "`take stack --epoch <n>`"
 
 
@@ -30,7 +31,10 @@ def _named(crs: Sequence[CrEntry]) -> str:
 def take_stack_words(due: Sequence[CrEntry]) -> str:
     """The words of a due `take stack`, as `status` (after `stack: `), `next` and `judge` print
     them, naming each CR's PR."""
-    return f"take stack now: {_named(due)} ready with a PR, not stacked yet ({TAKE_STACK})"
+    return (
+        f"take stack now: {_named(due)} ready with a PR, not stacked yet ({TAKE_STACK}); "
+        "it holds no slot: start it now, even with every slot held"
+    )
 
 
 def _took_at(events: list[EventRecord]) -> str | None:
@@ -87,6 +91,54 @@ def overdue(
         return None
     late = clock.parse(now) - clock.parse(since) >= timedelta(minutes=OVERDUE_MIN)
     return (due, since) if late else None
+
+
+def stopped(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> bool:
+    """Something keeps a free slot unfilled on purpose: the surface holds the project back, the
+    batch's budget is spent, or a CR's release amount is. The watcher times `IDLE_MIN` again from
+    the moment it sees this gone."""
+    from chantier.core import surface_words  # noqa: PLC0415 - it imports the status words
+    from chantier.core.releases import over_amount  # noqa: PLC0415
+    from chantier.rails import over_budget  # noqa: PLC0415
+
+    if over_budget(d) or surface_words.take_held_back(repo, d, events):
+        return True
+    return any(over_amount(d, c) for c in d.crs if c.status in {"queued", "blocked"})
+
+
+def idle(
+    repo: Repo,
+    d: BatchRecord,
+    events: list[EventRecord],
+    now: str,
+    gone_at: str | None = None,
+) -> tuple[list[str], str] | None:
+    """The takeable CRs and the time the slot began standing idle, once `IDLE_MIN` minutes have
+    passed since, else None. Idle: the batch runs, a slot is free, a CR is takeable
+    (`words.takeable`) and nothing `stopped` keeps it. It began where the events' replay
+    (`core/idle_slots`) says (the last event's time when the replay finds none), and no earlier
+    than `gone_at`, when a stop was seen gone."""
+    from chantier.core import idle_slots, surface_inputs  # noqa: PLC0415
+    from chantier.rails import slot_free  # noqa: PLC0415
+    from chantier.status.words import takeable  # noqa: PLC0415
+
+    if d.status != "running" or not slot_free(d) or stopped(repo, d, events):
+        return None
+    found = takeable(d, events)
+    if not found:
+        return None
+    given = surface_inputs.for_batch(repo, d)
+    episode = idle_slots.open_since(idle_slots.episodes(d, events, given, now), now)
+    since = episode.start if episode else events[-1].t if events else now
+    since = max(since, gone_at or "")
+    if clock.parse(now) - clock.parse(since) < timedelta(minutes=IDLE_MIN):
+        return None
+    return [x.cr for x in found], since
+
+
+def idle_words(crs: Sequence[str], since: str) -> str:
+    """`slot idle since <HH:MM>: <crs> takeable` (local time), the line's words."""
+    return f"slot idle since {clock.local_hhmm(since)}: {', '.join(crs)} takeable"
 
 
 def overdue_words(crs: Sequence[CrEntry], since: str) -> str:

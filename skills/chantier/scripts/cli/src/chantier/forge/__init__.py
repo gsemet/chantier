@@ -19,7 +19,8 @@ starts no server (the seat is the Chief of Staff's), and ends when the batch rec
 Foreman or closes, never on the seat. The Chief of Staff's watcher (never the Foreman's) also
 reads the open batch's record and events every 10 s and tells, once per CR and run, a stack
 overdue: a running stack batch's `take stack` due 30 minutes with no stack driver recorded
-(`watch_stack.py`, `stack_upkeep.overdue`); it records nothing and appends no journal line. Each
+(`watch_stack.py`, `stack_upkeep.overdue`), and a slot idle 20 minutes with a CR takeable
+(`stack_upkeep.idle`, any batch mode); it records nothing and appends no journal line. Each
 watcher holds a lock of its own per project and session
 (`chantier/watch-<project>/<session>.lock`, `lock.py`); `status`, `open`, `take`, `order`
 and the switch to direct mode read it to print the `watch: not running` line

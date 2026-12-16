@@ -30,6 +30,11 @@ def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:
             "Parked: its wait is cleared.",
             "The Foreman takes it back, before any queued CR.",
         )
+    if c.status == "queued" and is_held(c):
+        return (
+            f"Held by the user (order {c.held}): queued, out of the order.",
+            "The user's `order unhold`, through the Chief of Staff.",
+        )
     if c.status == "blocked" and is_held(c):
         where = " and the stack" if d.mode == "stack" else ""
         return (

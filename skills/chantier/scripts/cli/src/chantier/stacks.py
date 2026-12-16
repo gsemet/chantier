@@ -44,7 +44,7 @@ def refuse_held(c: CrEntry) -> None:
 
 def held_text(c: CrEntry) -> str:
     """What a held CR waits for: its way back, the user's `order unhold`."""
-    where = " out of the stack" if c.status == "ready" else ""
+    where = {"ready": " out of the stack", "queued": ", queued, out of the order"}.get(c.status, "")
     return f"held{where} (order {c.held}): `order unhold {c.id}`"
 
 

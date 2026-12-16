@@ -255,7 +255,13 @@ minutes with no stack driver recorded, told once per CR and run with its next bl
 the events it gathered and counted among the lines that wake, with no journal line, nothing recorded
 in a batch and no message to an agent (built on the owner's answers stack-upkeep-Q3 and
 stack-overdue-wake-Q1 (2026-12-02), with no measured cost: batch-33's 5 h 50 with no stack driver
-through about 23 Foreman heartbeats); it ends when the project's seat is another session's (the
+through about 23 Foreman heartbeats), and one `watch: slot idle since <HH:MM>: <crs> takeable; ...`
+line for a running batch whose slot has stood free for 20 minutes while a CR could be taken and
+nothing stopped it (no surface hold-back, budget stop or amount stop), told once per episode and run,
+in memory only, with no journal line, nothing recorded and no message to an agent; it reads the same
+files, and the files of the surface's limit (`surface_inputs.for_batch`) (built on the user's answers
+free-slots-Q4 and Q8 (2026-12-16), with batch-36's 6 h 09 of idle slots as its measure); it ends
+when the project's seat is another session's (the
 Foreman's watcher never ends on the seat: it ends when the batch no longer records its session as
 its Foreman or closes), and, while no batch of the project runs and none is paused with a PR the
 record holds neither merged, done, cancelled nor abandoned, 2 h after the latest of its start, its
@@ -397,7 +403,7 @@ the user's answers simplify-cards-Q18 and Q22 (the tools first, child 15 of the 
 
 ### `next`
 
-`next`: read-only advice: the steering session's due list (`next --epoch`), a CR's next step (`next
+`next`: read-only advice: the steering session's due list (`next --epoch`, which names every takeable CR, cleared ones first), a CR's next step (`next
 <cr> --lease`) and the Chief of Staff's view (plain `next`), and the one `next:` line that `round`,
 `gate`, `push`, `ship`, `verdict`, `handback`, `order merged`, `order accept` and `order done` print
 from the same function; it records nothing (but its issue reminders may write `issues.json`: a moved
@@ -479,11 +485,13 @@ with no measured cost.
 ### `retro draft`
 
 `retro draft`: it drafts the batch's retro points from the batch's `events.jsonl` (asks, refusals,
-blocks, Driver restarts, red long gates) and, from the spend `cost` reads, the CRs' cost outliers,
-each point with the `home:`, `count:` and `why not code:` fields left for its author; it prints the
+blocks, Driver restarts, red long gates) and, from the spend `cost` reads, the CRs' cost outliers and the
+time the slots stood idle (`idle slots:`, from the batch's events and, through
+`surface_inputs.for_batch`, the surface root's `chantier.yaml`, the open batch's `batch.json` and
+`events.jsonl` of the surface's other projects and each project's `forge-journal.jsonl`), each point with the `home:`, `count:` and `why not code:` fields left for its author; it prints the
 draft, or, with `--write`, appends it to `4-batch/retro.md` only when that file has no draft
 section, never touching the author's text; it reads no forge, runs no git, logs no event and files
-no point; built on the user's answers simplify-cards-Q9 (M5) and Q22 (F14), with no measured cost.
+no point; built on the user's answers simplify-cards-Q9 (M5) and Q22 (F14) and free-slots-Q6, with no measured cost.
 
 ### `live`
 

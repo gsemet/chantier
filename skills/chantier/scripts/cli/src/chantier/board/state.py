@@ -124,7 +124,7 @@ def _batch(repo: Repo, d: BatchRecord, folder: Path, events: list[EventRecord]) 
         "default_branch": repo.config["default_branch"],
         "max_rounds": (d.settings or BatchSettings()).max_rounds,
         "steering_wake_min": steering_wake_min(d),
-        "slots": surface_words.slots_view(repo, d),
+        "slots": surface_words.slots_view(repo, d, events),
         "cost_at": costs[-1] if costs else None,
         "crs": rows,
         "timeline": timeline(events, d.crs, surface_inputs.for_batch(repo, d)),

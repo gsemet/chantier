@@ -60,7 +60,7 @@ the previous one's branch, and a stack driver makes one native stack afterwards,
 
 The orders of Foreman mode that act on the batch itself work the same: drop a CR, a note on a CR,
 "I merged #42", more rounds, slots or budget, and a hold ("Hold" sets the slots to 0, "Resume"
-gives a number back), and holding one CR out of the order (`order hold`, then `order unhold`). `order qa` does not, as above.
+gives a number back), and holding one CR, live or queued, out of the order (`order hold`, then `order unhold`). `order qa` does not, as above.
 
 ## When the batch is paused, and when you close it
 
