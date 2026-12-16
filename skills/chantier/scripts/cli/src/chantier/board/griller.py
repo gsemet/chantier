@@ -1,7 +1,7 @@
 """The board's Griller: the conversations and the runs of the headless host CLI the Chantier Board
-starts for a CR of the inbox, the backlog or `3-ready` (AGENTS.md, the fourth exception of the
-Chantier Board). One conversation per (project, item), kept in memory; one run per message, resumed
-from the run before; at most one running turn on the server.
+starts for a CR of the inbox, the backlog or `3-ready` (`CONSTITUTION.md`, the fourth exception of
+the Chantier Board). One conversation per (project, item), kept in memory; one run per message,
+resumed from the run before; at most one running turn on the server.
 
 The host side (`Run`, `HEADLESS`, the seam `command(run)` and `environment(run)` that a test
 replaces, `availability`) is in `griller_host.py`; the child process, its standard input, the exit

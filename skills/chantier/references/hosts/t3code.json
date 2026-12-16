@@ -129,7 +129,7 @@
       "means": [
         "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
         "`target: {providerInstanceId, model}` for the printed pair, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
-        "Driver's whole first call in chantier's repo: 62-69k tokens, host text 45-52k; no `delegate_task` setting lowers it: `docs/proofs/t3code.md#start-driver`.",
+        "Driver's first call in chantier's repo, before the shorter `AGENTS.md`: 69.9k tokens; no setting cuts it: `docs/proofs/t3code.md#start-driver`.",
         "A worker (demo explorer too), brief unchanged: ways below; no `chantier:<role>` type: native subagent (never tried here), else `delegate_task`; note which."
       ],
       "ways": [

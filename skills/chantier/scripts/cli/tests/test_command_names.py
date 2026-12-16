@@ -63,7 +63,16 @@ def _texts() -> list[Path]:
         root / "roles.yaml",
         *ROOT.glob("agents/**/*.md"),
         *ROOT.glob("com.github.copilot/agents/**/*.md"),
-        *[ROOT / n for n in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "evals/README.md")],
+        *[
+            ROOT / n
+            for n in (
+                "AGENTS.md",
+                "CONSTITUTION.md",
+                "CONTRIBUTING.md",
+                "README.md",
+                "evals/README.md",
+            )
+        ],
         ROOT / "scenario" / "README.md",
         ROOT / "config" / "chantier.defaults.yml",
         *(p for p in ROOT.glob("docs/**/*.md") if "release-notes" not in p.parts),

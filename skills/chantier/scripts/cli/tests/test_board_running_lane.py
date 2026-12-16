@@ -219,7 +219,7 @@ def test_the_shipped_files_name_the_lane() -> None:
         assert all(f"'triage.{k}'" in web[name] for k in keys)
         assert "state_specifying" not in web[name] and "state_written" not in web[name]
         assert "'triage.running'" not in web[name] and "'triage.idle'" not in web[name]
-    agents = (PLUGIN_ROOT / "AGENTS.md").read_text("utf-8")
+    agents = (PLUGIN_ROOT / "CONSTITUTION.md").read_text("utf-8")
     assert "action `running-batch`" in agents and "writes no file in the CR's folder" in agents
     cards = PLUGIN_ROOT / "skills/chantier/references"
     for card in ("griller-skill.md", "topics/where-cr-goes.md"):

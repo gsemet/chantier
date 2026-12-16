@@ -384,6 +384,6 @@ def test_the_cards_and_the_rules_name_the_seatless_watcher() -> None:
     for name in ("seat", "board"):
         assert "seatless watcher" in _words(references / "topics" / f"{name}.md")
     assert "a seatless watcher started" in _words(references / "topics" / "watcher.md")
-    rules = _words(PLUGIN_ROOT / "AGENTS.md")
+    rules = _words(PLUGIN_ROOT / "CONSTITUTION.md")
     assert "or by a seatless watcher (`watch --no-seat`)" in rules
     assert "its second sender is that take-over" in rules
