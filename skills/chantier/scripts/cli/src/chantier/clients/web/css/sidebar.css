@@ -109,7 +109,7 @@
   min-width: 0;
 }
 
-.fold {
+.sidehead .fold {
   display: grid;
   place-items: center;
   flex: none;
@@ -121,7 +121,7 @@
   color: var(--ink3);
 }
 
-.fold:hover {
+.sidehead .fold:hover {
   background: var(--side-hover);
 }
 
