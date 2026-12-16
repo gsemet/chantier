@@ -8328,7 +8328,8 @@ def stack_upkeep(w: World, cr: str, edit_batch: Callable[..., None],
     check("one CR handed back ready with a PR beside a standing stack makes a `take stack` due, "
           "naming the CR and its PR (CR-553)",
           beside == [f"stack: take stack now: {cr} ({pr}) ready with a PR, not stacked yet "
-                     "(`take stack --epoch <n>`)"], str(beside))
+                     "(`take stack --epoch <n>`); it holds no slot: start it now, even with every slot "
+                     "held"], str(beside))
     path = w.folder() / "events.jsonl"
     kept = path.read_text(encoding="utf-8")
     events = [json.loads(e) for e in kept.splitlines()]
@@ -8447,7 +8448,8 @@ def stack_batch(w: World) -> None:
     check("`status` prints one `stack: take stack now:` line naming the ready CRs in order and "
           "their PRs when a stack is due (CR-337, CR-534, CR-553)",
           due == [f"stack: take stack now: {one}, {two}, {three} ({prs}) ready with a PR, not "
-                  "stacked yet (`take stack --epoch <n>`)"], str(due))
+                  "stacked yet (`take stack --epoch <n>`); it holds no slot: start it now, even with "
+                  "every slot held"], str(due))
     w.chantier("agents", "set", "stack", "agent-stack", "--epoch", 1)
     held = trigger()
     _, driven = w.chantier("status", "--refresh", "--epoch", 1, expect=None)
@@ -11276,8 +11278,8 @@ def hold_live(w: World) -> None:
               code == 0 and w.cr(a)["status"] == "queued" and "held" not in w.cr(a)
               and any("queued again" in x for x in out), str(out))
         _, out = w.chantier("next", "--epoch", 1)
-        check(f"a {mode} batch: `next` names both CRs, the first one first",
-              any(f"{a}, {b}" in x for x in out), str(out))
+        check(f"a {mode} batch: `next` names both CRs, the unheld one after the other",
+              any(f"{b}, {a}" in x for x in out), str(out))
     w.env.pop("CHANTIER_BATCH", None)
 
 
