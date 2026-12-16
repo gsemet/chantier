@@ -24,7 +24,7 @@ import { dot, pill } from './ui/writer.js';
 import { bindWriter } from './ui/writer-events.js';
 import { batchMode } from './views/batch-head.js';
 import { topicIds } from './views/help-topics.js';
-import { ids, overviewIds } from './views/registry.js';
+import { ids, overviewIds, projectViewIds } from './views/registry.js';
 
 const RETRY_MS = 5000;
 
@@ -117,6 +117,17 @@ const goOnClick = (body, selector, place) =>
     guarded((_, el) => go(place(el))),
   );
 
+// The title of a Batches column is a link: a plain click goes through the same guard as the others,
+// the middle click and "open in a new tab" keep the browser's own.
+function listenToBatchLinks(body) {
+  delegate(body, 'click', '[data-batch-open]', (event, el) => {
+    if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey) return;
+    if (event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    confirmLeave().then((ok) => ok && go({ project: el.dataset.batchOpen, view: 'batch' }));
+  });
+}
+
 function listenToFrame() {
   const body = document.body;
   delegate(
@@ -144,6 +155,7 @@ function listenToFrame() {
       go(toAll ? { project: ALL, view: overviewIds()[0] } : { project: el.dataset.project });
     }),
   );
+  listenToBatchLinks(body);
   goOnClick(body, '[data-batch-go]', (el) => ({ batch: el.dataset.batchGo || null }));
   goOnClick(body, '[data-tab]', (el) => ({ tab: el.dataset.tab }));
   delegate(
@@ -202,7 +214,7 @@ async function boot() {
 }
 
 setLanguage(pick(new URLSearchParams(location.search).get('lang')));
-configure(ids(), overviewIds(), topicIds());
+configure(ids(), overviewIds(), topicIds(), projectViewIds());
 listenToFrame();
 bindScroll($('.main'), $('#head'));
 subscribe(draw);

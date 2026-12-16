@@ -52,7 +52,14 @@ def test_dashboard_shows_on_all_projects_between_history_and_help() -> None:
         for block in re.findall(r"\{\s*id: '\w+'[^}]*\}", text)
         if "overview" in block and (found := re.search(r"id: '(\w+)'", block))
     ]
-    assert shown == ["home", "inbox", "history", "dashboard", "help"]  # Home, Notifications, ...
+    assert shown == [
+        "home",
+        "inbox",
+        "batches",
+        "history",
+        "dashboard",
+        "help",
+    ]  # Home, Notifications, ...
     assert "nav.dashboard" in entry.group()
 
 

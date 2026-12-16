@@ -73,12 +73,12 @@ function spark(c, now) {
   return html`<span class="spark ${tone}" title="${t('batch.changed_ago', { age: age(at, now) })}">${icon('spark')}</span>`;
 }
 
-const node = (c, batch, now) =>
+const node = (c, batch, now, scope) =>
   card({
     classes: 'node',
     variants: ['compact', 'lite'],
     priority: c.stage,
-    attrs: html`data-id="${c.cr}" ${opener(crKey(c), 'node-')}`,
+    attrs: html`data-id="${c.cr}" ${opener(crKey(c), `${scope}node-`)}`,
     top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span>${spark(c, now)}${badge(c)}`,
     title: title(c.title),
     body: c.phase ? html`<div class="np" title="${t('step')}">${c.phase}</div>` : '',
@@ -106,12 +106,14 @@ const band = ([id, , key], rows, draw) =>
   html`<section class="band" data-band="${id}"><div class="bandh">${t(key)}</div>${rows.map(draw)}</section>`;
 
 // The graph of the live batch's rows, or of a closed record's (`recorded`: rows from `recordRows`).
-export function graphBlock(rows, batch, now, recorded = false) {
-  const draw = recorded ? recordedNode : (c) => node(c, batch, now);
-  const hint = recorded ? '' : html`<p class="note">${t('batch.graph_hover')}</p>`;
+// `scope` prefixes the keys a page that holds several graphs needs unique (the Batches page: the
+// project's id); a scoped graph has no hover hint.
+export function graphBlock(rows, batch, now, recorded = false, scope = '') {
+  const draw = recorded ? recordedNode : (c) => node(c, batch, now, scope);
+  const hint = recorded || scope ? '' : html`<p class="note">${t('batch.graph_hover')}</p>`;
   const all = ordered(rows);
   const bands = BANDS.map((b) => [b, all.filter(b[1])]).filter(([, r]) => r.length);
-  return html`<div class="gscroll"><div class="graph" data-key="graph"><svg class="edges" aria-hidden="true"></svg>${bands.map(([b, r]) => band(b, r, draw))}<svg class="edges top" aria-hidden="true"></svg></div></div>${hint}`;
+  return html`<div class="gscroll"><div class="graph" data-key="${scope}graph"><svg class="edges" aria-hidden="true"></svg>${bands.map(([b, r]) => band(b, r, draw))}<svg class="edges top" aria-hidden="true"></svg></div></div>${hint}`;
 }
 
 const LANE = 10; // the room between two lanes of arrows, at most
@@ -174,12 +176,19 @@ function lanes(spans) {
 export const marker = () =>
   html`<defs><marker id="ar" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"></path></marker></defs>`;
 
-let lit = null;
+// The CR lit, per root: a root that holds one graph of a page has the one slot; a column of the
+// Batches page names its own (`data-col`), so the same CR number in two projects lights in one.
+const LIT = new Map();
+const slot = (root) => root.dataset?.col ?? '';
+
+// Forget every light (a page that held several graphs is left).
+export const forgetLight = () => LIT.clear();
 
 // Light a CR and its neighbours, or clear the light with `null`. The lit arrows and heads are copied
 // into the top layer, when the root holds one.
 export function light(root, rows, id) {
-  lit = id;
+  if (id) LIT.set(slot(root), id);
+  else LIT.delete(slot(root));
   const near = id ? related(rows, id) : null;
   for (const n of $$('[data-id]', root)) {
     cardMark(n, 'dim', Boolean(near) && !near.has(n.dataset.id));
@@ -210,7 +219,7 @@ function lightEdges(root, id) {
 
 // Put the light in force back after a redraw (the Gantt's).
 export function relight(root, rows) {
-  if (lit) light(root, rows, lit);
+  if (LIT.has(slot(root))) light(root, rows, LIT.get(slot(root)));
 }
 
 // Draw the arrows of the open waits, the reduction of the waits among the CRs not finished; the
@@ -253,7 +262,7 @@ export function drawEdges(root, rows) {
     svg,
     html`${pairs.map(([a, b], i) => path(a, b, at[i], x(lane[i])))}${targets.map((b) => head(graph, b))}`,
   );
-  if (lit) light(root, rows, lit);
+  if (LIT.has(slot(root))) light(root, rows, LIT.get(slot(root)));
 }
 
 // Hover and focus light a CR; leaving it clears. `rows` is read when the event fires.
@@ -270,6 +279,6 @@ export function bindLight(root, rowsNow) {
   ];
   return () => {
     for (const stop of stops) stop();
-    lit = null;
+    LIT.delete(slot(root));
   };
 }

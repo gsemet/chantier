@@ -21,6 +21,7 @@ export default {
   'nav.inbox': 'Notifications',
   'nav.help': 'Help',
   'nav.batch': 'Batch',
+  'nav.batches': 'Batches',
   'nav.costs': 'Costs',
   'nav.dashboard': 'Dashboard',
   'nav.config': 'Configuration',

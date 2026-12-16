@@ -101,4 +101,11 @@ export default {
   'batchnav.prev': 'Previous batch',
   'batchnav.next': 'Next batch',
   'batchnav.latest': 'Go to latest',
+  'batches.none': 'No batch is running or paused in any project.',
+  'batches.row': 'The open batches of every project',
+  'batches.column': 'Graph of {project} · {batch}',
+  'batches.open': 'Open the Batch page of {project}',
+  'batches.recentre': 'Recentre',
+  'batches.recentre_tip': 'Follow the CRs in progress again',
+  'batches.no_graph': 'The graph is not there: {why}',
 };

@@ -222,3 +222,10 @@ def test_the_design_file_names_the_thin_bar_the_pinch_and_the_query() -> None:
         "overscroll-behavior: contain",
     ):
         assert rule in design, rule
+
+
+def test_the_drag_may_move_a_row_box_and_a_column_box_together() -> None:
+    drag = read("js/ui/pan-drag.js")
+    assert "boxesOf(" in drag and "onDrag" in drag and "scrollTop" in drag and "scrollLeft" in drag
+    assert "pointerType === 'touch'" in drag
+    assert "{ drag = true }" in read("js/ui/pan.js")

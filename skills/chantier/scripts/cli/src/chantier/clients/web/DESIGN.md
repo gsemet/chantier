@@ -352,6 +352,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--kpi-min`            | `150px`                                                                                                                                                                 | size   | a figure card's least width where the figures wrap              |
 | `--chart-height`       | `160px`                                                                                                                                                                 | size   | a chart's plot height                                           |
 | `--graph-width`        | `720px`                                                                                                                                                                 | size   | the Batch graph's column                                        |
+| `--batches-col-width`  | `440px`                                                                                                                                                                 | size   | a column of the Batches page: its reading width                 |
 
 ### Off-scale values, kept as they were
 
@@ -501,7 +502,8 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
   progress band is in view (when it is not already, counting the sticky breadcrumb bar and the
   phone's bottom bar), its heading landing below the breadcrumb bar (`scroll-margin-top`); it never scrolls by itself again (no scroll on
   a live update, a resize, a tab re-entry or another batch), and not at all when no CR is in
-  progress.
+  progress. This is the Batch page's Graph tab; the columns of the Batches page centre by their own
+  rules ("The Batches page").
 - No new colour.
 
 ## The Batch Timeline
@@ -659,7 +661,8 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 **Navigation.** Everything that scrolls a box:
 
 - A drag of its background with a mouse or a pen (`grab`, then `grabbing`). A block, a card, a lane
-  head, a link or a button is not background, and a drag that moved opens nothing. A finger scrolls
+  head, a link or a button is not background, and a drag that moved opens nothing. A drag may
+  move two boxes (the Batches page's row and the column's body). A finger scrolls
   the box itself.
 - The left and right buttons, by most of the box's visible width, smooth unless reduced motion is
   asked for. A button at its end is disabled; with nothing to scroll sideways the two are hidden.
@@ -810,6 +813,41 @@ newest first, live, as `chantier live`'s Flow shows it. The kind chips do not fi
   that shows them from the top; scrolling back up does the same.
 - **Look.** The Home's block and feed; `css/views/inbox.css` only lays out. At 375px a line wraps
   to two (time, project and who, then the event), with no sideways scroll.
+
+## The Batches page
+
+The `batches` view is an entry of the menu on "All projects" only: the registry entry has an
+`overview` and no `module`, so a project's sidebar and bottom bar do not list it, and the router
+sends a project's address with `v=batches` to Home. It sits between Notifications and History.
+Its words are "Batches" and, in French, "Batchs". It shows no count.
+
+- **Columns.** One column per project with an open batch (running or paused), in the picker's
+  order, side by side in one row (`.brow`) that scrolls sideways as a whole (`--batches-col-width`,
+  at most 20 columns; each column holds one `project` subscription, dropped with its batch and
+  with the page). With no open batch the page says so in one line.
+- **Head.** The project's mark, its name and the batch id, a link to that project's Batch page
+  (a plain click goes there, through `confirmLeave`); the state with its glyph and word; the CRs
+  merged of the total; the spend; and **Recentre**, written but hidden while the column follows
+  its batch (it keeps its place, so the head does not move).
+- **Body.** The batch's graph, the Batch page's own (`js/views/batch-graph.js`, its sheets, the
+  page root carries class `batch`), in a box that scrolls up and down by itself (`.bbody`), with
+  its arrows drawn per column. Its keys are scoped by the project, and its hover light is the
+  column's own. A column with no record yet says why (loading, or the server's refusal).
+- **Centring.** After each paint a column that follows its batch scrolls so that the middle of
+  the In progress band sits at the middle of its box; with no band in progress, the middle of the
+  boundary between Finished and Coming; with only Finished, its bottom; with only Coming, its top
+  (`js/model/centring.js`, a pure table). It centres again only when the states of the column's
+  CRs change or the box is resized; a live update that changes nothing does not move it.
+- **Suspension.** A wheel, a key, a finger or a drag that moves a column's box suspends its
+  centring (and shows **Recentre**); the scroll the browser does on its own, when a box is resized
+  for instance, does not. **Recentre** follows again and centres at once.
+- **Drag.** The background drag of `ui/pan-drag.js` moves two boxes at once: the row sideways and
+  the column's body up and down. A card, a link or a button is not background.
+- **A CR** opens the file panel of its own column's project; on every other page "All projects"
+  opens nothing in the panel. The panel's close and its leave check are the others'.
+- **Phone.** At 760px of page width or less, one column fills the row's width and the row snaps
+  from one column to the next; the thin bar of the pan buttons is the row's.
+- No new colour; the page fills the window like Triage (`.view:has(> .batches)`).
 
 ## History
 

@@ -124,7 +124,8 @@
 
 /* a view whose columns scroll in themselves (Triage) is as tall as the main area leaves it, at every
    width: the page does not grow with its columns */
-.view:has(> .triage) {
+.view:has(> .triage),
+.view:has(> .batches) {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;

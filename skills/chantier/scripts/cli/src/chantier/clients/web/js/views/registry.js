@@ -1,5 +1,5 @@
 // The views, in the order the sidebar lists them. An entry: its id (the `v=` of the address), its
-// icon, its word, the module that draws it on a project, and, if it also shows on "All projects",
+// icon, its word, the module that draws it on a project (none for a view of "All projects" only), and, if it also shows on "All projects",
 // the module that draws it there. A view without `overview` opens on the last real project.
 // `count` is the number the sidebar shows beside the word; `countAll` the one it shows on "All
 // projects" (a view with none shows no number there); `badge` also puts the count in the phone's
@@ -12,6 +12,7 @@ import { inboxCount } from '../inbox/count.js';
 import { itemsOf } from '../model/grill.js';
 import { crsOf, openPr } from '../model/semantics.js';
 import * as batch from './batch.js';
+import * as batches from './batches.js';
 import * as config from './config.js';
 import * as costs from './costs.js';
 import * as dashboard from './dashboard.js';
@@ -35,6 +36,8 @@ export const VIEWS = [
     countAll: inboxCount,
     badge: true,
   },
+  // on "All projects" only: no `module`, so no project shows it (`projectViews`, `shown`)
+  { id: 'batches', icon: 'batch', word: 'nav.batches', overview: batches },
   {
     id: 'triage',
     icon: 'triage',
@@ -79,11 +82,14 @@ export const ids = () => VIEWS.map((v) => v.id);
 
 export const overviewIds = () => VIEWS.filter((v) => v.overview).map((v) => v.id);
 
+// The views that have a project module: the ones a single project can show.
+export const projectViewIds = () => VIEWS.filter((v) => v.module).map((v) => v.id);
+
 export const entry = (id) => VIEWS.find((v) => v.id === id) ?? VIEWS[0];
 
 // The module that draws `view` for `project`: the overview module on "All projects".
 export const moduleFor = (view, project) =>
-  project === ALL ? (entry(view).overview ?? null) : entry(view).module;
+  project === ALL ? (entry(view).overview ?? null) : (entry(view).module ?? null);
 
 // A view's count for the sidebar, or nothing.
 export function countOf(view, state) {

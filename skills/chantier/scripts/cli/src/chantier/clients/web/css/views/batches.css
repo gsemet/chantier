@@ -1,0 +1,121 @@
+/* The Batches page of "All projects": one column per running or paused batch, side by side. The page
+   carries `.batch` too, so the graph's sheets (`batch-graph.css`, `batch-views.css`) serve it as they
+   serve the Batch page: nothing of them is copied. The page is as tall as the main area leaves it;
+   the row scrolls sideways, each column up and down in its own box. */
+.batches {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.batches .btools {
+  display: flex;
+}
+
+.batches .brow {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+}
+
+.batches .bcol {
+  display: flex;
+  flex: 0 0 var(--batches-col-width);
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* the head stays in view: it is not in the box that scrolls */
+.batches .bhd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-off-5) var(--space-2);
+}
+
+.batches .btitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batches .bfacts {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-off-5) var(--space-3);
+  color: var(--ink2);
+  font-size: var(--text-small);
+}
+
+.batches .bst {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 500;
+}
+
+.batches .bst.running {
+  color: var(--state-working);
+}
+
+.batches .bst.paused {
+  color: var(--state-waits);
+}
+
+.batches .bst .svgi {
+  width: 14px;
+  height: 14px;
+}
+
+/* the button keeps its place while it does not show, so the head never shifts */
+.batches .brec:disabled {
+  visibility: hidden;
+}
+
+.batches .bbody {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.batches .bbody:focus-visible,
+.batches .brow:focus-visible {
+  outline-offset: -2px;
+}
+
+.batches .bbody .empty,
+.batches .bbody .note {
+  margin-top: 0;
+}
+
+/* a phone: a column takes the screen's width and the row snaps to it, the next one beside it */
+@container page (width <= 760px) {
+  .batches .brow {
+    scroll-snap-type: x mandatory;
+  }
+
+  .batches .bcol {
+    flex-basis: 100%;
+    scroll-snap-align: start;
+  }
+}

@@ -8,8 +8,10 @@ import { countOf, VIEWS } from '../views/registry.js';
 import { icon } from './icons.js';
 import { menu, trigger } from './picker.js';
 
-// A view shows on the current project, or on All projects only when it has an overview.
-export const shown = (view, state) => state.project !== ALL || Boolean(view.overview);
+// A view shows on the current project when it has a project module, or on All projects only when it
+// has an overview.
+export const shown = (view, state) =>
+  state.project === ALL ? Boolean(view.overview) : Boolean(view.module);
 
 const item = (view, state) => {
   const n = countOf(view, state);
