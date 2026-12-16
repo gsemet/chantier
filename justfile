@@ -56,7 +56,7 @@ cost-scorecard *args:
 copilot-models *args:
     {{run-cli}} scripts/copilot_models.py {{args}}
 
-# Add the journal's missing published types to hub/schemas.json (by hand, not in check)
+# Add the journal's missing published types to forge/schemas.json (by hand, not in check)
 journal-schemas:
     {{run-cli}} scripts/journal_schemas.py
 

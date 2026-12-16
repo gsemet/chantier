@@ -1,9 +1,9 @@
 """Write the missing entries of the journal's shipped JSON Schemas (`just journal-schemas`).
 
-Adds, to `hub/schemas.json`, the schema of each type in `hub/schemas.py`'s `PUBLISHED` that the
-file lacks; never changes an existing entry. Prints one line per entry added and one per existing
-entry that differs from its model (publish the next version instead); nothing when there is
-neither. The commit that follows is the maintainer's.
+Adds, to `forge/schemas.json`, the schema of each type in `forge/schemas.py`'s `PUBLISHED` that
+the file lacks; never changes an existing entry. Prints one line per entry added and one per
+existing entry that differs from its model (publish the next version instead); nothing when there
+is neither. The commit that follows is the maintainer's.
 
     just journal-schemas
 """
