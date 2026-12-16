@@ -35,7 +35,7 @@ Notifications lists what waits for you, newest first, for the project chosen, or
 
 ### Batches
 
-![Batches: one column per running batch](web-board/batches-pc.png)
+![Batches: one column per running batch](chantier-web/batches-pc.png)
 
 On All projects, **Batches** (between Notifications and History) puts the open batches of every project side by side: one column each, with the project and its batch (a click opens that project's Batch page), the state, the CRs merged of the total, what was spent, and the batch's graph, which scrolls in its own box. A column follows its batch: it puts the CRs in progress (else the line between the finished and the coming ones) in the middle of its box, and does so again when a CR changes state. Scrolling it or dragging its background (the drag also moves the row sideways) stops that, and **Recentre** follows again. A CR opens in the panel as it does on a project. On a phone each column fills the screen and the row snaps from one to the next. A project's own menu does not list the page.
 
