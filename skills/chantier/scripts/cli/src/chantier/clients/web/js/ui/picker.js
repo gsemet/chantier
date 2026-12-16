@@ -38,8 +38,15 @@ export function lineOf(project) {
   return t('project.line', { batch: project.batch.id, state: project.batch.state });
 }
 
+// With one project there is nothing to pick: a plain block, named only in the strip.
+const single = (cls, body, name, folded) =>
+  folded
+    ? html`<div class="${cls}" role="group" title="${name}" aria-label="${name}">${body}</div>`
+    : html`<div class="${cls}">${body}</div>`;
+
 // The button: the project's mark, its name and a line, and a caret when there is a menu.
-export function trigger(state, cls) {
+// Collapsed (`folded`), only the mark shows: the name is the tooltip and the accessible name.
+export function trigger(state, cls, folded = false) {
   const all = state.project === ALL;
   const project = current(state);
   const name = all ? surfaceName(state) : (project?.id ?? '…');
@@ -49,8 +56,10 @@ export function trigger(state, cls) {
   const caret = canPick(state) ? html`<span class="car">${icon('chev')}</span>` : '';
   const face = all ? html`<span class="mark all">${icon('overview')}</span>` : mark(name);
   const body = html`${face}<span class="who"><b>${name}</b>${sub}</span>${caret}`;
-  if (!canPick(state)) return html`<div class="${cls}">${body}</div>`;
-  return html`<button class="${cls}" type="button" data-menu="toggle" data-key="${cls}-picker" aria-haspopup="true" aria-expanded="${state.menu}" title="${t('project.change')}">${body}</button>`;
+  if (!canPick(state)) return single(cls, body, name, folded);
+  const label = folded ? name : t('project.change');
+  const named = folded ? html` aria-label="${name}"` : '';
+  return html`<button class="${cls}" type="button" data-menu="toggle" data-key="${cls}-picker" aria-haspopup="true" aria-expanded="${state.menu}" title="${label}"${named}>${body}</button>`;
 }
 
 // The check mark of the current line.

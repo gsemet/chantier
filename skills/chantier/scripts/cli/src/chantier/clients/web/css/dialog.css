@@ -102,7 +102,7 @@
   padding: var(--space-off-2) var(--space-off-6);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .toast {
     bottom: calc(var(--bar-height) + var(--space-3));
   }

@@ -32,6 +32,10 @@ const PATHS = {
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   spark: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
   lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  fold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  unreachable:
+    '<path d="M3 9a14 14 0 0 1 18 0M6 12.5a9 9 0 0 1 12 0M9 16a4.5 4.5 0 0 1 6 0"/><path d="M12 19.5h.01"/><path d="M4 4l16 16"/>',
+  upgraded: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
 };
 
 // One small outline per state, drawn in the state's colour (`stateIcon` in ui/parts.js).

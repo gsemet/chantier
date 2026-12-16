@@ -8,6 +8,12 @@
   overflow-y: auto;
 }
 
+/* the sidebar collapsed to its strip of icons (`js/ui/sidebar-fold.js` sets the class); the menu's
+   narrow rule below overrides it, the sidebar being hidden there */
+.app.folded {
+  grid-template-columns: var(--side-strip) 1fr;
+}
+
 /* the main area scrolls; the breadcrumb bar sticks to its top, a light shadow once it has scrolled */
 .main {
   /* the window's height, never the sidebar's: where the sidebar is taller, the shell scrolls and the
@@ -137,7 +143,8 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+/* the menu moves to the bottom of the screen at 1000px of window or less (DESIGN.md, "The menu") */
+@media (max-width: 1000px) {
   /* the page is a column: the shell takes what the bottom bar leaves, the bar its own room in the
      flow, so the main area ends at the bar's top whatever the bar's height */
   body {
@@ -146,7 +153,8 @@
     height: 100dvh;
   }
 
-  .app {
+  .app,
+  .app.folded {
     grid-template-columns: 1fr;
     flex: 1 1 0;
     min-height: 0;
@@ -178,22 +186,6 @@
     flex: 1;
     min-width: 0;
     padding: var(--space-2) 0;
-  }
-
-  .titlerow {
-    padding: var(--space-4) var(--space-3) 0;
-  }
-
-  .titlerow h1 {
-    font-size: var(--title-phone);
-  }
-
-  .notice {
-    margin: var(--space-2) var(--space-3) 0;
-  }
-
-  .view {
-    padding: var(--space-3);
   }
 
   /* the bar is as tall as `--bar-height`, its one source: the layers that float above it (the toast,
@@ -237,5 +229,24 @@
   .bnav button.on {
     color: var(--ink);
     font-weight: 500;
+  }
+}
+
+/* the page's own layout stays at 760px of window (a page's content, not the menu) */
+@media (max-width: 760px) {
+  .titlerow {
+    padding: var(--space-4) var(--space-3) 0;
+  }
+
+  .titlerow h1 {
+    font-size: var(--title-phone);
+  }
+
+  .notice {
+    margin: var(--space-2) var(--space-3) 0;
+  }
+
+  .view {
+    padding: var(--space-3);
   }
 }

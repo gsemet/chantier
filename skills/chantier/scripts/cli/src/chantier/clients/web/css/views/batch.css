@@ -191,7 +191,7 @@
   }
 }
 
-/* the title row's slot is outside the page's box: it follows the window (the menu's step) */
+/* the title row's slot is outside the page's box: it follows the window, at 760px: the page's content, not the menu (which moves at 1000px) */
 @media (max-width: 760px) {
   .bmode {
     position: relative;

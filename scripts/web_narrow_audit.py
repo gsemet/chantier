@@ -17,7 +17,8 @@ steps), at the audit widths as desktop windows, and for each page and width repo
 - any sideways scroll of the page: `document`, `.app` or `.main` wider than they show.
 
 A `fixed` element (a dialog, the selection bar, a toast) is measured against the window.
-`--hide-sidebar` hides the sidebar, the page as it will be with the menu at the bottom. Run it on
+`--hide-sidebar` hides the sidebar of a window wider than 1000px (the menu is at the bottom at
+1000px or less), `--collapse-sidebar` collapses it to its strip of icons. Run it on
 the base and on a branch (`--checkout <worktree>`) to compare. Exit code 1 when a page has a
 defect, 0 when none; `--report <file>` also writes the table as Markdown (a made-up path only: the
 pictures and the table show nothing of the machine).

@@ -9,7 +9,7 @@ For the other views, Chantier Pane in Claude Code and Chantier Live in the termi
 
 ## The views
 
-The breadcrumb at the top names where you are, and stays in place when the page scrolls. The left bar lists the views and the project. On a phone the bar becomes a bottom bar and the project picker sits at the top. A planning surface with several projects opens the picker's menu with the surface as its header: the grid icon, its name in bold and "overview · N projects" under it. A click on that header opens the overview from any page. A line follows, then the projects, slightly indented; a single project has no such header.
+The breadcrumb at the top names where you are, and stays in place when the page scrolls. The left bar lists the views and the project. The button at its top collapses it to a thin strip of icons (each view, the project's mark, the sync state and the language button keep their name as a tooltip, and Notifications shows a small mark while it has something for you) and expands it again; the browser remembers the choice, the same for every project. On a window of 1000px or less the bar becomes a bottom bar and the project picker sits at the top. A planning surface with several projects opens the picker's menu with the surface as its header: the grid icon, its name in bold and "overview · N projects" under it. A click on that header opens the overview from any page. A line follows, then the projects, slightly indented; a single project has no such header.
 
 ![The project picker, open](chantier-web/picker-pc.png)
 
@@ -184,13 +184,13 @@ The bar's **Help** opens the board's own help, in English or French like the res
 
 ![The planning sync pill, synced](chantier-web/plansync-pc.png)
 
-On a planning surface, the bottom of the left bar shows a pill with the state of the surface's planning sync, the part of the Chantier Board that commits and pushes the plan ([planning-modes](planning-modes.md#the-surfaces-planning-sync)): **synced** (green, with the time of the last push), **pending** and **syncing** (blue), **offline** (grey, the origin is out of reach), **conflict** and **blocked** (red, the Chief of Staff must integrate or fix it) or **off** (grey: no planning sync runs). A click opens a panel: the state and since when, the last push, the paths to commit, the commits to push, the conflict's files or the blocked reason with its way out, and one button, **Sync now**, that asks the planning sync for a cycle at once. There is no Start, Stop or Approve: the planning sync lives as long as the Board does. A Board on a project's own folder has no pill.
+On a planning surface, the bottom of the left bar shows a pill (a small icon in the state's colour when the bar is collapsed) with the state of the surface's planning sync, the part of the Chantier Board that commits and pushes the plan ([planning-modes](planning-modes.md#the-surfaces-planning-sync)): **synced** (green, with the time of the last push), **pending** and **syncing** (blue), **offline** (grey, the origin is out of reach), **conflict** and **blocked** (red, the Chief of Staff must integrate or fix it) or **off** (grey: no planning sync runs). A click opens a panel: the state and since when, the last push, the paths to commit, the commits to push, the conflict's files or the blocked reason with its way out, and one button, **Sync now**, that asks the planning sync for a cycle at once. There is no Start, Stop or Approve: the planning sync lives as long as the Board does. A Board on a project's own folder has no pill.
 
 The Chantier Board is one process with two functions, the forge reader and the planning sync, and serves Chantier Web and Chantier Live; [the diagram](chantier-board.svg) shows what it reads, what it edits and what it never does.
 
 ## On a phone
 
-A page lays itself out by the room it has: beside the sidebar a window of 900px leaves a page of about 590px, which takes the stacked layout of a phone (columns stacked, the Costs receipt above the data, tables as blocks) while the sidebar stays. Nothing is cut: a box that does not fit scrolls in itself.
+A page lays itself out by the room it has, not by the window: a window of 1000px or less has no sidebar (the menu is at the bottom), and the page takes the window's width, in its stacked layout when that is 760px or less (columns stacked, the Costs receipt above the data, tables as blocks). Nothing is cut: a box that does not fit scrolls in itself.
 
 Each view fits a phone: the bar is at the bottom, the project picker and **+ New** at the top, the planning sync pill is a dot beside the picker, and the tables and boards become lists and stacked cards. The Batch page shows its four figures in one row of small tiles (label and figure only), then the open tab, the Graph by default, then the PR column (above the Kanban, Timeline and Gantt, folded); the graph's cards drop their folder chip and their band, but a merged CR's age and gate.
 

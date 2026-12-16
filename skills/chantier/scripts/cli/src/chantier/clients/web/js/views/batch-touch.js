@@ -23,8 +23,8 @@ export const leaveBar = () =>
     ? html`<button type="button" class="leave" data-leave data-key="leave" aria-label="${t('batch.view_leave')}" title="${t('batch.view_leave')}">${icon('chev')}</button>`
     : '';
 
-// Every scroller above `el` that is scrolled goes back to its top (`.main` above 760px, `.app` at
-// 760px or less), smooth unless reduced motion is asked for.
+// Every scroller above `el` that is scrolled goes back to its top (`.main` above 1000px, `.app` at
+// 1000px or less), smooth unless reduced motion is asked for.
 export function leaveTop(el) {
   const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   for (let up = el.parentElement; up; up = up.parentElement)
