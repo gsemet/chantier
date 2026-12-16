@@ -400,12 +400,13 @@ into the scale is a design change of its own.
 
 The classes in backticks; a trailing `-*` is a prefix.
 
-| Component | Sheet                       | Builder           | Classes                         |
-| --------- | --------------------------- | ----------------- | ------------------------------- |
-| card      | `css/components/card.css`   | `js/ui/card.js`   | `card`, `card-*`                |
-| column    | `css/components/column.css` | `js/ui/column.js` | `column`, `column-*`            |
-| chip      | `css/components/chip.css`   | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb` |
-| chart     | `css/components/chart.css`  | `js/ui/chart.js`  | `chart`, `chart-*`              |
+| Component | Sheet                          | Builder           | Classes                         |
+| --------- | ------------------------------ | ----------------- | ------------------------------- |
+| tinycard  | `css/components/card-tiny.css` | `js/ui/card.js`   | `card-tiny`                     |
+| card      | `css/components/card.css`      | `js/ui/card.js`   | `card`, `card-*`                |
+| column    | `css/components/column.css`    | `js/ui/column.js` | `column`, `column-*`            |
+| chip      | `css/components/chip.css`      | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb` |
+| chart     | `css/components/chart.css`     | `js/ui/chart.js`  | `chart`, `chart-*`              |
 
 ## Protected features
 
@@ -589,8 +590,8 @@ batch's record too.
 figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
 `100dvh`, never `100vh`; the rest is flex. Each view has one box that scrolls in itself: the
 Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
-cards. On a very low window the view keeps 200px, the PR column beside it too, and an open PR panel
-160px (a shorter one its content's height), and `.main` scrolls to the end of them.
+cards. On a very low window the view keeps 200px, and `.main` scrolls to the end of it; an open PR
+panel shrinks to the list's own height or less, never above its cap (below).
 
 **The narrow touch screen** (a phone or a touch tablet: `(max-width: 1100px) and (pointer: coarse)`,
 one text in `js/views/batch-touch.js` as `NARROW_TOUCH` and in the `@media` rule of
@@ -609,16 +610,37 @@ an arrow up; drawn on this screen only, outside the box, so a drag from it scrol
 tap returns the page to its top (smooth unless reduced motion). In the box, one finger pans both
 ways (the browser's scroll, `touch-action: pan-x pan-y`) and does not go on to the page at its edge
 (`overscroll-behavior: contain`); two fingers, a pinch, zoom the Timeline and the Gantt through their
-zoom (`ui/pan-pinch.js`), the buttons staying; the Kanban has no zoom, its board leaves the pinch to
-the browser.
+zoom (`ui/pan-pinch.js`), the buttons staying; the Kanban's board takes the same one finger and the same
+pinch, for its own zoom (below), so its box has `touch-action: pan-x pan-y` like the others'.
 
-**The PR column.** Above 960px of page it stands beside the view and scrolls in itself. At 960px of
-page and less it is a panel above the view, closed by default, whose header counts the PRs to review. Open, it takes
-its room from the view and scrolls in itself; it stays as left through redraws and tab changes.
+**The PR column.** One framed item (`.prcol`, `js/views/batch-prs.js`): its header, the PRs to review,
+then the drafts under "PRs in draft, not to merge yet", all inside the one frame, the same beside a
+view, below it and in the panel. With no PR to review the "nothing" line and the drafts stay inside
+it. Above 960px of page it stands beside the view; at 960px of page and less it is a panel above the
+view (`.prpanel`, closed by default), and only its header is a button, counting the PRs to review;
+the panel is the frame itself, with no second box inside. The item is capped at **40dvh** at every
+width, touch included, on every Batch tab that shows it, with one inner scroll (the header stays
+visible, sticky) and no cap condition on the page's width; a short list takes its own height. Beside
+a view above 960px the cap is the view's height on the Kanban, the Timeline and the Gantt, and the
+window's height on the Graph and the time cards. A redraw keeps the list's scroll place (`data-key`,
+`paint.js`); the open panel stays as left through redraws and tab changes.
 
 **The line above the box.** The hint, or on the Timeline the read-out while it says something, is one
 line with an ellipsis, so it never moves the box (`aria-live="polite"` on the read-out). The view's
-buttons end it: left and right, and on the Timeline and the Gantt zoom out and in (`ui/pan.js`).
+buttons end it: left and right, and zoom out and in on the Timeline, the Gantt and the Kanban
+(`ui/pan.js`).
+
+**The Kanban's zoom and small cards** (`js/views/batch-kanban-zoom.js`, `batch-kanban-compact.js`).
+The zoom scales the whole card, text included, from 50 % to 150 % (CSS `zoom` on `.column`, set by the
+custom property `--kz` through `data-vars`), one level for the three columns, 100 % drawn as before;
+the bar is always shown, and the buttons, Ctrl+wheel and the pinch change it. The toggle first in the
+bar is a `button` with `aria-pressed` and a name and tooltip that say what a press does ("Draw the
+cards very small" / "Draw the cards at their normal size"); on, each card is the `tiny` variant
+(`css/components/card-tiny.css`): one line, the CR number, the title cut by the width (the full title
+as tooltip) and the state icon; a click or Enter opens the folder and the open CR stays marked. Both
+choices are kept in the browser through the store's `pref` / `setPref` (keys `kanbanZoom`,
+`kanbanCompact`; a storage that throws leaves them to the page's life; an unknown or out-of-range
+value gives 100 % and normal cards).
 
 **The CR column** (Timeline, Gantt; the Kanban has none). A real `<button>` in the same `tag off`
 style, first of the control group (`ui/cr-column.js`), at every width, with `aria-pressed` (true
@@ -665,7 +687,9 @@ mode switch follows the window's 760px):
 - The open tab comes right below the figures, and the PR column below the open tab (from 960px
   of page down already, where the graph's column would be too narrow beside it). On a live batch's
   Timeline, Gantt and Kanban the PR column is the panel above the view instead, and on a phone's
-  touch screen the view takes the whole screen once the page is scrolled to it ("The Batch views").
+  touch screen the view takes the whole screen once the page is scrolled to it ("The Batch views");
+  the item is capped at 40dvh with one inner scroll there too, and on the Graph and the time cards it
+  stands below the tab with the same cap.
 - The graph's card is lighter (the card's `lite` variant): its folder chip and its band go, but a
   merged CR's age and gate; it keeps its number, the "next" tag, its folder label, its burst, its
   state badge, its title and its step line, and a tap opens the CR as on desktop.
@@ -838,7 +862,8 @@ size or token.
 (`open_prs` of each project line: ready, red CI, working) on the right (5/12), as `.block` panels in
 the `.home` grid, with the existing state chip and tokens, no new colour or component. An open PR's
 line with a web address is one link to the PR or MR (the project Home's line), with the project's
-mark; a line with none opens the project.
+mark; a line with none opens the project. The list of PRs holds at most 40dvh at every width, with one
+inner scroll (`.prlist`, `css/views/home.css`), rows unchanged.
 
 ## A project's Home blocks
 
@@ -851,6 +876,9 @@ takes its taller block's height.
 | Project card (`projectBlock`)     | Open PRs, its blocked CRs under it (`prsBlock`) |
 | Current batch (`batchBlock`)      | Earlier batches (`historyBlock`)                |
 | Recent activity (`activityBlock`) | Pipeline and Last merged (`backlogBlock`)       |
+
+The open PRs' list holds at most 40dvh with one inner scroll (`.prlist`); the blocked CRs under it stay
+visible.
 
 ## The file panel's backdrop
 

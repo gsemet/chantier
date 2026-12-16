@@ -231,6 +231,7 @@
   overflow-x: auto;
 }
 
+/* the zoom (`--kz`, set on the board: `js/views/batch-kanban-zoom.js`) is drawn by the column's sheet */
 .kanban .column {
   flex: 0 0 290px;
   max-height: 100%;
@@ -274,7 +275,7 @@
   }
 
   .kanban .column {
-    flex: 0 0 86%;
+    flex: 0 0 min(100%, calc(86% * var(--kz, 1)));
     scroll-snap-align: start;
   }
 }

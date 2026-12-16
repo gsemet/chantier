@@ -102,7 +102,7 @@ function prRow(p, c) {
 function prsBlock(projects) {
   const rows = projects.flatMap((p) => (p.open_prs ?? []).map((c) => prRow(p, c)));
   const list = rows.length ? rows : html`<div class="none">${t('home.none')}</div>`;
-  return html`<section class="block side"><h2>${t('home.open_prs')} <span class="sub">${rows.length}</span></h2><div class="list">${list}</div></section>`;
+  return html`<section class="block side"><h2>${t('home.open_prs')} <span class="sub">${rows.length}</span></h2><div class="list prlist" data-scroll="overview-prs">${list}</div></section>`;
 }
 
 // The newest events of every project (the History's own: opened, merged, dropped, releases).

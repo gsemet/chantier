@@ -28,5 +28,5 @@ export function prsBlock(state) {
   const stuck = blocked.length
     ? html`<h3>${t('home.blocked_head')}</h3><div class="list">${blocked.map(blockedRow)}</div>`
     : '';
-  return html`<section class="block side"><h2>${t('home.open_prs')} <span class="sub">${prs.length}</span></h2><div class="list">${list}</div>${stuck}</section>`;
+  return html`<section class="block side"><h2>${t('home.open_prs')} <span class="sub">${prs.length}</span></h2><div class="list prlist" data-scroll="home-prs">${list}</div>${stuck}</section>`;
 }

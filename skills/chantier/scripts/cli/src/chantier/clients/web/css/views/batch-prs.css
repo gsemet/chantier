@@ -1,19 +1,55 @@
-/* The Batch view's PR column: the PRs to review, then the drafts. */
-.batch .prcol {
+/* The Batch view's PR column: one framed item, the PRs to review then the drafts, the same beside a
+   view, below it and in the panel above it (`batch-prpanel.css`). `.prs` is only its holder: the
+   frame, the height cap (40% of the window's height, at every width and on every page that draws
+   it) and the one inner scroll are the item's (`.prcol`), whose header stays in view. The wide
+   Kanban, Timeline and Gantt and a wide page's beside-the-view placement take their own height
+   (`batch-views.css`, the container rule below). */
+.batch .prs {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.batch .prcol {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   gap: var(--space-2);
+  min-height: 0;
+  max-height: 40dvh;
   padding: var(--space-3);
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--col-fill);
 }
 
+/* a card never shrinks under the cap: the item scrolls instead */
+.batch .prcol > * {
+  flex: none;
+}
+
+/* beside the view, a wide page lets the item reach the window's height (the Graph and the Time
+   cards); the Kanban, Timeline and Gantt tabs limit it to the view's (`batch-views.css`) */
+@container page (width > 960px) {
+  .batch .bwrap > .prs .prcol {
+    max-height: 100dvh;
+  }
+}
+
+/* the header stays in view while the list scrolls under it, on the item's own fill */
 .batch .prcol h3 {
+  position: sticky;
+  top: calc(-1 * var(--space-3));
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-off-6);
-  margin: 0 0 var(--space-off-2);
+  margin: calc(-1 * var(--space-3)) 0 var(--space-off-2);
+  padding: var(--space-3) 0 0;
+  background: var(--col-fill);
   font-size: var(--text-off-13-5);
 }
 

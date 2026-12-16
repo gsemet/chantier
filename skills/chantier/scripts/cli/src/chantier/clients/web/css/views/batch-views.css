@@ -61,17 +61,16 @@
   min-height: 0;
 }
 
-/* a long PR column scrolls in itself */
-.batch.fill .prs {
+/* beside the view, the PR item takes the view's height at most (it scrolls in itself, `.prcol` of
+   `batch-prs.css`) and goes no lower than the view's floor */
+.batch.fill > .bwrap > .prs {
   align-self: start;
   max-height: 100%;
-  min-height: 0;
-  overflow-y: auto;
+  min-height: 200px;
 }
 
-/* beside the view, it goes no lower than the view's floor */
-.batch.fill > .bwrap > .prs {
-  min-height: 200px;
+.batch.fill > .bwrap > .prs .prcol {
+  max-height: none;
 }
 
 /* the line above the box: the words on the left, one line, the controls on the right */
@@ -83,7 +82,7 @@
   min-width: 0;
 }
 
-/* a view with nothing to say and nothing to press has no line (the Kanban whose columns fit) */
+/* a view with nothing to say and nothing to press has no line (the Kanban's always has its zoom) */
 .batch .vbar:not(:has(button:not([hidden]), .vline)) {
   display: none;
 }
@@ -230,16 +229,28 @@
     scroll-snap-type: y proximity;
   }
 
-  /* the box keeps its gestures: one finger pans it, two zoom it (`ui/pan-pinch.js`), and at its edge
-     the gesture does not go on to the page (the thin bar and what is outside the box scroll it); the
-     Kanban takes no pinch, so it leaves the browser's own */
+  /* the box keeps its gestures: one finger pans it, two zoom it (`ui/pan-pinch.js`, the Kanban's
+     too), and at its edge the gesture does not go on to the page (the thin bar and what is outside
+     the box scroll it) */
   .batch.fill [data-pan-box] {
     overscroll-behavior: contain;
     touch-action: pan-x pan-y;
   }
 
-  .batch.fill .bkanban [data-pan-box] {
-    touch-action: auto;
+  /* the page scrolls here, the PR item is below the view's tab, not in a grid: capped by the
+     window's height as everywhere, never by a view's */
+  .batch.fill > .bwrap > .prs {
+    max-height: none;
+    min-height: 0;
+  }
+
+  .batch.fill > .bwrap > .prs .prcol {
+    max-height: 40dvh;
+  }
+
+  /* the panel takes its own height, up to the cap: no 160px minimum on a page that scrolls */
+  .batch.fill .prpanel.open {
+    height: auto;
   }
 
   /* the thin bar: the top edge of the frame, the whole width, a target of 32px at least */
