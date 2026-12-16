@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from chantier.commands.carry import move_state
 from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
@@ -51,14 +52,16 @@ def _record_note(b: Batch, c: CrEntry, cr: str, text: str) -> None:
     b.log("note", cr, note=text)
 
 
-def _record_phase(b: Batch, c: CrEntry, phase: str, detail: str) -> None:
+def _record_phase(
+    b: Batch, c: CrEntry, phase: str, detail: str, state: dict[str, str] | None = None
+) -> None:
     keeps = phase in {"review", "gate", "release"}
     b.touch(c, phase=phase, phase_at=now())
     if keeps and detail:
         c.phase_detail = detail
     else:
         c.unset("phase_detail")
-    b.log("phase", c.id, phase=phase, note=detail or None)
+    b.log("phase", c.id, phase=phase, note=detail or None, **(state or {}))
 
 
 def record_own_phase(  # noqa: PLR0913 - the command's claim and what it starts
@@ -106,7 +109,11 @@ def phase(args: argparse.Namespace) -> list[str]:
         claimed = leases.claim(b, c.id, args.lease, what=f"phase {c.id}", required=False)
         if note_text is not None:
             _record_note(b, c, args.cr, note_text)
-        _record_phase(b, c, args.phase, detail)
+        state = {}
+        if args.phase == "rebase" and Path(c.worktree).is_dir():
+            # the committed head and its base's SHA, for the next move to be compared with
+            state = move_state(repo, b.record, c, Path(c.worktree))
+        _record_phase(b, c, args.phase, detail, state)
         hold_claimed(b, c.id, claimed, args.hold)
         # the release Driver, which writes few notes, is measured at its phase too
         measured = args.phase == "release" or note_text is not None

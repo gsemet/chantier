@@ -11,7 +11,9 @@ from chantier.commands.crs import (
     Judged,
     carry_at,
     carry_check,
+    conflict_cut,
     cr_worktree,
+    dirty_files,
     judged_gate,
     judged_verdict,
     last_verdict,
@@ -168,6 +170,73 @@ def handback_words(  # noqa: PLR0913, PLR0917 - the CR, the line so far and what
     return gate + tail
 
 
+def move_state(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path) -> dict[str, str]:
+    """The head and the base's SHA a `phase <cr> rebase` or a `ship` records, for the next move to
+    be compared with: empty when the worktree holds uncommitted work or no base is found. Read
+    only."""
+    try:
+        if dirty_files(wt):
+            return {}
+        head = git("rev-parse", "HEAD", cwd=wt)
+        base = head_base(repo, d, c, wt, head)
+    except ChantierError:
+        return {}
+    return {"head": head, "base_sha": base.sha} if base else {}
+
+
+def base_sha_key(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> dict[str, str]:
+    """The `base_sha` key a `ship` event records: the base's SHA, for the next move's
+    comparison; empty when no base is found."""
+    base = head_base(repo, d, c, wt, head)
+    return {"base_sha": base.sha} if base else {}
+
+
+def recorded_move(events: list[EventRecord], head: str) -> Judged | None:
+    """The latest state recorded before this move (a `phase` of `rebase` or a `ship`, after the
+    last `ship --conflict`) at a head other than `head`, as a Judged; None when there is none."""
+    for e in reversed(events[conflict_cut(events) + 1 :]):
+        if e.kind in {"phase", "ship"} and e.head and e.base_sha:
+            if e.kind == "phase" and e.phase != "rebase":
+                continue
+            if e.head == head:
+                return None  # the head stands where it was recorded: no move
+            return Judged(str(e.head), str(e.base_sha), str(e.head))
+    return None
+
+
+def _inspector_line(  # noqa: PLR0913, PLR0917 - the CR, its worktree, the head and what was recorded
+    repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], head: str, base: Base | None
+) -> str | None:
+    """What this move owes the inspector when no verdict is on record: a line, or None when the
+    head did not move from the recorded state."""
+    after = events[conflict_cut(events) + 1 :]  # a `ship --conflict` voids what came before
+    seen = next(
+        (e for e in reversed(after) if e.kind in {"phase", "ship"} and e.head and e.base_sha),
+        None,
+    )
+    if seen is not None and seen.head == head:
+        return None
+    moved = recorded_move(events, head)
+    if moved is None:
+        return (
+            "off: no state was recorded before this move (`phase <cr> rebase`): it is not "
+            "proved clean; a delta inspection is owed"
+        )
+    why = carry_reason(cr_worktree(c), moved, head, base, "verdict")
+    if why is None:
+        return "no new inspector is owed (clean move); the first verifier still is"
+    return f"off: {why}; a delta inspection is owed"
+
+
+def _no_verdict_line(  # noqa: PLR0913, PLR0917 - the CR, its worktree, the head and what was recorded
+    repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], head: str, base: Base | None
+) -> list[str]:
+    if c.kind == "release" or judged_verdict(events) is not None:
+        return []
+    said = _inspector_line(repo, d, c, events, head, base)
+    return [said] if said else []
+
+
 def ship_carry(
     repo: Repo, d: BatchRecord, c: CrEntry, head: str, events: list[EventRecord]
 ) -> tuple[dict[str, Any], list[str]]:
@@ -183,6 +252,7 @@ def ship_carry(
         wanted.append(("verdict_from", "verdict", judged_verdict(events), own))
     keys: dict[str, Any] = {}
     off: list[str] = []
+    says = _no_verdict_line(repo, d, c, events, head, base)
     for key, what, j, own in wanted:
         if own or j is None or carry_at(events, head, key):
             continue
@@ -192,6 +262,8 @@ def ship_carry(
         else:
             noun = "pass" if what == "pass" else "verdict VERIFIED"
             off.append(f"the {noun} at {short_head(j.head)} does not carry: {why}")
+            if what == "verdict":
+                says.append("off: a delta inspection and a delta verifier pass are owed")
     tail = ""
     if origin := keys.get("gate_from"):
         across = carried_across(repo, d, c, wt, origin, head)
@@ -199,7 +271,9 @@ def ship_carry(
         tail = across_tail(d, c, head, origin, across)
     if keys:
         keys = {"head": head, "base": base.sha if base else "", **keys}
-    return keys, _lines(keys, base, off, tail)
+    if keys.get("verdict_from"):
+        says.append("no new inspector and no new verifier is owed (clean move)")
+    return keys, [*_lines(keys, base, off, tail), *says]
 
 
 def _lines(keys: dict[str, Any], base: Base | None, off: list[str], tail: str) -> list[str]:

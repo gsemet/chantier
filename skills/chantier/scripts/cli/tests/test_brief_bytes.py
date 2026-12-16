@@ -39,6 +39,8 @@ CR-632 added the Pruning Driver's figure and raised the Verifier's by its senten
 CR's raw report.
 CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both Grillers' by the
 lines on a study that ends with a PR.
+CR-640 raised the Verifier's by the line that names the checks that are not its own, their proof and
+the way out.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -67,7 +69,7 @@ BRIEF_BYTES: dict[str, int] = {
     "debugger": 4_000,
     "inspector": 5_700,
     "investigator": 4_200,
-    "verifier": 8_900,
+    "verifier": 9_200,
     "spec-writer": 3_300,
     "spec-critic": 3_000,
     "board-griller": 3_100,
