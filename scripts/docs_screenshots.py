@@ -110,10 +110,43 @@ def run(*cmd: str, cwd: Path | None = None, env: dict[str, str] | None = None) -
     subprocess.run(cmd, cwd=cwd, env=env, check=True)
 
 
+def second_batch(surface: Path) -> None:
+    """The Batches page shows one column per open batch, and the demo has one. This copy of the demo
+    (never `docs/demo/` itself) gets a second, docs-portal's: shop-api's batch with fewer CRs,
+    another id and another spend."""
+    source = surface / "projects" / "shop-api" / "changes" / "4-batch"
+    target = surface / "projects" / "docs-portal" / "changes" / "4-batch"
+    shutil.copytree(source, target)
+    shutil.rmtree(target / "1-pending")
+    (target / "1-pending").mkdir()
+    for number in ("143", "145", "149"):
+        for gone in (target / "2-actives").glob(f"{number}-*"):
+            shutil.rmtree(gone)
+    kept = {
+        path.name.split("-", 1)[0]
+        for folder in ("2-actives", "3-done")
+        for path in (target / folder).iterdir()
+    }
+    record = json.loads((target / "batch.json").read_text(encoding="utf-8"))
+    record.update({"id": "batch-02", "spent_usd": 18.4, "budget_usd": 60.0, "slots": 2})
+    record["orders"] = []
+    record["crs"] = [c for c in record["crs"] if c["id"].removeprefix("CR-") in kept]
+    (target / "batch.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    lines = []
+    for line in (target / "events.jsonl").read_text(encoding="utf-8").splitlines():
+        event = json.loads(line)
+        if event.get("cr") is None or str(event["cr"]).removeprefix("CR-") in kept:
+            if "crs" in event:
+                event["crs"] = [c for c in event["crs"] if c.removeprefix("CR-") in kept]
+            lines.append(json.dumps(event))
+    (target / "events.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def make_surface(parent: Path) -> Path:
     """A copy of the demo, a git repository, and a bare origin, so the writer shows `synced`."""
     surface = parent / "surface"
     shutil.copytree(Cfg.demo, surface)
+    second_batch(surface)
     git = (
         "git",
         "-c",
@@ -373,6 +406,14 @@ def inbox(project: str, name: str) -> Step:
     return step
 
 
+def batches(page: Page, url: str, size: str) -> None:
+    """The Batches page of All projects: one column per open batch, each with its graph."""
+    goto(page, url, "batches", "*")
+    page.wait_for_selector(".batches .bcol .graph")
+    settle(page)
+    shot(page, "batches", size)
+
+
 WIDE = ("timeline", "gantt", "kanban")  # the tabs that take the whole screen on a phone
 
 
@@ -521,6 +562,7 @@ STEPS = {
     "project": simple("home", "shop-api", "project"),
     "inbox": inbox("shop-api", "inbox"),
     "inbox-all": inbox("*", "inbox-all"),
+    "batches": batches,
     "help": simple("help", "shop-api", "help", ".help"),
     "batch": simple("batch", "shop-api", "batch"),
     "batch-graph": tab("graph"),

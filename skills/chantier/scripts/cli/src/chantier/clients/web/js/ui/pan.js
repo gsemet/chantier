@@ -130,7 +130,8 @@ function presses(root, boxOf, zoom) {
   ];
 }
 
-export function bindPan(root, zoom = null) {
+// `drag: false` leaves the background drag to the page (the Batches page binds its own, on two boxes).
+export function bindPan(root, zoom = null, { drag = true } = {}) {
   const boxOf = () => $('[data-pan-box]', root);
   const sync = () => {
     const box = boxOf();
@@ -153,7 +154,8 @@ export function bindPan(root, zoom = null) {
   }
   for (const [target, type, handler, options] of listen)
     target.addEventListener(type, handler, options);
-  const offs = [...presses(root, boxOf, zoom), bindDrag(root, boxOf)];
+  const offs = [...presses(root, boxOf, zoom)];
+  if (drag) offs.push(bindDrag(root, boxOf));
   if (zoom) offs.push(bindPinch(root, boxOf, zoom));
 
   const stop = () => {

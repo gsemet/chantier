@@ -12,7 +12,7 @@ import { defaultTab, pref, setPref, snapshot, update } from './store.js';
 export const ALL = '*';
 const LAST = 'last';
 const CHOSEN = 'project';
-const rules = { views: ['home'], overview: ['home'], topics: [] };
+const rules = { views: ['home'], overview: ['home'], topics: [], projectViews: ['home'] };
 export const BATCH_VIEWS = ['costs', 'batch', 'prs']; // the views the batch navigator moves through
 export const PRS_STATES = ['open', 'draft', 'merged']; // the PRs view's state filter (absent: all)
 export const PRS_SORTS = ['opened', 'activity', 'cr']; // its sort (absent: the batch's order)
@@ -30,10 +30,9 @@ const isDate = (text) => {
   return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
 };
 
-// The views the page knows, those that stay on "All projects" (the registry says which), and the
-// Help topics' ids.
-export function configure(views, overview, topics = []) {
-  Object.assign(rules, { views, overview, topics });
+// The views the page knows, those that stay on "All projects" (the registry says which), the Help topics, a project's views.
+export function configure(views, overview, topics = [], projectViews = views) {
+  Object.assign(rules, { views, overview, topics, projectViews });
 }
 
 // Whether the page has a view of that id (a link to a later view shows only once it is there).
@@ -77,8 +76,11 @@ function askedKeys(view, asked) {
   return { dt: dash('dt', DASH_TABS), dr: dash('dr', DASH_RANGES), hp, hd, topic };
 }
 
-// A view that "All projects" does not show opens on the last real project.
+// A view that "All projects" does not show opens on the last real project, and a view of "All projects" only, on a project's Home.
 function settle(place) {
+  if (place.project !== ALL && !rules.projectViews.includes(place.view)) {
+    return settle({ ...place, view: 'home' });
+  }
   const ids = (snapshot().board?.projects ?? []).map((p) => p.id);
   const next =
     place.project === ALL

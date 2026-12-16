@@ -30,7 +30,7 @@ def _number(text: str, prop: str) -> int | str:
 def test_the_graph_draws_one_head_per_cr_and_the_lit_arrows_on_top() -> None:
     graph = _read("js", "views", "batch-graph.js")
     assert "marker-end" not in graph[graph.index("function path(") : graph.index("function head(")]
-    drawn = graph[graph.index("function head(") : graph.index("let lit")]
+    drawn = graph[graph.index("function head(") : graph.index("const LIT")]
     assert 'class="head"' in drawn and "data-to=" in drawn
     assert 'class="edges top"' in graph[graph.index("export function graphBlock") :]
     lit = graph[graph.index("export function light") : graph.index("export function relight")]

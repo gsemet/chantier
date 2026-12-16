@@ -21,6 +21,7 @@ export default {
   'nav.inbox': 'Notifications',
   'nav.help': 'Aide',
   'nav.batch': 'Batch',
+  'nav.batches': 'Batchs',
   'nav.prs': 'PR',
   'nav.history': 'Historique',
   'nav.costs': 'Coûts',

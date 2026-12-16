@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -113,3 +116,71 @@ def _home_project_keys() -> bool:
 @pytest.mark.parametrize("check", [_home_project_first, _home_project_words, _home_project_keys])
 def test_home_opens_on_the_project_and_plan_paths(check: Callable[[], bool]) -> None:
     assert check()
+
+
+def test_batches_is_an_all_projects_entry_between_notifications_and_history() -> None:
+    registry = _read("js", "views", "registry.js")
+    entry = re.search(r"\{ id: 'batches'[^}]*\}", registry)
+    assert entry and "overview: batches" in entry.group() and "module" not in entry.group()
+    ids = re.findall(r"^\s*(?:\{ )?id: '(\w+)'", registry, re.M)
+    assert ids.index("inbox") < ids.index("batches") < ids.index("history")
+    router = _read("js", "core", "router.js")
+    assert "projectViews" in router
+    assert "view.module" in _read("js", "ui", "sidebar.js")
+    for lang, word in (("en", "Batches"), ("fr", "Batchs")):
+        assert f"'nav.batches': '{word}'" in _read("js", "i18n", f"{lang}.js")
+
+
+def test_the_batches_page_centres_by_the_table_and_follows_until_the_user_moves() -> None:
+    centring = _read("js", "model", "centring.js")
+    for name in ("signature", "targetOf", "scrollFor"):
+        assert f"export const {name}" in centring or f"export function {name}" in centring
+    page = _read("js", "views", "batches.js")
+    for word in ("suspend(", "recentre(", "'wheel'", "'keydown'", "'touchmove'", "bindDrag("):
+        assert word in page
+    assert "data-project" not in page and "data-col=" in page
+
+
+@pytest.fixture(scope="module")
+def probe() -> dict[str, Any]:
+    """The Batches page's code run under Node (`web_batches_probe.mjs`); skipped with no node."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    done = subprocess.run(
+        [node, str(Path(__file__).with_name("web_batches_probe.mjs")), str(WEB)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    found: dict[str, Any] = json.loads(done.stdout)
+    return found
+
+
+def test_centring_targets_follow_the_spec_table(probe: dict[str, Any]) -> None:
+    # finished + queued: the boundary; finished only: the last one's bottom; queued only: the first
+    # one's top; a CR in progress: the middle of its band; nothing: no target
+    assert probe["targets"] == [320, 300, 40, 420, None]
+
+
+def test_the_scroll_stops_at_both_ends_and_a_cost_moves_nothing(probe: dict[str, Any]) -> None:
+    assert probe["scrolls"] == [0, 800, 1600, 0]
+    plain, costly, moved = probe["sig"]
+    assert plain == costly and plain != moved
+
+
+def test_the_columns_are_the_open_batches_in_picker_order(probe: dict[str, Any]) -> None:
+    assert probe["order"]["cols"] == ["zeta", "alpha", "gamma"]  # not sorted: the picker's order
+    assert probe["order"]["text"].count("Recentre") == len(probe["order"]["cols"])
+    assert probe["empty"]["cols"] == []
+    assert "No batch is running or paused in any project." in probe["empty"]["text"]
+
+
+def test_the_same_cr_in_two_projects_has_its_own_keys_and_light(probe: dict[str, Any]) -> None:
+    keys_a, keys_b = probe["keys"]
+    assert not set(keys_a) & set(keys_b)
+    assert probe["relit"] == [True, False]  # a light in one column is not put back in the other
+    assert probe["relitAfterClear"] == [False, True]

@@ -33,6 +33,12 @@ A project's Home answers "what needs me?": five tiles (**To review**, the PRs re
 
 Notifications lists what waits for you, newest first, for the project chosen, or for every project on the surface's Home: a **question** (an open `answer` wait), an **approval** (an open `approval` wait, with its PR or MR), a PR or MR **to merge** (ready, with its place in the merge order) and a **blocked** CR. It is not the planning inbox: the requests to grill are in Triage. Each entry is a card with **Open** (the PR or MR on the forge, else the CR), **Snooze 1 h**, **Later** (next 08:00) and **Discard** (until the fact changes). Hidden entries stay in a closed list below, with **Restore**; they are kept in this browser only, so another device shows them again. Chips filter the kinds, and the bar's Notifications badge counts what is not hidden. **Notify me on this device** (off by default) asks your browser for a notification when a new entry arrives. Below the list, **Recent activity** shows what happens in the current batch, newest first and live, as `chantier live`'s Flow does, with a text filter; while you read further down, new lines wait behind a count. The page only shows: you answer, approve or merge in your session.
 
+### Batches
+
+![Batches: one column per running batch](web-board/batches-pc.png)
+
+On All projects, **Batches** (between Notifications and History) puts the open batches of every project side by side: one column each, with the project and its batch (a click opens that project's Batch page), the state, the CRs merged of the total, what was spent, and the batch's graph, which scrolls in its own box. A column follows its batch: it puts the CRs in progress (else the line between the finished and the coming ones) in the middle of its box, and does so again when a CR changes state. Scrolling it or dragging its background (the drag also moves the row sideways) stops that, and **Recentre** follows again. A CR opens in the panel as it does on a project. On a phone each column fills the screen and the row snaps from one to the next. A project's own menu does not list the page.
+
 ### Batch
 
 ![The batch: the Kanban tab, PRs to review and PRs in draft](web-board/batch-pc.png)
@@ -189,7 +195,7 @@ Each view fits a phone: the bar is at the bottom, the project picker and **+ New
 | --- | --- | --- | --- | --- |
 | ![The batch on a phone](web-board/batch-phone.png) | ![Triage on a phone](web-board/triage-phone.png) | ![Triage with two post-its selected and the bottom bar](web-board/triage-selection-phone.png) | ![The project picker on a phone](web-board/picker-phone.png) | ![The writer on a phone](web-board/writer-phone.png) |
 
-Notifications on a phone is `web-board/inbox-phone.png`, and Help is `web-board/help-phone.png`. The other views, each at both sizes, are in [`docs/web-board/`](web-board/): `<view>-pc.png` and `<view>-phone.png`.
+Batches on a phone is `web-board/batches-phone.png`, Notifications is `web-board/inbox-phone.png`, and Help is `web-board/help-phone.png`. The other views, each at both sizes, are in [`docs/web-board/`](web-board/): `<view>-pc.png` and `<view>-phone.png`.
 
 ## Language
 
