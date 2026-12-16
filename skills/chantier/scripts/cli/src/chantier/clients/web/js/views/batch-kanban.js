@@ -5,12 +5,14 @@
 // is the box that pans sideways and zooms (`ui/pan.js`, `batch-kanban-zoom.js`); its columns scroll
 // themselves. A button of the control bar draws the cards very small (`batch-kanban-compact.js`).
 //   kanbanBlock(state, rows) returns the panel's markup.
-//   kanbanTab is the tab's module: it binds the pan (`mount`) and brings its buttons in step (`after`).
+//   kanbanTab is the tab's module: it binds the pan and the columns' scroll shadow (`mount`, `ui/shade.js`)
+//   and brings the buttons and the shadows in step (`after`).
 
 import { delegate, html, vars } from '../core/dom.js';
 import { t } from '../model/words.js';
 import { column } from '../ui/column.js';
 import { bindPan, panControls } from '../ui/pan.js';
+import { bindShade } from '../ui/shade.js';
 import { compactButton, kanbanCompact, toggleKanbanCompact } from './batch-kanban-compact.js';
 import { kanbanZoom, zooming } from './batch-kanban-zoom.js';
 import { leaveBar } from './batch-touch.js';
@@ -50,16 +52,23 @@ export function kanbanBlock(state, rows) {
 }
 
 let pan = null; // the binding of `ui/pan.js`, while mounted
+let shade = null; // the binding of `ui/shade.js`, while mounted
 
 export const kanbanTab = {
   mount(root) {
     pan = bindPan(root, zooming(root));
+    shade = bindShade(root);
     const offCompact = delegate(root, 'click', '[data-compact]', toggleKanbanCompact);
     return () => {
       offCompact();
       pan.stop();
       pan = null;
+      shade.stop();
+      shade = null;
     };
   },
-  after: () => pan?.sync(),
+  after: () => {
+    pan?.sync();
+    shade?.sync(); // a redraw lost the columns' states
+  },
 };

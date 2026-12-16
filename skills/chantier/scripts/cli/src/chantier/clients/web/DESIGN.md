@@ -321,6 +321,8 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--shadow-note-hover`  | `0 6px 16px rgb(30 30 50 / 12%)`                                                                                                                                        | shadow | a shadow of a surface                                           |
 | `--shadow-float`       | `0 10px 30px rgb(0 0 0 / 25%)`                                                                                                                                          | shadow | a shadow of a surface                                           |
 | `--shadow-dialog`      | `0 0 0 1px rgb(20 24 31 / 6%), 0 10px 30px rgb(0 0 0 / 12%)`                                                                                                            | shadow | a shadow of a surface                                           |
+| `--shadow-scroll`      | `rgb(16 24 40 / 14%)`                                                                                                                                                   | shadow | the colour of a column's scroll shadow                          |
+| `--shade-size`         | `16px`                                                                                                                                                                  | size   | the height of a column's scroll shadow                          |
 | `--font`               | `"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`                                                                 | font   | the board's faces                                               |
 | `--mono`               | `ui-monospace, consolas, monospace`                                                                                                                                     | font   | the board's faces                                               |
 | `--text`               | `14px`                                                                                                                                                                  | type   | a type size                                                     |
@@ -628,6 +630,16 @@ figures and the tabs, and the page does not scroll: the view ends at the window'
 Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
 cards. On a very low window the view keeps 200px, and `.main` scrolls to the end of it; an open PR
 panel shrinks to the list's own height or less, never above its cap (below).
+
+**The Kanban column's scroll shadow.** Each Batch Kanban column (`1-pending`, `2-actives`, `3-done`)
+that scrolls its cards shows a soft fade (`--shadow-scroll`, `--shade-size`) at the top of its
+scrolling part while cards are hidden above, and at the bottom while cards are hidden below; one that
+fits, or is empty, shows none, and an end counts as reached within 1px. `ui/shade.js` measures
+(scroll in the capture phase, a `ResizeObserver` on the bodies and their cards, again in the tab's
+`after`) and sets `data-shade` on `.column-body`; `css/components/column.css` draws it with two
+sticky pseudo-elements that add nothing to the scroll length. It takes no pointer event and is no
+element for a screen reader. Triage's columns, built by the same `column.js`, have no `data-shade`
+and so no shadow.
 
 **The narrow touch screen** (a phone or a touch tablet: `(max-width: 1100px) and (pointer: coarse)`,
 one text in `js/views/batch-touch.js` as `NARROW_TOUCH` and in the `@media` rule of
