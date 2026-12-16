@@ -172,14 +172,14 @@ def test_the_frame_is_sized_from_the_visible_viewport_on_the_narrow_touch_screen
     assert all("100vh" not in read(f"css/views/{sheet}") for sheet in SHEETS)
 
 
-def test_the_box_contains_its_overscroll_and_takes_the_pinch_except_the_kanban() -> None:
+def test_the_box_contains_its_overscroll_and_takes_the_pinch() -> None:
     rule = _touch_rule()
     assert re.search(
         r"\.batch\.fill \[data-pan-box\] \{[^}]*overscroll-behavior: contain;"
         r"[^}]*touch-action: pan-x pan-y;",
         rule,
     )
-    assert re.search(r"\.bkanban \[data-pan-box\] \{[^}]*touch-action: auto;", rule)
+    assert "touch-action: auto" not in rule
 
 
 def test_a_pinch_goes_into_the_zoom_of_the_views_that_have_one() -> None:
@@ -190,7 +190,7 @@ def test_a_pinch_goes_into_the_zoom_of_the_views_that_have_one() -> None:
     for view, zooms in (
         ("batch-timeline.js", True),
         ("batch-gantt.js", True),
-        ("batch-kanban.js", False),
+        ("batch-kanban.js", True),
     ):
         assert bool(re.search(r"bindPan\(\s*root,\s*\w+", read(f"js/views/{view}"))) is zooms, view
 
@@ -218,7 +218,7 @@ def test_the_design_file_names_the_thin_bar_the_pinch_and_the_query() -> None:
         "(max-width: 1100px) and (pointer: coarse)",
         "least **32px** tall",
         "two fingers, a pinch, zoom the Timeline and the Gantt",
+        "the Kanban's board takes the same one finger and the same pinch",
         "overscroll-behavior: contain",
-        "the Kanban has no zoom",
     ):
         assert rule in design, rule

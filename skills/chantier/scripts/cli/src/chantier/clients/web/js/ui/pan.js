@@ -21,12 +21,13 @@ const button = (kind, way, glyph, label) =>
   html`<button type="button" class="tag off" data-${kind}="${way}" data-key="vctl-${way}" aria-label="${label}" title="${label}">${glyph}</button>`;
 
 // The one control group of a view: left and right, and for a view that zooms, out and in; with
-// `column`, the button of the CR column first (`cr-column.js`, the Timeline's and the Gantt's).
-export function panControls({ zoom = false, column = false } = {}) {
+// `column`, the button of the CR column first (`cr-column.js`, the Timeline's and the Gantt's), and
+// with `lead`, a view's own button (markup) first (the Kanban's very small cards).
+export function panControls({ zoom = false, column = false, lead = '' } = {}) {
   const zooms = zoom
     ? html`${button('zoom', 'out', '−', t('batch.zoom_out'))}${button('zoom', 'in', '+', t('batch.zoom_in'))}`
     : '';
-  return html`<div class="vctl" data-key="vctl">${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
+  return html`<div class="vctl" data-key="vctl">${lead}${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
 }
 
 function step(box, way) {

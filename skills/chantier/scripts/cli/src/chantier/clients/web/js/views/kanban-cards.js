@@ -21,10 +21,18 @@ function bars(c, batch) {
   return html`<div class="bars">${cells}</div>`;
 }
 
-// The card of a CR of the batch.
-export function crCard(state, c) {
+// The card of a CR of the batch; `tiny` draws it very small: one line, the CR number, the title cut
+// by the card's width (its full text is the tooltip) and the state icon.
+export function crCard(state, c, tiny = false) {
   const key = crKey(c);
   const batch = state.data.batch;
+  if (tiny) {
+    return card({
+      variants: ['tiny', isOpenKey(state, key) && 'sel'],
+      attrs: opener(key),
+      top: html`<span class="tag cr">${c.cr}</span><span class="tiny-title" title="${title(c.title)}">${title(c.title)}</span><span class="tiny-state" title="${t(`state.${vstate(c)}`)}">${stateIcon(c)}</span>`,
+    });
+  }
   const deps = c.after?.length
     ? html`<span>${icon('dep')} ${t('card.deps', { n: c.after.length })}</span>`
     : '';

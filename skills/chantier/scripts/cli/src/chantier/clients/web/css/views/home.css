@@ -50,6 +50,14 @@
   font-weight: 400;
 }
 
+/* The open PRs list (Home and the overview) holds at most 40 % of the window's height at every width, with
+   one inner scrollbar; a short list takes only its own height, and the blocked CRs under it stay visible. */
+.home .prlist {
+  max-height: 40dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .home .more {
   margin-left: auto;
   border: 0;

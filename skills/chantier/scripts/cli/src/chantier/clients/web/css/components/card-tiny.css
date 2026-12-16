@@ -1,0 +1,24 @@
+/* The very small card (variant `tiny` of js/ui/card.js, the Batch Kanban's toggle): one line in the card's
+   top row, the CR number, the title cut by the card's width (its full text is the tooltip) and the state
+   icon. The card stays a clickable card: it opens the CR's folder, and the open CR keeps its mark. */
+.card-tiny {
+  padding: var(--space-1) var(--space-2);
+}
+
+.card-tiny .card-top {
+  flex-wrap: nowrap;
+}
+
+.card-tiny .tiny-title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-tiny .tiny-state {
+  display: inline-flex;
+  flex: none;
+}

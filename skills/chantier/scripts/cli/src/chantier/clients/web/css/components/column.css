@@ -11,6 +11,8 @@
   border-radius: var(--radius);
   padding: var(--space-3);
   gap: var(--space-2);
+  /* a board sets --kz to zoom its columns (the Batch Kanban, 0.5 to 1.5): width, cards and text with it */
+  zoom: var(--kz, 1);
 }
 
 .column-lane {

@@ -1,6 +1,7 @@
 // The Batch's one PR column: the PRs to review, then the drafts (in the order the mode merges
 // them). Nothing under the drafts: the merged PRs stay on their CRs' nodes. Above a view that fills a
-// narrow window it is a panel, closed until its header, which counts the PRs to review, is pressed.
+// narrow window it is a panel, closed until its header, which counts the PRs to review, is pressed. One framed item wherever it is drawn (its header, the PRs to review, then the drafts under
+// their own line), capped in height and scrolling in itself (`css/views/batch-prs.css`).
 import { html } from '../core/dom.js';
 import { prLists, reviewHint } from '../model/semantics.js';
 import { t } from '../model/words.js';
@@ -24,7 +25,7 @@ function reviewColumn(batch) {
         drafts.map((c, i) => prCard(c, batch, i, true)),
       )}`
     : '';
-  return html`<div class="prcol"><h3>${dot('var(--state-ready)')}${t('prs.review')}<span class="c">${review.length}</span></h3>${list}${sub}</div>`;
+  return html`<div class="prcol" data-key="prcol"><h3>${dot('var(--state-ready)')}${t('prs.review')}<span class="c">${review.length}</span></h3>${list}${sub}</div>`;
 }
 
 export const prsBlock = (state) => html`<div class="prs">${reviewColumn(state.data.batch)}</div>`;
