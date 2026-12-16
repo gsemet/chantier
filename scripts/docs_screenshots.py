@@ -268,7 +268,7 @@ def goto(page: Page, url: str, view: str, project: str) -> None:
         fold = page.locator("#side-fold")
         # the control exists where the sidebar does (not at 1000px of window or less); the choice is
         # kept in the page's storage, so a later page of the run is already collapsed
-        if fold.is_visible() and fold.get_attribute("aria-pressed") == "false":
+        if fold.is_visible() and page.locator(".app.folded").count() == 0:
             fold.click()
             page.wait_for_selector(".app.folded")
     settle(page)

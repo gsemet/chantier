@@ -137,7 +137,8 @@ collapsed to a strip of icons (`--side-strip`, 60px); the shell takes the class 
 by it through their container steps. One real `<button>` at the sidebar's top, by the project
 switcher (`#side-fold`, `data-fold`), present in both states, collapses and expands it; its tooltip
 and accessible name say what a press does ("Collapse the sidebar" / "Expand the sidebar"), it has
-`aria-pressed` (true when collapsed) and keeps the focus after a press, and there is no shortcut. It
+no `aria-pressed` (its label, which names the action, carries the state), keeps the focus after a
+press, and there is no shortcut. It
 exists where the sidebar does, so not at 1000px of window or less. The choice is kept in the browser
 through the store's `pref` / `setPref` (key `sidebar`, one for every project, "All projects"
 included; a storage that throws leaves it to the page's life); with none kept the sidebar is open;
