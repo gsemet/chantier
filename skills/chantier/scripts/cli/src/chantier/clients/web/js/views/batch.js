@@ -9,31 +9,25 @@
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
 //   after(root, state) runs after each paint.
+// A closed batch (its record) has the same three tabs: they draw its CRs' times from the record and
+// from `batch.times` (`batch-times.js`), asked when the tab opens, with no PR column and no link.
 
-import { $, delegate, html, whole } from '../core/dom.js';
-import { usd } from '../core/format.js';
+import { $, delegate, html } from '../core/dom.js';
 import { onPageResize, pageNarrow, WIDE } from '../core/page-width.js';
 import { TABS } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
-import {
-  abandonedOf,
-  doneOf,
-  mergedOf,
-  recordRows,
-  shownRecord,
-  totalOf,
-} from '../model/history.js';
-import { counts, noCrYet } from '../model/semantics.js';
-import { spentAge } from '../model/spend-age.js';
-import { reasonOf, surfaceFigure } from '../model/surface-slots.js';
+import { recordRows, shownRecord } from '../model/history.js';
+import { noCrYet } from '../model/semantics.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
-import { empty, kpi, meter } from '../ui/parts.js';
+import { empty } from '../ui/parts.js';
+import { figures, recordFigures } from './batch-figures.js';
 import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
 import { kanbanBlock, kanbanTab } from './batch-kanban.js';
 import { pausedBanner } from './batch-paused.js';
 import { bindGateLinks } from './batch-pr-card.js';
 import { prsBlock, prsPanel } from './batch-prs.js';
+import { forgetFailed, timesState } from './batch-times.js';
 import { narrowTouch } from './batch-touch.js';
 
 // The tabs are the one chip in its toggle form: filled when on, outlined grey when off.
@@ -70,69 +64,36 @@ function entryOf(tab) {
   return entries.get(tab);
 }
 
-// The panel of a live batch's Gantt or time cards: the module once loaded, else a short line.
+// The panel of the Timeline, the Gantt or the time cards: the module once loaded (and, for a closed
+// batch, once its `batch.times` answer is there), else a short line.
 function lazyTab(state) {
   const entry = entryOf(state.batchTab);
-  if (entry.module) return entry.module.render(state);
-  return html`<p class="note">${t(entry.failed ? 'batch.tab_failed' : 'batch.tab_loading')}</p>`;
-}
-
-// "N queued", and the CR the batch would start next when it names one.
-const slotsSub = (batch, c) => {
-  const next = batch.crs.find((r) => r.next_to_start);
-  const queued = t('batch.queued', { n: c.queued });
-  const line = whole(next ? t('batch.queued_next', { q: queued, cr: next.cr }) : queued);
-  const figure = surfaceFigure(batch);
-  const why = reasonOf(batch);
-  return figure ? html`${line}<br />${figure}${why ? html`<br />${whole(why)}` : ''}` : line;
-};
-
-function figures(batch, now) {
-  const old = spentAge(batch, now);
-  const c = counts(batch);
-  const spent = meter([{ n: batch.spent_usd ?? 0, color: 'var(--accent)' }], batch.budget_usd);
-  return html`<div class="bhead">${kpi({ label: t('batch.slots'), value: `${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}`, sub: slotsSub(batch, c) })}${kpi({ label: t('batch.working'), value: c.working, sub: t('batch.blocked', { n: c.blocked }) })}${kpi({ label: t('batch.handed_ready'), value: c.ready, sub: t('batch.review_merged', { a: c.review, b: c.merged }) })}${kpi({ label: t('batch.spent'), value: usd(batch.spent_usd), extra: spent, sub: t('batch.of_budget', { budget: usd(batch.budget_usd) }) + (old ? ` · ${old}` : '') })}</div>`;
-}
-
-// What the "dropped" figure says under it: the cancelled word, and the abandoned releases and the
-// CRs done with no PR apart (neither counted as dropped).
-function droppedSub(abandoned, done) {
-  const parts = [t('state.cancelled')];
-  if (abandoned) parts.push(t('batch.fold_abandoned', { n: abandoned }));
-  if (done) parts.push(t('batch.fold_done', { n: done }));
-  return parts.join(' · ');
-}
-
-// A closed record's figures: merged of the total, the dropped ones, the rounds summed, spent against
-// the budget; from the record only.
-function recordFigures(rec) {
-  const abandoned = abandonedOf(rec);
-  const done = doneOf(rec);
-  const rounds = (rec.crs ?? []).reduce((n, c) => n + (c.rounds ?? 0), 0);
-  const spent = meter([{ n: rec.cost_usd ?? 0, color: 'var(--accent)' }], rec.budget_usd);
-  return html`<div class="bhead">${kpi({ label: t('batch.rec_merged'), value: `${mergedOf(rec)}/${totalOf(rec)}`, sub: t('batch.rec_merged_sub', { n: totalOf(rec) }) })}${kpi({ label: t('batch.rec_dropped'), value: totalOf(rec) - mergedOf(rec) - abandoned - done, sub: droppedSub(abandoned, done) })}${kpi({ label: t('batch.rec_rounds'), value: rounds, sub: t('batch.rec_rounds_sub') })}${kpi({ label: t('batch.spent'), value: usd(rec.cost_usd), extra: spent, sub: t('batch.of_budget', { budget: usd(rec.budget_usd) }) })}</div>`;
+  const times = timesState(state);
+  const failed = entry.failed || times?.failed;
+  if (entry.module && (!times || times.answer)) return entry.module.render(state);
+  return html`<p class="note">${t(failed ? 'batch.tab_failed' : 'batch.tab_loading')}</p>`;
 }
 
 const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };
 
+const FILL_TABS = ['kanban', 'timeline', 'gantt'];
+
 // The Batch page on a closed batch: its graph from the record, all its CRs finished, so with no
-// arrow (a hover still lights a CR's waits); no PR column. Its record keeps no events, so the Timeline, the Gantt and the time cards show only a note (nothing is imported).
+// arrow (a hover still lights a CR's waits); no PR column. Its Kanban is a note; its Timeline, Gantt
+// and time cards draw the times its record keeps (`batch.times`), the Timeline and the Gantt
+// filling the window's height as live.
 function recorded(rec, state) {
   const line = DEPS_LINE[rec.after_source];
   const note = line ? html`<p class="note">${t(line)}</p>` : '';
-  const graph = graphBlock(recordRows(rec), rec, state.now, true);
-  const closed = {
-    kanban: 'batch.kanban_closed',
-    timeline: 'batch.times_none',
-    gantt: 'batch.times_none',
-    cards: 'batch.times_none',
-  };
+  const tab = state.batchTab;
   const panel =
-    state.batchTab === 'graph' ? graph : html`<p class="note">${t(closed[state.batchTab])}</p>`;
-  return html`<div class="batch">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(state.batchTab)}${panelOf(state.batchTab, panel)}</div></div></div>`;
+    {
+      graph: () => graphBlock(recordRows(rec), rec, state.now, true),
+      kanban: () => html`<p class="note">${t('batch.kanban_closed')}</p>`,
+    }[tab]?.() ?? lazyTab(state);
+  const fill = ['timeline', 'gantt'].includes(tab);
+  return html`<div class="batch${fill ? ' fill' : ''}">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(tab)}${panelOf(tab, panel)}</div></div></div>`;
 }
-
-const FILL_TABS = ['kanban', 'timeline', 'gantt'];
 let drawnNarrow = null; // the page's width class at the last draw: a resize redraws only past the step
 const narrow = () => pageNarrow(WIDE);
 let prsOpen = false; // the PR panel of the three views, for the page load
@@ -158,7 +119,7 @@ export function render(state) {
   return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}${pausedBanner(batch)}<div class="bwrap">${view}${aside}</div></div>`;
 }
 
-// The rows the page draws now: a closed record's, or the live batch's.
+// The rows the graph draws now: a closed record's, or the live batch's.
 function rowsNow() {
   const { data, batchId } = snapshot();
   const record = shownRecord(data, batchId);
@@ -221,11 +182,14 @@ const graphTab = {
 };
 
 // The module of the open tab: the graph, the Kanban, or the Timeline, the Gantt or the time cards
-// once loaded; none while one is loading or when a closed record shows only its note.
+// once loaded; none while one is loading, or when a closed record's Kanban shows only its note, or
+// while a closed batch's `batch.times` answer is not there.
 function tabModule(state) {
   if (state.batchTab === 'graph') return graphTab;
-  if (shownRecord(state.data, state.batchId)) return null;
+  const closed = shownRecord(state.data, state.batchId);
+  if (closed && state.batchTab === 'kanban') return null;
   if (state.batchTab === 'kanban') return kanbanTab;
+  if (closed && !timesState(state)?.answer) return null;
   return entries.get(state.batchTab)?.module ?? null;
 }
 
@@ -289,6 +253,7 @@ export function after(root, state) {
   }
   for (const [tab, entry] of entries)
     if (entry.failed && tab !== state.batchTab) entries.delete(tab);
+  forgetFailed(state);
   module?.after?.(root, state);
   if (lastTab !== state.batchTab) {
     lastTab = state.batchTab;

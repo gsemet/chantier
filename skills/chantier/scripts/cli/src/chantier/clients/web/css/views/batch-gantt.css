@@ -242,3 +242,24 @@
     --col: 92px;
   }
 }
+
+/* a closed batch: its close line, the dots of an archive's steps, a CR with no time */
+.batch .gt-now.closed {
+  stroke: var(--ink3);
+  stroke-dasharray: 4 3;
+}
+
+.batch .gt-svg .gt-mk {
+  fill: var(--panel);
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  pointer-events: all;
+}
+
+.batch .gt-svg .gt-mk.many {
+  stroke-width: 2.6;
+}
+
+.batch .gt-svg .gt-none {
+  font-style: italic;
+}

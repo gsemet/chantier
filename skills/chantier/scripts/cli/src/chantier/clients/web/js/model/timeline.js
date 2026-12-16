@@ -26,17 +26,11 @@ const COLORS = 6; // the lane colours cycle through six pairs
 export const laneClass = (index) => `l${(index % COLORS) + 1}`;
 
 // A lane that has no step: the stack driver's and a QA driver's.
-export const isAgentLane = (unit) => unit === 'stack' || /^O-\d+/.test(unit);
+export const isAgentLane = (unit) => unit === 'stack' || /^O-\d+$/.test(unit);
 
-// The scale of a batch's lanes and pauses up to the server's instant, at a zoom (1 is PX_PER_MIN;
-// only time stretches); `null` with no start. `x` places an instant, `at` finds the instant of a
-// place, `fit(room)` is the zoom at which the whole batch is `room` pixels wide.
-export function scaleOf(lanes, pauses, nowIso, zoom = 1) {
-  const starts = lanes.flatMap((lane) => lane.runs.map((run) => ms(run.start)));
-  if (!starts.length) return null;
-  const start = Math.min(...starts);
-  const now = Math.max(ms(nowIso) || start, start);
-  const bands = (pauses ?? [])
+// The recorded pauses within [start, now], each folded when it ran over `FOLD_OVER`.
+function bandsOf(pauses, start, now) {
+  return (pauses ?? [])
     .map((p) => ({
       from: p.from,
       to: p.to,
@@ -45,6 +39,17 @@ export function scaleOf(lanes, pauses, nowIso, zoom = 1) {
     }))
     .filter((band) => band.b > band.a)
     .map((band) => ({ ...band, fold: band.b - band.a > FOLD_OVER }));
+}
+
+// The scale of a batch's lanes and pauses up to the server's instant, at a zoom (1 is PX_PER_MIN;
+// only time stretches); `null` with no start. `x` places an instant, `at` finds the instant of a
+// place (`closed`: the batch's end, not "now"), `fit(room)` is the zoom at which the whole batch is `room` pixels wide.
+export function scaleOf(lanes, pauses, nowIso, zoom = 1, closed = false) {
+  const starts = lanes.flatMap((lane) => lane.runs.map((run) => ms(run.start)));
+  if (!starts.length) return null;
+  const start = Math.min(...starts);
+  const now = Math.max(ms(nowIso) || start, start);
+  const bands = bandsOf(pauses, start, now);
   const folds = bands.filter((band) => band.fold);
   const k = (PX_PER_MIN * zoom) / MINUTE;
   const x = (instant) => {
@@ -77,7 +82,18 @@ export function scaleOf(lanes, pauses, nowIso, zoom = 1) {
   const fit = (room) =>
     ((room - PAD - AIR - folds.length * FOLD_W) * MINUTE) / (PX_PER_MIN * timed);
   const xNow = x(now);
-  return { start, now, bands, x, at, fit, pxPerMin: PX_PER_MIN * zoom, xNow, width: xNow + AIR };
+  return {
+    closed,
+    start,
+    now,
+    bands,
+    x,
+    at,
+    fit,
+    pxPerMin: PX_PER_MIN * zoom,
+    xNow,
+    width: xNow + AIR,
+  };
 }
 
 // The ticks: the round quarter hours of the local clock (fewer once their labels would overlap),

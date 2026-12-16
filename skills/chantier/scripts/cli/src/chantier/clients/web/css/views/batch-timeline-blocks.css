@@ -143,3 +143,46 @@
 .batch .tl-jump[hidden] {
   display: none;
 }
+
+/* a closed batch's bars and marks: an old CR's one bar, a dot per dated step (a ring when it is
+   dated past the end), the end's dot, and the line that says a CR has no time */
+.batch .tl .blk.spn {
+  border-style: dashed;
+}
+
+.batch .tl .mk {
+  position: absolute;
+  top: 37px;
+  left: calc(var(--x) - 6px);
+  z-index: 4;
+  box-sizing: border-box;
+  min-width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: currentcolor;
+  font-size: var(--text-badge);
+  line-height: 8px;
+  pointer-events: auto;
+}
+
+.batch .tl .mk.end {
+  background: currentcolor;
+}
+
+.batch .tl .mk.many {
+  min-width: 16px;
+  height: 16px;
+  top: 35px;
+  line-height: 12px;
+}
+
+.batch .tl .tlnone {
+  position: absolute;
+  top: 36px;
+  left: var(--space-3);
+  color: var(--ink3);
+  font-size: var(--text-badge);
+}
