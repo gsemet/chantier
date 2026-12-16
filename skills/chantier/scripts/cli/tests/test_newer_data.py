@@ -176,6 +176,7 @@ def test_a_newer_client_counts_with_the_private_key_only(board: Board) -> None:
 
 ALLOWED = {
     *("board.get", "project.state", "project.tree", "project.file", "costs.get", "prs.get"),
+    "batch.times",
     *("dashboard.get", "journal.get", "config.get", "history.get", "griller.get", "griller.stop"),
     *("griller.end", "seats.register", "costs.recompute", "plansync.sync", "board.stop"),
 }

@@ -159,6 +159,11 @@ class PrsArgs(_Model):
     batch: str | None = None
 
 
+class BatchArgs(_Model):
+    project: str
+    batch: str
+
+
 class DashboardArgs(_Model):
     project: str
     range: Literal["10", "20", "all"] = "10"
@@ -281,6 +286,7 @@ OP_ARGS: dict[str, type[BaseModel]] = {
     "costs.recompute": ProjectArgs,
     "prs.get": PrsArgs,
     "dashboard.get": DashboardArgs,
+    "batch.times": BatchArgs,
     "history.get": HistoryArgs,
     "seats.register": SeatArgs,
     "backlog.new": NewArgs,

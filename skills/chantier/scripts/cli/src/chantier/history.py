@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from chantier.core.batch_records import Rec, open_record
-from chantier.core.cr_times import ended
+from chantier.core.cr_times import ended, record_times
 from chantier.core.ended import ABANDONED, DONE
 from chantier.core.records import TRASH, BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import releases
@@ -53,7 +53,9 @@ def archive_of(c: CrEntry) -> str | None:
 
 
 def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) -> Rec:
-    """A CR of the record. `events` are the CR's own events, for the times it keeps."""
+    """A CR of the record. `events` are the batch's events, for the times it keeps; with none at all
+    (no `events.jsonl`) the times are not known and the `times` key is left out, while a CR never
+    taken in a batch that has events keeps empty lists."""
     own = [e for e in events or [] if e.cr == c.id]
     ship = next((e for e in own if e.kind == "ship"), None)
     cost = by_cr.get(c.id)
@@ -74,6 +76,7 @@ def cr_entry(c: CrEntry, by_cr: Rec, events: list[EventRecord] | None = None) ->
         "ended": ended(own, c),
         "shipped": ship.t if ship else None,
         "version": c.released,
+        **({"times": record_times(events, c)} if events else {}),
     }
 
 

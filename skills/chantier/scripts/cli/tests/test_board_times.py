@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from chantier.board.times import cr_times, timeline
+from chantier.board.times import timeline
+from chantier.core.cr_times import cr_times
 from chantier.core.records import CrEntry, EventRecord
 
 
@@ -291,6 +292,32 @@ TIMELINES: dict[str, tuple[list[EventRecord], list[CrEntry], list[Any], list[Any
             },
             {"unit": "O-1", "ended": None, "runs": [run("09:10:00", None, None, [])]},
         ],
+        [],
+    ),
+    "a-cr-is-one-lane-beside-the-stack-and-qa": (
+        [
+            ev("09:00:00", "take"),
+            ev("09:02:00", "phase", phase="coder"),
+            ev("09:02:00", "agent", agent="d1"),
+            other("09:03:00", "agent", "stack", agent="a1"),
+            other("09:04:00", "agent", "O-1", agent="q1"),
+        ],
+        [CrEntry(id="CR-1", status="working")],
+        [
+            {
+                "unit": "CR-1",
+                "ended": None,
+                "runs": [run("09:00:00", None, None, [step("coder", "09:02:00", None)])],
+            },
+            {"unit": "stack", "ended": None, "runs": [run("09:03:00", None, None, [])]},
+            {"unit": "O-1", "ended": None, "runs": [run("09:04:00", None, None, [])]},
+        ],
+        [],
+    ),
+    "a-cr-with-an-agent-and-no-take-has-no-lane": (
+        [ev("09:02:00", "agent", agent="d1")],
+        [CrEntry(id="CR-1", status="working")],
+        [],
         [],
     ),
     "pauses": (

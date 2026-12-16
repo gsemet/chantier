@@ -627,6 +627,25 @@
     "title": "UngroupArgs",
     "type": "object"
   },
+  "op.batch.times": {
+    "additionalProperties": false,
+    "properties": {
+      "batch": {
+        "title": "Batch",
+        "type": "string"
+      },
+      "project": {
+        "title": "Project",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project",
+      "batch"
+    ],
+    "title": "BatchArgs",
+    "type": "object"
+  },
   "op.board.get": {
     "additionalProperties": false,
     "properties": {},

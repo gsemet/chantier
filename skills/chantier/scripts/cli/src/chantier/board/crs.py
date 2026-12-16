@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from chantier.board.backlog import count_files, description
-from chantier.board.times import cr_times
 from chantier.core import leases, surface_words
 from chantier.core import waits as typed_waits
+from chantier.core.cr_times import cr_times
 from chantier.core.files import rel_in, subject
 from chantier.core.no_pr import holds_no_place, in_no_chain, summary
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, round_limit

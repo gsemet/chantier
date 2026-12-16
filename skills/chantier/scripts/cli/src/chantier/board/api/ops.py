@@ -12,6 +12,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from chantier.board import (
+    batch_times,
     config_api,
     dashboard_page,
     files,
@@ -50,6 +51,7 @@ READ_OPS = frozenset(
         "costs.get",
         "prs.get",
         "dashboard.get",
+        "batch.times",
         "journal.get",
         "config.get",
     }
@@ -162,6 +164,12 @@ def _dashboard(ctx: Context, a: Any) -> Result:
     return Result(200, {**dashboard_page.answer(data["history"], a.range), "now": clock.now()})
 
 
+def _batch_times(ctx: Context, project: Project, a: Any) -> Result:
+    """A closed batch's CRs' times and where each came from; 404 for an unknown or running batch."""
+    found = batch_times.answer(ctx, project, a.batch)
+    return fail(404, NOT_FOUND) if found is None else Result(200, found)
+
+
 def _history(ctx: Context, a: Any) -> Result:
     """The History page's answer; `*` asks for every project of the surface at once."""
     if a.project == history_page.ALL:
@@ -267,6 +275,7 @@ HANDLERS: dict[str, Handler] = {
     "prs.get": _on_project(_prs),
     "dashboard.get": _dashboard,
     "history.get": _history,
+    "batch.times": _on_project(_batch_times),
     "seats.register": _seat,
     "journal.get": _on_project(_journal),
     "config.get": _on_project(_config),
