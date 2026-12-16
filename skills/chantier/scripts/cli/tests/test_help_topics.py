@@ -245,11 +245,11 @@ def test_the_pr_audit_list_has_its_own_file_beside_the_template() -> None:
 def test_the_verifier_holds_the_look_of_an_image_itself() -> None:
     card = (REFERENCES / "verifier.md").read_text(encoding="utf-8")
     for phrase in (
-        "both the login name and the home folder path's last part, which can differ",
+        "login name and home folder path's last part, which can differ",
         "any form, inside a longer path too",
         "a scratch project under `work/scratch` is under it",
         "open it as an image",
-        "capture again with made-up paths, keeping none meanwhile",
+        "capture again with made-up paths",
         "A PR image that fails: `NOT VERIFIED`, `verify.md` naming it",
     ):
         assert phrase in card, phrase
@@ -266,20 +266,14 @@ def test_the_verifier_holds_the_look_of_an_image_itself() -> None:
 # Each rule of the two pages CR-614 moved into their cards, pinned in the card that now holds it.
 MOVED_RULES = {
     "inspector.md": (
-        "on a CR's round, read `<work folder>/pr-body.md` (your facts' `work:` line) with the diff",
-        "against the project's PR template and rules, else the audit list "
-        "(`$CHANTIER help pr-audit`)",
-        "for a grilled CR, `02-answers.md` (the work folder's parent) for Human decisions",
-        "A missing file is `blocking`",
-        "`blocking` only as the list's \"Blocking:\" line (or the project's rule) says, "
-        "any other is `minor`: `pr-body.md: <section>: <fault>; <words to change>`",
         "needs, per cell, a test or check in the diff running its real flow; none, or one on a "
         "record or configuration built by hand: `blocking`",
-        "judge only what it changed in the CR's patch (`git range-diff",
-        "for a rebase or restack, the diff for a resolved conflict); say in `minor`",
+        "judge only what it touches and each item left open",
+        "(`git range-diff <old base>..<old head> <new base>..<new head>` for a rebase or restack",
+        "say in `minor` what you carried. A clean move starts no pass",
     ),
     "verifier.md": (
-        "is a claim too, as posted on the forge. `NOT VERIFIED` when:",
+        "A full pass never judges the PR's description. Given it",
         "it does not render (line breaks, sections, fold, images that resolve; an empty section "
         "left out is no fault)",
         "it differs from the diff at the pushed head (a claimed change missing, a delivered one "
@@ -296,7 +290,7 @@ MOVED_RULES = {
         "Any other fault leaves the verdict: an internal reference",
         'as `Wording: <section>: "<as posted>" -> "<replacement>"`',
         "reply one more line `Wording: <count>, in <file>`",
-        "Given only the description, check only it.",
+        "Given images only, check only those.",
         "A `NOT VERIFIED` description cancels an earlier `VERIFIED` at that head until a later "
         "pass says `VERIFIED`.",
     ),

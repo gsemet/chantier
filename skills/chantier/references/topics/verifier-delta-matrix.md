@@ -1,9 +1,9 @@
 # Verifier: a move, a carry, a matrix probe
 
-A clean rebase that leaves the CR's patch unchanged, proved by git's exact patch-ids and recorded at `ship` (a `carry` event), touches no judgment: no Verifier is started. CI at the new head still runs.
+A clean move (the CR's commits keep their added and removed lines and their place, context aside, recorded at `ship` as a `carry` event) owes no new inspector and no new verifier; the long gate is owed unless `carried:` names it. CI at the new head still runs.
 
-Started after a move, given the previous `verify.md` (or a `matrix-r<n>.md`, a previous judgment whose cells are carried or judged again alike): judge again each claim the move touched and each that failed; carry the others (`carried from <sha7>: <reason>`).
-- A claim is touched when the move changed a file, a behaviour or a dependency its proof exercises: the CR's patch changed (the diff or the range-diff), or the base brought changes to what the proof runs (`git diff --name-only <old base> <new base>`).
+Started after a move, given the previous `verify.md` and the interdiff (or a `matrix-r<n>.md`, a previous judgment whose cells are carried or judged again alike): judge again each claim the move touched and each that failed; carry the others (`carried from <sha7>: <reason>`).
+- A claim is touched when the CR's own patch changed a file, a behaviour or a dependency its proof exercises (the interdiff in your brief); what the base changed alone touches none.
 - In doubt, judge it again. Capture again only a pair the move touched.
 
 Matrix probe: with `matrix probe` in your note, prove each cell of the matrix your prompt gives ([concepts](../concepts.md), "Words") at the committed head, not pushed.

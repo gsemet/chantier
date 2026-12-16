@@ -13,6 +13,6 @@ Review the diff (worktree against base, untracked files too) from your angle onl
 ```
 
 - `verdict` is `APPROVE` or `FIX-REQUIRED`; `head` the full 40-character `git rev-parse HEAD`.
-- `blocking`: defects of your angle worth a round, never style with no project rule; cannot judge: `FIX-REQUIRED` saying so. No PR body audit.
+- `blocking`: defects of your angle worth a round, never style with no project rule; cannot judge: `FIX-REQUIRED` saying so.
 - String lists; `confidence` 0 to 1. An item: one sentence on a defect, at most 300 characters, starting `file:line:` when placed. `minor` at most five (the fifth: `and <n> more of the same kind`). Under 3,000 characters.
-- A move (`<old>..<new>`): review what it changed; `minor` says what you carried.
+- A repeat pass or a move (`<old>..<new>`): review what it changed (`git range-diff` for a rebase) and each item left open; `minor` says what you carried. A clean move starts none.

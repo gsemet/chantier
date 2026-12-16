@@ -17,7 +17,7 @@ You know how to write a good PR: these are only what you cannot guess.
 - Known gaps lists what the PR leaves on purpose, every `**UNVERIFIED:**` claim included.
 - Screenshots are attached with the forge's own CLI (a link into a commit of the branch is lost at a restack). They go in Deliverables, each pair captioned with its before and after SHAs (seven characters); a visible change that cannot be captured carries one line `No screenshot: <reason>` there.
 - `archive: in the PR at <path>`: that folder is part of the diff, named only in Internal references.
-- The body describes the PR as it is now.
+- The body describes the PR as it is now. No count of commits, files or lines (it drifts with the base); any other figure comes from a command's output, never typed by hand.
 
 ## The template
 
