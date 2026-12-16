@@ -549,7 +549,7 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   each); the axis stays on top and the pause bands and the "now" line cross the lines. A line is drawn
   only when its list is there and not empty. A box is never wider than its stretch; its text is the longest
   of figures and words, figures, nothing that fits, and stays in view in a box wider than the window
-  (`position: sticky` on its text). Four looks, from tokens only: idle (`0/4`: `--line2` fill, `--line`
+  (`position: sticky` on its text, left and right, so the box clips with `overflow: clip`, never `hidden`, which would make it the scroll container; its outline is an inset shadow, not a border, so a stretch of under 2px is that wide and no wider). Four looks, from tokens only: idle (`0/4`: `--line2` fill, `--line`
   border, `--ink2` text), some free (`3/4`: `--accent-tint`, `--accent-line`, `--accent`), full (`4/4`,
   `3/2`: solid `--accent`, `--panel` text) and, on the Surface line only, surface limit reached (`--state-waits-tint`
   fill, `--state-waits` border, `--warn-ink` text, "full: n in other projects"). The server decides
