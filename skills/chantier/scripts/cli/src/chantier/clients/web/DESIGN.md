@@ -537,7 +537,26 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   line while a group of agents runs, dotted between two groups, with the `returned/started` count.
 - One lane per CR taken, then the stack driver and the QA drivers. A lane's colour is one of six pairs
   (`--lane-N` ink, `--lane-N-tint` fill, cycling in lane order), read as `currentColor` through the
-  lane's class. Never a state colour: the colour says whose lane it is, the state badge says how it went.
+  lane's class. Never a state colour on a lane: the colour says whose lane it is, the state badge says how
+  it went. The one orange on this canvas is the Surface slot box's (below).
+- **The slot lines** (`js/views/batch-timeline-slots.js`, its sheet `css/views/batch-timeline-slots.css`):
+  between the axis and the lead's lane, on the same scale, one line "Project slots" (`timeline.slots.project`)
+  and, when the server gives one, "Surface slots" (`timeline.slots.surface`; null today, so the line is not
+  drawn). A line is a label row, stuck to the left edge like the lane heads, over a row of boxes, one per
+  stretch of time with the same figures, from its start to its end (the last one to "now"), `used/total`
+  in its middle (`?` for an unknown total). The lead's line, the curves and their points, the lanes and
+  the canvas height move down by the height of the lines really drawn (none, one or two: `LINE_H`, 42px
+  each); the axis stays on top and the pause bands and the "now" line cross the lines. A line is drawn
+  only when its list is there and not empty. A box is never wider than its stretch; its text is the longest
+  of figures and words, figures, nothing that fits, and stays in view in a box wider than the window
+  (`position: sticky` on its text). Four looks, from tokens only: idle (`0/4`: `--line2` fill, `--line`
+  border, `--ink2` text), some free (`3/4`: `--accent-tint`, `--accent-line`, `--accent`), full (`4/4`,
+  `3/2`: solid `--accent`, `--panel` text) and, on the Surface line only, surface limit reached (`--state-waits-tint`
+  fill, `--state-waits` border, `--warn-ink` text, "full: n in other projects"). The server decides
+  `capped` and `held_back`; the page only draws them ("held back" after the Project box's figures,
+  which keeps its own colour). The boxes have a tooltip and, hovered or tapped, the read-out line; they
+  are not in the arrow navigation. A legend under the view names the looks ("none running", "some free",
+  "full", and "surface limit reached" only when the Surface line is drawn). Each look's text is checked at 4.5:1.
 - A block is a step, as wide as it lasted. Its text is the longest of its full name or its short name
   that fits; a step under 14px is a pip (8px, or 16px with a count when several run in a row). The
   running step is hatched, has square right corners where it touches the "now" line and carries a point there that pulses slowly

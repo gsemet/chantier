@@ -1,0 +1,128 @@
+/* The Batch Timeline's slot lines: a label row, then one box per stretch of time, placed by `--x`
+   and `--w` (from `data-vars`). The four looks are the slot figures' own, not a lane's colour: idle
+   (grey), some free (accent tint), full (solid accent) and, on the Surface line only, the surface
+   limit reached (the waiting state's orange, the one state colour on this canvas). */
+.batch .tl .slotline {
+  position: relative;
+  z-index: 0;
+  height: 42px; /* `LINE_H` of the slots' script: its label row and its boxes row */
+  pointer-events: none;
+}
+
+.batch .tl .slabel {
+  position: sticky;
+  left: 4px;
+  z-index: 5;
+  display: block;
+  width: max-content;
+  max-width: calc(100vw - 60px);
+  height: 16px;
+  padding: 0 var(--space-1);
+  color: var(--ink2);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--panel);
+  border-radius: var(--radius-off-3);
+}
+
+.batch .tl .sboxes {
+  position: relative;
+  height: 26px;
+}
+
+.batch .tl .slot {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: 24px;
+  box-sizing: border-box;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-off-4);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: default;
+  pointer-events: auto;
+}
+
+/* the text stays in view while the box is wider than the window */
+.batch .tl .slot > span {
+  position: sticky;
+  left: 4px;
+  margin: 0 auto;
+}
+
+.batch .tl .slot.idle {
+  background: var(--line2);
+  border-color: var(--line);
+  color: var(--ink2);
+}
+
+.batch .tl .slot.some {
+  background: var(--accent-tint);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.batch .tl .slot.full {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--panel);
+}
+
+.batch .tl .slot.cap {
+  background: var(--state-waits-tint);
+  border-color: var(--state-waits);
+  color: var(--warn-ink);
+}
+
+/* the legend under the view */
+.batch .tl .tl-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  color: var(--ink2);
+  font-size: var(--text-badge);
+  list-style: none;
+}
+
+.batch .tl .tl-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.batch .tl .lsw {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-off-3);
+}
+
+.batch .tl .lsw.idle {
+  background: var(--line2);
+}
+
+.batch .tl .lsw.some {
+  background: var(--accent-tint);
+  border-color: var(--accent-line);
+}
+
+.batch .tl .lsw.full {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.batch .tl .lsw.cap {
+  background: var(--state-waits-tint);
+  border-color: var(--state-waits);
+}

@@ -128,4 +128,13 @@ export default {
   'batch.tl_run_note':
     "The end is when the steering session cleared the agent, which can be later than the agent's own end.",
   'batch.tl_head_open': 'Open the folder of {cr}',
+  'batch.tl_slots_project': 'Project slots',
+  'batch.tl_slots_surface': 'Surface slots',
+  'batch.tl_slot_held': 'held back',
+  'batch.tl_slot_others': 'full: {n} in other projects',
+  'batch.tl_slot_unknown': 'the total was not recorded',
+  'batch.tl_leg_idle': 'none running',
+  'batch.tl_leg_some': 'some free',
+  'batch.tl_leg_full': 'full',
+  'batch.tl_leg_cap': 'surface limit reached',
 };

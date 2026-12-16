@@ -1,7 +1,8 @@
 /* The Batch Timeline: one canvas that scrolls sideways, the axis on top, the lead's lane, one lane per
    agent. Blocks, waits and labels are placed by `--x` and `--w` (set from `data-vars`); a lane's colour
    is its class (`l1` to `l6`, `l0` for the lead), read as `currentColor`. The lane heads stick to the
-   left edge while the canvas scrolls. Never a state colour here: a lane's colour says who, not how. */
+   left edge while the canvas scrolls. Never a state colour on a lane: its colour says who, not how (the one orange
+   on this canvas is the Surface slot box's, `batch-timeline-slots.css`). */
 .batch .tl {
   position: relative;
 }

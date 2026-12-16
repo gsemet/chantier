@@ -26,6 +26,7 @@ import {
   pos,
   RAIL_Y,
 } from './batch-timeline-lanes.js';
+import { slotsOf } from './batch-timeline-slots.js';
 import { zooming, zoomLevel } from './batch-timeline-zoom.js';
 import { leaveBar } from './batch-touch.js';
 
@@ -47,9 +48,9 @@ function chipOf(g, x2) {
 }
 
 // The lead's line: solid while a group runs, dotted between two groups; the count of each group.
-function lead(groups, scale) {
+function lead(groups, scale, rail) {
   const line = (x1, x2, idle = '') =>
-    html`<path class="rail${idle}" d="M${num(x1)},${RAIL_Y} L${num(x2)},${RAIL_Y}"></path>`;
+    html`<path class="rail${idle}" d="M${num(x1)},${rail} L${num(x2)},${rail}"></path>`;
   const rails = groups.flatMap((g, i) => {
     const x1 = scale.x(g.from) - FORK;
     const gapLine = i ? [line(scale.x(groups[i - 1].to) + FORK, x1, ' idle')] : [];
@@ -118,20 +119,29 @@ export function render(state) {
   if (!scale) return html`<p class="note">${t('batch.tl_none')}</p>`;
   const rows = new Map(batch.crs.map((c) => [c.cr, c]));
   const slim = crCollapsed();
-  const ctx = { scale, rows, slim, tab: (key) => (key === stop ? 0 : -1), curves: [], points: [] };
-  const lanes = tl.lanes.map((lane, i) => laneOf(lane, i, ctx));
-  const { rails, chips } = lead(groupsOf(tl.lanes), scale);
-  const ticks = ticksOf(scale);
-  const height = AXIS + LEAD_H + tl.lanes.length * LANE_H;
   const first = Date.parse(tl.lanes[0].runs[0].start);
+  const slots = slotsOf(tl.slots, scale, first);
+  const ctx = {
+    scale,
+    rows,
+    slim,
+    offset: slots.height,
+    tab: (key) => (key === stop ? 0 : -1),
+    curves: [],
+    points: [],
+  };
+  const lanes = tl.lanes.map((lane, i) => laneOf(lane, i, ctx));
+  const { rails, chips } = lead(groupsOf(tl.lanes), scale, RAIL_Y + slots.height);
+  const ticks = ticksOf(scale);
+  const height = AXIS + slots.height + LEAD_H + tl.lanes.length * LANE_H;
   const head = leadHead(batch, scale, first, slim);
   const width = vars({ '--w': `${num(scale.width)}px` });
   const label = t('batch.tl_label');
   const bands = scale.bands.map((b) => band(b, scale));
-  const canvas = html`<div class="tl-canvas" data-vars="${width}">${bands}${svgOf(scale, ticks, height, rails, ctx)}${axis(scale, ticks)}<div class="lane lead l0">${head}${chips}</div>${lanes}</div>`;
+  const canvas = html`<div class="tl-canvas" data-vars="${width}">${bands}${svgOf(scale, ticks, height, rails, ctx)}${axis(scale, ticks)}${slots.rows}<div class="lane lead l0">${head}${chips}</div>${lanes}</div>`;
   const boxName = t('batch.box_label', { view: label });
   const hint = t('batch.tl_hint');
-  return html`<div class="vframe tl" data-key="timeline">${leaveBar()}<div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div><button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><div class="gt-tip" role="tooltip" data-key="tl-tip" hidden></div></div>`;
+  return html`<div class="vframe tl" data-key="timeline">${leaveBar()}<div class="vbar"><p class="vline"><span class="readout" data-key="tl-readout" aria-live="polite"></span><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="vbody"><div class="tl-scroll" data-scroll="timeline" data-pan-box data-key="tl-box" tabindex="0" role="group" aria-label="${boxName}">${canvas}</div>${slots.legend}<button type="button" class="tag off tl-jump" data-key="tl-jump" hidden>${t('batch.tl_jump')}</button></div><div class="gt-tip" role="tooltip" data-key="tl-tip" hidden></div></div>`;
 }
 
 // The read-out above the view, on the one line it shares with the hint.
@@ -214,7 +224,11 @@ function bind(root) {
     delegate(root, 'mouseout', '.blk', (event, el) => {
       if (leave(event, el)) say(root, focused() ? readOf(focused()) : '');
     }),
-    delegate(root, 'click', '.blk', (_e, el) => say(root, readOf(el))),
+    delegate(root, 'mouseover', '.slot', (_e, el) => say(root, readOf(el))),
+    delegate(root, 'mouseout', '.slot', (event, el) => {
+      if (leave(event, el)) say(root, focused() ? readOf(focused()) : '');
+    }),
+    delegate(root, 'click', '.blk, .slot', (_e, el) => say(root, readOf(el))),
     delegate(root, 'focusin', '[data-nav]', (_e, el) => {
       setStop(root, el.dataset.key);
       if (el.matches('.blk')) say(root, readOf(el));
