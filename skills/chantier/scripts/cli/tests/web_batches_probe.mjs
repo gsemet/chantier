@@ -13,19 +13,21 @@ stub('window', globalThis);
 
 const root = `${pathToFileURL(process.argv[2]).href}/`;
 const load = (path) => import(new URL(path, root).href);
-const { targetOf, scrollFor, signature } = await load('js/model/centring.js');
+const { centreFor, scrollFor, signature, stopsFollowing } = await load('js/model/centring.js');
+const { edges, isMet } = await load('js/model/semantics.js');
+const { metEdges } = await load('js/model/targets.js');
 const { textOf } = await load('js/core/dom.js');
 const words = await load('js/model/words.js');
 const page = await load('js/views/batches.js');
 const graph = await load('js/views/batch-graph.js');
+const view = await load('js/views/batch-graph-view.js');
 
 const out = {};
-out.targets = [
-  targetOf({ finished: { top: 0, bottom: 300 }, coming: { top: 340, bottom: 600 } }),
-  targetOf({ finished: { top: 0, bottom: 300 } }),
-  targetOf({ coming: { top: 40, bottom: 600 } }),
-  targetOf({ finished: { top: 0, bottom: 300 }, progress: { top: 320, bottom: 520 }, coming: { top: 540, bottom: 800 } }),
-  targetOf({}),
+out.centres = [
+  centreFor({ mid: 300, top: 40, bottom: 440, scrollTop: 0, max: 1600 }), // free: the band's middle
+  centreFor({ mid: 100, top: 40, bottom: 440, scrollTop: 0, max: 1600 }), // near the top: 0
+  centreFor({ mid: 900, top: 40, bottom: 440, scrollTop: 1500, max: 1600 }), // near the end: max
+  centreFor({ mid: 100, top: 40, bottom: 440, scrollTop: 0, max: -50 }), // nothing to scroll: 0
 ];
 out.scrolls = [
   scrollFor(100, 400, 2000), // near the top: stops at 0
@@ -86,6 +88,46 @@ out.relitAfterClear = [pa.node.marks.length > 0, pb.node.marks.length > 0];
 // scoped keys: the same CR in two projects gives distinct keys
 const batch = { id: 'b', state: 'running', crs: rows };
 const keys = (scope) =>
-  [...textOf(graph.graphBlock(rows, batch, '2026-12-12T10:00:00Z', false, scope)).matchAll(/data-key="([^"]+)"/g)].map((m) => m[1]);
+  [...textOf(graph.graphBlock(rows, batch, '2026-12-12T10:00:00Z', { scope })).matchAll(/data-key="([^"]+)"/g)].map((m) => m[1]);
 out.keys = [keys('alpha:'), keys('beta:')];
+
+// the view's width ladder and its bands
+out.ladders = {
+  many: view.ladderOf(false, 2000),
+  one: view.ladderOf(true, 2000),
+  oneNarrow: view.ladderOf(true, 600),
+  manyNarrow: view.ladderOf(false, 100),
+};
+const l600 = view.ladderOf(true, 600);
+out.steps = {
+  down: view.stepFrom(l600, 600, -1),
+  up: view.stepFrom(l600, 600, 1),
+};
+const grow = [row('CR-1', 'merged'), row('CR-2', 'working'), row('CR-3', 'queued'), row('CR-4', 'queued')];
+const bands = (html) => {
+  const t = textOf(html);
+  return [...t.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]);
+};
+const live = graph.graphBlock(grow, { id: 'b', state: 'running', crs: grow }, '2026-12-12T10:00:00Z', { scope: 'x:' });
+out.liveBands = bands(live);
+const bare = [row('CR-1', 'merged')];
+out.emptyBands = bands(graph.graphBlock(bare, { id: 'b', state: 'running', crs: bare }, '2026-12-12T10:00:00Z', { scope: 'x:' }));
+out.emptyText = textOf(graph.graphBlock(bare, { id: 'b', state: 'running', crs: bare }, '2026-12-12T10:00:00Z', { scope: 'x:' })).replace(/<[^>]*>/g, ' ');
+out.closedBands = bands(graph.graphBlock(grow, { id: 'b', state: 'closed', crs: grow }, '2026-12-12T10:00:00Z', { scope: 'x:', recorded: true }));
+out.legend = [view.legendStates(grow), view.legendStates(bare)];
+// the arrows: met when the origin is merged or done, never for a cancelled or abandoned one
+const origin = (state) => ({ ...row('A', state) });
+out.met = ['merged', 'done', 'cancelled', 'abandoned', 'working', 'queued'].map((s) => isMet(origin(s)));
+const chain = [row('A', 'merged'), row('B', 'working', { after: ['A'] }), row('C', 'queued', { after: ['B', 'A'] })];
+out.edges = edges(chain);
+out.metEdges = metEdges(chain);
+// the following: a sideways drag that drifts a few pixels stops nothing
+const base = { theirs: true, following: true, closed: false };
+out.stops = [
+  stopsFollowing({ ...base, moved: 3 }),
+  stopsFollowing({ ...base, moved: 40 }),
+  stopsFollowing({ ...base, moved: 40, theirs: false }),
+  stopsFollowing({ ...base, moved: 40, closed: true }),
+  stopsFollowing({ ...base, moved: 40, following: false }),
+];
 process.stdout.write(JSON.stringify(out));

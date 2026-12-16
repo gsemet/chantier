@@ -1,6 +1,13 @@
 // Mots français des onglets de la page Batch : les onglets, l'éclat, le Gantt et les cartes de
 // pointage. Fusionnés dans fr.js.
 export default {
+  'batch.graph_box': 'Les CR du batch, en bandes',
+  'batch.graph_narrow': 'Colonnes étroites',
+  'batch.graph_wide': 'Colonnes larges',
+  'batch.graph_narrower': 'Colonnes plus étroites',
+  'batch.graph_wider': 'Colonnes plus larges',
+  'batch.legend_dep': 'Dépendance : B dépend de A, A finit en premier',
+  'batch.legend_met': 'A est terminé : plus rien à attendre',
   'state.abandoned': 'abandonné',
   'batch.fold_abandoned': '{n} abandonné(s)',
   'batch.fold_done': '{n} terminée(s) sans PR',

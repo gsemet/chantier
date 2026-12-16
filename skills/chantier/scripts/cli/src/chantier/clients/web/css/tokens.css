@@ -192,6 +192,7 @@
   --shadow-dialog: 0 0 0 1px rgb(20 24 31 / 6%), 0 10px 30px rgb(0 0 0 / 12%);
   --shadow-scroll: rgb(16 24 40 / 14%);
   --shade-size: 16px;
+  --shade-graph: 34px; /* the same shadow over the Batch graph's box, taller for its bands */
 
   /* type */
   --font:
@@ -229,8 +230,6 @@
   --gap-main: 32px;
   --kpi-min: 150px; /* a figure card's least width where the figures wrap (`auto-fit`) */
   --chart-height: 160px;
-  --graph-width: 720px; /* the Batch graph's column, centred, never wider */
-  --batches-col-width: 440px; /* a column of the Batches page: its reading width */
 
   /* off-scale values, kept as they were: each is the exact value a sheet used before the tokens
      covered every length, named for it; folding them into the scale is a design change of its own */

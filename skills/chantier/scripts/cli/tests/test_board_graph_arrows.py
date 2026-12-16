@@ -37,9 +37,9 @@ def test_the_graph_draws_one_head_per_cr_and_the_lit_arrows_on_top() -> None:
     assert "path.head" in lit and "svg.edges.top" in lit
     assert 'marker-end="url(#ar)"' in _read("js", "views", "batch-gantt.js")
 
-    css = _read("css", "views", "batch-graph.css")
-    top, band = _rule(css, ".batch svg.edges.top"), _rule(css, ".batch .band")
-    assert int(_number(top, "z-index")) > int(_number(band, "z-index"))
+    css = _read("css", "views", "batch-graph-edges.css")
+    top, under = _rule(css, ".batch svg.edges.top"), _rule(css, ".batch svg.edges")
+    assert int(_number(top, "z-index")) > int(_number(under, "z-index"))
     hl = _rule(css, ".batch svg.edges .head.hl")
     assert "fill: var(--accent)" in hl and "stroke: none" in hl
     assert _number(_rule(css, ".batch svg.edges .head.dim"), "opacity") == _number(
@@ -105,15 +105,18 @@ def test_each_mode_word_of_a_live_batch_has_a_tip_in_both_languages() -> None:
 
 def test_the_graph_draws_one_column_in_bands_and_the_open_waits_only() -> None:
     semantics = _read("js", "model", "semantics.js")
-    assert "export function reducedEdges(" in semantics and "export function levels(" in semantics
+    assert "reducedEdges" not in semantics and "export function levels(" in semantics
     assert "orderLevels" not in semantics
 
     graph = _read("js", "views", "batch-graph.js")
     drawn = graph[
         graph.index("export function drawEdges") : graph.index("export function bindLight")
     ]
-    assert "reducedEdges(" in drawn and "edges(" not in drawn.replace("reducedEdges(", "")
-    assert "rows.filter(isOpen)" in drawn  # no arrow leaves or reaches a finished CR
+    assert "reducedEdges" not in graph and "metEdges(rows)" in drawn  # every declared wait
+    assert "rows.filter(isOpen)" not in drawn
+    assert "met" in drawn  # a met arrow is dashed
+    css_met = _rule(_read("css", "views", "batch-graph-edges.css"), ".batch svg.edges path.met")
+    assert "stroke-dasharray" in css_met
     assert "edges(" in _read("js", "views", "batch-gantt.js")
     block = graph[graph.index("const BANDS") : graph.index("const LANE")]
     for band in ("finished", "progress", "coming"):
@@ -125,8 +128,7 @@ def test_the_graph_draws_one_column_in_bands_and_the_open_waits_only() -> None:
     assert "toggleFold" not in _read("js", "views", "batch.js")
 
     css = _read("css", "views", "batch-graph.css")
-    assert "max-width: var(--graph-width)" in _rule(css, ".batch .graph")
-    assert "overflow-x: hidden" in _rule(css, ".batch .gscroll")
+    assert "--graph-width" not in css and "--graph-width" not in _read("css", "tokens.css")
     assert ".lvl" not in css and ".gbar" not in css and "graph-level" not in css
     assert "graph-level" not in _read("css", "components", "chip.css")
     gantt = _read("css", "views", "batch-gantt.css")
@@ -160,11 +162,9 @@ def test_the_batch_page_on_a_phone_opens_on_the_graph_with_one_row_of_figures() 
     graph = _read("js", "views", "batch-graph.js")
     assert graph.count("variants: ['compact', 'lite']") == graph.count("variants:") > 1
     once = _read("js", "views", "batch.js")
-    assert "let opened = false;" in once and once.count("scrollIntoView") == 1
-    # the opening's scroll counts the sticky bar: the heading lands below it, and the PR column
-    # comes after the open tab on a phone (and from 960px of page down)
-    assert "viewTop()" in once and "viewBottom()" in once
-    css = _read("css", "views", "batch-graph.css")
-    assert "scroll-margin-top: calc(var(--crumb-height) + var(--space-3));" in css
+    # no one-time scroll any more: the shared view centres by one target
+    assert "let opened = false;" not in once and "scrollIntoView" not in once
+    assert "viewTop()" not in once and "viewBottom()" not in once
+    assert "scroll-margin-top" not in _read("css", "views", "batch-graph.css")
     assert not re.search(r"(?<![-\w])order:", _read("css", "views", "batch-prs.css"))
     assert "@container page (width <= 960px)" in batch

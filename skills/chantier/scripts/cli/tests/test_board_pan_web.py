@@ -34,7 +34,7 @@ def test_a_finger_keeps_the_browser_s_own_scroll() -> None:
     assert "pointerType === 'touch'" in read("js/ui/pan-drag.js")
 
 
-@pytest.mark.parametrize("view", VIEWS)
+@pytest.mark.parametrize("view", [*VIEWS, "batch-graph-view.js"])
 def test_each_wide_view_binds_the_pan_and_marks_its_box(view: str) -> None:
     code = read(f"js/views/{view}")
     assert re.search(r"bindPan\(\s*root", code) and "panControls(" in code
@@ -224,8 +224,29 @@ def test_the_design_file_names_the_thin_bar_the_pinch_and_the_query() -> None:
         assert rule in design, rule
 
 
-def test_the_drag_may_move_a_row_box_and_a_column_box_together() -> None:
+def test_the_drag_moves_one_box_on_both_axes_and_no_two_box_mode_is_left() -> None:
     drag = read("js/ui/pan-drag.js")
-    assert "boxesOf(" in drag and "onDrag" in drag and "scrollTop" in drag and "scrollLeft" in drag
+    assert "boxOf(" in drag and "scrollTop" in drag and "scrollLeft" in drag
     assert "pointerType === 'touch'" in drag
-    assert "{ drag = true }" in read("js/ui/pan.js")
+    for old in ("boxesOf(", "pair"):
+        assert old not in drag, old
+    assert "{ drag = true }" not in read("js/ui/pan.js")
+
+
+def test_the_graph_tab_takes_the_fill_only_when_wide_and_not_a_narrow_touch_screen() -> None:
+    batch = read("js/views/batch.js")
+    assert (
+        "const wideGraph = (tab) => tab === 'graph' && !narrow() && !narrowTouch().matches;"
+        in batch
+    )
+    assert "FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab)" in batch
+
+
+def test_the_graph_view_has_its_new_words_in_both_languages_and_no_old_hover_hint() -> None:
+    for lang in ("en", "fr"):
+        batch_words, words = read(f"js/i18n/{lang}-batch.js"), read(f"js/i18n/{lang}.js")
+        for key in ("graph_box", "graph_narrow", "graph_wide", "graph_narrower", "graph_wider"):
+            assert f"'batch.{key}':" in batch_words, (lang, key)
+        for key in ("none_finished", "none_progress", "none_coming"):
+            assert f"'batch.{key}':" in words, (lang, key)
+        assert "'batch.graph_hover'" not in words and "batch.graph_hover" not in batch_words

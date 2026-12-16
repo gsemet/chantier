@@ -188,31 +188,13 @@ export function related(rows, id) {
 
 // The arrows of the graph and of the Gantt: `[from, to]` for each declared dependency whose row is
 // there (`to` waits for `from`). Only `after`, never the stack base.
+// A wait is met when the CR it starts from is merged or done; a cancelled or abandoned CR never
+// met it, so its arrow stays plain.
+export const isMet = (c) => c.state === 'merged' || c.state === 'done';
+
 export function edges(rows) {
   const found = new Set(rows.map((c) => c.cr));
   return rows.flatMap((c) => (c.after ?? []).filter((d) => found.has(d)).map((d) => [d, c.cr]));
-}
-
-// The arrows the graph draws: the pairs of `edges(rows)` that no other path among `rows` implies,
-// in `edges`' order. A cycle among the waits returns `edges(rows)` whole.
-export function reducedEdges(rows) {
-  const all = edges(rows);
-  const next = new Map();
-  for (const [a, b] of all) next.set(a, [...(next.get(a) ?? []), b]);
-  const reach = (from, goal, skip) => {
-    const seen = new Set();
-    const stack = [...(next.get(from) ?? [])].filter((x) => x !== skip);
-    while (stack.length) {
-      const id = stack.pop();
-      if (id === goal) return true;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      stack.push(...(next.get(id) ?? []));
-    }
-    return false;
-  };
-  if (all.some(([a, b]) => reach(b, a))) return all;
-  return all.filter(([a, b]) => !reach(a, b, b));
 }
 
 // A paused batch that never held a CR: opened empty, waiting for its first `order add`.

@@ -1,6 +1,13 @@
 // English words of the Batch page's tabs: the tabs, the burst, the Gantt and the time cards.
 // Merged into en.js.
 export default {
+  'batch.graph_box': 'The CRs of the batch, in bands',
+  'batch.graph_narrow': 'Narrow columns',
+  'batch.graph_wide': 'Wide columns',
+  'batch.graph_narrower': 'Narrower columns',
+  'batch.graph_wider': 'Wider columns',
+  'batch.legend_dep': 'Dependency: B depends on A, A finishes first',
+  'batch.legend_met': 'A is finished: nothing to wait for',
   'state.abandoned': 'abandoned',
   'batch.fold_abandoned': '{n} abandoned',
   'batch.fold_done': '{n} done with no PR',

@@ -204,13 +204,14 @@ export default {
   'batch.band_progress': 'En cours',
   'batch.band_coming': 'À venir',
   'batch.arrow':
-    "une flèche va d'un CR à celui qui l'attend, tant qu'aucun des deux n'est terminé ; une attente déjà impliquée par une chaîne de flèches n'est pas dessinée",
+    "une flèche va d'un CR à celui qui l'attend, une par dépendance déclarée ; une flèche en tirets part d'un CR terminé : il n'y a plus rien à attendre",
+  'batch.none_finished': 'Rien de terminé pour le moment',
+  'batch.none_progress': 'Rien en cours',
+  'batch.none_coming': 'Rien en attente',
   'batch.waits_for': 'Attend {list}',
   'batch.legend': 'États et flèches',
   'batch.legend_hint': 'survolez pour la légende',
   'prs.nothing': "Rien à revoir pour l'instant : aucune CR n'a rendu de PR prête à merger.",
-  'batch.graph_hover':
-    "Survole un CR pour voir ce qu'il attend et qui l'attend ; clique pour ouvrir son dossier.",
   'prs.review': 'PR à revoir',
   'prs.drafts': 'PR en draft, pas encore à merger',
   'prs.click': 'Un clic ouvre la PR.',

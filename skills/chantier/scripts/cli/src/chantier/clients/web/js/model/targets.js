@@ -1,9 +1,15 @@
 // What a click can open in the panel: a CR of the batch or an item of the backlog, found again
 // from the key a card carries (`c:CR-12`, `i:slug`, `m:CR-12` for a merged CR, `h:CR-12` for a CR of the History view). Pure.
 import { BUCKETS } from './grill.js';
-import { crsOf } from './semantics.js';
+import { crsOf, edges, isMet } from './semantics.js';
 
 export const crKey = (c) => `c:${c.cr}`;
+
+// Every declared dependency among the rows as [from, to, met]: met when `from` is merged or done.
+export function metEdges(rows) {
+  const by = new Map(rows.map((c) => [c.cr, c]));
+  return edges(rows).map(([a, b]) => [a, b, isMet(by.get(a))]);
+}
 
 export const itemKey = (item) => `i:${item.item}`;
 

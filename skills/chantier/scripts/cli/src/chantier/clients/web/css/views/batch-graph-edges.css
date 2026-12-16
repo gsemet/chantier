@@ -1,0 +1,242 @@
+/* The Batch graph's arrows, the box's shadows, the legend, the node's phase and gate, and the burst of a CR that
+   changed state (DESIGN.md "The Batch graph's arrows"); the layout is `batch-graph.css`. */
+
+/* the soft shadows: where the box still has content beyond its edge (`ui/shade.js`'s rule) */
+.batch .gshade {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 4;
+  height: var(--shade-graph);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.batch .gshade.top {
+  top: var(--ghead, 0);
+  background: linear-gradient(to bottom, var(--shadow-scroll), transparent);
+}
+
+.batch .gshade.end {
+  bottom: 0;
+  background: linear-gradient(to top, var(--shadow-scroll), transparent);
+}
+
+.batch .gframe[data-shade~="top"] .gshade.top,
+.batch .gframe[data-shade~="end"] .gshade.end {
+  opacity: 1;
+}
+
+/* "Recentre" keeps its place while the view follows its batch, so the line never shifts */
+.batch .brec[data-on="true"] {
+  visibility: hidden;
+}
+
+/* the legend: one line below the box, it wraps on a narrow page */
+.batch .glegend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  color: var(--ink2);
+  font-size: var(--text-small);
+}
+
+.batch .lgi {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.batch .lgarr {
+  width: 32px;
+  height: 10px;
+  overflow: visible;
+}
+
+.batch .lgarr path {
+  fill: none;
+  stroke: var(--edge-line);
+  stroke-width: 1.4;
+}
+
+.batch .lgarr circle {
+  fill: var(--edge-line);
+}
+
+.batch .lgarr .head {
+  fill: var(--edge-arrow);
+  stroke: none;
+}
+
+.batch .lgarr.met {
+  opacity: 0.5;
+}
+
+.batch .lgarr.met path:not(.head) {
+  stroke-dasharray: 3 3;
+}
+
+.batch .np {
+  margin-top: var(--space-1);
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch .node .gate {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch svg.edges {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.batch svg.edges.top {
+  z-index: 2;
+}
+
+.batch svg.edges path {
+  fill: none;
+  stroke: var(--edge-line);
+  stroke-width: 1.4;
+  transition:
+    stroke 0.15s,
+    opacity 0.15s;
+}
+
+/* the wait is met: the first CR is finished, so the arrow is dashed and lighter */
+.batch svg.edges path.met {
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+.batch svg.edges path.hl {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.batch svg.edges path.met.hl {
+  opacity: 1;
+}
+
+.batch svg.edges path.dim {
+  opacity: 0.15;
+}
+
+/* the ring where an arrow starts */
+.batch svg.edges .ring {
+  fill: var(--edge-line);
+  stroke: none;
+  transition:
+    fill 0.15s,
+    opacity 0.15s;
+}
+
+.batch svg.edges .ring.met {
+  opacity: 0.5;
+}
+
+.batch svg.edges .ring.hl {
+  fill: var(--accent);
+  opacity: 1;
+}
+
+.batch svg.edges .ring.dim {
+  opacity: 0.15;
+}
+
+.batch svg.edges .head {
+  fill: var(--edge-arrow);
+  stroke: none;
+  transition:
+    fill 0.15s,
+    opacity 0.15s;
+}
+
+.batch svg.edges .head.hl {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.batch svg.edges .head.dim {
+  opacity: 0.15;
+}
+
+/* the burst of a CR that changed state in the last ten minutes: it plays once, in the state's colour */
+.batch .spark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  animation: burst 0.9s ease-out 1;
+}
+
+.batch .spark .svgi {
+  width: 14px;
+  height: 14px;
+}
+
+.batch .spark.blocked {
+  color: var(--state-blocked);
+}
+
+.batch .spark.working,
+.batch .spark.findings {
+  color: var(--state-working);
+}
+
+.batch .spark.ready {
+  color: var(--state-ready);
+}
+
+.batch .spark.draft {
+  color: var(--state-draft);
+}
+
+.batch .spark.local {
+  color: var(--state-local);
+}
+
+.batch .spark.waits {
+  color: var(--state-waits);
+}
+
+.batch .spark.queued {
+  color: var(--state-queued);
+}
+
+.batch .spark.merged,
+.batch .spark.done {
+  color: var(--state-merged);
+}
+
+@keyframes burst {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-60deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.4) rotate(10deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .batch .spark {
+    animation: none;
+  }
+}

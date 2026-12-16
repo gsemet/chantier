@@ -1,6 +1,10 @@
-/* The Batch graph: a dotted grid, one column of white nodes in bands by state (Finished, In progress,
-   Coming), centred at a reading width, the lane of arrows at its right. */
-.batch .gscroll {
+/* The Batch graph, one view for the Batches page and the Graph tab (DESIGN.md "The Batch graph's
+   layout"): a line above (Recentre, the buttons), one box that scrolls both ways and holds the
+   columns, the legend below. A column is a head (several projects only) over three bands by state,
+   Finished, In progress and Coming, each as tall as the tallest of its kind (`--bmin`, written by the
+   script) and as wide as its column, so a band reads across every project. */
+.batch .gscroll,
+.batch .gbox {
   min-width: 0;
   overflow-x: hidden;
   border: 1px solid var(--line);
@@ -10,164 +14,259 @@
   background-size: 16px 16px;
 }
 
+.batch .gview {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* the page scrolls: the view is as tall as its content and its box is not a scroller */
+.batch .gview.paged {
+  flex: none;
+}
+
+.batch .gframe {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.batch .gview.paged .gframe {
+  flex: none;
+}
+
+.batch .gbox {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.batch .gview.paged .gbox {
+  overflow: clip;
+  overscroll-behavior: auto;
+}
+
+.batch .gbox:focus-visible {
+  outline-offset: -2px;
+}
+
+/* the columns: several projects side by side, as wide as `--gw`; one project as wide as its box */
+.batch .gcols {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+}
+
+.batch .gview.one .gcols {
+  display: block;
+  width: auto;
+}
+
+.batch .bcol {
+  flex: none;
+  width: var(--gw);
+  min-width: 0;
+  container: gcol / inline-size;
+}
+
+.batch .gview.one .bcol {
+  width: auto;
+}
+
+/* the head stays at the top of the box while the bands move under it */
+.batch .bhd {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-off-5);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.batch .btitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch .bfacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-off-5) var(--space-3);
+  color: var(--ink2);
+  font-size: var(--text-small);
+}
+
+.batch .bst {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 500;
+}
+
+.batch .bst.running {
+  color: var(--state-working);
+}
+
+.batch .bst.paused {
+  color: var(--state-waits);
+}
+
+.batch .bst .svgi {
+  width: 14px;
+  height: 14px;
+}
+
 .batch .graph {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  max-width: var(--graph-width);
-  margin-inline: auto;
-  padding: var(--space-4) var(--space-off-50) var(--space-off-30) var(--space-4);
 }
 
+/* a band is not positioned: the arrows (`svg.edges`) run over its background and under its cards */
 .batch .band {
-  position: relative;
-  z-index: 1;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
+  min-height: var(--bmin, 0);
 }
 
-/* the one scroll on opening lands the In progress heading below the sticky breadcrumb bar */
+.batch .band[data-band="finished"] {
+  border-top: 1px solid var(--band-line);
+  background: var(--band);
+}
+
 .batch .band[data-band="progress"] {
-  scroll-margin-top: calc(var(--crumb-height) + var(--space-3));
+  border-block: 1px solid var(--accent-line);
+  background: var(--accent-tint);
+}
+
+/* the column's content, at the reading width; the lanes of arrows are in its right padding */
+.batch .gin {
+  box-sizing: border-box;
+  container: gin / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: var(--gw);
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-2);
 }
 
 .batch .bandh {
-  margin-bottom: calc(-1 * var(--space-off-2));
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
   color: var(--ink3);
   font-size: var(--text-small);
   font-weight: 500;
 }
 
-.batch .np {
-  margin-top: var(--space-1);
-  overflow: hidden;
+.batch .bandc {
+  font-weight: 400;
+}
+
+.batch .bandb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* the finished ones sit at the bottom of their band, next to the CRs in progress */
+.batch .band[data-band="finished"] .bandb {
+  justify-content: flex-end;
+}
+
+.batch .bempty,
+.batch .bandb > .note {
+  margin: 0;
   color: var(--ink3);
   font-size: var(--text-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.batch .node .gate {
-  flex-basis: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.batch svg.edges {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.batch svg.edges.top {
-  z-index: 2;
-}
-
-.batch svg.edges path {
-  fill: none;
-  stroke: var(--edge-line);
-  stroke-width: 1.4;
-  transition:
-    stroke 0.15s,
-    opacity 0.15s;
-}
-
-.batch svg.edges path.hl {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-
-.batch svg.edges path.dim {
-  opacity: 0.15;
-}
-
-.batch svg.edges .head {
-  fill: var(--edge-arrow);
-  stroke: none;
-  transition:
-    fill 0.15s,
-    opacity 0.15s;
-}
-
-.batch svg.edges .head.hl {
-  fill: var(--accent);
-  stroke: none;
-}
-
-.batch svg.edges .head.dim {
-  opacity: 0.15;
-}
-
-/* the burst of a CR that changed state in the last ten minutes: it plays once, in the state's colour */
-.batch .spark {
-  display: inline-grid;
+.batch .bandb > .node {
+  z-index: 1;
   flex: none;
-  place-items: center;
-  animation: burst 0.9s ease-out 1;
 }
 
-.batch .spark .svgi {
-  width: 14px;
-  height: 14px;
+.batch .gview .vbar {
+  min-height: 24px;
 }
 
-.batch .spark.blocked {
-  color: var(--state-blocked);
-}
-
-.batch .spark.working,
-.batch .spark.findings {
-  color: var(--state-working);
-}
-
-.batch .spark.ready {
-  color: var(--state-ready);
-}
-
-.batch .spark.draft {
-  color: var(--state-draft);
-}
-
-.batch .spark.local {
-  color: var(--state-local);
-}
-
-.batch .spark.waits {
-  color: var(--state-waits);
-}
-
-.batch .spark.queued {
-  color: var(--state-queued);
-}
-
-.batch .spark.merged,
-.batch .spark.done {
-  color: var(--state-merged);
-}
-
-@keyframes burst {
-  from {
-    opacity: 0;
-    transform: scale(0.2) rotate(-60deg);
-  }
-
-  60% {
-    opacity: 1;
-    transform: scale(1.4) rotate(10deg);
-  }
-
-  to {
-    transform: none;
+/* a narrow column: the card gives up what it can (`components/card.css`, by the width of `.gin`);
+   the phase goes first, then the rest of the card but its number, icon and title */
+@container gin (width < 300px) {
+  .batch .node .np {
+    display: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .batch .spark {
-    animation: none;
+@container gin (width < 240px) {
+  /* the state's word stays for a screen reader */
+  .batch .node .sbw {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+/* room for more lanes of arrows where the column is wide */
+@container gcol (width >= 400px) {
+  .batch .gin {
+    padding-right: var(--space-off-50);
+  }
+}
+
+/* the head of a narrow column: the project over the batch, the state's icon, merged of total */
+@container gcol (width < 240px) {
+  .batch .btitle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .batch .bsep,
+  .batch .bspend,
+  .batch .bstw {
+    display: none;
+  }
+}
+
+/* a phone: the Batches page's column takes the box's width and the box snaps from one to the next;
+   the widths' buttons have nothing to do there */
+@container page (width <= 760px) {
+  .batch .gview:not(.one) .gcols {
+    width: auto;
+  }
+
+  .batch .gview:not(.one) .bcol {
+    scroll-snap-align: start;
+    width: 100%;
+  }
+
+  .batch .gview:not(.one) .gbox {
+    scroll-snap-type: x mandatory;
+  }
+
+  .batch .gview:not(.one) :is([data-zoom], .gnarrow) {
+    display: none;
   }
 }

@@ -204,13 +204,14 @@ export default {
   'batch.band_progress': 'In progress',
   'batch.band_coming': 'Coming',
   'batch.arrow':
-    'an arrow goes from a CR to the one that waits for it, while neither is finished; a wait already implied by a chain of arrows is not drawn',
+    'an arrow goes from a CR to the one that waits for it, one for each declared dependency; a dashed one starts at a finished CR, so there is nothing left to wait for',
+  'batch.none_finished': 'Nothing finished yet',
+  'batch.none_progress': 'Nothing in progress',
+  'batch.none_coming': 'Nothing queued',
   'batch.waits_for': 'Waits for {list}',
   'batch.legend': 'States and arrows',
   'batch.legend_hint': 'hover for the legend',
   'prs.nothing': 'Nothing to review yet: no CR has handed back a PR that is ready to merge.',
-  'batch.graph_hover':
-    'Hover a CR to see what it waits for and what waits for it; click to open its folder.',
   'prs.review': 'PRs to review',
   'prs.drafts': 'PRs in draft, not to merge yet',
   'prs.click': 'One click opens the PR.',
