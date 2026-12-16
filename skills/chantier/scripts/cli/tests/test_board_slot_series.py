@@ -276,7 +276,7 @@ def test_the_series_follows_the_record_through_the_cli(
     """Open, two takes, a hand-back and `order slots`: the `open` event holds the slots, and the
     open last stretch is the board's `slots.taken` and `slots.total`."""
     monkeypatch.setattr(clock, "_fixed", [])
-    step = iter(f"2026-12-16T09:0{n}:00Z" for n in range(1, 8))
+    step = iter(f"2030-01-01T09:0{n}:00Z" for n in range(1, 8))
     clock.fix(next(step))
     one, two = open_batch(repo, chantier, monkeypatch, "One", "Two", args=("--slots", OPENED))
     for cmd in (

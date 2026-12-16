@@ -18,7 +18,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.core.surface_batches import open_record
 
-NOW = "2026-12-16T10:00:00Z"
+NOW = "2030-01-01T10:00:00Z"
 WORKING = {"id": "CR-1", "status": "working"}
 
 
@@ -39,7 +39,7 @@ def _write_batch(root: Path, name: str, held: int, queued: int, slots: int) -> N
         "status": "running",
         "steering": "foreman",
         "slots": slots,
-        "created": "2026-12-16T08:00:00Z",
+        "created": "2030-01-01T08:00:00Z",
         "crs": _crs(held, queued),
     }
     (folder / "batch.json").write_text(json.dumps(record))
@@ -139,9 +139,9 @@ def test_the_reserved_project_takes_its_slot_and_uses_the_reservation_up(tmp_pat
 def test_the_reservation_goes_to_the_least_served_then_the_oldest_take(tmp_path: Path) -> None:
     root = _surface(tmp_path, 5, {"alpha": (2, 1, 3), "beta": (1, 1, 3), "gamma": (1, 1, 3)})
     events = root / "projects" / "gamma" / "changes" / "4-batch" / "events.jsonl"
-    events.write_text(json.dumps({"t": "2026-12-16T08:30:00Z", "actor": "foreman", "kind": "take"}))
+    events.write_text(json.dumps({"t": "2030-01-01T08:30:00Z", "actor": "foreman", "kind": "take"}))
     beta = root / "projects" / "beta" / "changes" / "4-batch" / "events.jsonl"
-    beta.write_text(json.dumps({"t": "2026-12-16T09:30:00Z", "actor": "foreman", "kind": "take"}))
+    beta.write_text(json.dumps({"t": "2030-01-01T09:30:00Z", "actor": "foreman", "kind": "take"}))
     order = [x.project for x in surface_slots.ranked(surface_slots.loads(_repo(root, "alpha")))]
     assert order == ["gamma", "beta", "alpha"]
 
