@@ -6,8 +6,7 @@ writes and its Configuration page; `"plansync"`: the planning sync, its `sync-*`
 poller, `"poller"`, through `chantier journal add`; `"cli"`: the `msg` command's `msg@1` lines, and
 the `arrived@1` lines of `file` and `triage`); `read` its one reader, for `chantier status` and
 `chantier watch`. `source` says who wrote a line, never what it is: every reader dispatches on the
-line's type. Lines written before this build say `hub` and `writer`: `read` gives them as `forge`
-and `plansync`, never rewriting them. Nothing here records anything in a batch.
+line's type. A line from before this build says `hub` or `writer`: `read` gives `forge`, `plansync`.
 
 A version 2 line carries, in this order, `v` (2), `seq` (1 for the first line, then the highest
 readable `seq` plus one), `t`, `type`, `source`, `audience` (a list of `project`, `role:<name>`,
@@ -15,12 +14,11 @@ readable `seq` plus one), `t`, `type`, `source`, `audience` (a list of `project`
 batch's steering session), then the payload of its type. The type is `name@N`: the name and the
 published version of the payload. The published types and their payloads are `forge/schemas.py`'s
 `PUBLISHED` (`merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1`, `config@1`,
-`board@1`, `issue@1`, `issue-comment@1`, `msg@1`, the planning sync's `sync-conflict@1`,
-`sync-blocked@1`, `sync-late@1` and `sync-resumed@1`, and `arrived@1`, a CR that reached the inbox
-or the backlog: `via: pull` by the planning sync, `via: session` by `file` and `triage`), each with
-its model, wake rule, text, duplicate key and example. A published `name@N`'s payload never
-changes (its duplicate key, the CLI's own, may); a change is a new `name@N+1`, published beside it.
-Its JSON Schema is in `forge/schemas.json`, written by `just journal-schemas`.
+`board@1`, `issue@1`, `issue-comment@1`, `msg@1`, the planning sync's `sync-*@1` types and
+`arrived@1`, a CR that reached the inbox or the backlog: `via: pull` by the planning sync,
+`via: session` by `file` and `triage`), each with its model, wake rule, text, duplicate key and
+example. A published `name@N`'s payload never changes (its duplicate key, the CLI's own, may); a
+change is a new `name@N+1`, published beside it. Its JSON Schema is in `forge/schemas.json`.
 
 A line with no `v` is version 0 (`by` where later versions have `source`, no `audience`), and a
 version 1 line has `kind` where version 2 has `type`: `read` gives each its effective type,
