@@ -50,7 +50,7 @@ export default {
   'config.others': 'Other settings (read-only)',
   'config.files': 'Files read',
   'config.read_only':
-    "Edit `chantier.yaml` at the project's root by hand: the board writes only a planning surface's file",
+    "Edit `chantier.yaml` at the project's root by hand: the Chantier Board writes only a planning surface's file",
   'config.next_batch':
     'A batch is open ({batch}): a change of a model or escalation applies at the next start; a change of an agent, at the next batch.',
   'config.list.up': 'move {model} up (position {n})',

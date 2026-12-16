@@ -1,5 +1,5 @@
 // The Recent activity card of the Notifications page: what happens in the current batch, newest
-// first, live, as `chantier live`'s Flow shows it. The Home's block and feed, with more per line, a
+// first, live, as Chantier Live's Flow shows it. The Home's block and feed, with more per line, a
 // filter, and the new lines counted while the reader is scrolled down. It reads only.
 //   render(state) returns the card's markup; mount(root) starts its feed and returns a cleanup.
 

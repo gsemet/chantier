@@ -26,31 +26,32 @@ from chantier.board.api import ops
 from chantier.board.projects import open_projects
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 from chantier.core.repo import Repo
+from chantier.forge import autostart, lock, state
+from chantier.forge.watch import RETRY_S, Watch
+from chantier.forge.watch_lines import NO_BOARD
 from chantier.host_rows import load_rows
-from chantier.hub import autostart, lock, state
-from chantier.hub.watch import RETRY_S, Watch
-from chantier.hub.watch_lines import NO_BOARD
 from chantier.plugin_files import detect_host, own_transcript
 
 DEV = ("s-dev", "/dev/checkout/chantier")
 OK = (200, {"ok": True, "data": {"stopping": True, "pid": 4242}})
 STOP = running.stop_command(4242)
+STOPS = ("stops", "older-board")  # the cases where the old board ends after its stop
 
 
-def test_server_stop_is_for_the_private_key_and_waits_for_no_running_command(
+def test_board_stop_is_for_the_private_key_and_waits_for_no_running_command(
     request: pytest.FixtureRequest,
 ) -> None:
     board = request.getfixturevalue("server_board")
     stopped: list[int] = []
     board.ctx.stop = lambda: stopped.append(1)
-    assert ops.call(board.ctx, "server.stop", {}, "read").status == HTTPStatus.FORBIDDEN
+    assert ops.call(board.ctx, "board.stop", {}, "read").status == HTTPStatus.FORBIDDEN
 
     assert stopped == []
     board.ctx.runs.begin()
-    status, data = call(board, "server.stop")
+    status, data = call(board, "board.stop")
     assert (status, data["error"]) == (HTTPStatus.CONFLICT, ops.COMMAND_RUNS) and stopped == []
     board.ctx.runs.end()  # the grace after a command's end does not count
-    status, data = call(board, "server.stop")
+    status, data = call(board, "board.stop")
     assert status == HTTPStatus.OK and data["data"] == {"stopping": True, "pid": os.getpid()}
     assert stopped == [1]
 
@@ -78,15 +79,16 @@ def _restart_world(
 
     def sleep(seconds: float) -> None:
         clock[0] += seconds
-        if case == "stops" and clock[0] >= 1.0:  # the old board's `finally` removes its entry
-            state.remove_entry(home.git_dir, state.SERVER, 4242)
+        if case in STOPS and clock[0] >= 1.0:  # the old board's `finally` removes its entry
+            state.remove_entry(home.git_dir, state.BOARD, 4242)
 
     monkeypatch.setattr(restart, "_sleep", sleep)
     monkeypatch.setattr(restart, "_clock", lambda: clock[0])
     monkeypatch.setattr(restart, "probe", lambda *_a, **_k: None)
-    monkeypatch.setattr(procs, "alive", lambda _pid: case != "stops" or clock[0] < 1.0)
+    monkeypatch.setattr(procs, "alive", lambda _pid: case not in STOPS or clock[0] < 1.0)
     answers: dict[str, Any] = {
-        "unknown-op": (404, {"error": "unknown op 'server.stop'"}),
+        "unknown-op": (404, {"error": "unknown op"}),
+        "older-board": [(404, {"error": "unknown op"}), OK],
         "key-refused": (401, {}),
         "command-runs": (409, {"error": ops.COMMAND_RUNS}),
     }
@@ -95,7 +97,8 @@ def _restart_world(
         asked.append(f"{host}:{port} {key} {op} {timeout}")
         if case == "silent":
             raise OSError("timed out")
-        return answers.get(case, OK)
+        got = answers.get(case, OK)
+        return got.pop(0) if isinstance(got, list) else got
 
     monkeypatch.setattr(restart, "call_op", call_op)
     return bound, asked
@@ -115,21 +118,34 @@ def test_serve_restart_refuses_in_one_line_and_stops_nothing_by_force(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str, refusal: str
 ) -> None:
     bound, asked = _restart_world(repo, chantier, monkeypatch, case)
-    code, out, err = chantier("serve", "--restart", "--port", "0")
+    code, out, err = chantier("board", "--restart", "--port", "0")
     assert code == EXIT_PRECONDITION and err.count("\n") == 1 and refusal in err
     assert not bound and out == []  # no start line, no new board
-    assert asked == [f"127.0.0.1:{LINK_PORT} old-key server.stop {restart.ASK_S}"]
+    ops_asked = (
+        ["board.stop", "server.stop"] if case == "unknown-op" else ["board.stop"]
+    )  # the older name, once
+    assert asked == [f"127.0.0.1:{LINK_PORT} old-key {op} {restart.ASK_S}" for op in ops_asked]
     if case in ("unknown-op", "key-refused", "silent", "never-ends"):
-        assert "PID 4242" in err and "chantier serve 0.0.1" in err
-        assert ("then run serve --restart again" in err) == (case != "never-ends")
+        assert "PID 4242" in err and "chantier board 0.0.1" in err
+        assert ("then run board --restart again" in err) == (case != "never-ends")
         assert (STOP in err) == (case != "never-ends")
+
+
+def test_a_board_of_the_older_build_is_stopped_by_its_own_op_name_once(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`board.stop` unknown (404) is asked again as `server.stop`, the older name, and no more."""
+    bound, asked = _restart_world(repo, chantier, monkeypatch, "older-board")
+    code, out, err = chantier("board", "--restart", "--port", "0")
+    assert code == 0 and err == "" and len(bound) == 1, (code, out, err)
+    assert [a.split()[2] for a in asked] == ["board.stop", "server.stop"]
 
 
 def test_serve_restart_waits_for_the_old_board_then_serves_here(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bound, _ = _restart_world(repo, chantier, monkeypatch, "stops")
-    code, out, err = chantier("serve", "--restart", "--port", "0")
+    code, out, err = chantier("board", "--restart", "--port", "0")
     assert code == 0 and err == "" and len(bound) == 1
     assert out == [f"board stopped: chantier 0.0.1 (PID 4242, {state.UNKNOWN})", *out[1:]]
     assert out[1].startswith("board on http://")  # the usual start lines, on this build
@@ -139,7 +155,7 @@ def test_serve_restart_with_no_board_says_so_and_serves(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bound, asked = _restart_world(repo, chantier, monkeypatch, "none")
-    code, out, _ = chantier("serve", "--restart", "--port", "0")
+    code, out, _ = chantier("board", "--restart", "--port", "0")
     assert code == 0 and out[0] == restart.NONE_RUNNING and len(bound) == 1 and asked == []
 
 
@@ -147,9 +163,9 @@ def test_serve_restart_refuses_under_the_guard_and_with_stop_idle(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bound, asked = _restart_world(repo, chantier, monkeypatch, "stops")
-    assert chantier("serve", "--restart", "--stop-idle")[0] == EXIT_USAGE
+    assert chantier("board", "--restart", "--stop-idle")[0] == EXIT_USAGE
     monkeypatch.setattr(autostart, "other_dev_build", lambda *_a: DEV)
-    code, out, err = chantier("serve", "--restart")
+    code, out, err = chantier("board", "--restart")
     assert code == EXIT_PRECONDITION and out == [] and not bound and asked == []
     assert err.strip() == (
         "error: board not restarted: a chantier dev session (s-dev) holds its seat; its build "
@@ -259,7 +275,7 @@ def test_the_cards_offer_the_restart_and_the_hosts_run_it() -> None:
         text = _flat(refs / name)
         assert "never stop or restart the board" not in text, name
         assert "serve --restart" in text or "Restart the board" in text, name
-    assert "serve --restart --seat <id>" in _flat(refs / "topics/board-restart.md")
+    assert "board --restart --seat <id>" in _flat(refs / "topics/board-restart.md")
     for host in ("claude", "copilot"):
         row = next(r for r in load_rows(host) if r.capability == "run-board")
-        assert "serve --restart --seat <id>" in " ".join(row.means), host
+        assert "board --restart --seat <id>" in " ".join(row.means), host

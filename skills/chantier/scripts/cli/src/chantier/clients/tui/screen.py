@@ -1,6 +1,7 @@
-"""The drawing of `chantier live`: one function from the models (one per board) and a size to a Rich
-renderable, and the loop that redraws it once a second, so the lease times count down between
-events, and reads the keys and the mouse. Rich and `blessed` load here, when `live` runs.
+"""The drawing of Chantier Live (`chantier live`): one function from the models (one per board)
+and a size to a Rich renderable, and the loop that redraws it once a second, so the lease times
+count down between events, and reads the keys and the mouse. Rich and `blessed` load here, when
+`live` runs.
 
 A header (first, when data comes from a newer chantier, the banner that says so, wrapped; then the
 board or boards, the transport, the link's state, the server's time with its UTC offset and the four
@@ -105,11 +106,11 @@ def header(models: Model | list[Model], width: int) -> Any:
         m = models[0]
         board = m.board or {}
         version = board.get("version")
-        first = ["chantier live", str(board.get("served") or ""), f"v{version}" if version else ""]
+        first = ["Chantier Live", str(board.get("served") or ""), f"v{version}" if version else ""]
         first += [m.transport or "", m.link_word(), clock]
         lines.append("  ".join(x for x in first if x))
     else:
-        lines.append(f"chantier live  {len(models)} boards  {clock}")
+        lines.append(f"Chantier Live  {len(models)} boards  {clock}")
         for m in models:
             board = m.board or {}
             version = board.get("version")

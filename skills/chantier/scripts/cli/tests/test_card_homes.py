@@ -220,7 +220,7 @@ RULE_PAGES = (
     "docs/agents-and-models.md",
     "docs/protective-rules.md",
 )
-OTHER_PAGES = ("README.md", "docs/hosts.md", "docs/web-board.md", "docs/use-cases.md")
+OTHER_PAGES = ("README.md", "docs/hosts.md", "docs/chantier-web.md", "docs/use-cases.md")
 
 
 def _words(path: Path) -> str:

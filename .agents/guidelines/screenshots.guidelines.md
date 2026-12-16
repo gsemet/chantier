@@ -17,7 +17,7 @@ a PR shows a before and an after of what it changes:
 Where they go: the PR's Deliverables section, not Impacts. Each pair is captioned with its before
 and after SHAs (seven characters each).
 
-When a visible change cannot be captured (the Claude mod's CR board pane, a tool missing), the PR
+When a visible change cannot be captured (the Claude mod's Chantier Pane pane, a tool missing), the PR
 carries one line in Deliverables, `No screenshot: <reason>`, which the Verifier accepts or not. The
 pane is the standing example: no screenshot of it is taken; the hooks' tests are its proof.
 
@@ -30,13 +30,13 @@ The Verifier keeps the images in `<work folder>/verifier/evidence/` and lists ea
 
 ## The technique, by need
 
-- **Web board**: `scripts/docs_screenshots.py` (Chromium driven by Playwright, on the demo, clock
+- **Chantier Web**: `scripts/docs_screenshots.py` (Chromium driven by Playwright, on the demo, clock
   fixed at `2026-06-18T10:30:00Z`, light theme, laptop 1400x860 and phone 375x812). For a PR:
   `just docs-screenshots-pr <out> <checkout> <views>`, once on the detached base worktree (the
   before) and once on the PR's worktree (the after), with the views the change touches (file names
   without the size, for instance `config,editor`; the names are in the script). The same file
   names come out of both runs. Two runs on one machine give the same bytes for most images but not all (3 of 31 differed in one pair of runs: a few animated pixels, one page by sub-pixel shifts), so a before and an after of a view the PR did not touch can differ slightly; the Verifier compares what the PR changes. Without argument,
-  `just docs-screenshots` retakes the whole set of `docs/web-board/`. The script rewrites the
+  `just docs-screenshots` retakes the whole set of `docs/chantier-web/`. The script rewrites the
   paths the board shows (surface, repository, plan folder) to made-up ones: a new field of the
   board that shows a local path must be added to its `fix_board`. The dark variant is added to the
   script with the first dark theme of the board, which has none today.
@@ -51,7 +51,7 @@ The Verifier keeps the images in `<work folder>/verifier/evidence/` and lists ea
 ## What was tried (CR-598, Windows 11, 2026-12-09)
 
 - **Board script**: ran with `--checkout`, `--out` and `--views config,editor` (4 files, two runs
-  with the same bytes), and with no argument (the 31 files of `docs/web-board/`). Trying it showed
+  with the same bytes), and with no argument (the 31 files of `docs/chantier-web/`). Trying it showed
   that the Home view of a project printed the plan folder's real path (`plan_path`); the script now
   replaces it.
 - **VHS on Windows**: not tried for real: VHS was not installed (neither `vhs` nor `ttyd` on the

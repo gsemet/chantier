@@ -1,4 +1,4 @@
-"""`chantier webui`: the web board's link with its key; the surface server started, detached,
+"""`chantier web`: the Chantier Web's link with its key; the Chantier Board started, detached,
 when none runs. It asks nothing, takes no seat and opens no browser: typing it is the yes."""
 
 from __future__ import annotations
@@ -14,13 +14,15 @@ from chantier.board.key import public_key
 from chantier.board.projects import open_projects
 from chantier.clients.remote import profile_for
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
-from chantier.hub.feed import Board
-from chantier.hub.watch_confirm import STEP_S
-from chantier.hub.watch_seat import START_S
+from chantier.forge.feed import Board
+from chantier.forge.watch_confirm import STEP_S
+from chantier.forge.watch_seat import START_S
 from chantier.plugin_files import cli_command
 
-STOPS_IDLE = "board: stops by itself after 30 min with no client (webui started it)"
-NOT_STARTED = "webui: the server did not start within 20 s: run {cli} serve and read its error"
+STOPS_IDLE = "board: stops by itself after 30 min with no client (web started it)"
+NOT_STARTED = (
+    "web: the Chantier Board did not start within 20 s: run {cli} board and read its error"
+)
 
 
 def _answering(board: Board, found: tuple[dict[str, Any], str] | None) -> bool:
@@ -40,13 +42,13 @@ def webui(args: argparse.Namespace, board: Board | None = None) -> list[str]:
     found = board.recorded(repo.git_dir)
     if found is not None:
         if not _answering(board, found):
-            raise ChantierError(f"webui: {running.silent_text(found[0])}", EXIT_EXTERNAL)
+            raise ChantierError(f"web: {running.silent_text(found[0])}", EXIT_EXTERNAL)
         entry, key = found
         return _running_lines(
             (entry["host"], entry["port"]), key, False, entry, read_key=public_key(repo)
         )
     cli = cli_command(repo)
-    board.spawn([*shlex.split(cli), "serve", "--stop-idle"], projects.surface or repo.root)
+    board.spawn([*shlex.split(cli), "board", "--stop-idle"], projects.surface or repo.root)
     deadline = board.clock() + START_S
     while True:
         found = board.recorded(repo.git_dir)

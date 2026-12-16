@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chantier.board import costs, writer_api
+from chantier.board import costs, plansync_api
 from chantier.board.address import local_url
 from chantier.board.context import Context
 from chantier.board.projects import Project
@@ -16,7 +16,7 @@ from chantier.board.state import origin_of, project_line, project_paths, project
 from chantier.core import clock
 from chantier.core.files import rel_in
 from chantier.core.origin import normalize_origin
-from chantier.hub import journal as forge_journal
+from chantier.forge import journal as forge_journal
 
 if TYPE_CHECKING:
     from chantier.store import PlanStore
@@ -74,7 +74,7 @@ def found(ctx: Context, project_id: str) -> Project | None:
 
 
 def board_data(ctx: Context) -> dict[str, Any]:
-    """The whole board: its identity, the projects' lines, the seats and the writer."""
+    """The whole board: its identity, the projects' lines, the seats and the planning sync."""
     ctx.projects.refresh()
     lines = [
         {**project_line(p.id, state_of(ctx, p, ask=False)[0]), **project_paths(p.repo)}
@@ -92,7 +92,7 @@ def board_data(ctx: Context) -> dict[str, Any]:
         "local_url": local_link(ctx),
         "seats": ctx.seats.count(),
         "projects": lines,
-        "writer": writer_api.payload(ctx),
+        "plansync": plansync_api.payload(ctx),
         "protocols": [1],
         "now": clock.now(),
     }

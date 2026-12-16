@@ -51,7 +51,7 @@ CHIEF_ROLES = (
 )  # started by the Chief of Staff or the Foreman; its card is its own file
 
 ROLES = DRIVERS + WORKERS + CHIEF_ROLES
-BOARD_ROLES = ("board-griller",)  # started by the surface server, headless; its own contract
+BOARD_ROLES = ("board-griller",)  # started by the Chantier Board, headless; its own contract
 ALL_ROLES = ROLES + BOARD_ROLES
 
 CRITICS = ("spec-critic", "retro-critic", "study-reviewer")  # Fable first, on both hosts

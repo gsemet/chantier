@@ -15,10 +15,10 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
-from chantier.hub import state
-from chantier.hub.autostart import holds_seat, session_key
+from chantier.forge import state
+from chantier.forge.autostart import holds_seat, session_key
+from chantier.plansync import lines as plansync
 from chantier.rails import held, usd_text
-from chantier.writer import lines as writer
 
 ACTIONS = ("write", "claim", "push")
 REWRITE = "a rewrite uses --force-with-lease (floor rule 2)"
@@ -33,7 +33,7 @@ def access(args: argparse.Namespace) -> list[str]:
     out = [_session_line(repo)]
     if action in (None, "write"):
         out.append(_write_line(repo))
-        if repo.external and writer.refused(repo.git_dir):
+        if repo.external and plansync.refused(repo.git_dir):
             out.append(UNPUBLISHED_WRITE)
     if cr is not None:
         found = _find(repo, cr, args.batch)
@@ -42,8 +42,8 @@ def access(args: argparse.Namespace) -> list[str]:
         if action in (None, "push"):
             out += _push_lines(repo, found, args)
             if repo.external:
-                out.append("push surface: only the writer pushes the surface; never by hand")
-    writer.forget()  # a check that passed is no write: nothing to say of the writer's push
+                out.append("push surface: only the planning sync pushes the surface; never by hand")
+    plansync.forget()  # a check that passed is no write: nothing to say of the planning sync's push
     return out
 
 
@@ -76,22 +76,22 @@ def _write_line(repo: Repo) -> str:
             "write: allowed: in-project planning folder, under the lifecycle lock; chantier "
             "commits nothing"
         )
-    entry = state.live_entry(repo.git_dir, state.WRITER)
+    entry = state.live_entry(repo.git_dir, state.PLANSYNC)
     if entry is not None and entry.get("state") == "stopped":
-        return f"write: refused: {writer.stopped_text(entry)}"
+        return f"write: refused: {plansync.stopped_text(entry)}"
     if entry is None:
-        server = writer.older_board(repo.git_dir)
+        server = plansync.older_board(repo.git_dir)
         if server is None:
-            return f"write: refused: the surface's writer is not running; {writer.START}"
+            return f"write: refused: the planning sync is not running; {plansync.START}"
         stop = running.stop_command(int(server["pid"]))
         return (
-            "write: refused: the surface's writer is not running: "
-            f"{writer.older_text(server)}; stop it ({stop}), then {writer.START}"
+            "write: refused: the planning sync is not running: "
+            f"{plansync.older_text(server)}; stop it ({stop}), then {plansync.START}"
         )
-    why = writer.pending_why(entry)
+    why = plansync.pending_why(entry)
     tail = f"; not pushed yet: {why}" if why is not None else ""
     return (
-        f"write: allowed: the surface's writer runs (pid {entry.get('pid')}, "
+        f"write: allowed: the planning sync runs (pid {entry.get('pid')}, "
         f"{entry.get('state')}); it commits and pushes within 5 min{tail}"
     )
 

@@ -87,3 +87,51 @@ def test_preflight_names_the_real_path_rules_and_the_broad_and_stale_ones(
     assert (f"Bash({old})" in line.split("stale chantier rules", 1)[1]) == (mode == "plugin")
     line = _p10_of(repo, chantier, [*filled_allow(), f"Bash({dev_rule(other)})"])
     assert line.startswith("P10 ok")  # a dev rule of another existing folder is left alone
+
+
+def test_preflight_names_the_user_rules_of_the_renamed_commands(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "claude")
+    monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop")
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    _mode_root("other", tmp_path, monkeypatch, repo)
+    old = {  # old rule -> (the settings file that holds it, its replacement)
+        "Bash(uvx --from /p chantier serve:*)": ("home", "Bash(uvx --from /p chantier board:*)"),
+        "Bash(uvx --from /p chantier webui:*)": ("project", "Bash(uvx --from /p chantier web:*)"),
+        "Bash(uvx --from /p chantier board serve:*)": (
+            "local",
+            "Bash(uvx --from /p chantier board:*)",
+        ),
+        "Bash(uvx --from /p chantier board webui:*)": (
+            "local",
+            "Bash(uvx --from /p chantier web:*)",
+        ),
+        'Bash(uv run --script "/p/chantier.py" serve *)': (
+            "home",
+            'Bash(uv run --script "/p/chantier.py" board *)',
+        ),
+    }
+    names = {"home": "settings.json", "project": "settings.json", "local": "settings.local.json"}
+    where = {"home": home / ".claude", "project": repo / ".claude", "local": repo / ".claude"}
+    for key, folder in where.items():
+        folder.mkdir(parents=True, exist_ok=True)
+        rules = [r for r, (k, _) in old.items() if k == key]
+        if key == "home":
+            rules += list(filled_allow())
+        (folder / names[key]).write_text(
+            json.dumps({"permissions": {"allow": rules}}), encoding="utf-8"
+        )
+    code, out, _ = chantier("preflight")
+    assert code == 0
+    line = next(ln for ln in out if ln.startswith("P10"))
+    assert line.startswith("P10 warn") and "renamed commands" in line
+    tail = line.split("one yes:", 1)[1]
+    for rule, (key, new) in old.items():
+        entry = next((e for e in tail.strip().split("; ") if e.startswith(f"{rule} (")), tail)
+        assert str(where[key] / names[key]) in entry and f"-> {new}" in entry
+    assert "by hand" not in tail
+    (home / ".claude" / "settings.json").unlink()
+    (repo / ".claude" / "settings.json").unlink()
+    assert "renamed commands" not in _p10_of(repo, chantier, list(filled_allow()))

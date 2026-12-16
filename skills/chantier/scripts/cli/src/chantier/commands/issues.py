@@ -2,8 +2,8 @@
 GitHub issues labelled `chantier`, and what each issue's Griller and state comment hold; `on` and
 `off`; and the dispatch of `assign`, `claim`, `release`, `budget` and `sync` to their modules.
 Role-free, no batch. `on` reads the repository's labels on the forge and, with `--create-label`,
-creates the missing ones; every write is to `issues.json`, which the forge hub reads
-(`hub/issue_comments.py`)."""
+creates the missing ones; every write is to `issues.json`, which the forge reader reads
+(`forge/issue_comments.py`)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from chantier.connectors.base import Place
 from chantier.core import clock
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
-from chantier.hub import autostart, issue_claims, issue_comments, issues_file, listening, state
+from chantier.forge import autostart, issue_claims, issue_comments, issues_file, listening, state
 from chantier.lifecycle import issue_sync
 
 DESCRIPTION = "chantier listens to the owner's /chantier comments here"
@@ -36,7 +36,8 @@ WAKES_PER_DAY = 48
 HOST_NAMES = {"claude": "Claude Code", "copilot": "Copilot"}
 COST = (
     "issues: cost: while listening, the board and this session's watcher stay up with no 2 h end; "
-    "the hub reads GitHub every {every} (one search of the labelled issues changed, plus one read "
+    "the forge reader reads GitHub every {every} (one search of the labelled issues changed, "
+    "plus one read "
     "per such issue), with your gh's rate limit; each /chantier comment wakes this session for one "
     "turn"
 )
@@ -183,15 +184,16 @@ def _show(repo: Repo, spend: bool) -> list[str]:
     url = issue_comments.origin_url(repo)
     place = issue_comments.github_place(url)
     where = place.repository if place else f"none on GitHub (origin {url or 'not set'})"
-    hub = (state.read(repo.git_dir).get(state.HUB) or {}).get("projects") or {}
-    entry = hub.get(project_name(repo)) or {}
+    reader = (state.read(repo.git_dir).get(state.FORGE) or {}).get("projects") or {}
+    entry = reader.get(project_name(repo)) or {}
     error = entry.get("issues_error")
     said = f"{error} (at {entry.get('issues_error_at')})" if error else "none"
     return [
         first,
         f"issues: repository {where}, owner {settings.owner or 'not set (issues.owner)'}, "
         f"every {settings.every}",
-        f"issues: read_at {record.read_at if record else 'never'}; the hub's last error: {said}",
+        f"issues: read_at {record.read_at if record else 'never'}; the forge reader's last error: "
+        f"{said}",
         *_issue_lines(repo, settings.budget, spend),
     ]
 

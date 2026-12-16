@@ -25,7 +25,7 @@ By your own file tools, as the Chief of Staff does on the user's word ([config](
 - The file: with an external planning surface, `projects/<name>/chantier.yaml` of the surface (the folder `--project` names), the file the board's Configuration page writes; else the code repository's root `chantier.yaml` (`chantier.yml` when that is the one present, never both). Create it with the changed keys only when it does not exist.
 - The keys: `hosts.<host>.roles.<role>.model` for a role's list (one model, or `[<first>, <next>]`) and `hosts.<host>.roles.<role>.effort` for an effort, `<host>` being the host `playbook`'s first line names. A value the user takes back to inherited is written `default`, never empty, never quoted.
 - How: only the lines that change, as a text edit that keeps every other key and comment; no re-serialisation; no other file.
-- Commit and push nothing: the planning surface is committed by its writer while the board runs; say whether the board runs when you know. A refused write is reported with its exact text, and `$CHANTIER access` is run before you ask the user (floor 9, never worked around).
+- Commit and push nothing: the planning surface is committed by the Chantier Board's planning sync while the Board runs; say whether the Board runs when you know. A refused write is reported with its exact text, and `$CHANTIER access` is run before you ask the user (floor 9, never worked around).
 
 ## 5. Show the result
 

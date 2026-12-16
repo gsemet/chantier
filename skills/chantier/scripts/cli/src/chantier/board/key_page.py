@@ -28,7 +28,7 @@ WORDS = {
         "label": "Paste the key or the whole link",
         "open": "Open",
         "note": (
-            "The Chief of Staff gives the link (chantier webui prints it). "
+            "The Chief of Staff gives the link (chantier web prints it). "
             "Nothing is kept but the board's cookie."
         ),
         "wrong": (
@@ -40,7 +40,7 @@ WORDS = {
         "label": "Colle la clé ou le lien entier",
         "open": "Ouvrir",
         "note": (
-            "Le Chief of Staff donne le lien (chantier webui l'affiche). "
+            "Le Chief of Staff donne le lien (chantier web l'affiche). "
             "Rien n'est gardé que le cookie du board."
         ),
         "wrong": (

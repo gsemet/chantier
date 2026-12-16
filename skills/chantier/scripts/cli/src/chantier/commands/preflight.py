@@ -11,13 +11,14 @@ from chantier import __version__
 from chantier.autosync.site import GUIDELINES
 from chantier.commands.allow_samples import CAPABILITIES
 from chantier.commands.permissions import SETTINGS_SHOWN, commands_not_allowed
-from chantier.commands.writer_line import entry as writer_entry
-from chantier.commands.writer_line import line as writer_line
+from chantier.commands.plansync_line import entry as plansync_entry
+from chantier.commands.plansync_line import line as plansync_line
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import read_text
 from chantier.core.git import default_branch, git
 from chantier.core.repo import Repo, SurfaceChoice
 from chantier.core.surface_batches import other_batches
+from chantier.plansync import lines
 from chantier.plugin_files import (
     INSTRUCTIONS,
     agent_problems,
@@ -29,7 +30,6 @@ from chantier.plugin_files import (
     surface_instructions,
     sync_command,
 )
-from chantier.writer import lines
 
 
 class _Report:
@@ -250,20 +250,21 @@ def _surface_rules(repo: Repo) -> str:
         return ""
 
 
-def _check_writer(r: _Report, repo: Repo) -> None:
-    """P13: the surface's writer, external mode only, read-only. A writer that fails (`blocked`,
-    `stopped`) fails the report, so no batch starts on it; `offline`, `conflict` and no writer
+def _check_plansync(r: _Report, repo: Repo) -> None:
+    """P13: the planning sync, external mode only, read-only. A planning sync that fails (`blocked`,
+    `stopped`) fails the report, so no batch starts on it; `offline`, `conflict` and no planning
+    sync
     warn; two more warn lines while the surface's rules still name its autosync tool or a hand
     pull or push."""
     if not repo.external:
         return
-    entry = writer_entry(repo)
-    line = writer_line(repo)
+    entry = plansync_entry(repo)
+    line = plansync_line(repo)
     kind = entry.get("state")
     r.check(
         "P13",
         kind in lines.LIVE_STATES,
-        f"the surface's writer runs: {line.removeprefix('writer: ')}",
+        f"the planning sync runs: {line.removeprefix('planning sync: ')}",
         line,
         warn=kind not in lines.FAILING_STATES,
     )
@@ -273,7 +274,7 @@ def _check_writer(r: _Report, repo: Repo) -> None:
             "P13",
             False,
             "",
-            "the surface's rules name its autosync tool: chantier's writer replaces it; "
+            "the surface's rules name its autosync tool: chantier's planning sync replaces it; "
             "remove the mention from the surface's AGENTS.md",
             warn=True,
         )
@@ -282,7 +283,7 @@ def _check_writer(r: _Report, repo: Repo) -> None:
             "P13",
             False,
             "",
-            "the surface's rules name a hand pull or push: chantier's writer pushes every "
+            "the surface's rules name a hand pull or push: chantier's planning sync pushes every "
             "commit of the surface while it runs, nobody pulls or pushes it by hand; remove it "
             "from the surface's AGENTS.md",
             warn=True,
@@ -296,7 +297,7 @@ def _check_project(r: _Report, repo: Repo, host: str | None) -> None:
         _check_playbook(r, repo, host)
     if repo.external:
         _check_surface(r, repo)
-    _check_writer(r, repo)
+    _check_plansync(r, repo)
     if repo.external:
         r.lines.append(f"P14 ok   {other_batches(repo) or 'no other batch on this surface'}")
 

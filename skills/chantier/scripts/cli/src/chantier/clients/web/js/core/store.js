@@ -28,7 +28,7 @@ const data = {
   editing: null, // the panel's Markdown editor: { path, original, draft, base, saving, error }
   grillOn: null, // the key of the panel whose Griller discussion replaces the file view, else null
   griller: null, // the open item's `griller` topic: its value and `key`, the panel's key
-  writer: { open: false, busy: false, error: '' }, // the writer panel: open, a call running, its error
+  plansync: { open: false, busy: false, error: '' }, // the planning sync panel: open, a call running, its error
   prsState: null, // PRs: the state filter ('open', 'draft', 'merged'), null for all
   prsSort: null, // PRs: the sort ('opened', 'activity', 'cr'), null for the batch's order
   prs: null, // PRs: the `prs` topic's last value, kept across a failed read

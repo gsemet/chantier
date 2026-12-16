@@ -1,7 +1,7 @@
-"""The new spellings of twelve old commands (`near_misses.FOLDS`): each parses, after `normalize`,
+"""The new spellings of six old commands (`near_misses.FOLDS`): each parses, after `normalize`,
 to its old command's handler and arguments, `cmd` included; each old name still runs; the
-server's six never run through a profile or the server by either name; `chantier --help` prints
-every command in one of its six groups, then the old names."""
+Board's six commands never run through a profile or the server, and their old names are refused;
+`chantier --help` prints every command in one of its six groups, then the old names."""
 
 from __future__ import annotations
 
@@ -30,16 +30,11 @@ PAIRS = {
     "inbox --read": ("inbox --read all", "msg --read all"),
     "interests": ("interests --kind pr --json", "journal interests --kind pr --json"),
     "log": ("log CR-1 --lease 2", "handoff CR-1 --log --lease 2"),
-    "serve": ("serve --port 0 --stop-idle", "board serve --port 0 --stop-idle"),
-    "webui": ("webui", "board webui"),
-    "live": ("live --once --only demo", "board live --once --only demo"),
-    "login": ("login http://h/?k=1 --project a", "board login http://h/?k=1 --project a"),
-    "logout": ("logout", "board logout"),
-    "watch": ("watch --once --after 3", "board watch --once --after 3"),
     "park --epoch": ("--epoch 3 park CR-1", "--epoch 3 order park CR-1"),
     "inbox --epoch": ("--epoch 3 inbox", "--epoch 3 msg --read"),
 }
-SERVER = ("serve", "webui", "live", "login", "logout", "watch")
+SERVER = ("board", "web", "live", "login", "logout", "watch")
+GONE = ("serve", "webui")
 
 
 def _parsed(line: str) -> tuple[str, dict[str, Any]]:
@@ -55,8 +50,8 @@ def test_a_new_spelling_parses_as_its_old_name(pair: str) -> None:
     assert _parsed(new)[1]["cmd"] == pair.split(maxsplit=1)[0]
 
 
-def test_every_fold_is_tested_and_the_table_names_twelve() -> None:
-    assert len(FOLDS) == 12  # noqa: PLR2004 - the specification's table
+def test_every_fold_is_tested_and_the_table_names_six() -> None:
+    assert len(FOLDS) == 6  # noqa: PLR2004 - the specification's table
     assert {old.split()[0] for old, _ in FOLDS} == {p.split()[0] for p in PAIRS}
 
 
@@ -67,16 +62,13 @@ def _subs(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]
 
 def test_each_help_names_the_other_spelling_last() -> None:
     root = _subs(cli_module._parser())
-    board = _subs(root["board"])
     host = {"abandon": "triage", "restore": "triage", "park": "order", "inbox": "msg"}
     host |= {"interests": "journal", "log": "handoff"}
     for old, new in FOLDS:
         name = old.split()[0]
         assert (root[name].epilog or "").endswith(f"`{new}`: the new spelling of `{old}`"), name
-        new_help = (board[name] if name in SERVER else root[host[name]]).epilog or ""
+        new_help = root[host[name]].epilog or ""
         assert f"`{old}`: the old name of `{new}`, still accepted" in new_help, name
-        if name in SERVER:
-            assert new_help.endswith("still accepted"), name
 
 
 def test_a_spelling_mixed_with_another_choice_is_refused_by_the_parser(
@@ -115,35 +107,36 @@ def test_old_and_new_names_run_alike(repo: Path, chantier: Cli) -> None:
 
 
 @pytest.mark.parametrize("name", SERVER)
-def test_the_servers_six_answer_help_by_both_names(
+def test_the_boards_six_answer_help_and_never_run_through_a_profile_or_the_server(
     name: str, chantier: Cli, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for argv in ([name, "--help"], ["board", name, "--help"]):
-        with pytest.raises(SystemExit) as shown:
-            chantier.bare(*argv)
-        assert shown.value.code == 0
-        assert f"usage: chantier {' '.join(argv[:-1])}" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("name", SERVER)
-def test_the_servers_six_never_run_through_a_profile_or_the_server(name: str) -> None:
-    ns = cli_module._parser().parse_args(normalize(["board", name]))
+    with pytest.raises(SystemExit) as shown:
+        chantier.bare(name, "--help")
+    assert shown.value.code == 0
+    assert f"usage: chantier {name}" in capsys.readouterr().out
+    ns = cli_module._parser().parse_args(normalize([name]))
     assert ns.cmd == name and name in remote_wire.NEVER_REMOTE
-    assert remote.forward(ns, ["board", name], cli_module._parser()) is None
-    for argv in ([name], ["board", name]):
-        a = SimpleNamespace(argv=argv, env={}, project=None, stdin=None)
-        assert cli_run.judge(a) == (name, f"cli.run: {name} does not run through the server")
+    assert remote.forward(ns, [name], cli_module._parser()) is None
+    a = SimpleNamespace(argv=[name], env={}, project=None, stdin=None)
+    assert cli_run.judge(a) == (name, f"cli.run: {name} does not run through the server")
 
 
-def test_board_alone_and_the_old_server_line_are_refused_with_boards_usage(
-    chantier: Cli, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for argv in (["board"], ["board", "--seat", "s-1"]):
-        with pytest.raises(SystemExit) as refused:
-            chantier.bare(*argv)
-        err = capsys.readouterr().err
-        assert refused.value.code == 2 and "usage: chantier board" in err  # noqa: PLR2004
-        assert "serve" in err and "invalid choice: 'board'" not in err
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["serve"],
+        ["webui"],
+        ["board", "serve"],
+        ["board", "webui"],
+        ["board", "live"],
+        ["board", "watch"],
+        ["board", "login"],
+    ],
+)
+def test_the_old_commands_and_the_board_group_are_refused(chantier: Cli, argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as refused:
+        chantier.bare(*argv)
+    assert refused.value.code == 2  # noqa: PLR2004 - argparse's usage exit
 
 
 def _help(capsys: pytest.CaptureFixture[str]) -> str:
@@ -163,9 +156,7 @@ def test_every_command_is_in_one_group_or_among_the_old_names(
     titles = [line[:-1] for line in text.splitlines() if re.fullmatch(r"[a-z ,]+:", line)]
     assert titles[-7:] == [*(t for t, _ in GROUPS), OLD_NAMES]
     assert "usage: chantier" in text and "<command>" in text and "{" not in text.split("\n\n")[0]
-    for name in (n for _, names in GROUPS for n in names if n != "board"):
+    for name in (n for _, names in GROUPS for n in names):
         assert re.search(rf"^  {re.escape(name)} ", text, re.M), name
-    for action in SERVER:
-        assert f"  board {action} " in text
     for o, n in FOLDS:
         assert re.search(rf"^  {re.escape(o)} *  = {re.escape(n)}$", text, re.M), o

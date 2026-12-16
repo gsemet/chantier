@@ -33,7 +33,7 @@ Driver's and the study reviewer's figures, and raised the Chief of Staff's, the 
 Grillers' by the lines on a study.
 CR-613 added the issue Griller's figure and raised the Chief of Staff's by its line for the issue
 Griller's asks and the state comment's `/chantier` word.
-CR-618 raised the Griller's by the card's lines on the surface server an isolated Griller offers and
+CR-618 raised the Griller's by the card's lines on the Chantier Board an isolated Griller offers and
 on its watcher.
 CR-632 added the Pruning Driver's figure and raised the Verifier's by its sentence on a pruning
 CR's raw report.
@@ -75,7 +75,7 @@ BRIEF_BYTES: dict[str, int] = {
     "study-reviewer": 2_400,
     "demo-explorer": 3_000,
     "issue-griller": 5_700,
-    "chief-of-staff": 11_400,
+    "chief-of-staff": 11_600,
     "griller": 7_300,
     "foreman": 7_600,
 }

@@ -217,7 +217,7 @@ def check_the_chief_lines_add_up(world: CostWorld) -> None:
         return later(world, minutes)
 
     answers = {"type": "tool_use", "name": "Edit", "input": {"file_path": "x/02-answers.md"}}
-    writer = {
+    plansync = {
         "type": "tool_use",
         "name": "Agent",
         "input": {"subagent_type": "chantier:spec-writer"},
@@ -238,7 +238,7 @@ def check_the_chief_lines_add_up(world: CostWorld) -> None:
         + wake(3)
         + call("f-g1", 4, answers)
         + wake(5)
-        + call("f-g2", 6, writer)
+        + call("f-g2", 6, plansync)
         + wake(7)
         + call("f-g3", 8, reads),
         encoding="utf-8",

@@ -1,16 +1,16 @@
-// Mots français du Griller du board : le bouton Grill, l'avis avant le premier message, la
+// Mots français du Griller du Chantier Board : le bouton Grill, l'avis avant le premier message, la
 // conversation et ses boutons. Fusionné dans fr.js.
 export default {
   'griller.button': 'Griller',
-  'griller.button_title': 'Griller cet élément avec le Griller du board',
+  'griller.button_title': 'Griller cet élément avec le Griller du Chantier Board',
   'griller.loading': 'Lecture du Griller…',
   'griller.lost': "Le Griller n'a pas pu être lu : {error}",
   'griller.notice':
-    'Ceci lance `{cli}` sur {machine}, la machine où tourne le board, avec `{model}`, et dépense les jetons du compte connecté là. Votre premier message vaut accord.',
+    'Ceci lance `{cli}` sur {machine}, la machine où tourne le Chantier Board, avec `{model}`, et dépense les jetons du compte connecté là. Votre premier message vaut accord.',
   'griller.shared':
     "Cette conversation est partagée : toute personne qui détient la clé privée la voit et peut l'arrêter ou la terminer.",
   'griller.http':
-    'Le board parle en HTTP simple : sur le réseau, la clé (le lien et son cookie de 30 jours) et le texte de chaque tour circulent en clair. `{command} --new-key` remplace les deux clés.',
+    'Le Chantier Board parle en HTTP simple : sur le réseau, la clé (le lien et son cookie de 30 jours) et le texte de chaque tour circulent en clair. `{command} --new-key` remplace les deux clés.',
   'griller.other': 'envoyé depuis un autre client',
   'griller.working': 'Le Griller travaille…',
   'griller.stopped': 'Arrêté.',

@@ -152,7 +152,7 @@ SCRATCH_TEXT = (REFERENCES / "topics" / "verifier-scratch.md").read_text(encodin
 @pytest.mark.parametrize(
     ("term", "source", "where"),
     [
-        ("server.stop", "board/api/protocol.py", '"server.stop":'),
+        ("board.stop", "board/api/protocol.py", '"board.stop":'),
         ("--stop-idle", "declare/serve.py", '"--stop-idle"'),
         ("X-Chantier-Board-Key", "board/key.py", 'HEADER = "x-chantier-board-key"'),
     ],
@@ -252,7 +252,7 @@ def _entry_points(where: str) -> str:
 @pytest.mark.parametrize("where", ["first-turn", "router"])
 def test_the_welcome_ends_with_the_boards_entry_points_and_no_key(where: str) -> None:
     text = _entry_points(where)
-    for command in ("`/chantier-board`", "`chantier live`", "`chantier webui`"):
+    for command in ("`/chantier-pane`", "`chantier live`", "`chantier web`"):
         assert command in text, (where, command)
     # The pane's host is named by the id `$CHANTIER host` prints (the row's "host"), never the
     # row file's stem.

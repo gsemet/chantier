@@ -18,7 +18,7 @@ URL = "https://gitlab.example.com/acme/demo"
 method = args[args.index("--method") + 1] if "--method" in args else "GET"
 path = args[1] if args[:1] == ["api"] else ""
 if args[:1] == ["api"] and "graphql" in args:
-    # the hub's read of the merge requests it awaits (aliases `m<N>`). `prs` holds, by iid, the
+    # the forge reader's read of the merge requests it awaits (aliases `m<N>`). `prs` holds, by iid, the
     # fields to change from the default (opened, not a draft, no conflict, into main, head
     # abc1234def5678, pipeline SUCCESS), in GitLab's GraphQL words
     query = next(a.split("=", 1)[1] for a in args if a.startswith("query="))

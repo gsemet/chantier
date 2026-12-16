@@ -33,7 +33,7 @@ export default {
   'help.planning_modes.name': 'Planning modes',
   'help.planning_modes.line': 'Plan inside your project, or in a repository of its own.',
   'help.planning_modes.body':
-    "Chantier plans in one of two places.\n\n- In-project, the default, with nothing to declare: .agents/changes/ in your project.\n- External: a git repository of its own, the planning surface, with one folder per project. Your project's repository gets only the code and, if you want, each CR's cleaned archive in its PR.\n\nThe Chief of Staff, the Foreman and the Griller run on the default branch: your project's main checkout in-project, the surface's checkout in external mode. Only the code gets worktrees, one per CR, in your project.\n\nIn a planning surface, the surface server commits and pushes the plan.",
+    "Chantier plans in one of two places.\n\n- In-project, the default, with nothing to declare: .agents/changes/ in your project.\n- External: a git repository of its own, the planning surface, with one folder per project. Your project's repository gets only the code and, if you want, each CR's cleaned archive in its PR.\n\nThe Chief of Staff, the Foreman and the Griller run on the default branch: your project's main checkout in-project, the surface's checkout in external mode. Only the code gets worktrees, one per CR, in your project.\n\nIn a planning surface, the Chantier Board commits and pushes the plan.",
   'help.steering.name': 'Direct or Foreman',
   'help.steering.line':
     'Who steers the batch: the Chief of Staff itself, or a nested Foreman session.',
@@ -55,12 +55,12 @@ export default {
   'help.costs.name': 'Costs and limits',
   'help.costs.line': 'What a batch costs, and the limits that cap it.',
   'help.costs.body':
-    "A batch has a budget. Steering and the Drivers are most of what it spends; coding itself is a small share.\n\nThe Chief of Staff's own session is priced apart, on its own lines, and never in the budget.\n\nTo measure your own, ask \"what did it cost?\" or run chantier cost. It gives the spend by role, by CR, and what explains each figure.\n\nThe limits are set on this board's Configuration page, in its Limits tab: the slots of a new batch (batch.slots), how many CRs are specified at once (specifying.parallel), and the Drivers' context: the window at which the host compacts a Driver (context.autocompact) and the maximum past which a Driver hands back (context.maximum).",
-  'help.boards.name': 'Boards',
+    "A batch has a budget. Steering and the Drivers are most of what it spends; coding itself is a small share.\n\nThe Chief of Staff's own session is priced apart, on its own lines, and never in the budget.\n\nTo measure your own, ask \"what did it cost?\" or run chantier cost. It gives the spend by role, by CR, and what explains each figure.\n\nThe limits are set on Chantier Web's Configuration page, in its Limits tab: the slots of a new batch (batch.slots), how many CRs are specified at once (specifying.parallel), and the Drivers' context: the window at which the host compacts a Driver (context.autocompact) and the maximum past which a Driver hands back (context.maximum).",
+  'help.boards.name': 'Views',
   'help.boards.line':
-    'Three ways to watch a batch: this web board, a pane in Claude Code, a terminal view.',
+    'Three ways to watch a batch: this Chantier Web, Chantier Pane in Claude Code, Chantier Live in a terminal.',
   'help.boards.body':
-    "The same record is shown three ways.\n\n- This web board: live batches, what waits for you, the backlog and the merged CRs. Its Dashboard draws the closed batches as graphs, for one project or, on All projects, summed over every project. It can run on your phone too, where you can triage the backlog. It is one client of the server's published API, which a script can use as well.\n- A read-only pane in Claude Code, opened with /chantier-board only.\n- chantier live, a view of a running board in your terminal, read-only toward the server: it writes only live.json, its two column widths.\n\nThe boards show the state; the steering session acts on it.",
+    "The same record is shown three ways.\n\n- This Chantier Web: live batches, what waits for you, the backlog and the merged CRs. Its Dashboard draws the closed batches as graphs, for one project or, on All projects, summed over every project. It can run on your phone too, where you can triage the backlog. It is one client of the Chantier Board's published API, which a script can use as well.\n- Chantier Pane: a read-only pane in Claude Code, opened with /chantier-pane; it works only in Claude Code for now.\n- Chantier Live (chantier live): a view of a running Chantier Board in your terminal, read-only toward the Board: it writes only live.json, its two column widths.\n\nThe three views show the state; the steering session acts on it.",
   'help.chief_of_staff.name': 'Chief of Staff',
   'help.chief_of_staff.line': 'The one person you talk to, in your own session.',
   'help.chief_of_staff.body':

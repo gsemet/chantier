@@ -25,7 +25,7 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import LIVE, TRASH, OrderRecord
 from chantier.core.repo import Repo
 from chantier.driver_prompt import DriverBlock, DriverRow, driver_row, start_lines
-from chantier.hub.autostart import not_running_line
+from chantier.forge.autostart import not_running_line
 from chantier.lifecycle.filing import new_request, shown
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock

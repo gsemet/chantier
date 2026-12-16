@@ -396,8 +396,8 @@ The row and its ways stay untested; no issue Griller's way was run. A Chief of S
 printed command with ` --stream`, timeout 1,800,000 ms. Seen: each event block woke the thread; at
 each of the 5 expiries ("Monitor expired after 30m with N events delivered") the command was run
 again with the cursor of the last `still watching` line, and each start printed `started the board
-(PID ...)`, a new PID every time: the board and its forge hub were down between an expiry and the
-re-arm, and the Foreman saw "forge hub: none running" for that gap. The row's `schedule_task`
+(PID ...)`, a new PID every time: the board and its forge reader were down between an expiry and the
+re-arm, and the Foreman saw "forge reader: none running" for that gap. The row's `schedule_task`
 fallback was not armed in that run. What was seen of the tools they name:
 
 - `Monitor`: offered by the Claude Code harness on the Claude provider, not by the `t3-code`
@@ -418,10 +418,10 @@ fallback was not armed in that run. What was seen of the tools they name:
   host ends the command's process tree by parent PID, and a breakaway changes nothing; since then
   `feed.spawn` starts the board through a launcher that exits at once, so the board has no live
   parent at the expiry. Under a 30-minute `Monitor` (Windows, 2026-12-02), a stand-in for the
-  watcher, kept alive as the board's parent, started the real board (`chantier serve`, no
+  watcher, kept alive as the board's parent, started the real board (`chantier board`, no
   `--stop-idle`) through `feed.spawn`: the board started with the spawn of base `ee292cad` was
   dead after the expiry; the one started with the new spawn (`5d8fb4e`) was alive after it and
-  answered `chantier webui` (`board already running`). `chantier webui` under the `Monitor` showed
+  answered `chantier web` (`board already running`). `chantier web` under the `Monitor` showed
   nothing either way: its board stops by itself 30 minutes after its start with no client, the
   same minute as the expiry. Not seen: the real watcher itself across an expiry. The row and
   its `Monitor` way turn proved only by an eval's report that shows the board up across an expiry.

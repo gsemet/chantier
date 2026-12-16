@@ -1,4 +1,5 @@
-"""The forge hub's read of a listening project's issues (`hub/issue_comments.py`): the argv of its
+"""The forge reader's read of a listening project's issues (`forge/issue_comments.py`): the argv of
+its
 two REST reads, which comments make a line and in what order, and what a failed read leaves.
 
 `gh` is a stand-in at the connectors' one spawn point; no test reaches a forge."""
@@ -17,8 +18,8 @@ from conftest import Chantier, sh
 from chantier.connectors import run as run_mod
 from chantier.core import clock
 from chantier.core.repo import Repo
-from chantier.hub import issue_comments, journal, listening, state
-from chantier.hub.cycle import Hub
+from chantier.forge import issue_comments, journal, listening, state
+from chantier.forge.cycle import ForgeReader
 
 ON = "2026-12-01T10:00:00Z"
 NOW = "2026-12-05T00:00:00Z"
@@ -94,7 +95,7 @@ def read_at(repo: Repo) -> str:
 
 
 def hub_error(repo: Repo) -> str | None:
-    projects = state.read(repo.git_dir)[state.HUB]["projects"]
+    projects = state.read(repo.git_dir)[state.FORGE]["projects"]
     return next((p.get("issues_error") for p in projects.values()), None)
 
 
@@ -119,8 +120,8 @@ def test_only_the_owners_new_unedited_chantier_comments_make_a_line_oldest_first
         9: [comment(9)],
     }
     found = Repo.find()
-    hub = Hub(found)
-    hub.cycle(0.0)
+    reader = ForgeReader(found)
+    reader.cycle(0.0)
     got = lines(found)
     assert gh.calls[0] == ["api", "--paginate", LABELLED]
     assert gh.calls[1:] == [
@@ -137,10 +138,10 @@ def test_only_the_owners_new_unedited_chantier_comments_make_a_line_oldest_first
     assert got[1]["issue"] == f"{URL}/issues/7" and got[1]["repository"] == "acme/demo"
     assert read_at(found) == NOW and hub_error(found) is None
     calls = len(gh.calls)
-    hub.cycle(60.0)  # within `issues.every`: no read
+    reader.cycle(60.0)  # within `issues.every`: no read
     assert len(gh.calls) == calls
     listening.write(found, listening.Listening(True, ON, ON))
-    hub.cycle(1800.0)  # the same answer again: no second line
+    reader.cycle(1800.0)  # the same answer again: no second line
     assert len(gh.calls) == 2 * calls and len(lines(found)) == KEPT
 
 
@@ -165,7 +166,7 @@ def test_what_is_not_read_leaves_read_at_and_names_why(
         sh("git", "remote", "set-url", "origin", "git@gitlab.example.com:acme/demo.git", cwd=repo)
     else:
         listening.write(found, listening.Listening(False, ON, ON))
-    Hub(found).cycle(0.0)
+    ForgeReader(found).cycle(0.0)
     assert read_at(found) == ON and lines(found) == []
     assert hub_error(found) == error
     assert len(gh.calls) == (1 if case == "forge" else 0)
@@ -177,7 +178,7 @@ def test_the_line_says_who_wrote_what_where_and_for_whom(
     gh.found = [{"number": 7}]
     gh.comments = {7: [comment(1)]}
     found = Repo.find()
-    Hub(found).cycle(0.0)
+    ForgeReader(found).cycle(0.0)
     assert journal.event_text(lines(found)[0]) == (
         f'/chantier comment by owner on {URL}/issues/7 (no CR yet): "/chantier please"; '
         "for the Chief of Staff: help issues"

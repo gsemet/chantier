@@ -23,8 +23,8 @@ from watch_fakes import served
 
 from chantier import __version__, cli
 from chantier.core.repo import Repo
-from chantier.hub import autostart, journal, lock, state
-from chantier.hub.watch import Watch
+from chantier.forge import autostart, journal, lock, state
+from chantier.forge.watch import Watch
 from chantier.plugin_files import cli_command
 
 ME, OTHER = "s-me", "s-other"
@@ -175,14 +175,16 @@ def test_the_outputs_end_with_the_line_when_no_watcher_of_this_session_runs(
             journal.red_event("b", "CR-1", "P", "c" * 40),
             journal.red_event("b", "CR-1", "P", "d" * 40),
         ],
-        "hub",
+        "forge",
     )
     watchers: list[Watch] = []
     if who != "none":
         monkeypatch.setenv(VAR, ME if who == "mine" else OTHER)
         w = Watch(found, 0, board=served(found))
         w.start()
-        state.write_hub(found.git_dir, state.hub_record(__version__))  # the hub observes it
+        state.write_forge(
+            found.git_dir, state.forge_record(__version__)
+        )  # the forge reader observes it
         watchers.append(w)
         monkeypatch.setenv(VAR, ME)
     out = run()
@@ -251,7 +253,7 @@ def test_the_seat_of_another_session_gets_no_line_and_a_status_names_a_board_of_
     open_batch(repo, chantier, monkeypatch, "Alpha")
     found = Repo.find()
     for version, shown in (("0.0.1", True), (__version__, False)):
-        state.write_server(found.git_dir, "127.0.0.1", 1, version, "x")
+        state.write_board(found.git_dir, "127.0.0.1", 1, version, "x")
         out = chantier("status")[1]
         assert any(x.startswith("board: chantier 0.0.1 serves this surface") for x in out) == shown
         assert not any("board wrote" in x for x in out)
@@ -274,9 +276,9 @@ def test_the_ten_line_cut_keeps_the_watcher_line_last(trigger: bool) -> None:
 
 def _set_source(git_dir: Path, source: str | None) -> None:
     def put(data: dict[str, Any]) -> None:
-        data[state.SERVER].pop("source", None)
+        data[state.BOARD].pop("source", None)
         if source is not None:
-            data[state.SERVER]["source"] = source
+            data[state.BOARD]["source"] = source
 
     state.modify(git_dir, put)
 
@@ -307,16 +309,16 @@ def test_a_status_names_a_board_of_another_build_only_in_the_dev_mode_of_chantie
     monkeypatch.setenv(VAR, ME)
     open_batch(repo, chantier, monkeypatch, "Alpha")
     found = Repo.find()
-    monkeypatch.setattr("chantier.hub.lines.is_dev_checkout", lambda: dev)
-    monkeypatch.setattr("chantier.hub.lines.is_chantier_project", lambda _repo: mine)
-    state.write_server(found.git_dir, "127.0.0.1", 1, __version__, "x")
-    assert state.read(found.git_dir)[state.SERVER]["source"] == state.build_source()
-    assert state.hub_record(__version__)["source"] == state.build_source()
+    monkeypatch.setattr("chantier.forge.lines.is_dev_checkout", lambda: dev)
+    monkeypatch.setattr("chantier.forge.lines.is_chantier_project", lambda _repo: mine)
+    state.write_board(found.git_dir, "127.0.0.1", 1, __version__, "x")
+    assert state.read(found.git_dir)[state.BOARD]["source"] == state.build_source()
+    assert state.forge_record(__version__)["source"] == state.build_source()
     _set_source(found.git_dir, state.build_source() if source == "this" else source)
     out = chantier("status")[1]
     assert [x for x in out if x.startswith("board runs")] == ([said] if said else [])
     assert not any("restart" in x or "stop" in x.lower() for x in out if x.startswith("board"))
-    state.write_server(found.git_dir, "127.0.0.1", 1, "0.0.1", "x")
+    state.write_board(found.git_dir, "127.0.0.1", 1, "0.0.1", "x")
     out = chantier("status")[1]
     assert not any(x.startswith("board runs") for x in out)
     assert any(x.startswith("board: chantier 0.0.1 serves this surface") for x in out)

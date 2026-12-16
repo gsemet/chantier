@@ -132,9 +132,9 @@ in this section is `untested` today, and a run puts each to the test.
      per-PR switch is the operator's own job during the run (see "Auto-fix during the run").
   2. **No board left running from an earlier run:** a board left running no longer makes the next
      run's board fail (it takes the next free port above 8765), but it still serves the old
-     surface and holds its writer. Check for a running `chantier serve` on 8765 and the ports just
+     surface and holds its planning sync. Check for a running `chantier board` on 8765 and the ports just
      above it, on PowerShell, `Get-NetTCPConnection -State Listen` filtered on the `chantier`
-     process; on POSIX, `lsof -iTCP -sTCP:LISTEN`; or by the surface's `server.json`. No process
+     process; on POSIX, `lsof -iTCP -sTCP:LISTEN`; or by the surface's `board.json`. No process
      is stopped without the user's yes. The session that launches stops only its own board, on that
      yes, by the host's stop of its background task (`$CHANTIER host stop-own-background-task`),
      never by PID, as [`sync-checkout.md`](../skills/chantier/references/sync-checkout.md) says

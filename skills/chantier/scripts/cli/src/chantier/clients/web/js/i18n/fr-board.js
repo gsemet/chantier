@@ -1,4 +1,4 @@
-// Mots français du côté lecture qui ont changé avec la première visite du board : les chiffres de l'en-tête, la tuile En grill et les batches
+// Mots français du côté lecture qui ont changé avec la première visite de Chantier Web : les chiffres de l'en-tête, la tuile En grill et les batches
 // précédents de Home, les batches précédents de Coûts. Fusionnés dans fr.js.
 export default {
   'notice.key_field': 'La clé ou le lien entier',
@@ -49,7 +49,7 @@ export default {
   'config.others': 'Autres réglages (lecture seule)',
   'config.files': 'Fichiers lus',
   'config.read_only':
-    "Modifiez `chantier.yaml` à la racine du projet à la main : le tableau de bord n'écrit que le fichier d'une surface de planification",
+    "Modifiez `chantier.yaml` à la racine du projet à la main : le Chantier Board n'écrit que le fichier d'une surface de planification",
   'config.next_batch':
     "Un batch est ouvert ({batch}) : un changement de modèle ou d'escalade vaut au prochain démarrage ; un changement d'agent, au prochain batch.",
   'config.list.up': 'monter {model} (position {n})',

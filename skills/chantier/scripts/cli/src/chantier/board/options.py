@@ -1,4 +1,4 @@
-"""The options of `chantier serve` that are checked or turned into the `server` entry before the
+"""The options of `chantier board` that are checked or turned into the `server` entry before the
 board starts."""
 
 from __future__ import annotations

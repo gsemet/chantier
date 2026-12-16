@@ -1,5 +1,6 @@
 """The run-time proof of the plan's store reads (spec CR-452 section 6): while the board, `status`
-and the hub read a prepared planning folder, no file of it is opened and no folder of it is listed
+and the forge reader read a prepared planning folder, no file of it is opened and no folder of it
+is listed
 but through the store. An audit hook (`open`, `os.listdir`, `os.scandir`) records each such event
 whose call stack holds no frame of `chantier/store/`; a write is not a read, and the reads that
 stay direct are the table below, whose every entry must match an event. `exists`, `is_file`,
@@ -25,7 +26,7 @@ from chantier import connectors
 from chantier.board.state import project_state
 from chantier.commands.forge_stack_gh import pr_parts
 from chantier.core.repo import Repo
-from chantier.hub.cycle import Hub
+from chantier.forge.cycle import ForgeReader
 from chantier.store import FolderStore
 
 WRITE_MODE = set("wax+")
@@ -178,19 +179,19 @@ def status(found: Surface, monkeypatch: pytest.MonkeyPatch, chantier: Chantier) 
     assert code == 0, err
 
 
-def hub(found: Surface, monkeypatch: pytest.MonkeyPatch, chantier: Chantier) -> None:
+def reader(found: Surface, monkeypatch: pytest.MonkeyPatch, chantier: Chantier) -> None:
     def read(links: list[str], facts: frozenset[str] = frozenset()) -> dict[int, dict[str, Any]]:
         return {int(pr_parts(x)[3]): dict(OPEN) for x in links}
 
     monkeypatch.setattr(connectors, "read", read)
     repo = Repo.find(found.root, str(found.project))
-    Hub(repo, NEW_VERSION).cycle(0.0)
+    ForgeReader(repo, NEW_VERSION).cycle(0.0)
 
 
 CASES: dict[str, Callable[[Surface, pytest.MonkeyPatch, Chantier], None]] = {
     "board": board,
     "status": status,
-    "hub": hub,
+    "hub": reader,
 }
 seen: set[tuple[str, str, str]] = set()
 

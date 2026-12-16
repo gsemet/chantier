@@ -71,7 +71,7 @@ BODY = ("## Summary\n\n{title}.\n\n## Deliverables\n\nNone.\n\n## Blast radius\n
 LIVE = {"working"}
 ENDED = {"merged", "cancelled", "abandoned"}
 BACK_NOTES = ("rebase:", "merged:")
-STALE_CLAUSE = "; its last read of the forge is "  # CR-535: the hub line of a followed batch, read absent or stale
+STALE_CLAUSE = "; its last read of the forge is "  # CR-535: the forge reader line of a followed batch, read absent or stale
 # the limits part of a CR Driver's `context:` line on Claude Code, with the shipped settings
 SHIPPED_LIMITS = "autocompact 300000 (Claude Code compacts), maximum 400000"
 OPENED: dict[str, str] = {}  # the PR the scripted Driver opened for a CR
@@ -128,7 +128,7 @@ UNITS = {
     "surface-board": (
         780,
         ["github"],
-        ["remote_board", "forge_hub", "restart_board", "seatless_griller", "one_board", "serve_and_webui", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
+        ["remote_board", "forge_hub", "restart_board", "seatless_griller", "one_board", "board_and_web", "several_boards", "remote_cli", "outside_poller", "typed_waits", "surface_server",
          "external_surface", "surface_writer", "cr_summary", "no_pr_surface"],
     ),
     "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
@@ -1824,7 +1824,7 @@ READ_ONLY_LINE = re.compile(r"^(on this machine, )?read-only: ")
 
 
 class BoardProc:
-    """A `chantier serve` run in the background: its printed lines are read as they come."""
+    """A `chantier board` run in the background: its printed lines are read as they come."""
 
     def __init__(self, w: World, *args, cwd=None, env: dict | None = None):
         self.p = subprocess.Popen([sys.executable, "-m", "chantier", *map(str, args)],
@@ -1881,7 +1881,7 @@ def free_port() -> int:
 
 
 def taken_port_lines(proc: BoardProc) -> tuple[str | None, str | None]:
-    """A default-walk `serve`'s first lines: (the `board: port ... takes port <n>` line or None,
+    """A default-walk `board`'s first lines: (the `board: port ... takes port <n>` line or None,
     the start line)."""
     first = proc.line()
     if first is not None and first.startswith("board: port "):
@@ -2024,7 +2024,7 @@ def frame_of(ws, kind: str, match=None, timeout: float = 15) -> dict | None:
 
 
 def board_api(w: World, port: int, link: Link, project: str):
-    """Protocol 1 against the real `chantier serve` process: the WebSocket with the cookie, a
+    """Protocol 1 against the real `chantier board` process: the WebSocket with the cookie, a
     `chantier file` seen as an event, a write over the socket and its `board` line, the HTTP
     binding and its long-poll, the foreign origin, an old route, the probe. It returns a welcomed
     WebSocket left open for the caller's 1001 check at the board's stop."""
@@ -2174,7 +2174,7 @@ def board_api(w: World, port: int, link: Link, project: str):
 
 
 def board_writes(w: World, port: int, link: Link, project: str) -> None:
-    """The web board's writes on the backlog (CR-226), as ops of protocol 1 over HTTP: moves, a
+    """The Chantier Web's writes on the backlog (CR-226), as ops of protocol 1 over HTTP: moves, a
     filed idea, an edited file, the next-batch marker, the journal; every refusal writes nothing."""
     base = f"/api/v1/projects/{project}"
 
@@ -2520,38 +2520,38 @@ def board_prs(w: World, port: int, link: Link, project: str, ids: tuple[str, str
 
 
 def surface_entry(sw: World) -> dict:
-    """The surface's `server.json`, {} when it cannot be read. Read as chantier reads it: on
+    """The surface's `board.json`, {} when it cannot be read. Read as chantier reads it: on
     Windows, a read during a rewrite of the file is tried again."""
     from chantier.core.files import read_text
     try:
-        return json.loads(read_text(sw.surface / ".git" / "chantier" / "server.json"))
+        return json.loads(read_text(sw.surface / ".git" / "chantier" / "board.json"))
     except (OSError, ValueError):
         return {}
 
 
 def surface_pid(sw: World) -> int | None:
-    """The board's PID as `server.json` names it (a launcher may sit between us and it)."""
-    pid = surface_entry(sw).get("server", {}).get("pid")
+    """The board's PID as `board.json` names it (a launcher may sit between us and it)."""
+    pid = surface_entry(sw).get("board", {}).get("pid")
     return pid if isinstance(pid, int) else None
 
 
 def surface_alive(sw: World) -> bool:
-    """A board `server.json` names runs: its entry is there and its process lives."""
+    """A board `board.json` names runs: its entry is there and its process lives."""
     from chantier.procs import alive
     pid = surface_pid(sw)
     return pid is not None and alive(pid)
 
 
 def surface_link(sw: World) -> Link:
-    """The running board's address and key, from `server.json`, as its start line says them."""
+    """The running board's address and key, from `board.json`, as its start line says them."""
     data = surface_entry(sw)
-    port = data.get("server", {}).get("port")
-    served = data.get("server", {}).get("served") or "the surface"  # names the server's own cookie
+    port = data.get("board", {}).get("port")
+    served = data.get("board", {}).get("served") or "the surface"  # names the server's own cookie
     return Link(f"board on http://127.0.0.1:{port}/?k={data.get('key')} over {served}")
 
 
 def surface_kill(sw: World) -> None:
-    """A hard kill of the board `server.json` names, wherever it was started (by hand, or detached
+    """A hard kill of the board `board.json` names, wherever it was started (by hand, or detached
     by a watcher); no cleanup runs: SIGKILL on POSIX, `os.kill` ends it outright on Windows."""
     pid = surface_pid(sw)
     if pid and pid != os.getpid():  # the migration's record names this very process
@@ -2566,18 +2566,18 @@ def board_port(sw: World) -> None:
 
 
 def forge_hub(w: World) -> None:
-    """CR-358 and CR-429: the surface server is the one forge hub of a surface and machine; each
+    """CR-358 and CR-429: the Chantier Board is the one forge reader of a surface and machine; each
     session's watcher subscribes to its `events` topic, and starts it when none runs."""
     from chantier.board.command import WATCHES
     from chantier.core.files import read_text
-    from chantier.hub.watch_lines import FOREMAN_OTHER, NO_SEAT
-    note("\n## 16d. The forge hub: the surface server reads the forge, `chantier watch` subscribes")
+    from chantier.forge.watch_lines import FOREMAN_OTHER, NO_SEAT
+    note("\n## 16d. The forge reader: the Chantier Board reads the forge, `chantier watch` subscribes")
     sw = SurfaceWorld(w.root / "hub")
     sw.root.mkdir()
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
-    server_json = sw.surface / ".git" / "chantier" / "server.json"
-    quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}  # the hub reads every 1 s, a watcher ends 4 s on
+    server_json = sw.surface / ".git" / "chantier" / "board.json"
+    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}  # the forge reader reads every 1 s, a watcher ends 4 s on
     procs: list[BoardProc] = []
     mine = {"demo": {910, 911, 912, 913, 914, 915}, "other": {920}}
     setup = [0]
@@ -2604,9 +2604,9 @@ def forge_hub(w: World) -> None:
         return whole if raw else [e for e in whole if e.get("type") != "arrived@1"]
 
     def record() -> dict:
-        """The `hub` entry of `server.json`."""
+        """The `forge` entry of `board.json`."""
         try:
-            return json.loads(read_text(server_json)).get("hub", {})
+            return json.loads(read_text(server_json)).get("forge", {})
         except (OSError, ValueError):
             return {}
 
@@ -2624,7 +2624,7 @@ def forge_hub(w: World) -> None:
         return [c for c in forge_calls(sw)[setup[0]:] if c[:2] == ["api", "graphql"]]
 
     def reads(project: str) -> int:
-        """The hub's reads of a project so far: the `api graphql` calls naming its PRs."""
+        """The forge reader's reads of a project so far: the `api graphql` calls naming its PRs."""
         return len([c for c in graphql() if set(asked(c)) <= mine[project]])
 
     def ended(proc: BoardProc, timeout: float = 60) -> list[str]:
@@ -2673,7 +2673,7 @@ def forge_hub(w: World) -> None:
         return op(link.port, link, "backlog.new", {"project": project, "text": text})[0]
 
     def hub_now() -> str:
-        return next((x for x in sw.chantier("status", expect=None)[1] if x.startswith("forge hub:")), "")
+        return next((x for x in sw.chantier("status", expect=None)[1] if x.startswith("forge reader:")), "")
 
     sw.chantier("init")
     sw.chantier("init", project="other")
@@ -2701,9 +2701,9 @@ def forge_hub(w: World) -> None:
               if (folder(p) / "4-batch" / f).is_file()}
     setup[0] = len(forge_calls(sw))
     _, out = sw.chantier("status", expect=None)
-    check("`status` of a running batch with no watcher names the hub (none yet) and ends with the "
+    check("`status` of a running batch with no watcher names the forge reader (none yet) and ends with the "
           "`watch: not running` line and the command to run, no `watch: chantier watch` line",
-          ("forge hub: none running; its last read of the forge is none yet, so a merge since then "
+          ("forge reader: none running; its last read of the forge is none yet, so a merge since then "
            "is not shown here") in out and bool(out)
           and out[-1] == no_watcher(base) and "--batch" not in out[-1]
           and not any(x.startswith("watch: chantier watch") for x in out), str(out))
@@ -2711,19 +2711,19 @@ def forge_hub(w: World) -> None:
     check("`watch --after` past the journal's end exits 1", "past the journal's end" in sw.last_stderr,
           sw.last_stderr)
     try:
-        # 1. A's watcher starts the board, B's subscribes to it: one hub, one read per project
+        # 1. A's watcher starts the board, B's subscribes to it: one forge reader, one read per project
         wa = watcher("demo")
         start = wa.line() or ""
         files = wa.line()
         pid = re.search(r"; started the board \(PID (\d+)\)", start)
         board_pid = int(pid[1]) if pid else None
         check("with no board, A's watcher (its session holds A's seat) starts one, detached: its "
-              "start line names the PID `server.json` names, then the board's file-watch line",
+              "start line names the PID `board.json` names, then the board's file-watch line",
               start.startswith(f"watch: demo from cursor {base} for project") and board_pid is not None
               and board_pid == surface_pid(sw) and files == WATCHES, f"{start} {files}")
         argv = psutil.Process(board_pid).cmdline() if board_pid else []
-        check("the board a watcher starts runs `serve --seat <session> --stop-idle` (its command line)",
-              "serve" in argv and "--stop-idle" in argv and "--seat" in argv, str(argv))
+        check("the board a watcher starts runs `board --seat <session> --stop-idle` (its command line)",
+              "board" in argv and "--stop-idle" in argv and "--seat" in argv, str(argv))
         wb = watcher("other")
         start_b = started(wb)
         check("B's watcher subscribes to the same board and starts none",
@@ -2734,14 +2734,14 @@ def forge_hub(w: World) -> None:
         span = time.monotonic() - began
         found = record()
         first_hub = found.get("pid")
-        check("the `hub` entry of `server.json` names the board's PID, no watcher's (no watcher "
-              "holds `hub.lock`), and a read per project of the surface",
+        check("the `forge` entry of `board.json` names the board's PID, no watcher's (no watcher "
+              "holds `board-forge.lock`), and a read per project of the surface",
               isinstance(first_hub, int) and first_hub == board_pid
               and first_hub not in (wa.p.pid, wb.p.pid)
               and set(found.get("projects", {})) == {"demo", "other"}, str(found))
         _, out = sw.chantier("status", expect=None)
-        check("`status` names the hub's PID while it runs",
-              any(x.startswith(f"forge hub: PID {first_hub}, the surface server, last read") for x in out),
+        check("`status` names the forge reader's PID while it runs",
+              any(x.startswith(f"forge reader: PID {first_hub}, the Chantier Board, last read") for x in out),
               str(out))
         check("while the session's watchers run, `status` holds the `pull path` line and "
               "no `watch: not running` line",
@@ -2750,7 +2750,7 @@ def forge_hub(w: World) -> None:
               and not any(x.startswith("watch: not running") for x in out), str(out))
         sets = [asked(c) for c in graphql()]
         check("each cycle makes one `api graphql` call per project with an open PR: every call names "
-              "one project's PRs, and no more than one hub's worth were made",
+              "one project's PRs, and no more than one forge reader's worth were made",
               all(set(x) in (mine["demo"], mine["other"]) for x in sets)
               and reads("demo") <= span + 3 and reads("other") <= span + 3,
               f"{sets[:3]} {reads('demo')} {reads('other')} in {span:.1f} s")
@@ -2760,9 +2760,9 @@ def forge_hub(w: World) -> None:
         check("A's watcher ends with the `forge saw merged` line and its cursor",
               got == [says(a[0], 910, "2026-11-16T10:00:00Z"), cursor(base + 1)], str(got))
         entries = journal()
-        check("the journal holds the merge once, written by the hub, and git ignores the file",
+        check("the journal holds the merge once, written by the forge reader, and git ignores the file",
               [(e["v"], e["seq"], e["source"], e["audience"], e["type"], e["cr"]) for e in entries]
-              == [(2, base + 1, "hub", ["project"], "merged@1", a[0])]
+              == [(2, base + 1, "forge", ["project"], "merged@1", a[0])]
               and sw.sh("git", "check-ignore", "projects/demo/changes/forge-journal.jsonl",
                         cwd=sw.surface).strip() != "", str(entries))
         _, out = sw.chantier("status", expect=None)
@@ -2772,7 +2772,7 @@ def forge_hub(w: World) -> None:
         reached = reads("other")
         check("B's watcher keeps running and the board keeps reading the forge, for B's PRs too",
               until(lambda: reads("other") > reached) and wb.p.poll() is None, str(graphql()[-2:]))
-        check("the hub changed neither project's `batch.json` nor `events.jsonl`",
+        check("the forge reader changed neither project's `batch.json` nor `events.jsonl`",
               all((folder(p) / "4-batch" / f).read_bytes() == v for (p, f), v in before.items()),
               "a record changed")
         # 3. restarted with --after: nothing replayed; two merges within the quiet: one end
@@ -2816,17 +2816,17 @@ def forge_hub(w: World) -> None:
               f"{a[0]} already merged" in "\n".join(sw.last_out) + sw.last_stderr
               and len(batch("demo")["orders"]) == orders,
               f"{sw.last_out} {sw.last_stderr} {batch('demo')['orders']}")
-        # 6. every watcher ended: the board lives on, its hub idle, the forge no longer read
+        # 6. every watcher ended: the board lives on, its forge reader idle, the forge no longer read
         wb.stop()
-        idle = f"forge hub: PID {first_hub}, the surface server, idle (no client subscribed)"
+        idle = f"forge reader: PID {first_hub}, the Chantier Board, idle (no client subscribed)"
         check("with every watcher ended and no page open, the board A's watcher started still runs "
-              "and its hub is idle: `status` says `idle (no client subscribed)`",
+              "and its forge reader is idle: `status` says `idle (no client subscribed)`",
               until(lambda: hub_now().split(STALE_CLAUSE)[0] == idle) and surface_alive(sw), hub_now())
         calls = len(forge_calls(sw))
-        time.sleep(4)  # four of the hub's 1 s cycles
-        check("the idle hub calls the fake `gh` no more", len(forge_calls(sw)) == calls,
+        time.sleep(4)  # four of the forge reader's 1 s cycles
+        check("the idle forge reader calls the fake `gh` no more", len(forge_calls(sw)) == calls,
               str(forge_calls(sw)[calls:]))
-        # 7. a merge the board's PRs page reads first: the hub, observed again, writes no second line
+        # 7. a merge the board's PRs page reads first: the forge reader, observed again, writes no second line
         merged(914, "2026-11-16T10:03:00Z")
         link = surface_link(sw)
         code, _, _ = op(link.port, link, "prs.get", {"project": "demo"})
@@ -2839,10 +2839,10 @@ def forge_hub(w: World) -> None:
         got = ended(wa)
         check("the watcher wakes on the board's line",
               got == [says(a[4], 914, "2026-11-16T10:03:00Z"), cursor(base + 5)], str(got))
-        check("observed again, the hub read the forge at once, and its read of the same merge wrote "
+        check("observed again, the forge reader read the forge at once, and its read of the same merge wrote "
               "no second line",
               len(graphql()) > mark
-              and [e["source"] for e in journal()] == ["hub", "hub", "hub", "hub", "board"], str(journal()))
+              and [e["source"] for e in journal()] == ["forge", "forge", "forge", "forge", "board"], str(journal()))
         # 8. the batch ends and pauses: A's watcher keeps running, and the board's writes wake it
         wa = watcher("demo", "--after", base + 5)
         started(wa)
@@ -2850,7 +2850,7 @@ def forge_hub(w: World) -> None:
             sw.chantier("order", "merged", cr, "--epoch", 1, "--batch", a_batch)
         sw.chantier("order", "drop", a[3], "--note", "trash", "--batch", a_batch)
         sw.chantier("order", "drop", a[5], "--note", "trash", "--batch", a_batch)
-        time.sleep(7)  # longer than a watcher's quiet and than the hub's cycle
+        time.sleep(7)  # longer than a watcher's quiet and than the forge reader's cycle
         _, out = sw.chantier("status", expect=None)
         check("A's batch is paused and A's watcher keeps running; `status` holds the `pull path` line",
               batch("demo")["status"] == "paused" and wa.p.poll() is None
@@ -2894,7 +2894,7 @@ def forge_hub(w: World) -> None:
                                      watch=f"{cli_of('other')} watch --after {base_b + 1} --stream")]
               and wn.p.returncode == 1 and not surface_alive(sw), f"{got} {wn.p.returncode}")
         # 10. a board started by hand with `--forge-always` (a host that cannot run the watcher)
-        board = BoardProc(sw, "serve", "--project", "other", "--host", "127.0.0.1", "--port", 0,
+        board = BoardProc(sw, "board", "--project", "other", "--host", "127.0.0.1", "--port", 0,
                           "--forge-always", cwd=sw.surface, env=quick)
         procs.append(board)
         check("the `--forge-always` board starts", Link(board.line()).ok)
@@ -2919,32 +2919,32 @@ def forge_hub(w: World) -> None:
         merged(915, "2026-11-16T10:04:00Z")
         seen = len(graphql())
         check("with no client subscribed, the `--forge-always` board still calls the fake `gh` each "
-              "cycle, and its hub is never idle",
+              "cycle, and its forge reader is never idle",
               until(lambda: len(graphql()) >= seen + 3) and not record().get("idle"), str(record()))
-        check("a PR merged after the pause writes no line for A, and the hub no longer reads its PRs",
+        check("a PR merged after the pause writes no line for A, and the forge reader no longer reads its PRs",
               len(journal()) == 6 and not any(x != [920] for x in map(asked, graphql()[seen:])),
               str(journal()[-1:]))
         merged(920, "2026-11-16T10:05:00Z")
         until(lambda: len(journal("other")) == 3)
         seen = len(graphql())
         until(lambda: len(graphql()) >= seen + 2)
-        check("its merge is written once, by the hub",
+        check("its merge is written once, by the forge reader",
               [(e["seq"], e["source"], e["type"]) for e in journal("other")[2:]]  # past the v0 line
-              == [(3, "hub", "merged@1")], str(journal("other")))
+              == [(3, "forge", "merged@1")], str(journal("other")))
         _, out = sw.chantier("watch", "--once", "--after", 2, project="other")
         check("`watch --once --after 2` prints that merge, then the cursor",
               out[:1] == [says(b1, 920, "2026-11-16T10:05:00Z")] and len(out) == 2
               and out[1].startswith("watch: cursor 3;"), str(out))
         # 11. nothing but read-only `api graphql` calls, and B's record is as it was
         calls = forge_calls(sw)[setup[0]:]
-        check("no `gh` call but `api graphql` queries (no mutation) was made by the hub or the board",
+        check("no `gh` call but `api graphql` queries (no mutation) was made by the forge reader or the board",
               bool(calls) and all(c[:2] == ["api", "graphql"] and not any(
                   x == "-X" or x.startswith("query=mutation") for x in c) for c in calls), str(calls[:1]))
-        check("B's `batch.json` and `events.jsonl` are as the hub found them",
+        check("B's `batch.json` and `events.jsonl` are as the forge reader found them",
               all((folder("other") / "4-batch" / f).read_bytes() == v
                   for (p, f), v in before.items() if p == "other"), "B's record changed")
         # 12. the streaming watcher (CR-476): it tells each block and runs on; a paused batch with a
-        # PR open keeps it up, the hub reading that PR; another session's seat ends it
+        # PR open keeps it up, the forge reader reading that PR; another session's seat ends it
         third = sw.surface / "projects" / "third"
         third.mkdir(parents=True)
         (third / "checkout.yml").write_text("repo: ../../../code2\nworktrees: ../../../wt3\n")
@@ -2984,7 +2984,7 @@ def forge_hub(w: World) -> None:
                 got.append(x)
             return got
 
-        ws = watcher("third", "--after", base_c, "--stream", env={"CHANTIER_HUB_TEST_TIMES": "1:4:6"})
+        ws = watcher("third", "--after", base_c, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6"})
         start_c = started(ws)
         check("a `watch --stream` watcher subscribes to the running board",
               start_c.startswith(f"watch: third from cursor {base_c}"), start_c)
@@ -3009,9 +3009,9 @@ def forge_hub(w: World) -> None:
               ws.p.poll() is None and ws.line(1) is None, str(ws.p.poll()))
         merged(942, "2026-11-16T10:08:00Z")
         got = block(ws)
-        check("the hub reads the paused batch's open PR: its merge gives a third block, written by the hub",
+        check("the forge reader reads the paused batch's open PR: its merge gives a third block, written by the forge reader",
               got == [says(c[2], 942, "2026-11-16T10:08:00Z"), told(base_c + 3)]
-              and [(e["source"], e["type"], e["cr"]) for e in journal("third")][-1:] == [("hub", "merged@1", c[2])],
+              and [(e["source"], e["type"], e["cr"]) for e in journal("third")][-1:] == [("forge", "merged@1", c[2])],
               str(got))
         time.sleep(8)
         check("the batch still in flight, the watcher runs on past its idle end", ws.p.poll() is None,
@@ -3025,7 +3025,7 @@ def forge_hub(w: World) -> None:
         # 13. the Foreman's watcher (CR-479): a watch run under the session the batch records as its
         # Foreman reads its batch's merges only, starts no board, ignores the seat
         fm = {"CLAUDE_CODE_SESSION_ID": "uuid-fm"}
-        # step 12 left a hub `merged@1` line for each of c (the line's key holds no PR): the Foreman's
+        # step 12 left a forge reader `merged@1` line for each of c (the line's key holds no PR): the Foreman's
         # batch gets two CRs added with no earlier line, on PRs 943 and 944
         whole = batch("third")
         whole.update(status="running", foreman_transcript="uuid-fm", steering="foreman")
@@ -3038,7 +3038,7 @@ def forge_hub(w: World) -> None:
         edit("third", f2, status="working", pr=url(944))
         sw.chantier("order", "merged", c[2], "--epoch", 1, "--batch", c_batch, project="third")
         base_f = journal("third", raw=True)[-1]["seq"]
-        wf = watcher("third", "--after", base_f, "--stream", env={"CHANTIER_HUB_TEST_TIMES": "1:4:6", **fm})
+        wf = watcher("third", "--after", base_f, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6", **fm})
         start_f = started(wf)
         check("the Foreman's `watch --stream`, another session holding the seat, subscribes to the "
               "running board and starts none",
@@ -3133,9 +3133,9 @@ def forge_hub(w: World) -> None:
         sw.chantier("seat", "take", "sess-s", project="fourth")
         sw.chantier("status", expect=None, project="fourth")  # tells the setup's arrivals
         base_s = len(journal("fourth", raw=True))
-        ws4 = watcher("fourth", "--after", base_s, "--stream", env={"CHANTIER_HUB_TEST_TIMES": "1:4:6"})
+        ws4 = watcher("fourth", "--after", base_s, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6"})
         wf4 = watcher("fourth", "--after", base_s, "--stream",
-                      env={"CHANTIER_HUB_TEST_TIMES": "1:4:6", "CLAUDE_CODE_SESSION_ID": "uuid-fm4"})
+                      env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6", "CLAUDE_CODE_SESSION_ID": "uuid-fm4"})
         started(ws4)
         started(wf4)
         got = block(ws4)
@@ -3205,12 +3205,12 @@ def two_keys(sw: World, link: Link, line: str | None) -> None:
 
 
 def restart_board(w: World) -> None:
-    """CR-478: `serve --restart` stops the board that runs, cleanly, and serves on this build with the
+    """CR-478: `board --restart` stops the board that runs, cleanly, and serves on this build with the
     same key; a watcher starts no board while a chantier dev session holds its seat with another build."""
-    from chantier.hub import lock
-    from chantier.hub.watch_lines import NO_BOARD
+    from chantier.forge import lock
+    from chantier.forge.watch_lines import NO_BOARD
     from chantier.procs import alive as proc_alive
-    note("\n## 16d1c. `chantier serve --restart`; the watcher's guard under a chantier dev session")
+    note("\n## 16d1c. `chantier board --restart`; the watcher's guard under a chantier dev session")
     sw = SurfaceWorld(w.root / "restart")
     sw.root.mkdir()
     sw.build()
@@ -3219,17 +3219,17 @@ def restart_board(w: World) -> None:
     procs: list[BoardProc] = []
     held = []
     try:
-        old = BoardProc(sw, "--project", "demo", "serve", "--host", "127.0.0.1", cwd=sw.surface)
+        old = BoardProc(sw, "--project", "demo", "board", "--host", "127.0.0.1", cwd=sw.surface)
         procs.append(old)
         link = Link(old.line())
         old_pid = surface_pid(sw)
         check("a board runs, started by hand", link.ok and old_pid is not None, str(link))
-        new = BoardProc(sw, "--project", "demo", "serve", "--restart", "--host", "127.0.0.1",
+        new = BoardProc(sw, "--project", "demo", "board", "--restart", "--host", "127.0.0.1",
                         "--port", link.port, cwd=sw.surface)
         procs.append(new)
         stopped, start = new.line(60), new.line(60)
         again = Link(start)
-        check("`serve --restart` prints `board stopped:` for the old board, then the usual start line "
+        check("`board --restart` prints `board stopped:` for the old board, then the usual start line "
               "with the same key",
               (stopped or "").startswith("board stopped: chantier ") and f"(PID {old_pid}," in (stopped or "")
               and again.ok and again.key == link.key, f"{stopped} {start}")
@@ -3250,12 +3250,12 @@ def restart_board(w: World) -> None:
         mine = lock.WatcherLock(sw.surface / ".git", "chantier", "t-dev")
         check("the dev session's watcher lock is taken", mine.acquire())
         held.append(mine)
-        code, out = sw.chantier("serve", "--restart", "--port", "0", expect=None)
-        check("`serve --restart` under the guard refuses and starts no board",
+        code, out = sw.chantier("board", "--restart", "--port", "0", expect=None)
+        check("`board --restart` under the guard refuses and starts no board",
               "board not restarted: a chantier dev session (s-dev) holds its seat" in sw.last_stderr
               and not surface_alive(sw), f"{code} {out} {sw.last_stderr}")
         watch = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface,
-                          env={"CHANTIER_HUB_TEST_TIMES": "1:4"})
+                          env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
         procs.append(watch)
         line = watch.line(30) or ""
         check("a watcher under the guard prints the no-board clause and starts none",
@@ -3277,13 +3277,13 @@ def seatless_griller(w: World) -> None:
     sw = SurfaceWorld(w.root / "seatless")
     sw.root.mkdir()
     sw.build()
-    sw.env["CHANTIER_WRITER_TEST_TIMES"] = "1:1:3:2:60"
+    sw.env["CHANTIER_PLANSYNC_TEST_TIMES"] = "1:1:3:2:60"
     sw.chantier("init")
     board_port(sw)
     sw.writerless = True  # no stand-in writer from here: the server's own writer, or none
-    (sw.surface / ".git" / "chantier" / "server.json").unlink(missing_ok=True)
+    (sw.surface / ".git" / "chantier" / "board.json").unlink(missing_ok=True)
     origin = sw.root / "surface-origin.git"
-    quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}
+    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
     griller = {"CLAUDE_CODE_SESSION_ID": "uuid-griller", **quick}
     procs: list[BoardProc] = []
 
@@ -3302,12 +3302,12 @@ def seatless_griller(w: World) -> None:
         return sw.sh("git", "--git-dir", str(origin), "rev-parse", "main").strip()
 
     def servers() -> list[int]:
-        """The live processes whose command line is a `serve` of this surface."""
+        """The live processes whose command line is a `board` of this surface."""
         out = []
         for proc in psutil.process_iter(["pid", "cmdline"]):
             argv = proc.info.get("cmdline") or []
             with contextlib.suppress(psutil.Error):
-                if "serve" in argv and "chantier" in argv and Path(proc.cwd()) == sw.surface:
+                if "board" in argv and "chantier" in argv and Path(proc.cwd()) == sw.surface:
                     out.append(proc.info["pid"])
         return out
 
@@ -3323,10 +3323,10 @@ def seatless_griller(w: World) -> None:
         old = surface_pid(sw)
         check("the seatless watcher starts a server with no seat, marked as a seatless watcher's",
               f"; started the board (PID {old})" in line
-              and surface_entry(sw).get("server", {}).get("seatless") is True
+              and surface_entry(sw).get("board", {}).get("seatless") is True
               and not (sw.state / "seat.json").exists(), f"{line} {surface_entry(sw)}")
-        check("its writer runs", until(lambda: "writer: " in "\n".join(
-              sw.chantier("seat", env=griller, expect=None)[1]) and surface_entry(sw).get("writer")),
+        check("its planning sync runs", until(lambda: "planning sync: " in "\n".join(
+              sw.chantier("seat", env=griller, expect=None)[1]) and surface_entry(sw).get("plansync")),
               str(surface_entry(sw)))
         _, out = sw.chantier("file", "A Griller idea", env=griller)
         item = sw.surface / out[0].removeprefix("filed ").split(";", 1)[0]
@@ -3346,18 +3346,18 @@ def seatless_griller(w: World) -> None:
         check("a seat holder's watcher takes the seatless server over and says so",
               f"; took over the server a seatless watcher started (PID {old})" in line, line)
         new = surface_pid(sw)
-        check("one server serves after the take-over: a new PID, the old process ended, the hub "
+        check("one server serves after the take-over: a new PID, the old process ended, the forge reader "
               "lock held",
               new not in (None, old) and not proc_alive(old) and surface_alive(sw)
               and until(lambda: set(servers()) <= {new, *[q.pid for q in psutil.Process(new).children(True)]})
-              and "seatless" not in surface_entry(sw).get("server", {}), f"{old} {new} {servers()}")
+              and "seatless" not in surface_entry(sw).get("board", {}), f"{old} {new} {servers()}")
         told = []
         while (x := mine.line(40)) is not None:
             told.append(x)
             if x.startswith("watch: a Chief of Staff's session took over"):
                 break
         check("the seatless watcher tells the take-over and links on",
-              any(f"took over the surface server of demo (PID {new}); still watching" in x
+              any(f"took over the Chantier Board of demo (PID {new}); still watching" in x
                   for x in told) and mine.p.poll() is None, str(told))
         late_path = late.relative_to(sw.surface).as_posix()
         check("what was written at the take-over is published, and no commit was rewritten",
@@ -3372,14 +3372,14 @@ def seatless_griller(w: World) -> None:
 
 def one_board(w: World) -> None:
     """CR-484: a board started by hand and a watcher that spawns one, started together, leave one
-    serving process; the hub entry is not idle; a merge is journalled and told; after
-    `serve --restart` the same watcher is told the next merge once."""
-    note("\n## 16d1d. One board per surface: `serve` and a spawning watcher started together")
+    serving process; the forge reader entry is not idle; a merge is journalled and told; after
+    `board --restart` the same watcher is told the next merge once."""
+    note("\n## 16d1d. One board per surface: `board` and a spawning watcher started together")
     sw = SurfaceWorld(w.root / "oneboard")
     sw.root.mkdir()
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
-    quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}
+    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
     procs: list[BoardProc] = []
     changes = sw.surface / "projects" / "demo" / "changes"
 
@@ -3399,12 +3399,12 @@ def one_board(w: World) -> None:
         return [e for e in found if e.get("type") == "merged@1"]
 
     def servers() -> list[int]:
-        """The live processes whose command line is a `serve` of this surface."""
+        """The live processes whose command line is a `board` of this surface."""
         out = []
         for proc in psutil.process_iter(["pid", "cmdline"]):
             argv = proc.info.get("cmdline") or []
             with contextlib.suppress(psutil.Error):
-                if "serve" in argv and "chantier" in argv and Path(proc.cwd()) == sw.surface:
+                if "board" in argv and "chantier" in argv and Path(proc.cwd()) == sw.surface:
                     out.append(proc.info["pid"])
         return out
 
@@ -3420,7 +3420,7 @@ def one_board(w: World) -> None:
     sw.chantier("seat", "take", "sess-a")
     board_port(sw)
     try:
-        by_hand = BoardProc(sw, "--project", "demo", "serve", "--host", "127.0.0.1", cwd=sw.surface)
+        by_hand = BoardProc(sw, "--project", "demo", "board", "--host", "127.0.0.1", cwd=sw.surface)
         procs.append(by_hand)
         watch = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface, env=quick)
         procs.append(watch)
@@ -3429,17 +3429,17 @@ def one_board(w: World) -> None:
         check("both start in the same turn: the board prints its link and the watcher its start line",
               link.ok and start.startswith("watch: demo from cursor"), f"{link} {start}")
         pid = surface_pid(sw)
-        check("one process serves the surface: `server.json`'s `server` PID lives and no second "
-              "`serve` of this surface runs",
+        check("one process serves the surface: `board.json`'s `board` PID lives and no second "
+              "`board` of this surface runs",
               pid is not None and surface_alive(sw) and len({p for p in servers() if p != pid
                                                              and p != by_hand.p.pid}) == 0,
               f"{pid} {servers()}")
-        until(lambda: surface_entry(sw).get("hub", {}).get("pid") is not None
-               and not surface_entry(sw).get("hub", {}).get("idle"))
-        hub = surface_entry(sw).get("hub", {})
+        until(lambda: surface_entry(sw).get("forge", {}).get("pid") is not None
+               and not surface_entry(sw).get("forge", {}).get("idle"))
+        hub = surface_entry(sw).get("forge", {})
         _, out = sw.chantier("status", expect=None)
-        check("the hub entry names a PID and `status` does not say idle beside a running watcher",
-              isinstance(hub.get("pid"), int) and not any(x.startswith("forge hub:") and "idle" in x
+        check("the forge reader entry names a PID and `status` does not say idle beside a running watcher",
+              isinstance(hub.get("pid"), int) and not any(x.startswith("forge reader:") and "idle" in x
                                                           for x in out), f"{hub} {out}")
         forge_pr(sw, url(930), state="MERGED", mergedAt="2026-11-16T10:00:00Z")
         got = []
@@ -3454,7 +3454,7 @@ def one_board(w: World) -> None:
         again = BoardProc(sw, "--project", "demo", "watch", "--after", after, cwd=sw.surface, env=quick)
         procs.append(again)
         started(again)
-        new = BoardProc(sw, "--project", "demo", "serve", "--restart", "--host", "127.0.0.1",
+        new = BoardProc(sw, "--project", "demo", "board", "--restart", "--host", "127.0.0.1",
                         "--port", link.port, cwd=sw.surface)
         procs.append(new)
         new.line(60)
@@ -3466,7 +3466,7 @@ def one_board(w: World) -> None:
             told.append(x)
             if x.startswith("forge saw merged:"):
                 break
-        check("after `serve --restart` the same watcher is told the next merge, once",
+        check("after `board --restart` the same watcher is told the next merge, once",
               len([x for x in told if x.startswith("forge saw merged:")]) == 1
               and until(lambda: len(merges()) == 2), f"{told} {merges()}")
     finally:
@@ -3475,12 +3475,12 @@ def one_board(w: World) -> None:
             proc.stop()
 
 
-def serve_and_webui(w: World) -> None:
-    """CR-456: `serve` is the surface server's command and `webui` prints its link, starting it
+def board_and_web(w: World) -> None:
+    """CR-456: `board` is the Chantier Board's command and `web` prints its link, starting it
     (no seat, `--stop-idle`) when none runs; each server walks from the default port to the next
     free one, whoever holds the ports below (the user's own board included), CR-472."""
     from chantier.board.address import DEFAULT_PORT
-    note("\n## 16d1. `chantier serve` and `chantier webui`; two surfaces' servers on one machine")
+    note("\n## 16d1. `chantier board` and `chantier web`; two surfaces' servers on one machine")
     sw = SurfaceWorld(w.root / "serve1")
     sw2 = SurfaceWorld(w.root / "serve2")
     for each in (sw, sw2):
@@ -3489,7 +3489,7 @@ def serve_and_webui(w: World) -> None:
         each.chantier("init")
     procs: list[BoardProc] = []
     try:
-        first = BoardProc(sw, "--project", "demo", "serve", "--host", "127.0.0.1", cwd=sw.surface)
+        first = BoardProc(sw, "--project", "demo", "board", "--host", "127.0.0.1", cwd=sw.surface)
         procs.append(first)
         said1, start1 = taken_port_lines(first)
         link = Link(start1)
@@ -3504,7 +3504,7 @@ def serve_and_webui(w: World) -> None:
               and (said1 is None or (said1.startswith(f"board: port {DEFAULT_PORT} is held by ")
                                      and said1.endswith(f"this one takes port {link.port}"))),
               f"{said1} {start1}")
-        second = BoardProc(sw2, "--project", "demo", "serve", "--host", "127.0.0.1", cwd=sw2.surface)
+        second = BoardProc(sw2, "--project", "demo", "board", "--host", "127.0.0.1", cwd=sw2.surface)
         procs.append(second)
         said, start = taken_port_lines(second)
         link2 = Link(start)
@@ -3529,10 +3529,10 @@ def serve_and_webui(w: World) -> None:
               f"{got1[0]} {got2[0]}")
         second.stop()
         check("the second surface's server stops", second.p.poll() is not None)
-        # `webui` on the running server prints its link
-        _, out = sw.chantier("webui")
+        # `web` on the running server prints its link
+        _, out = sw.chantier("web")
         running = surface_link(sw)
-        check("`webui` on a running server prints `board already running at <link>`",
+        check("`web` on a running server prints `board already running at <link>`",
               bool(out) and out[0] == f"board already running at http://127.0.0.1:{running.port}/?k={running.key}",
               str(out))
         first.stop()
@@ -3540,16 +3540,16 @@ def serve_and_webui(w: World) -> None:
         end = time.monotonic() + 20
         while surface_alive(sw) and time.monotonic() < end:
             time.sleep(0.25)
-        _, out = sw.chantier("webui")
+        _, out = sw.chantier("web")
         pid = surface_pid(sw)
         argv = psutil.Process(pid).cmdline() if pid else []
         link3 = surface_link(sw)
-        check("with none running, `webui` starts `serve --stop-idle` with no `--seat`, and prints "
+        check("with none running, `web` starts `board --stop-idle` with no `--seat`, and prints "
               "`board on` and the idle-stop line",
               out[:1] == [f"board on http://127.0.0.1:{link3.port}/?k={link3.key} over {link3.over}"]
               and any(x.startswith("board: stops by itself after 30 min") for x in out)
-              and "serve" in argv and "--stop-idle" in argv and "--seat" not in argv, f"{out} {argv}")
-        check("the server `webui` started answers `board.get`",
+              and "board" in argv and "--stop-idle" in argv and "--seat" not in argv, f"{out} {argv}")
+        check("the server `web` started answers `board.get`",
               fetch(link3.port, "/api/board", headers=link3.cookie)[0] == 200)
         two_keys(sw, link3, next((x for x in out if x.startswith("read-only:")), None))
     finally:
@@ -3596,7 +3596,7 @@ def several_boards(w: World) -> None:
 
     def serving(world: SurfaceWorld) -> BoardProc:
         # no `--seat`; its own free port (the default may be held by a real board here)
-        return BoardProc(world, "--project", "demo", "serve", "--host", "127.0.0.1", "--port",
+        return BoardProc(world, "--project", "demo", "board", "--host", "127.0.0.1", "--port",
                          free_port(), cwd=world.surface)
 
     page = {"Accept": "text/html"}
@@ -3708,7 +3708,7 @@ def remote_cli(w: World) -> None:
     cr, batch = d["crs"][0]["id"], d["id"]
     sw.chantier("foreman", "set", "uuid-chief", "--epoch", 1, "--batch", batch)
     profiles = Path(sw.env["CHANTIER_CONFIG_HOME"]) / "profiles.json"
-    board = BoardProc(sw, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=sw.surface)
+    board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=sw.surface)
 
     def stored() -> dict:
         try:
@@ -3798,7 +3798,7 @@ def remote_cli(w: World) -> None:
 
 def outside_poller(w: World) -> None:
     """An outside poller writes issue events into the journal: `interests`, `journal add` and the
-    watcher that tells the line; the hub reads no issue."""
+    watcher that tells the line; the forge reader reads no issue."""
     note("\n## 16d2. An outside poller: `interests`, `journal add issue@1`, and `chantier watch`")
     sw = SurfaceWorld(w.root / "poller")
     sw.root.mkdir()
@@ -3824,13 +3824,13 @@ def outside_poller(w: World) -> None:
           == [(link, "jira", "outside", b) for b in by], str(out))
     calls = len(forge_calls(sw))
     # The watcher subscribes to a running board: this one, started by hand, follows no seat.
-    board = BoardProc(sw, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
-                      cwd=sw.surface, env={"CHANTIER_HUB_TEST_TIMES": "1:4"})
+    board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+                      cwd=sw.surface, env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
     watcher = None
     try:
         board.line()
         watcher = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface,
-                            env={"CHANTIER_HUB_TEST_TIMES": "1:4"})
+                            env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
         started(watcher)
         payload = json.dumps({"tracker": "jira", "ref": link, "event": "commented",
                               "at": "2026-11-20T09:14:00Z", "text": "keep the old column order"})
@@ -3869,15 +3869,15 @@ def outside_poller(w: World) -> None:
         check(f"{label} is refused (exit {expect}) and the journal is unchanged",
               code == expect and text in sw.last_stderr and journal.read_bytes() == before,
               f"{code} {sw.last_stderr}")
-    check("the fake `gh` was never called: the hub read no issue", len(forge_calls(sw)) == calls,
+    check("the fake `gh` was never called: the forge reader read no issue", len(forge_calls(sw)) == calls,
           str(forge_calls(sw)[calls:]))
 
 
 def typed_waits_gitlab(w: World) -> None:
     """CR-409 on GitLab: a Driver blocks with `--wait pipeline`, the fake `glab` turns the head
-    green, the hub tells it once, the Foreman clears the wait and takes the CR back. The approval
+    green, the forge reader tells it once, the Foreman clears the wait and takes the CR back. The approval
     half is not proved on GitLab (no account), so it is not played."""
-    note("\n## 16f. Typed waits on GitLab: `--wait pipeline`, and the hub's `wait-cleared` line")
+    note("\n## 16f. Typed waits on GitLab: `--wait pipeline`, and the forge reader's `wait-cleared` line")
     sw = SurfaceWorld(w.root / "waits")
     sw.root.mkdir()
     sw.build()
@@ -3921,15 +3921,15 @@ def typed_waits_gitlab(w: World) -> None:
                                                for x in waits] == [("w1", "pipeline", sha, link)],
           str(waits))
     try:
-        # No client subscribes here: `--forge-always` keeps the hub reading.
-        board = BoardProc(sw, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
-                          "--forge-always", cwd=sw.surface, env={"CHANTIER_HUB_TEST_TIMES": "1:4"})
+        # No client subscribes here: `--forge-always` keeps the forge reader reading.
+        board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+                          "--forge-always", cwd=sw.surface, env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
         procs.append(board)
         board.line()
         time.sleep(4)
-        check("the hub tells nothing while the pipeline runs", not cleared(), str(cleared()))
+        check("the forge reader tells nothing while the pipeline runs", not cleared(), str(cleared()))
         forge_pr(sw, link, diffHeadSha=sha, headPipeline={"status": "SUCCESS"})
-        check("the hub tells the pipeline wait once the fake forge shows the head green",
+        check("the forge reader tells the pipeline wait once the fake forge shows the head green",
               until(lambda: bool(cleared())) and cleared() == [("w1", "pipeline")], str(cleared()))
         time.sleep(4)
         check("it tells it once, whatever the number of cycles", len(cleared()) == 1,
@@ -3948,10 +3948,10 @@ def typed_waits_gitlab(w: World) -> None:
 
 
 def typed_waits(w: World) -> None:
-    """CR-409: a CR records what it waits for; the hub tells the wait the forge shows met, once."""
+    """CR-409: a CR records what it waits for; the forge reader tells the wait the forge shows met, once."""
     if ARGS.forge == "gitlab":
         return typed_waits_gitlab(w)
-    note("\n## 16f. Typed waits: `wait add`, `status`, and the hub's `wait-cleared` line")
+    note("\n## 16f. Typed waits: `wait add`, `status`, and the forge reader's `wait-cleared` line")
     sw = SurfaceWorld(w.root / "waits")
     sw.root.mkdir()
     sw.build()
@@ -4000,13 +4000,13 @@ def typed_waits(w: World) -> None:
     check("`status` shows the waits on the CR's row",
           any(cr in x and "| waits: merge, approval, pipeline, answer" in x for x in out), str(out))
     try:
-        # No client subscribes here: `--forge-always` keeps the hub reading.
-        board = BoardProc(sw, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
-                          "--forge-always", cwd=sw.surface, env={"CHANTIER_HUB_TEST_TIMES": "1:4"})
+        # No client subscribes here: `--forge-always` keeps the forge reader reading.
+        board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+                          "--forge-always", cwd=sw.surface, env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
         procs.append(board)
         board.line()
         forge_pr(sw, url(940), reviewDecision="APPROVED", headRefOid=sha)
-        check("the hub tells the met approval and pipeline waits, and not the merge or the answer",
+        check("the forge reader tells the met approval and pipeline waits, and not the merge or the answer",
               until(lambda: len(cleared()) >= 2) and sorted(cleared()) == [("w2", "approval"),
                                                                            ("w3", "pipeline")],
               str(cleared()))
@@ -4031,19 +4031,19 @@ def typed_waits(w: World) -> None:
 
 
 def surface_server(w: World) -> None:
-    """CR-386 and CR-429: one surface server per surface and machine, `chantier serve`, that is
-    also the hub; it watches the planning files, and a watcher subscribes to it or starts it."""
+    """CR-386 and CR-429: one Chantier Board per surface and machine, `chantier board`, that is
+    also the forge reader; it watches the planning files, and a watcher subscribes to it or starts it."""
     from websockets.sync.client import connect
 
     from chantier.board.command import WATCHES
-    from chantier.hub.watch_lines import IDLE_END
-    note("\n## 16e. The surface server: the board is the forge hub, `server.json` holds its state")
+    from chantier.forge.watch_lines import IDLE_END
+    note("\n## 16e. The Chantier Board: the board is the forge reader, `board.json` holds its state")
     sw = SurfaceWorld(w.root / "server")
     sw.root.mkdir()
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
     git = sw.surface / ".git" / "chantier"
-    quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}
+    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
     procs: list[BoardProc] = []
     batch_file = sw.state / "4-batch" / "batch.json"
 
@@ -4082,19 +4082,19 @@ def surface_server(w: World) -> None:
         return got
 
     def start_board() -> BoardProc:
-        procs.append(BoardProc(sw, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+        procs.append(BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
                                cwd=sw.surface, env=quick))
         return procs[-1]
 
     def run_board(project: str, *extra) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, "-m", "chantier", "serve", "--project", project,
+        return subprocess.run([sys.executable, "-m", "chantier", "board", "--project", project,
                                "--host", "127.0.0.1", "--port", "0", *extra], cwd=sw.surface,
                               env={**sw.env, **quick}, capture_output=True, text=True,
                               encoding="utf-8", timeout=60)
 
-    def hub_line() -> str:
+    def forge_line() -> str:
         _, out = sw.chantier("status", expect=None)
-        return next((x for x in out if x.startswith("forge hub:")), "")
+        return next((x for x in out if x.startswith("forge reader:")), "")
 
     def seats() -> int:
         link = surface_link(sw)
@@ -4119,30 +4119,31 @@ def surface_server(w: World) -> None:
     base = len(journal(raw=True))  # the journal's length past the setup's `arrived@1` lines
     board_port(sw)
     try:
-        # 1. the board is the server and the hub; it watches the planning files
+        # 1. the board is the server and the forge reader; it watches the planning files
         board = start_board()
         link = Link(board.line())
         later = []
         while (x := board.line(5)) is not None and x != WATCHES:
             later.append(x)
         check("the board's start prints `board: watches the planning files`", x == WATCHES, str(later))
-        until(lambda: isinstance(state().get("hub", {}).get("pid"), int))
+        until(lambda: isinstance(state().get("forge", {}).get("pid"), int))
         found = state()
         pid = surface_pid(sw)
-        check("`server.json` names the board's PID in `server` and in `hub`, the key, and its file "
+        check("`board.json` names the board's PID in `board` and in `forge`, the key, and its file "
               "watch's mode `notify`",
-              isinstance(pid, int) and found.get("hub", {}).get("pid") == pid
-              and found.get("key") == link.key and found["server"].get("files") == "notify", str(found))
-        check("the git folder holds `server.json` and no `board.json` or `hub.json`",
-              not (git / "board.json").exists() and not (git / "hub.json").exists(),
+              isinstance(pid, int) and found.get("forge", {}).get("pid") == pid
+              and found.get("key") == link.key and found["board"].get("files") == "notify", str(found))
+        check("the git folder holds `board.json` and no `server.json` or `hub.json`",
+              (git / "board.json").exists() and not (git / "server.json").exists()
+              and not (git / "hub.json").exists(),
               str(list(git.iterdir())))
-        check("with no client subscribed, `status` prints the server's PID as the hub, idle",
-              until(lambda: hub_line().split(STALE_CLAUSE)[0] == f"forge hub: PID {pid}, the surface "
-                                                               "server, idle (no client subscribed)"),
-              hub_line())
+        check("with no client subscribed, `status` prints the server's PID as the forge reader, idle",
+              until(lambda: forge_line().split(STALE_CLAUSE)[0] == f"forge reader: PID {pid}, the Chantier Board, "
+                                                               "idle (no client subscribed)"),
+              forge_line())
         # a move through the board's API with a `project` subscription open: the event within 3 s;
         # on `other`, since the move's `board@1` line goes into that project's journal, and demo's
-        # journal holds the hub's lines only, for A's watcher below
+        # journal holds the forge reader's lines only, for A's watcher below
         ws = connect(f"ws://127.0.0.1:{link.port}/api/v1/ws", additional_headers=link.cookie,
                      origin=API_ORIGIN(link.port), compression=None, proxy=None, open_timeout=10)
         try:
@@ -4171,11 +4172,11 @@ def surface_server(w: World) -> None:
         # 2. a second board answers with the first one's address, whichever project it serves
         for project, extra in (("demo", ()), ("other", ("--seat", "sess-o"))):
             p = run_board(project, *extra)
-            check(f"a second `serve {' '.join(extra)}` answers `board already running at`",
+            check(f"a second `board {' '.join(extra)}` answers `board already running at`",
                   p.returncode == 0 and p.stdout.startswith("board already running at "),
                   p.stdout + p.stderr)
         # 3. a watcher of A started while the board runs subscribes and registers A's seat; the
-        # hub's line wakes it
+        # the forge reader's line wakes it
         held = seats()
         wa = watcher()
         start = started(wa)
@@ -4188,8 +4189,8 @@ def surface_server(w: World) -> None:
         check("a merge on the forge ends the watcher with the `forge saw merged` line",
               bool(got) and got[0].startswith(f"forge saw merged: {a[0]} {url(930)} into main at ")
               and f"order merged {a[0]}" in got[0], str(got))
-        check("the journal holds the merge once, written by the hub",
-              [(e["source"], e["type"], e["cr"]) for e in journal()] == [("hub", "merged@1", a[0])],
+        check("the journal holds the merge once, written by the forge reader",
+              [(e["source"], e["type"], e["cr"]) for e in journal()] == [("forge", "merged@1", a[0])],
               str(journal()))
         # 4. the board killed hard: A's watcher, holding A's seat, starts a new one and resubscribes
         wa = watcher("--after", base + 1)
@@ -4202,9 +4203,9 @@ def surface_server(w: World) -> None:
         check("the board killed hard, A's watcher starts a new one within its next reconnection",
               until(lambda: surface_alive(sw) and surface_pid(sw) != pid, 60), str(state()))
         new = surface_pid(sw)
-        check("`status` names the new board as the hub, reading for the resubscribed watcher",
-              until(lambda: hub_line().startswith(f"forge hub: PID {new}, the surface server, last read")),
-              hub_line())
+        check("`status` names the new board as the forge reader, reading for the resubscribed watcher",
+              until(lambda: forge_line().startswith(f"forge reader: PID {new}, the Chantier Board, last read")),
+              forge_line())
         forge_pr(sw, url(931), state="MERGED", mergedAt="2026-11-16T10:01:00Z")
         got = ended(wa)
         check("the next merge still wakes the watcher, resubscribed from its cursor",
@@ -4215,8 +4216,8 @@ def surface_server(w: World) -> None:
         check("the board the watcher started is still alive after the watcher's end",
               surface_alive(sw) and surface_pid(sw) == new, str(state()))
         sw.chantier("seat", "leave", "sess-a")
-        check("it stops once its seat is released, its `server` entry removed",
-              until(lambda: "server" not in state() and not psutil.pid_exists(new), 45), str(state()))
+        check("it stops once its seat is released, its `board` entry removed",
+              until(lambda: "board" not in state() and not psutil.pid_exists(new), 45), str(state()))
         # 6. a second run: the board's idle stop and the watcher's idle end, both shortened
         sw.chantier("seat", "take", "sess-a")
         board_port(sw)
@@ -4227,7 +4228,7 @@ def surface_server(w: World) -> None:
         for c in done["crs"]:
             c["status"] = "merged"
         batch_file.write_text(json.dumps(done, indent=2))
-        short = {"CHANTIER_HUB_TEST_TIMES": "1:4:6", "CHANTIER_API_TEST_TIMES": "1:6:5:5:5:8"}
+        short = {"CHANTIER_FORGE_TEST_TIMES": "1:4:6", "CHANTIER_API_TEST_TIMES": "1:6:5:5:5:8"}
         wi = watcher("--after", base + 2, env=short)
         start = started(wi)
         check("a watcher with no board starts one", "; started the board (PID " in start, start)
@@ -4239,29 +4240,29 @@ def surface_server(w: World) -> None:
               got[-1:] == [IDLE_END.format(name=a_batch, watch=f"{cli_form} watch --after {base + 2} --stream")],
               str(got))
         batch_file.write_bytes(record)
-        check("the board then stops by itself with no subscriber, its `server` entry removed",
-              until(lambda: "server" not in state() and not psutil.pid_exists(idle_pid or 0), 60),
+        check("the board then stops by itself with no subscriber, its `board` entry removed",
+              until(lambda: "board" not in state() and not psutil.pid_exists(idle_pid or 0), 60),
               str(state()))
         pushed = sw.sh("git", "ls-tree", "-r", "--name-only", "main",
                        cwd=sw.root / "surface-origin.git")
-        check("its writer's final cycle pushed the change made just before",
+        check("its planning sync's final cycle pushed the change made just before",
               any(x.startswith(idea.relative_to(sw.surface).as_posix() + "/") for x in pushed.splitlines()),
               pushed[-400:])
-        # 7. the migration of an earlier version's `board.json`
+        # 7. an older build's `server.json`, read under the new names
         for proc in procs:
             proc.stop()
-        (git / "server.json").unlink(missing_ok=True)
+        (git / "board.json").unlink(missing_ok=True)
         old = {"key": "k" * 43, "created": "2026-01-01T00:00:00Z",
-               "running": {"pid": os.getpid(), "host": "127.0.0.1", "port": free_port(),
-                           "version": "0.0.1", "served": "x",
-                           "started": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
-        (git / "board.json").write_text(json.dumps(old), encoding="utf-8")
+               "server": {"pid": os.getpid(), "host": "127.0.0.1", "port": free_port(),
+                          "version": "0.0.1", "served": "x",
+                          "started": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
+        (git / "server.json").write_text(json.dumps(old), encoding="utf-8")
         p = run_board("demo")
         said = p.stdout + p.stderr
-        check("a live older board in `board.json` refuses the new one with its stop command, the "
-              "key moves to `server.json` and `board.json` is gone",
-              p.returncode != 0 and "then run serve again" in said
-              and state().get("key") == old["key"] and not (git / "board.json").exists(),
+        check("a live older board in `server.json` refuses the new one with its stop command, and "
+              "its key is read",
+              p.returncode != 0 and "then run board again" in said
+              and state().get("key") == old["key"],
               f"{said} {state()}")
         # 8. the record is as it was, only read-only calls were made, the folder holds the state
         calls = forge_calls(sw)
@@ -4272,9 +4273,11 @@ def surface_server(w: World) -> None:
               str(calls[:1]))
         names = {x.name for x in git.iterdir() if not x.name.startswith("watch-")}
         locks = [x for x in git.glob("watch-*/*") if x.suffix != ".lock"]
-        check("`chantier/` holds only `server.json`, `server.json.lock`, `hub.lock`, `writer.lock`, "
-              "`writer.wake` and the `watch-<project>/<session>.lock` files",
-              names <= {"server.json", "server.json.lock", "hub.lock", "writer.lock", "writer.wake"}
+        check("`chantier/` holds only `board.json`, `board.json.lock`, `board-forge.lock`, `board-sync.lock`, "
+              "`board-sync.wake`, the older build's `server.json`, `hub.lock` and `writer.lock` (the guard) "
+              "and the `watch-<project>/<session>.lock` files",
+              names <= {"board.json", "board.json.lock", "board-forge.lock", "board-sync.lock", "board-sync.wake",
+                        "server.json", "hub.lock", "writer.lock"}
               and not locks, f"{sorted(names)} {locks}")
     finally:
         surface_kill(sw)
@@ -4283,7 +4286,7 @@ def surface_server(w: World) -> None:
 
 
 def remote_board(w: World) -> None:
-    note("\n## 16c. The remote board: the web board's server, behind a key")
+    note("\n## 16c. The remote board: the Chantier Web's server, behind a key")
     w.reset()
     (w.state / "seat.json").unlink(missing_ok=True)
     titles = ("Board working", "Board blocked", "Board queued <b>bold</b> title", "Board last")
@@ -4329,7 +4332,7 @@ def remote_board(w: World) -> None:
         from chantier.board.command import CHECKS, WATCHES
         from chantier.core.files import read_text
 
-        first = board("serve", "--host", "127.0.0.1", "--port", 0, "--seat", "s-1")
+        first = board("board", "--host", "127.0.0.1", "--port", 0, "--seat", "s-1")
         line = first.line()
         link = Link(line)
         port = link.port
@@ -4346,8 +4349,8 @@ def remote_board(w: World) -> None:
         )
         # 2. the key
         key_file = Path(w.sh("git", "rev-parse", "--path-format=absolute", "--git-common-dir")) \
-            / "chantier" / "server.json"
-        check("the key is kept in the git folder's `chantier/server.json`",
+            / "chantier" / "board.json"
+        check("the key is kept in the git folder's `chantier/board.json`",
               key_file.is_file() and json.loads(read_text(key_file))["key"] == link.key,
               str(key_file))
         refused = [fetch(port, p)[0] for p in ("/", "/api/board", "/js/main.js",
@@ -4416,9 +4419,9 @@ def remote_board(w: World) -> None:
         check("`board.get`: one project, `surface: false`, the seat counted",
               code == 200 and api.get("board") is True and api["surface"] is False
               and len(api["projects"]) == 1 and api["seats"] == 1 and api["served"] == link.over, str(api))
-        check("a board of an in-project folder has `writer: {state: off}`, no `autosync` key, and runs no writer",
-              api.get("writer") == {"state": "off"} and "autosync" not in api
-              and jget(port, link, sibling("autosync"))[0] == 404, str(api.get("writer")))
+        check("a board of an in-project folder has `plansync: {state: off}`, no `autosync` key, and runs no planning sync",
+              api.get("plansync") == {"state": "off"} and "autosync" not in api
+              and jget(port, link, sibling("autosync"))[0] == 404, str(api.get("plansync")))
         settled_live(port, link, project)
         base = f"/api/v1/projects/{project}"
         asked = {"project": project}
@@ -4531,7 +4534,7 @@ def remote_board(w: World) -> None:
         board_prs(w, port, link, project, (one, two, three, four))
         held = board_api(w, port, link, project)
         # 8. a second board, a port held
-        again = [sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port", str(port)]
+        again = [sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1", "--port", str(port)]
         p = subprocess.run([*again, "--seat", "s-1"], cwd=w.work, env=w.env, capture_output=True,
                            text=True, encoding="utf-8", timeout=30)
         check("a second `board` on the same address says it is running, with the same link and its "
@@ -4543,14 +4546,14 @@ def remote_board(w: World) -> None:
         check("when the seat moves the board stops by itself, exit 0", exits(first) == 0)
         check("the board stopping closes the open WebSocket with 1001 (going away)",
               close_code(held) == 1001, str(close_code(held)))
-        second = board("serve", "--host", "127.0.0.1", "--port", port, "--seat", "s-2")
+        second = board("board", "--host", "127.0.0.1", "--port", port, "--seat", "s-2")
         again_link = Link(second.line())
         check("a board for the new seat starts on the same port with the same link",
               again_link.ok and again_link.port == port and again_link.key == link.key
               and op(port, link, "board.get")[2].get("seats") == 1)
         p = subprocess.run([*again, "--seat", "s-3"], cwd=w.work, env=w.env, capture_output=True,
                            text=True, encoding="utf-8", timeout=30)
-        check("`serve --seat s-3` registers the seat on the running board",
+        check("`board --seat s-3` registers the seat on the running board",
               p.returncode == 0 and p.stdout.startswith("board already running at ")
               and op(port, link, "board.get")[2].get("seats") == 2, p.stdout + p.stderr)
         w.chantier("seat", "take", "s-3", "--over", "s-2")
@@ -4558,43 +4561,43 @@ def remote_board(w: World) -> None:
         check("the seat moving from s-2 to s-3 keeps the board running",
               second.p.poll() is None and fetch(port, "/api/board", headers=link.cookie)[0] == 200)
         # one board per repository, whatever the port: `--port 0` with a live board reuses it
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port",
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1", "--port",
                             "0"], cwd=w.work, env=w.env, capture_output=True, text=True,
                            encoding="utf-8", timeout=30)
-        check("a second `serve --port 0` with a live board of the repository prints `board already "
+        check("a second `board --port 0` with a live board of the repository prints `board already "
               "running at` its link and its file-watch line, exit 0, and starts none",
               p.returncode == 0 and already_running(p.stdout, f"http://127.0.0.1:{port}/?k={link.key}"),
               p.stdout + p.stderr)
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port",
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1", "--port",
                             "0", "--ui", "none", "--seat", "s-1"], cwd=w.work, env=w.env,
                            capture_output=True, text=True, encoding="utf-8", timeout=30)
-        check("`serve --ui none` on a running board prints `board already running at` its link and "
+        check("`board --ui none` on a running board prints `board already running at` its link and "
               "the `--ui not applied` line, exits 0, and the board still serves the shipped client",
               p.returncode == 0
               and p.stdout.splitlines()[:1] == [f"board already running at http://127.0.0.1:{port}/?k={link.key}"]
               and p.stdout.splitlines()[-1] == "--ui not applied: a board already serves this surface; stop it to change what it serves"
               and fetch(port, "/js/main.js", headers=link.cookie)[0] == 200, p.stdout + p.stderr)
-        check("the live board's `server` entry in `server.json` names its PID, port and version, "
+        check("the live board's `board` entry in `board.json` names its PID, port and version, "
               "and `/api/board` answers the same PID",
-              json.loads(read_text(key_file)).get("server", {}).get("port") == port
-              and json.loads(read_text(key_file))["server"]["pid"]
+              json.loads(read_text(key_file)).get("board", {}).get("port") == port
+              and json.loads(read_text(key_file))["board"]["pid"]
               == jget(port, link, "/api/board")[2].get("pid"), read_text(key_file))
         w.chantier("seat", "take", "s-4", "--over", "s-3")
         check("the board whose seats are gone stops by itself, with no request of ours",
               exits(second) == 0)
-        check("a board that stops removes its `server` and `hub` entries from `server.json`, the "
+        check("a board that stops removes its `board` and `forge` entries from `board.json`, the "
               "key stays",
-              not {"server", "hub"} & set(json.loads(read_text(key_file)))
+              not {"board", "forge"} & set(json.loads(read_text(key_file)))
               and json.loads(read_text(key_file))["key"] == link.key)
         # `--ui`: another folder, none, a folder with no page
         ui_dir = w.root / "own-ui"
         ui_dir.mkdir(exist_ok=True)
         (ui_dir / "index.html").write_text("<!doctype html><p>own-ui-marker</p>", encoding="utf-8")
         (ui_dir / "app.js").write_text("export const mine = 1;\n", encoding="utf-8")
-        own_ui = board("serve", "--host", "127.0.0.1", "--port", 0, "--ui", ui_dir)
+        own_ui = board("board", "--host", "127.0.0.1", "--port", 0, "--ui", ui_dir)
         own_link = Link(own_ui.line())
         code, head, page = fetch(own_link.port, "/", headers=own_link.cookie)
-        check("`serve --ui <folder>` serves that folder's `index.html` at `/` with the policy, its "
+        check("`board --ui <folder>` serves that folder's `index.html` at `/` with the policy, its "
               "`app.js` as JavaScript, none of the shipped client's files, and the API",
               own_link.ok and code == 200 and b"own-ui-marker" in page
               and "script-src 'self'" in head.get("content-security-policy", "")
@@ -4604,10 +4607,10 @@ def remote_board(w: World) -> None:
               and fetch(own_link.port, "/api/board", headers={"X-Chantier-Board-Key": own_link.key})[0] == 200,
               f"{code} {head}")
         own_ui.stop()
-        no_ui = board("serve", "--host", "127.0.0.1", "--port", 0, "--ui", "none")
+        no_ui = board("board", "--host", "127.0.0.1", "--port", 0, "--ui", "none")
         no_link = Link(no_ui.line())
         code, _, page = fetch(no_link.port, "/", headers=no_link.cookie)
-        check("`serve --ui none` answers 404 with the line naming the API's doc outside `/api/`, the "
+        check("`board --ui none` answers 404 with the line naming the API's doc outside `/api/`, the "
               "API answers, and `board.get` over HTTP gives 200",
               no_link.ok and code == 404
               and page.decode().strip() == "this server serves no UI: see docs/server-api.md"
@@ -4617,19 +4620,19 @@ def remote_board(w: World) -> None:
         empty = w.root / "empty-ui"
         empty.mkdir(exist_ok=True)
         recorded_before = read_text(key_file)
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port",
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1", "--port",
                             "0", "--ui", str(empty)], cwd=w.work, env=w.env, capture_output=True,
                            text=True, encoding="utf-8", timeout=30)
-        check("`serve --ui` naming a folder with no `index.html` exits 1 with the one line, prints no "
+        check("`board --ui` naming a folder with no `index.html` exits 1 with the one line, prints no "
               "start line and records no board",
               p.returncode == 1 and not p.stdout.strip()
               and p.stderr.strip() == f"error: --ui {empty}: not a folder with an index.html: give a "
               "folder of static files, or none"
               and read_text(key_file) == recorded_before, p.stdout + p.stderr)
         # a board started by hand (no `--seat`) records a session's seat and follows none
-        late = board("serve", "--host", "127.0.0.1", "--port", 0)
+        late = board("board", "--host", "127.0.0.1", "--port", 0)
         late_link = Link(late.line())
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1", "--port",
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1", "--port",
                             str(late_link.port), "--seat", "s-4"], cwd=w.work, env=w.env,
                            capture_output=True, text=True, encoding="utf-8", timeout=30)
         registered = op(late_link.port, late_link, "board.get")[2].get("seats")
@@ -4652,7 +4655,7 @@ def remote_board(w: World) -> None:
             held.bind(("127.0.0.1", 0))
             held.listen()
             busy = held.getsockname()[1]
-            p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--host", "127.0.0.1",
+            p = subprocess.run([sys.executable, "-m", "chantier", "board", "--host", "127.0.0.1",
                                 "--port", str(busy)], cwd=w.work, env=w.env, capture_output=True,
                                text=True, encoding="utf-8", timeout=30)
         check("a port held by another program exits 4 with one `board not started` line naming the port"
@@ -4661,7 +4664,7 @@ def remote_board(w: World) -> None:
               and p.stderr.startswith("error: board not started: ") and not p.stdout.strip()
               and f"port {busy}" in p.stderr and "--port" in p.stderr, p.stderr)
         # 10. a wider address says so; the clock
-        wide = board("serve", "--host", "0.0.0.0", "--port", 0)
+        wide = board("board", "--host", "0.0.0.0", "--port", 0)
         head, warning = wide.line(), wide.line()
         if (warning or "").startswith("on this machine: "):  # printed when the main link is not loopback
             warning = wide.line()
@@ -4670,24 +4673,24 @@ def remote_board(w: World) -> None:
               f"{head} / {warning}")
         wide.stop()
         # the default stays on this machine, and a key replaced while the board runs revokes the old link
-        mine = board("serve", "--port", 0)
+        mine = board("board", "--port", 0)
         mine_head = mine.line()
         mine_link = Link(mine_head)
-        check("`serve --port 0` with no `--host` and no `chantier.yaml` listens on 127.0.0.1: its first "
-              "line is the link on 127.0.0.1, it opens, `server.json` records that host, and only "
+        check("`board --port 0` with no `--host` and no `chantier.yaml` listens on 127.0.0.1: its first "
+              "line is the link on 127.0.0.1, it opens, `board.json` records that host, and only "
               "the file-watch line follows",
               mine_link.ok and (mine_head or "").startswith("board on http://127.0.0.1:")
               and fetch(mine_link.port, f"/?k={mine_link.key}")[0] == 303
-              and json.loads(read_text(key_file))["server"]["host"] == "127.0.0.1"
+              and json.loads(read_text(key_file))["board"]["host"] == "127.0.0.1"
               and (mine.line() or "").startswith("board: ") and mine.line(0.5) is None, str(mine_head))
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--new-key"], cwd=w.work,
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--new-key"], cwd=w.work,
                            env=w.env, capture_output=True, text=True, encoding="utf-8", timeout=30)
         renewed = re.match(r"^board already running at http://127\.0\.0\.1:(\d+)/\?k=(\S+)$",
                            (p.stdout.strip().splitlines() or [""])[0])
         new_key = renewed[2] if renewed else ""
         old_code = fetch(mine_link.port, f"/?k={mine_link.key}")[0]
         new_code, new_head, _ = fetch(mine_link.port, f"/?k={new_key}")
-        check("a second `serve --new-key` on a running board prints `board already running at` a link "
+        check("a second `board --new-key` on a running board prints `board already running at` a link "
               "with another key: the first link answers 401, the new one 303 with a cookie of "
               "`Max-Age=2592000`",
               p.returncode == 0 and renewed is not None and new_key != mine_link.key
@@ -4696,10 +4699,10 @@ def remote_board(w: World) -> None:
         mine.stop()
         yaml_net = w.work / "chantier.yaml"
         yaml_net.write_text("board:\n  host: network\n", encoding="utf-8")
-        net = board("serve", "--port", 0)
+        net = board("board", "--port", 0)
         net_head, net_next = net.line(), net.line()
         net_link = Link(net_head)
-        recorded_host = json.loads(read_text(key_file)).get("server", {}).get("host")
+        recorded_host = json.loads(read_text(key_file)).get("board", {}).get("host")
         if net_link.ok and net_link.host != "127.0.0.1":  # (a) the runner has a network address
             local = re.match(r"^on this machine: http://127\.0\.0\.1:(\d+)/\?k=(\S+)$", net_next or "")
             third = net.line()
@@ -4711,13 +4714,13 @@ def remote_board(w: World) -> None:
                   and fetch(net_link.port, f"/?k={net_link.key}")[0] == 303
                   and net_next == "board: no local network address found; on this machine only")
         check("`board.host: network` in chantier.yaml with `--port 0`: either the link on a network "
-              "address (`server.json` records 0.0.0.0, then the `on this machine:` link, then the "
+              "address (`board.json` records 0.0.0.0, then the `on this machine:` link, then the "
               "`board: listens on the local network (` line), or the link on 127.0.0.1 and the "
               "`no local network address found` line",
               ok, f"{net_head} / {net_next} / {recorded_host}")
         net.stop()
         yaml_net.unlink()
-        timed = board("serve", "--host", "127.0.0.1", "--port", 0, "--clock", "2026-01-02T03:04:05Z")
+        timed = board("board", "--host", "127.0.0.1", "--port", 0, "--clock", "2026-01-02T03:04:05Z")
         tlink = Link(timed.line())
         _, thead, tapi = op(tlink.port, tlink, "board.get")
         check("`--clock` fixes `now` in the answers and in `X-Chantier-Now`",
@@ -4729,7 +4732,7 @@ def remote_board(w: World) -> None:
         for attempt in range(2):  # a port free a moment ago can be taken by another unit: one retry
             other = free_port()
             yaml.write_text(f"board:\n  port: {other}\n", encoding="utf-8")
-            configured = board("serve")
+            configured = board("board")
             line = configured.line()
             if line is not None and line.startswith(f"board on http://127.0.0.1:{other}/?k="):
                 break
@@ -4741,14 +4744,14 @@ def remote_board(w: World) -> None:
             yaml.write_text(f"board:\n  host: network\n  {bad}\n", encoding="utf-8")
             code, out = w.chantier("playbook", expect=None)
             problem = "chantier.yaml:3: board: " in "\n".join(out) and wrong in "\n".join(out)
-            code_board, _ = w.chantier("serve", "--port", 0, expect=None)
+            code_board, _ = w.chantier("board", "--port", 0, expect=None)
             check(f"an invalid `board` ({bad}) is reported by `playbook` with its line, and the board "
                   "refuses to start with it",
                   code == 2 and problem and code_board == 2 and "chantier.yaml:3: board: " in w.last_stderr,
                   f"{out} / {w.last_stderr}")
         yaml.write_text("board:\n  host: 127.0.0.1\n", encoding="utf-8")
         code, out = w.chantier("playbook", expect=None)
-        code_board, _ = w.chantier("serve", "--port", 0, expect=None)
+        code_board, _ = w.chantier("board", "--port", 0, expect=None)
         check("a fixed `board.host` (127.0.0.1) in chantier.yaml is refused by `playbook` and by "
               "`board`, exit 2, with the message pointing to `--host`",
               code == 2 and "--host" in "\n".join(out) and code_board == 2 and "--host" in w.last_stderr,
@@ -5434,7 +5437,7 @@ def status_files(w: World) -> None:
 
 
 def board_index(w: World, d: dict) -> None:
-    """The index the CR board reads: the merged and trashed CRs, their totals and the limit."""
+    """The index the Chantier Pane reads: the merged and trashed CRs, their totals and the limit."""
     path = w.state / "STATUS.json"
     index = json.loads(path.read_text(encoding="utf-8"))
     merged = {c["id"] for c in d["crs"] if c["status"] == "merged"}
@@ -8783,20 +8786,20 @@ def start_base_layouts(w: World) -> None:
 
 
 def hub_cycle(w: World) -> None:
-    """One cycle of the forge hub on this world (what its process does every 20 s): the fake forge
+    """One cycle of the forge reader on this world (what its process does every 20 s): the fake forge
     is read, and a `merged@1` line is appended for a PR it shows merged and the record does not."""
     code = ("import time\n"
             "from chantier.core.repo import Repo\n"
-            "from chantier.hub.cycle import Hub\n"
+            "from chantier.forge.cycle import Hub\n"
             "Hub(Repo.find()).cycle(time.monotonic())\n")
     p = subprocess.run([sys.executable, "-c", code], cwd=w.work, env=w.env, capture_output=True,
                        text=True, encoding="utf-8")
-    check("the hub's cycle ran against the fake forge", p.returncode == 0, p.stderr[-300:])
+    check("the forge reader's cycle ran against the fake forge", p.returncode == 0, p.stderr[-300:])
 
 
 def start_base_forge(w: World) -> None:
     """`take` and `handoff` leave out a CR whose PR the forge shows merged (a `merged@1` line of
-    the journal, written by the hub), not recorded merged yet."""
+    the journal, written by the forge reader), not recorded merged yet."""
     note("\n## 13-ter. A stack CR does not start on a CR whose PR the forge shows merged")
     w.reset()
     items = [prepare_cr(w, f"Forge base {x}")[1] for x in "zabcd"]
@@ -8823,13 +8826,13 @@ def start_base_forge(w: World) -> None:
     edit(a, pr=link(a), status="ready")  # a is handed back ready, its PR open
     forge_pr(w, link(a), state="MERGED", mergedAt="2026-11-16T10:00:00Z")  # merged on the forge
     _, out = w.chantier("take", b, "--epoch", 1)
-    check("4. with no journal line (the PR merged on the forge, no hub cycle yet) `take` prints "
+    check("4. with no journal line (the PR merged on the forge, no forge reader cycle yet) `take` prints "
           "a's branch as the base, no `base:` line, as today",
           w.cr(b).get("start_on") == w.cr(a)["branch"] and on_base(out, w.cr(a)["branch"])
           and not any(ln.startswith("base: ") for ln in out), str(out))
     hub_cycle(w)
     _, out = w.chantier("take", c, "--epoch", 1)
-    check("1. once the hub saw the merge, `take` records no `start_on`, prints the default "
+    check("1. once the forge reader saw the merge, `take` records no `start_on`, prints the default "
           "branch as the base and the `base:` line naming a and the order merged",
           "start_on" not in w.cr(c) and on_base(out, "origin/main") and says in out, str(out))
     _, out = w.chantier("handoff", c)
@@ -8848,7 +8851,7 @@ def start_base_forge(w: World) -> None:
           and says in out, str(out))
     _, out = w.chantier("handoff", b)
     check("4. with z ready with a PR below, `handoff b` (taken on a) prints the default branch "
-          "as the base and the `base:` line naming a, once the hub saw a merged (Q4)",
+          "as the base and the `base:` line naming a, once the forge reader saw a merged (Q4)",
           on_base(out, "origin/main") and says in out, str(out))
     edit(a, status="ready")
     w.chantier("order", "merged", a, "--epoch", 1)
@@ -12012,27 +12015,27 @@ class SurfaceWorld(World):
         self.state = self.project / "changes"
         # a board's writer of a unit that does not test it commits only at its final cycle or on
         # a `sync now`: its quiet and its longest wait are an hour
-        self.env["CHANTIER_WRITER_TEST_TIMES"] = "30:3600:3600:3600:7200"
-        self.writerless = False  # True where a unit tests the refusal of a write with no writer
+        self.env["CHANTIER_PLANSYNC_TEST_TIMES"] = "30:3600:3600:3600:7200"
+        self.writerless = False  # True where a unit tests the refusal of a write with no planning sync
 
     def writer_up(self) -> None:
-        """Stand for the surface's writer where no board runs: a `writer` entry of `server.json`
-        for this process, which is alive. A real board's writer, a live `server` entry (a board of
+        """Stand for the planning sync where no board runs: a `plansync` entry of `board.json`
+        for this process, which is alive. A real board's writer, a live `board` entry (a board of
         another version, a board starting) and a unit that tests the refusal leave it alone."""
         from chantier.core.files import read_text
-        file = self.surface / ".git" / "chantier" / "server.json"
+        file = self.surface / ".git" / "chantier" / "board.json"
         try:
             data = json.loads(read_text(file))
         except (OSError, ValueError):
             data = {}
         if self.writerless or not isinstance(data, dict):
             return
-        for key in ("server", "writer"):  # a live entry stays; a killed board's is replaced
+        for key in ("board", "plansync"):  # a live entry stays; a killed board's is replaced
             entry = data.get(key)
             if isinstance(entry, dict) and int(entry.get("pid") or 0) > 0 and psutil.pid_exists(int(entry["pid"])):
                 return
-        data.pop("server", None)
-        data["writer"] = {"pid": os.getpid(), "version": "0", "started": stamp_now(),
+        data.pop("board", None)
+        data["plansync"] = {"pid": os.getpid(), "version": "0", "started": stamp_now(),
                           "state": "synced", "reason": "", "text": "", "since": stamp_now(),
                           "last_cycle": stamp_now(), "pending": 0, "pending_since": None,
                           "ahead": 0, "unpushed_since": None, "last_commit": None,
@@ -12062,7 +12065,7 @@ class SurfaceWorld(World):
                 f"# {name}\n\n- Remote: {self.root / 'origin.git'}\n{archive}")
         self.sh("git", "add", ".", cwd=self.surface)
         self.sh("git", "commit", "--quiet", "-m", "init", cwd=self.surface)
-        # the surface's origin: the writer's upstream
+        # the surface's origin: the planning sync's upstream
         origin = self.root / "surface-origin.git"
         self.sh("git", "init", "--quiet", "--bare", "-b", "main", str(origin), cwd=self.root)
         self.sh("git", "remote", "add", "origin", str(origin), cwd=self.surface)
@@ -12099,11 +12102,11 @@ def surface_publishes(w: SurfaceWorld, label: str) -> None:
 
 
 def surface_writer(tmp: Path) -> None:
-    note("\n## 20b. The surface's writer: a real `serve --seat` commits and pushes the plan")
+    note("\n## 20b. The planning sync: a real `board --seat` commits and pushes the plan")
     tmp.mkdir()
     w = SurfaceWorld(tmp)
     w.build()
-    w.env["CHANTIER_WRITER_TEST_TIMES"] = "1:1:3:2:60"  # a short quiet, so a cycle is quick
+    w.env["CHANTIER_PLANSYNC_TEST_TIMES"] = "1:1:3:2:60"  # a short quiet, so a cycle is quick
     origin = w.root / "surface-origin.git"
     journal = w.state / "forge-journal.jsonl"
 
@@ -12116,9 +12119,9 @@ def surface_writer(tmp: Path) -> None:
             time.sleep(0.5)
         return bool(found)
 
-    def writer_line(command: str) -> str:
+    def plansync_line(command: str) -> str:
         _, out = w.chantier(command, expect=None)
-        return next((x for x in out if x.startswith("writer:")), "")
+        return next((x for x in out if x.startswith("planning sync:")), "")
 
     def head() -> str:
         return w.sh("git", "rev-parse", "HEAD", cwd=w.surface)
@@ -12133,23 +12136,23 @@ def surface_writer(tmp: Path) -> None:
 
     w.chantier("init")
     w.chantier("seat", "take", "sess-w", "--env", "remote", "--title", "[remote] writer", "--link", "l")
-    bp = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, "--seat",
+    bp = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, "--seat",
                    "sess-w", cwd=w.surface)
     try:
         link = Link(bp.line())
         files = bp.line() or ""
         first = bp.line() or ""
         check("a board started with `--seat` on the surface prints its file-watch line, then its "
-              "`writer:` line",
-              link.ok and files.startswith("board: ") and first.startswith("writer: "),
+              "`planning sync:` line",
+              link.ok and files.startswith("board: ") and first.startswith("planning sync: "),
               f"{link.over} {files} {first}")
         item = w.prepare("Writer plan")  # `file`, then `triage`
         check("`file` then `triage` reach the bare origin within the shortened bound",
               until(lambda: "03-change-spec.md" in origin_files() and "2-backlog/P1" in origin_files()),
               origin_files())
-        check("`seat` prints `writer: synced`",
-              until(lambda: writer_line("seat").startswith("writer: synced")),
-              writer_line("seat"))
+        check("`seat` prints `planning sync: synced`",
+              until(lambda: plansync_line("seat").startswith("planning sync: synced")),
+              plansync_line("seat"))
         # a commit pushed from a second clone of the surface is integrated
         clone = w.root / "surface-clone"
         w.sh("git", "clone", "--quiet", str(origin), str(clone), cwd=w.root)
@@ -12188,16 +12191,16 @@ def surface_writer(tmp: Path) -> None:
             return shown.returncode == 0 and "the surface's version" in shown.stdout
 
         target.write_text("# the surface's version\n")
-        until(surface_committed)  # the writer committed it; its push fails on purpose
+        until(surface_committed)  # the planning sync committed it; its push fails on purpose
         w.sh("git", "pull", "--quiet", "--rebase", cwd=clone)
         (clone / rel).write_text("# the second clone's version\n")
         w.sh("git", "commit", "--quiet", "-am", "same file, other side", cwd=clone)
         w.sh("git", "push", "--quiet", "origin", "main", cwd=clone)
         w.sh("git", "config", "--unset", "remote.origin.pushurl", cwd=w.surface)
         check("a conflicting change on both sides yields the conflict line in `seat` and the journal",
-              until(lambda: writer_line("seat").startswith("writer: conflict")
+              until(lambda: plansync_line("seat").startswith("planning sync: conflict")
                     and "sync-conflict@1" in events()),
-              f"{writer_line('seat')} {events()}")
+              f"{plansync_line('seat')} {events()}")
         # the scripted Chief of Staff's resolution: a resolved file, then the rebase continues
         w.sh("git", "fetch", "--quiet", "origin", cwd=w.surface)
         rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=w.surface, capture_output=True,
@@ -12223,19 +12226,19 @@ def surface_writer(tmp: Path) -> None:
                        for x in map(json.loads, lines))
 
         if resolved is not None and resolved.returncode == 0:
-            check("the Chief of Staff's resolution is pushed by the writer, `seat` is `synced`",
+            check("the Chief of Staff's resolution is pushed by the planning sync, `seat` is `synced`",
                   until(lambda: pushed() == head()
-                        and writer_line("seat").startswith("writer: synced"), 60)
+                        and plansync_line("seat").startswith("planning sync: synced"), 60)
                   and resumed_after_conflict(),
-                  f"{pushed()} {head()} {writer_line('seat')} {events()}")
+                  f"{pushed()} {head()} {plansync_line('seat')} {events()}")
     finally:
-        w.writerless = True  # the board is stopped: no writer, whatever entry a kill leaves
+        w.writerless = True  # the board is stopped: no planning sync, whatever entry a kill leaves
         bp.stop()
     before = {str(f.relative_to(w.state)): f.read_bytes() for f in w.state.rglob("*") if f.is_file()}
     code, _ = w.chantier("file", "No writer", expect=2)
     after = {str(f.relative_to(w.state)): f.read_bytes() for f in w.state.rglob("*") if f.is_file()}
-    check("the board stopped, `file` is refused with the writer's text and the folder is unchanged",
-          "the surface's writer is not running: nothing written" in w.last_stderr and before == after,
+    check("the board stopped, `file` is refused with the planning sync's text and the folder is unchanged",
+          "the planning sync is not running: nothing written" in w.last_stderr and before == after,
           w.last_stderr)
     # an isolated Griller, with no server: it files and records an answer, unpublished
     _, out = w.chantier("file", "Isolated idea", "--unpublished")
@@ -12244,11 +12247,11 @@ def surface_writer(tmp: Path) -> None:
     _, said = w.chantier("summary", "set", item, "--title", "Isolated idea", "--summary",
                          "Filed with no server.", "--unpublished")
     check("with no server, `file` and `summary set --unpublished` write and say `not published`",
-          all(any(x.startswith("writer: ") and "not published" in x for x in lines)
+          all(any(x.startswith("planning sync: ") and "not published" in x for x in lines)
               for lines in (out, said)), f"{out} {said}")
     rel = item.relative_to(w.surface).as_posix()
     kept = [f"{rel}/{name}" for name in ("intake/request.md", "02-answers.md", "summary.json")]
-    bp = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
+    bp = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
     try:
         Link(bp.line())
         check("a server started later publishes the filed CR and its recorded answer, once",
@@ -12261,10 +12264,10 @@ def surface_writer(tmp: Path) -> None:
 def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None:
     """The board's Configuration page with a batch open: `config.put` writes the project folder's
     file and says a model applies at the next start, which the running batch reads too; the board
-    commits nothing itself: the surface server's writer does."""
+    commits nothing itself: the planning sync does."""
     target = w.project / "chantier.yaml"
     head = w.sh("git", "rev-parse", "HEAD", cwd=w.surface)
-    bp = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
+    bp = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
     w.chantier("status", expect=None)  # tells the filings' arrivals: the told mark moves
     journal_file = w.project / "changes" / "forge-journal.jsonl"
     base = len(journal_file.read_text(encoding="utf-8").splitlines()) if journal_file.is_file() else 0
@@ -12288,13 +12291,13 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
               [(e["seq"], e["source"], e["type"], e["key"]) for e in lines]
               == [(base + 1, "board", "config@1", "hosts.claude.roles.coder.model")], str(lines))
         check("the board's code committed nothing: the surface's HEAD did not move and the file waits "
-              "for its writer",
+              "for its planning sync",
               w.sh("git", "rev-parse", "HEAD", cwd=w.surface) == head
               and "projects/demo/chantier.yaml" in w.surface_files(), str(w.surface_files()))
         # the two limits: a save moves one `config@1` line of the forge journal; a running watcher ends
         # on it, `status` carries the slots one until an `order slots` follows
         held = w.batch()["slots"]
-        quick = {"CHANTIER_HUB_TEST_TIMES": "1:4"}  # the watcher ends 4 s after the last event
+        quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}  # the watcher ends 4 s after the last event
 
         def save(limit: list, sha: str) -> tuple[int, dict]:
             code, _, got = op(link.port, link, "config.put",
@@ -12380,12 +12383,12 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
           coder_line("--batch", w.name) == coder_line()
           and "opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in coder_line(),
           f"{coder_line()} / {coder_line('--batch', w.name)}")
-    # the writer commits and pushes the file when asked (a fresh board, its writer's `sync now`)
-    bw = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
+    # the planning sync commits and pushes the file when asked (a fresh board, its planning sync's `sync now`)
+    bw = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
     try:
         Link(bw.line())
         bw.line()  # its file-watch line
-        bw.line()  # its `writer:` line
+        bw.line()  # its `planning sync:` line
         w.chantier("sync", "now")
         end = time.monotonic() + 60
         while time.monotonic() < end and not (
@@ -12396,7 +12399,7 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
     finally:
         bw.stop()
     pushed = w.sh("git", "ls-remote", "origin", "main", cwd=w.surface).split()[0]
-    check("the surface server's writer commits the file and pushes it",
+    check("the planning sync commits the file and pushes it",
           w.sh("git", "rev-parse", "HEAD", cwd=w.surface) != head
           and "projects/demo/chantier.yaml" not in w.surface_files()
           and pushed == w.sh("git", "rev-parse", "HEAD", cwd=w.surface), str(w.surface_files()))
@@ -12598,17 +12601,17 @@ def external_surface(tmp: Path) -> None:
           not [f for f in w.surface_files() if ".long-gate" in f], str(w.surface_files()))
     for p in slot_files:
         p.unlink()
-    # the web board at a surface: every project of the surface, each confined to its own folder
-    bp = BoardProc(w, "serve", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
+    # the Chantier Web at a surface: every project of the surface, each confined to its own folder
+    bp = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
     try:
         link = Link(bp.line())
         check("`board` at a surface starts with the link and its key", link.ok, str(link.over))
         w.chantier("seat", "take", "sess-b", "--env", "remote", "--title", "[remote] other", "--link",
                    "l", project="other")
-        p = subprocess.run([sys.executable, "-m", "chantier", "serve", "--project", "other", "--host",
+        p = subprocess.run([sys.executable, "-m", "chantier", "board", "--project", "other", "--host",
                             "127.0.0.1", "--port", "0", "--seat", "sess-b"], cwd=w.surface, env=w.env,
                            capture_output=True, text=True, encoding="utf-8", timeout=30)
-        check("a second session's `serve --project other --port 0 --seat <id>` prints `board already "
+        check("a second session's `board --project other --port 0 --seat <id>` prints `board already "
               "running at` the same link and its file-watch line, exit 0, and `/api/board` answers its PID",
               p.returncode == 0 and already_running(p.stdout, f"http://127.0.0.1:{link.port}/?k={link.key}")
               and isinstance(jget(link.port, link, "/api/board")[2].get("pid"), int),
@@ -13537,7 +13540,7 @@ CASES = {
     "restart_board": restart_board,
     "seatless_griller": seatless_griller,
     "one_board": one_board,
-    "serve_and_webui": serve_and_webui,
+    "board_and_web": board_and_web,
     "several_boards": several_boards,
     "remote_cli": remote_cli,
     "outside_poller": outside_poller,

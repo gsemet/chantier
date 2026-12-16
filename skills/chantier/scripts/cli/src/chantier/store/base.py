@@ -157,7 +157,7 @@ def is_published(rel: str) -> bool:
 
 def is_local_stage(rel: str) -> bool:
     """True for an item folder of the inbox or of a priority row, and for what is under it: what
-    may be written with `--unpublished` while no writer runs."""
+    may be written with `--unpublished` while no planning sync runs."""
     match _parts(rel):
         case ["1-inbox", _, *_] | ["2-backlog", "P1" | "P2" | "P3" | "P4", _, *_]:
             return True

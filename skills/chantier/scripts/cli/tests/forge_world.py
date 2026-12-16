@@ -1,4 +1,5 @@
-"""A surface of four projects with a fake forge, for the tests of the forge hub and of the surface
+"""A surface of four projects with a fake forge, for the tests of the forge reader and of the
+surface
 server (`world` is the fixture, in `conftest.py`)."""
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ import pytest
 from chantier import connectors
 from chantier.commands.forge_stack_gh import pr_parts
 from chantier.core.repo import Repo
-from chantier.hub import journal, state
-from chantier.hub.cycle import Hub
+from chantier.forge import journal, state
+from chantier.forge.cycle import ForgeReader
 
 if TYPE_CHECKING:
     from conftest import Surface
@@ -77,7 +78,7 @@ class World:
         self.asked: list[frozenset[str]] = []  # the optional facts of each call
         self.failure: Exception | None = None
         monkeypatch.setattr(connectors, "read", self.read)
-        self.hub = Hub(self.repo("alpha"), NEW_VERSION)
+        self.reader = ForgeReader(self.repo("alpha"), NEW_VERSION)
 
     def project(self, name: str) -> Path:
         folder = self.root / "projects" / name
@@ -113,8 +114,8 @@ def shape(entries: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
 
 
 def hub_entry(world: World, name: str) -> dict[str, Any]:
-    """The forge hub's entry for one project, in `server.json`."""
-    mine = state.live_entry(world.repo("alpha").git_dir, state.HUB)
+    """The forge reader's entry for one project, in `server.json`."""
+    mine = state.live_entry(world.repo("alpha").git_dir, state.FORGE)
     assert mine is not None
     found: dict[str, Any] = mine["projects"][name]
     return found

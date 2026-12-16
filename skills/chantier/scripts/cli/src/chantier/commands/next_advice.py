@@ -17,7 +17,7 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.core.records import read_events
 from chantier.core.repo import Repo
-from chantier.hub.autostart import not_running_line
+from chantier.forge.autostart import not_running_line
 from chantier.lifecycle.issue_sync import reminders
 from chantier.status.advice import cr_step
 from chantier.status.due import due

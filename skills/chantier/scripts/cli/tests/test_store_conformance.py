@@ -317,7 +317,7 @@ def test_refuses_without_publisher(store: PlanStore) -> None:
     with pytest.raises(ChantierError) as refused:
         store.check_publish(["3-ready/x/01-intent.md"], command="file")
     assert refused.value.code == EXIT_PRECONDITION
-    assert "file: the surface's writer is not running" in str(refused.value)
+    assert "file: the planning sync is not running" in str(refused.value)
     with pytest.raises(ChantierError) as config:
         store.check_publish([], config=True, command="board config")
     assert config.value.code == EXIT_PRECONDITION

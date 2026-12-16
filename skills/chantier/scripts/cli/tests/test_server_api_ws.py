@@ -30,7 +30,7 @@ from chantier.board.context import Context
 from chantier.board.projects import Projects
 from chantier.board.seats import Seats
 from chantier.core.repo import Repo
-from chantier.hub import state
+from chantier.forge import state
 
 OK, FORBIDDEN, MISSING, NO_KEY, BUSY, TOO_LARGE, TOO_MANY, SERVER_FAULT = (
     200,

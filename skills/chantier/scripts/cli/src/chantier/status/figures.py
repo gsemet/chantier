@@ -1,5 +1,6 @@
 """The batch's figures, its merged CRs and this machine's services, as `status` prints them: the
-same words as the CR board pane's figures line and Services section, from the same reading of the
+same words as the Chantier Pane pane's figures line and Services section, from the same reading of
+the
 record (`views.batch_figures`, `write.services_view`). Read-only; never a private key or link."""
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from chantier.board.start_lines import read_only_lines
 from chantier.core.clock import age_minutes
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
-from chantier.hub import autostart
+from chantier.forge import autostart
 from chantier.rails import spent_text
 from chantier.status.views import batch_figures
 from chantier.status.write import services_view
@@ -78,7 +79,7 @@ def merged_lines(fig: dict[str, Any]) -> list[str]:
 
 
 def server_line(repo: Repo, server: dict[str, Any] | None) -> str:
-    """The surface server: PID, version, build, and the public read-only link only."""
+    """The Chantier Board: PID, version, build, and the public read-only link only."""
     if server is None:
         return "server: not running"
     build = server.get("build_note") or server.get("source") or "source unknown"
@@ -104,6 +105,6 @@ def status_block(repo: Repo, d: BatchRecord) -> list[str]:
     return [
         f"figures: {figures_text(fig, spent_text(d))}",
         *merged_lines(fig),
-        server_line(repo, services["server"]),
+        server_line(repo, services["board"]),
         watcher_line(watchers),
     ]

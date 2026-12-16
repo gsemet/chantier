@@ -12,8 +12,8 @@ from test_model_lists import BIG, ESCALATED, T3
 
 from chantier.commands.models import TO_COMMIT
 from chantier.core.errors import EXIT_PRECONDITION
-from chantier.hub import journal as forge_journal
-from chantier.hub import state as hub_state
+from chantier.forge import journal as forge_journal
+from chantier.forge import state as forge_state
 from chantier.plugin_files import HOSTS, _by_host
 
 HEAD = "hosts:\n  {host}:\n    roles:\n      coder:\n"
@@ -161,7 +161,7 @@ def test_models_set_in_a_surface_writes_its_project_file_says_the_override_and_n
     assert out[3] == APPLIES and not any("yours to commit" in x for x in out)
     journal = surface.project / "changes" / forge_journal.FILE
     assert not journal.is_file() or "config@1" not in journal.read_text(encoding="utf-8")
-    hub_state.modify(surface.root / ".git", lambda data: data.pop(hub_state.WRITER, None))
+    forge_state.modify(surface.root / ".git", lambda data: data.pop(forge_state.PLANSYNC, None))
     before = path.read_bytes()
     code, _, err = chantier("models", "set", "coder", "opus", "--host", "claude")
     assert code == EXIT_PRECONDITION and "models set" in err, err

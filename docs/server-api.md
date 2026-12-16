@@ -1,7 +1,7 @@
 # The server's API, protocol 1
 
-`chantier serve` serves one published API, and a folder of static files (by default the web
-board). The web board is one client of it; a script, an editor
+`chantier board` serves one published API, and a folder of static files (by default the web
+board). Chantier Web is one client of it; a script, an editor
 or a phone app is another. The API has two bindings of the same protocol: a **WebSocket**
 (`/api/v1/ws`), and **HTTP** (`POST /api/v1/call/<op>`, `POST /api/v1/poll`), for a network where
 a WebSocket does not pass, behind a proxy for instance. HTTP is not a fallback of the server: it
@@ -22,7 +22,7 @@ The server's key is in the link the Chief of Staff gives you (`?k=<key>`). The A
   another site is refused, so such a page cannot ride on your browser's cookie;
 - for a WebSocket, the `key` field of the first frame, `hello`.
 
-The server has two keys, both in `chantier/server.json`. The **private key** (`key`, the link the
+The server has two keys, both in `chantier/board.json`. The **private key** (`key`, the link the
 Chief of Staff gives the user) reads and acts. The **public read-only key** (`read_key`, the
 `read-only:` link of the start lines) can be shared: it shows the board and acts on nothing. Either
 passes in the header, the cookie or `hello`. The page keeps the private key in `chantier_board_<id>`
@@ -69,12 +69,12 @@ HTTP `User-Agent`). A change at the same version is not seen.
 `board.get` and the `board` topic carry `newer`: `null`, or `{since, running, cause}` (the time it
 was found, the server's version, and the first cause), given to the read key too. While it is set,
 only the read key's ops, `history.get`, `griller.get`, `griller.stop`, `griller.end`,
-`seats.register`, `costs.recompute`, `writer.sync` and `server.stop` answer. Any other op, present
+`seats.register`, `costs.recompute`, `plansync.sync` and `board.stop` answer. Any other op, present
 or added later, answers HTTP 409 (over a WebSocket, a `result` frame) and runs nothing, with
 `refused: data written by a newer chantier; this board (<running>) is read-only until it is
-restarted on the newer build (chantier serve --restart)`; `cli.run`, reads included, with `refused:
+restarted on the newer build (chantier board --restart)`; `cli.run`, reads included, with `refused:
 data written by a newer chantier; this board (<running>) is read-only: restart it on the server's
-machine (chantier serve --restart there)`.
+machine (chantier board --restart there)`.
 
 ## The frames
 
@@ -117,7 +117,7 @@ refused (400).
 
 | Op | Arguments | Data |
 | --- | --- | --- |
-| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `writer`, `newer` (see Data from a newer chantier, above), `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost) |
+| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `planning sync`, `newer` (see Data from a newer chantier, above), `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost) |
 | `project.state` | `project`, `rev`? | the project's state, with `rev` and `now`; with `rev` equal to the current one, `{"changed": false, "rev": ...}`. Each CR row of `batch.crs` has `lease`, and the batch `stack_lease`: `null` when the unit never had a lease, else `{n, renewed, expires, ended, gate}`, facts only (`gate`: `"gate running"`, `"gate queued"` or `null`); a client compares `expires` with `now` itself |
 | `project.tree` | `project`, `path`? | `{path, files, now}`: the files and folders of the planning folder at `path` |
 | `project.file` | `project`, `path` | a text file as `{text, cut, sha256}` (`cut` is true when the text was shortened); a binary file is 415 (read it over HTTP, below) |
@@ -138,8 +138,8 @@ refused (400).
 | `journal.rescan` | `project` | the board's journal emptied |
 | `config.get` | `project` | the configuration page's data: each role's agent, model and escalation, per host (`model` and `escalation` carry `list`, the models in order as `[{id, name}]`, and `effective`, the first of it; `layers[<layer>]` is a list when that layer holds several), each host's `fallback` (kept for the protocol, always empty), the limits (`specifying.parallel`, `batch.slots`, `context.autocompact`, `context.maximum`), `context_warnings` (the context limits' warnings, one line each, never a refusal), and the file's `sha256` |
 | `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}` (`value` one text, a list of one or more texts for `model` or `escalation`, or `null` to inherit; an empty list is a bad request, and the text or entry `default` is refused, `inherit` being the model `inherit`) or `{key, value}` for a limit; 409 when `base_sha256` is stale, or for a change `{host, key: "fallback", value}`, a key that is gone; a save's `lines` say when each changed limit applies (a context limit: `applies from each Driver's next take`) and end with the `context_warnings` |
-| `writer.sync` | none | the writer's state after one sync round |
-| `server.stop` | none | `{stopping, pid}`, then the board stops by Ctrl-C's path (its writer's last cycle runs first). It ends within a bounded time after that cycle, even with clients connected: a held long-poll answers at once, and a client that does not take its close is waited for at most 5 s a time; refused while a client's `cli.run` command runs (private key only) |
+| `plansync.sync` | none | the planning sync's state after one sync round |
+| `board.stop` | none | `{stopping, pid}`, then the board stops by Ctrl-C's path (its planning sync's last cycle runs first). It ends within a bounded time after that cycle, even with clients connected: a held long-poll answers at once, and a client that does not take its close is waited for at most 5 s a time; refused while a client's `cli.run` command runs (private key only); a Board older than this name answers `server.stop` instead, which `chantier board --restart` asks once when `board.stop` is an unknown op |
 | `cli.run` | `argv`, `project`?, `env`?, `stdin`? | one chantier command run on the server's machine: `code`, `stdout`, `stderr`, `version`, `launch` (private key only; see Remote commands, below) |
 | `griller.get` | `project`, `item` | `available`, `reason` (when not), `host`, `machine` (the board's machine), `model`, `cli`, `running` (the project and item whose turn runs on the server, and since when, or null), `conversation` (null, or its `started` and `turns`: each `n`, `from`, `user`, `answer`, `state` `running`, `done`, `stopped`, `timed-out` or `failed`, `error`, `wrote`, `started`, `ended`, `grilled`), `now` |
 | `griller.send` | `project`, `item`, `text` (1 to 8,000 characters), `from` (an opaque client id, 64 characters at most) | 202 `{turn}`; the answer comes through the `griller` topic or the next `griller.get` |
@@ -150,7 +150,7 @@ The Griller ops start a run of the host's CLI on the board's machine and spend t
 account signed in there. `griller.send` refuses, in this order: no such project or item (404); an
 item outside the inbox, `P1` to `P4` and `3-ready` (409); a host not proved or not told, a role
 whose start is refused, or an agent other than the plugin's (409, the reason); in a planning
-surface, the writer not running or stopped (409, the `writer:` line); a turn already running on
+surface, the planning sync not running or stopped (409, the `planning sync:` line); a turn already running on
 the server (409, naming its project and CR); a text empty or too long, or a `from` too long (400).
 While a turn runs on an item, `backlog.move`, `backlog.file`, `backlog.labels`, `backlog.group`
 and `backlog.ungroup` refuse that item (409, "a Griller turn runs on <project>/<slug>: stop it
@@ -158,7 +158,7 @@ before moving the item", or "... before changing the item"); the other items of 
 written and the busy one is listed in `results` as refused. Another session's writes are not
 refused.
 
-The writes are the ones the web board always had, through the same role-free commands, and they
+The writes are the ones Chantier Web always had, through the same role-free commands, and they
 refuse what those refuse. Each backlog write appends its `board@1` line, and each `config.put`
 its `config@1` lines, to the project's `forge-journal.jsonl`, as before (a list's `old` and `new`
 are its whole entries joined by ", ", so a reorder is a change). A `running-batch` write
@@ -207,7 +207,7 @@ minus the names above, then the client's, and `CHANTIER_VIA_SERVER=1`; a command
 While one runs, the server counts a client for its idle stop.
 
 Refusals, each with nothing run: 400 for an argument error from the CLI's own parser, a command
-that does not run through the server (`serve`, `webui`, `watch`, `live`, `login`, `logout`,
+that does not run through the server (`board`, `web`, `watch`, `live`, `login`, `logout`,
 `gate`), an `argv` that holds `--project`, `--profile` or `--skill` (or an argparse prefix of one),
 an `env` name outside the list, a NUL character; 404 for an unknown project; 504 for a command
 that ran past 600 s (it is stopped).
@@ -222,7 +222,7 @@ A topic is a value the server watches and pushes when it changes. Each event car
 token of the value: equal revs, equal values. The server is told of a change of the planning
 files by the system's file notifications (or checks every 5 s where it cannot), and publishes 1 s
 after the last change; it looks every 2 s, and only at what a client watches, at the values that
-are not files (the live cost, the seats, the writer, the PRs). The protocol is the same either way.
+are not files (the live cost, the seats, the planning sync, the PRs). The protocol is the same either way.
 A client that prints the `events` lines (as `chantier watch` does) prints each line's `text`, the
 finished sentence the server tells it by; a line with no `text` is told by its type alone.
 
@@ -288,11 +288,11 @@ The server speaks plain HTTP: put TLS on the proxy, and keep the key out of logs
 
 ## Serving another UI
 
-`chantier serve` serves a folder of static files at `/`: the shipped web client by default, your
+`chantier board` serves a folder of static files at `/`: the shipped web client by default, your
 own with `--ui <folder>`, none with `--ui none`. The shipped client's folder
 (`skills/chantier/scripts/cli/src/chantier/clients/web/`) is the example of such a folder.
 
-- `chantier serve --ui <folder>` serves that folder's files, `index.html` for `/`, behind the same
+- `chantier board --ui <folder>` serves that folder's files, `index.html` for `/`, behind the same
   key: the link's `?k=` sets the cookie, and the page then calls the API from the same origin
   (the cookie counts there, as the key section says). The folder must hold an `index.html`, or the
   command refuses to start (the usage exit, 1).
@@ -307,7 +307,7 @@ own with `--ui <folder>`, none with `--ui none`. The shipped client's folder
 - `--ui none`: the API only; `/` answers 404 with the line `this server serves no UI: see
   docs/server-api.md`. A UI served elsewhere (another origin) or a native app uses the key in a
   header or in the WebSocket's first message, as the key section says; it needs no `--ui`.
-- A board already running keeps what it was started with: `--ui` on a second `chantier serve`
+- A board already running keeps what it was started with: `--ui` on a second `chantier board`
   prints `--ui not applied: a board already serves this surface; stop it to change what it
   serves`, and nothing else changes.
 
@@ -326,7 +326,7 @@ most once every 10 s per project and batch while a client asks, and it may appen
 hold (the server's write, never the client's). Its package,
 [`clients/tui/`](../skills/chantier/scripts/cli/src/chantier/clients/tui/), is the example of a
 client in Python: it imports nothing of chantier but itself, the version and the error type, so
-everything it shows comes through this API. See [boards.md](boards.md#the-live-terminal-view).
+everything it shows comes through this API. See [views.md](views.md#chantier-live).
 
 ## Versions
 

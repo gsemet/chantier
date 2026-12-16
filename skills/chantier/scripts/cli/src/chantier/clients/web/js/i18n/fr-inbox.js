@@ -25,7 +25,7 @@ export default {
   'inbox.merge_place': '{n} sur {total} dans l’ordre de fusion',
   'inbox.notify_on': 'Me prévenir sur cet appareil',
   'inbox.notify_off_button': 'Ne plus me prévenir sur cet appareil',
-  'inbox.notify_denied': 'Ce navigateur bloque les notifications du board',
+  'inbox.notify_denied': 'Ce navigateur bloque les notifications de Chantier Web',
   'inbox.notify_title': '{kind} · {project}',
   'activity.heading': 'Activité récente',
   'activity.filter': 'Filtrer l’activité',

@@ -12,7 +12,7 @@ import pytest
 from conftest import Chantier
 from forge_world import EXIT_PRECONDITION, EXIT_USAGE, crs_of, write_batch
 
-from chantier.hub import issue_refs, journal
+from chantier.forge import issue_refs, journal
 
 JIRA = "https://acme.atlassian.net/browse/PAY-12"
 GITHUB = "https://github.com/acme/demo/issues/7"
@@ -106,8 +106,8 @@ def test_interests_with_no_kind_lists_the_running_batchs_prs_and_nothing_awaited
     plan(repo)
     got = json.loads(chantier("interests", "--json")[1][0])["interests"]
     assert [(i["kind"], i["read_by"], i.get("connector")) for i in got[:2]] == [
-        ("pr", "hub", "github"),
-        ("pr", "hub", None),
+        ("pr", "forge", "github"),
+        ("pr", "forge", None),
     ]
     assert chantier("interests", "--kind", "pr")[1][1:] == [
         "pr https://github.com/acme/alpha/pull/10 (github): checks, state for batch-01 CR-1",

@@ -1,4 +1,4 @@
-"""The figures of the web board's cost receipt, as data: what `cost_summary` and `chief_line`
+"""The figures of the Chantier Web's cost receipt, as data: what `cost_summary` and `chief_line`
 print as text, from the same priced rows."""
 
 from __future__ import annotations

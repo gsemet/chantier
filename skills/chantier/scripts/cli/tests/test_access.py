@@ -1,5 +1,6 @@
 """`chantier access`: what the rules say now for a session, read-only. In-process, on prepared
-states: an in-project batch (CR one taken at T0, its lease live until 00:10) and, for the writer,
+states: an in-project batch (CR one taken at T0, its lease live until 00:10) and, for the planning
+sync,
 a planning surface. Every answer exits 0 and changes nothing: bytes and mtimes are the same."""
 
 from __future__ import annotations
@@ -20,8 +21,8 @@ from test_store_command_table import states  # noqa: F401 - the surface states (
 from chantier.commands.access import UNPUBLISHED_WRITE
 from chantier.core import clock
 from chantier.core.errors import EXIT_USAGE
-from chantier.hub import state
-from chantier.writer.lines import START
+from chantier.forge import state
+from chantier.plansync.lines import START
 
 T0 = "2030-01-01T00:00:00Z"  # CR one's lease 1 expires at 00:10:00
 ME = "uuid-me"
@@ -166,9 +167,9 @@ def plan(
 
 def _writer(surface: Surface, entry: dict[str, Any] | None) -> None:
     def put(data: dict[str, Any]) -> None:
-        data.pop(state.WRITER, None)
+        data.pop(state.PLANSYNC, None)
         if entry is not None:
-            data[state.WRITER] = {"pid": os.getpid(), "started": clock.now(), **entry}
+            data[state.PLANSYNC] = {"pid": os.getpid(), "started": clock.now(), **entry}
 
     state.modify(surface.root / ".git", put)
 
@@ -191,7 +192,7 @@ def test_write_on_a_surface_with_a_writer_says_how_far_it_has_pushed(
     _writer(surface, entry)
     out = ask("write")
     assert out[1] == (
-        f"write: allowed: the surface's writer runs (pid {os.getpid()}, {entry['state']}); "
+        f"write: allowed: the planning sync runs (pid {os.getpid()}, {entry['state']}); "
         f"it commits and pushes within 5 min{tail}"
     )
     assert len(out) == TWO_LINES
@@ -203,16 +204,19 @@ def test_write_on_a_surface_with_no_writer_is_refused_and_names_an_older_board(
     surface, ask = plan
     _writer(surface, None)
     assert ask("write")[1:] == [
-        f"write: refused: the surface's writer is not running; {START}",
+        f"write: refused: the planning sync is not running; {START}",
         UNPUBLISHED_WRITE,
     ]
     name_server(surface.root / ".git", version="0.0.1")
     line = ask("write")[1]
-    assert f"chantier serve 0.0.1 (PID {os.getpid()}) serves this surface with no writer" in line
+    assert (
+        f"chantier board 0.0.1 (PID {os.getpid()}) serves this surface with no planning sync"
+        in line
+    )
     assert "; stop it (" in line and line.endswith(f"), then {START}")
     _writer(surface, {"state": "stopped", "text": "the thread died"})
     out = ask("write")
-    assert "writer is stopped: the thread died" in out[1] and out[2:] == [UNPUBLISHED_WRITE]
+    assert "planning sync is stopped: the thread died" in out[1] and out[2:] == [UNPUBLISHED_WRITE]
 
 
 def test_on_a_surface_claim_with_no_writer_is_refused_and_push_names_the_writer(
@@ -223,12 +227,10 @@ def test_on_a_surface_claim_with_no_writer_is_refused_and_push_names_the_writer(
     assert ask("claim", cr["id"])[1].startswith(f"claim: allowed: {cr['id']} is queued;")
     _writer(surface, None)
     out = ask("claim", cr["id"])
-    assert out[1].startswith(
-        "claim: refused: the surface's writer is not running: nothing written;"
-    )
+    assert out[1].startswith("claim: refused: the planning sync is not running: nothing written;")
     assert ask("push", cr["id"])[1:] == [
         f"push: refused: {cr['id']} is queued",
-        "push surface: only the writer pushes the surface; never by hand",
+        "push surface: only the planning sync pushes the surface; never by hand",
     ]
 
 

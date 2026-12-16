@@ -1,4 +1,4 @@
-// The lines of the Recent activity card (`views/activity.js`), as `chantier live`'s Flow makes them:
+// The lines of the Recent activity card (`views/activity.js`), as Chantier Live's Flow makes them:
 // one per record event of the open batch or journal line, oldest first here. Pure: no page, no
 // store, no transport. A line keeps its event, so the view words it in the page's language.
 import { prNumber } from '../core/format.js';

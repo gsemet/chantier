@@ -17,12 +17,12 @@ from watch_fakes import served
 from chantier.board.projects import project_name
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE
 from chantier.core.repo import Repo
-from chantier.hub import autostart, journal, lock
-from chantier.hub import times as hub_times
-from chantier.hub.schemas import merged_text
-from chantier.hub.schemas_msg import msg_text
-from chantier.hub.watch import EVENTS, Watch
-from chantier.hub.watch_reads import Rules
+from chantier.forge import autostart, journal, lock
+from chantier.forge import times as forge_times
+from chantier.forge.schemas import merged_text
+from chantier.forge.schemas_msg import msg_text
+from chantier.forge.watch import EVENTS, Watch
+from chantier.forge.watch_reads import Rules
 
 FM, COS, BATCH = "fm-1", "cos-1", "batch-01"
 FUTURE = "2999-01-01T00:00:00Z"
@@ -86,7 +86,7 @@ def test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other(
     name_server(found.git_dir)
     fm.poll(0.0)  # the Foreman's watcher holds its lock
     other = {"type": "msg@1", "audience": [f"session:{FM}"], **messages_payload(), "batch": "b-2"}
-    quiet = 2 * int(hub_times.quiet_s())
+    quiet = 2 * int(forge_times.quiet_s())
 
     def sent() -> None:
         code, out, err = send(chantier, kind)
@@ -94,7 +94,7 @@ def test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other(
         assert code == 0 and out[0].endswith(f"delivered to its watcher{tail}"), err
         journal.append(found, [other], "cli")
 
-    merged = {quiet + 2: lambda: journal.append(found, [MERGED], "hub")}
+    merged = {quiet + 2: lambda: journal.append(found, [MERGED], "forge")}
     told = blocks(fm, quiet + 30, {1: sent, **merged})
     line = messages()[0]
     assert line["source"] == "cli" and line["audience"] == [f"session:{FM}"]

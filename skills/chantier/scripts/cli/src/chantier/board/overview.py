@@ -1,5 +1,5 @@
 """What "All projects" shows beyond the project lines: each project's open PRs and the newest events
-of every project. It reads the record and the forge hub's journal only; it never reads the forge,
+of every project. It reads the record and the forge reader's journal only; it never reads the forge,
 and what it returns carries no cost and no round (the public read-only key reads the `board`
 topic)."""
 
@@ -18,7 +18,7 @@ CLOSED = ENDED  # a CR that has ended has no open PR here
 
 
 def _red(ctx: Context, project: Project, batch: str, rows: list[dict[str, Any]]) -> set[str]:
-    """The CRs ready to merge that the hub journaled `checks-red@1` for, after their last
+    """The CRs ready to merge that the forge reader journaled `checks-red@1` for, after their last
     hand-back (a stamp is `YYYY-MM-DDTHH:MM:SSZ`, so strings compare as times)."""
     since = {r["cr"]: r.get("handed_back_at") or "" for r in rows if r["to_review"]}
     seen = reads.journal_entries(ctx, project.repo.store, project.repo.changes)

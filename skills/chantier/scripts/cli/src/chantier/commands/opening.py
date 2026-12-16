@@ -26,7 +26,7 @@ from chantier.core.records import CrEntry
 from chantier.core.release_records import ReleaseGrant
 from chantier.core.releases import allows_merge, is_change, releases
 from chantier.core.repo import Repo
-from chantier.hub.autostart import not_running_line
+from chantier.forge.autostart import not_running_line
 from chantier.lifecycle.filing import shown, slugify
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import (

@@ -72,7 +72,7 @@ protocol-schema:
 mod:
     uv run --no-project python scripts/mod.py
 
-# Retake the web board's screenshots in docs/ from docs/demo/ (by hand: when the UI changes, before a release; not in check)
+# Retake the Chantier Web's screenshots in docs/ from docs/demo/ (by hand: when the UI changes, before a release; not in check)
 docs-screenshots:
     uv run --script scripts/docs_screenshots.py
 

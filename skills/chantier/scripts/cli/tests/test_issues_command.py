@@ -187,7 +187,7 @@ def test_on_when_on_writes_nothing_and_off_turns_it_off(
     assert chantier("issues")[1][:3] == [
         f"issues: listening on since {NOW}",
         "issues: repository acme/demo, owner someone, every 30m",
-        f"issues: read_at {NOW}; the hub's last error: none",
+        f"issues: read_at {NOW}; the forge reader's last error: none",
     ]
     code, out, _ = chantier("issues", "off")
     assert code == 0

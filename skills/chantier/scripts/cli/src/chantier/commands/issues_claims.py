@@ -11,7 +11,7 @@ from chantier import plugin_files
 from chantier.commands.issues_common import listened, number_of, refuse
 from chantier.core import clock
 from chantier.core.repo import Repo
-from chantier.hub import autostart, issue_claims, issues_file
+from chantier.forge import autostart, issue_claims, issues_file
 from chantier.lifecycle import issue_sync
 from chantier.lifecycle.stages import cr_folder_arg
 

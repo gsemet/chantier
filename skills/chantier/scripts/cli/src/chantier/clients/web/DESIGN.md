@@ -1,6 +1,6 @@
-# The board's design rules
+# Chantier Web's design rules
 
-The rules every page of the board follows, and the features no design pass may lose. Any change
+The rules every page of Chantier Web (the page of the Chantier Board in the browser, header and tab "Chantier Web") follows, and the features no design pass may lose. Any change
 under `skills/chantier/scripts/cli/src/chantier/clients/web/` reads this file first and keeps it true
 (`AGENTS.md` says the same). `css/tokens.css` is the single source of every value; this file holds
 the rules and a table of the tokens, and a test (`tests/test_board_design.py`, in `just check`)
@@ -264,12 +264,12 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--mark-3-tint`        | `#efe3f3`                                                                                                                                                               | colour | pale tint of a project mark                                     |
 | `--mark-4-tint`        | `#eaeade`                                                                                                                                                               | colour | pale tint of a project mark                                     |
 | `--mark-5-tint`        | `#dfebeb`                                                                                                                                                               | colour | pale tint of a project mark                                     |
-| `--writer-synced`      | `#23805a`                                                                                                                                                               | colour | the surface's writer pill and box                               |
-| `--writer-pending`     | `#2f6fb5`                                                                                                                                                               | colour | the surface's writer pill and box                               |
-| `--writer-offline`     | `#8b909c`                                                                                                                                                               | colour | the surface's writer pill and box                               |
-| `--writer-blocked`     | `#c03552`                                                                                                                                                               | colour | the surface's writer pill and box                               |
-| `--writer-ko-fill`     | `#fff4f5`                                                                                                                                                               | colour | the surface's writer pill and box                               |
-| `--writer-ko-ink`      | `#9c2a41`                                                                                                                                                               | colour | the surface's writer pill and box                               |
+| `--plansync-synced`    | `#23805a`                                                                                                                                                               | colour | the planning sync's pill and box                                |
+| `--plansync-pending`   | `#2f6fb5`                                                                                                                                                               | colour | the planning sync's pill and box                                |
+| `--plansync-offline`   | `#8b909c`                                                                                                                                                               | colour | the planning sync's pill and box                                |
+| `--plansync-blocked`   | `#c03552`                                                                                                                                                               | colour | the planning sync's pill and box                                |
+| `--plansync-ko-fill`   | `#fff4f5`                                                                                                                                                               | colour | the planning sync's pill and box                                |
+| `--plansync-ko-ink`    | `#9c2a41`                                                                                                                                                               | colour | the planning sync's pill and box                                |
 | `--paper`              | `#fffefb`                                                                                                                                                               | colour | the Costs receipt's paper, lines and ink                        |
 | `--paper-line`         | `#efefe9`                                                                                                                                                               | colour | the Costs receipt's paper, lines and ink                        |
 | `--paper-rule`         | `#d9dbe0`                                                                                                                                                               | colour | the Costs receipt's paper, lines and ink                        |
@@ -718,7 +718,7 @@ mode switch follows the window's 760px):
 - Handed back, it shows `findings ready` (`state.findings`), its own state with the ring-and-lines
   icon; it has no colour of its own and takes the working one (blue), as its STATUS dot does.
 - Accepted (`order accept`), it ends `done` (`state.done`), never merged or dropped, with the
-  square-and-check icon (the CR board pane's ☑️); it takes the merged colour, and on Home's meter
+  square-and-check icon (Chantier Pane's ☑️); it takes the merged colour, and on Home's meter
   merged's shade, as findings ready takes ready's. The kanban's dropped fold counts it apart
   (`batch.fold_done`), and the event line says it was accepted with no PR (`ev.accepted`). It sits in
   the batch Kanban's `3-done` column with the merged CRs, after them (it has no `merged_at`), under
@@ -966,7 +966,7 @@ key too. While it stands (`model/newer.js`'s `frozen`), the write controls are d
 "New" button, the selection bar's send, group and label (open and clear stay), card and group
 dragging, ungroup, "Declare the batch", the journal's rescan, the file editor's "Edit" and "Save",
 the Configuration page's fields and "Save", and the Griller's "Send" (Stop and End stay, as do the
-writer's sync, the costs' recompute and the Inbox's own actions, which write nothing on the board).
+the planning sync's button, the costs' recompute and the Inbox's own actions, which write nothing on the board).
 A disabled button is faded with the default cursor. The server refuses those writes whatever the
 page shows. Tokens only, no new one.
 

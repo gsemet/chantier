@@ -1,4 +1,4 @@
-"""`chantier sync`: the surface's writer, read-only; `sync now` asks it for a cycle at once and
+"""`chantier sync`: the planning sync, read-only; `sync now` asks it for a cycle at once and
 waits for its end (the spec's C.9)."""
 
 from __future__ import annotations
@@ -7,12 +7,12 @@ import argparse
 import time
 from typing import Any
 
-from chantier.commands.writer_line import entry, line
+from chantier.commands.plansync_line import entry, line
 from chantier.core import clock
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
-from chantier.hub import lock
-from chantier.writer import lines
+from chantier.forge import lock
+from chantier.plansync import lines
 
 WAIT_S = 10.0
 STEP_S = 0.2
@@ -29,7 +29,8 @@ def _state(repo: Repo) -> list[str]:
 
 
 def _after(found: dict[str, Any], touched: str) -> bool:
-    """Whether the writer's last cycle ended at or after the touch (stamps are whole seconds)."""
+    """Whether the planning sync's last cycle ended at or after the touch (stamps are whole
+    seconds)."""
     return str(found.get("last_cycle") or "") >= touched
 
 

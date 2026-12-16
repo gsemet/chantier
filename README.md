@@ -10,8 +10,8 @@ Driver per CR runs its workers (coder, inspector, verifier...) in the CR's own w
 pull request that you merge. The `chantier` CLI keeps the record (orders, asks, waits, leases, the
 seat) and the rails: it refuses a step out of turn and advises the next one, but never decides a
 merge; the agents judge. The steering session wakes on a timer (the steering wake) and, where the
-host runs one, on a watcher's events (a merge, a red CI, a PR in conflict, a write on the board).
-To see all of it from outside, without asking an agent, open the board
+host runs one, on a watcher's events (a merge, a red CI, a PR in conflict, a write on the Chantier Board).
+To see all of it from outside, without asking an agent, open Chantier Web
 ([seeing it from outside](#seeing-it-from-outside)).
 
 - **Change Requests beside your tracker.** A Change Request (CR) is one more level over your
@@ -69,10 +69,10 @@ session.
 
 ![How chantier works, in direct mode](docs/how-chantier-works-simple-direct.svg)
 
-The plugin ships a Claude Code mod (`/chantier-board`) that shows the CR board right beside your
-session in Claude Code (not available in Remote Control; see [boards](docs/boards.md)).
+The plugin ships a Claude Code mod (`/chantier-pane`) that shows Chantier Pane right beside your
+session in Claude Code (not available in Remote Control; see [views](docs/views.md)).
 
-![A direct batch: the Chief of Staff's transcript, its Drivers and a Verifier in the Background tasks, and the CR board](docs/direct-mode-session.png)
+![A direct batch: the Chief of Staff's transcript, its Drivers and a Verifier in the Background tasks, and Chantier Pane](docs/direct-mode-session.png)
 
 A direct batch: the Drivers run straight from the current session.
 
@@ -85,32 +85,31 @@ the running batch and waits for a free slot.
 
 ## Seeing it from outside
 
-The board shows what the agents are doing with no question asked of any of them: the batch and each
+The views show what the agents are doing with no question asked of any of them: the batch and each
 CR's state, round and cost; what waits for you (Notifications: a question, an approval, a PR to
 merge, a blocked CR); the PRs as the forge says they are; the backlog and the grill; the costs and
-the history of the batches. Four ways show it:
+the history of the batches. Four ways show it, served by the Chantier Board (`chantier board`):
 
-- **The web board**, `chantier serve`, which `chantier webui` starts when none runs and whose link
-  it prints. Every view is in [the web board](docs/web-board.md).
-- **The pane in Claude Code**, read-only, `/chantier-board`. It is a Claude Code mod, so it is in
+- **Chantier Web**, which `chantier web` opens: it starts the Chantier Board when none runs and prints the page's link. Every view is in [Chantier Web](docs/chantier-web.md).
+- **Chantier Pane**, in Claude Code, read-only, `/chantier-pane`. It is a Claude Code mod, so it is in
   Claude Code only (nothing of it on Copilot), and it is not shown in a Remote Control view
-  ([boards](docs/boards.md)).
-- **The terminal view**, `chantier live`, which watches one to four running boards.
+  ([views](docs/views.md)).
+- **Chantier Live**, `chantier live`, the terminal view, which watches one to four running Chantier Boards.
 - **The progress report**, `/chantier:status`, in any session: the table of the CRs, their state,
   their PR and the cost.
 
-The board is a window, not a control surface. It reads the planning folder and reads the forge,
+The views are a window, not a control surface. The Chantier Board reads the planning folder and reads the forge,
 read-only, with your own `gh` or `glab`; it writes only in the backlog (a new idea, triage between
 the inbox, the priorities, the next batch and the running batch's mark, labels, groups, a backlog
 item's Markdown) and in the
 project's configuration. It never touches a batch and sends no agent a message: you answer, approve
-and merge in your session. The board's Grill button is not shown in this version.
+and merge in your session. Chantier Web's Grill button is not shown in this version.
 
-![The web board: a batch in stack mode, its CRs in the Kanban tab by stage, the PRs to review and the drafts](docs/web-board/batch-pc.png)
+![Chantier Web: a batch in stack mode, its CRs in the Kanban tab by stage, the PRs to review and the drafts](docs/chantier-web/batch-pc.png)
 
-*The web board with a batch running, on a made-up project.* It updates live, and it is one client
-of the server's published API ([server API](docs/server-api.md)), which a script or another app can
-use too ([the server, drawn](docs/surface-server.svg)). It serves this machine by default, and your
+*Chantier Web with a batch running, on a made-up project.* It updates live, and it is one client
+of the Chantier Board's published API ([server API](docs/server-api.md)), which a script or another app can
+use too ([the Board, drawn](docs/chantier-board.svg)). It serves this machine by default, and your
 phone or any device of the local network once you open it to the network, behind two keys: a
 private one that reads and acts, and a public one that only reads, so a read-only link can be
 shared.
@@ -189,7 +188,7 @@ its spec-writer:
 There is no special mode: a batch's last CR leads to the ordinary pause, then the retro and the
 close offer. Until your `close`, the paused batch is still the running batch, and a CR placed in
 `1-pending` starts it again at the next `take`. A batch opened with no CR is an ordinary paused
-batch that waits for its CRs in `1-pending`. On the board, the backlog page's last column holds the
+batch that waits for its CRs in `1-pending`. On Chantier Web, the backlog page's last column holds the
 same choice: "Current batch" over "Next batch".
 
 ## What a batch costs
@@ -396,10 +395,10 @@ Talk to the Chief of Staff in plain language:
 
 ## More
 
-- [Boards](docs/boards.md): the CR board and the web board.
-- [The web board](docs/web-board.md): every view, with pictures taken from the real board.
-- [The server's API](docs/server-api.md): protocol 1, over a WebSocket and over HTTP, for any client.
-- [The live terminal view](docs/boards.md#the-live-terminal-view): `chantier live`, a running board watched in the terminal.
+- [Views](docs/views.md): Chantier Pane, Chantier Web and Chantier Live.
+- [Chantier Web](docs/chantier-web.md): every view, with pictures taken from the real page.
+- [The Board's API](docs/server-api.md): protocol 1, over a WebSocket and over HTTP, for any client.
+- [Chantier Live](docs/views.md#chantier-live): `chantier live`, a running Chantier Board watched in the terminal.
 - [Your gates](docs/gates.md): the fast gate and the long gate you declare in your `AGENTS.md`, and whose command `chantier.yaml` holds.
 - [Configuring a project](docs/configuring-a-project.md): where a project's settings live, and listening to your `/chantier` comments on GitHub issues.
 - [Your own agents and models](docs/agents-and-models.md): which agent and model each role runs.

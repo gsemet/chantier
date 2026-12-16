@@ -5,7 +5,7 @@ from __future__ import annotations
 from chantier.commands.registry import NO_BATCH, OWN_PROJECT, Subparsers, add_command
 
 LOGIN = (
-    "log in to a chantier server (the link `chantier webui` prints): afterwards every command "
+    "log in to a Chantier Board (the link `chantier web` prints): afterwards every command "
     "for the projects named runs on that server; with no link, list the profiles; "
     "--profile NAME names the profile (default `default`)"
 )

@@ -1,4 +1,4 @@
-// Tests of the CR board. Nothing sits beneath the plugin in a test: the hooks here
+// Tests of the Chantier Pane. Nothing sits beneath the plugin in a test: the hooks here
 // stand for the engine, so the file system, the process and the session's folder are fakes.
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
@@ -12,9 +12,9 @@ const CR_DIR = `${ROOT}/.agents/changes/4-batch/2-actives/01-first`
 const PANE = {
   plugin: 'chantier',
   component: 'Pane',
-  requestId: 'cr-board',
+  requestId: 'chantier-pane',
   props: {
-    title: 'CR board',
+    title: 'Chantier Pane',
     isFocused: false,
     bodyColumns: 40,
     placement: 'dock',
@@ -150,7 +150,7 @@ function world(on: On, cwd = ROOT) {
   }))
   on('command.register', (_, e) => {
     calls.register.push(e)
-    return { value: { command: 'chantier-board' } }
+    return { value: { command: 'chantier-pane' } }
   })
   on('ui.open', () => {
     calls.open += 1
@@ -162,7 +162,7 @@ function world(on: On, cwd = ROOT) {
     isOpen = false
     return { value: undefined }
   })
-  on('ui.panes', () => ({ value: isOpen ? [{ id: 'cr-board', title: 'CR board', isShown: true, isFocused: false, isPlaced: true }] : [] }))
+  on('ui.panes', () => ({ value: isOpen ? [{ id: 'chantier-pane', title: 'Chantier Pane', isShown: true, isFocused: false, isPlaced: true }] : [] }))
 
   return {
     calls,
@@ -191,10 +191,10 @@ function world(on: On, cwd = ROOT) {
 }
 
 const runBoard = ($: Engine) =>
-  $.command.run({ command: 'chantier-board', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
-// Opens the pane with `/chantier-board` (a shown pane is closed, then opened again), the only way it opens.
+  $.command.run({ command: 'chantier-pane', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
+// Opens the pane with `/chantier-pane` (a shown pane is closed, then opened again), the only way it opens.
 const openBoard = async ($: Engine) => {
-  if ((await runBoard($)).text === 'CR board closed.') await runBoard($)
+  if ((await runBoard($)).text === 'Chantier Pane closed.') await runBoard($)
 }
 const board = ($: Engine) => $.ui.mount({ ...PANE, surface: 'terminal' })
 const words = async (ui: any) =>
@@ -216,17 +216,17 @@ for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:griller', '
   })
 }
 
-test('/chantier-board opens the pane, then closes it', async ($, on) => {
+test('/chantier-pane opens the pane, then closes it', async ($, on) => {
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index())
-  const run = () => $.command.run({ command: 'chantier-board', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
+  const run = () => $.command.run({ command: 'chantier-pane', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
 
   expect((await run()).text).toBe(
-    'CR board opened on the machine running this session; a Remote Control view does not show it.',
+    'Chantier Pane opened on the machine running this session; a Remote Control view does not show it.',
   )
   expect(w.calls.open).toBe(1)
-  expect((await run()).text).toBe('CR board closed.')
+  expect((await run()).text).toBe('Chantier Pane closed.')
   expect(w.calls.close).toBe(1)
 })
 
@@ -237,6 +237,10 @@ test('the command is registered immediate, to run during a turn', async ($, on) 
   await $.session.start({ source: 'startup', cwd: ROOT } as any)
   expect(w.calls.register).toHaveLength(1)
   expect(w.calls.register[0].immediate).toBe(true)
+  // the pane is `/chantier-pane`, titled "Chantier Pane"; the older command is not registered
+  expect(w.calls.register[0].name).toBe('chantier-pane')
+  expect(w.calls.register.map((r: any) => r.name)).not.toContain('chantier-board')
+  expect(JSON.stringify(w.calls.register)).not.toContain('CR board')
 })
 
 test('a session in a worktree reads the main checkout', async ($, on) => {
@@ -469,7 +473,7 @@ test('a closed pane runs no timer', async ($, on) => {
   const w = world(on)
   w.put(INDEX, index())
   await openBoard($)
-  await $.command.run({ command: 'chantier-board', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
+  await $.command.run({ command: 'chantier-pane', args: '', origin: { kind: 'plugin', name: 'test' }, presentation: { isFullscreen: false, columns: 80 } })
   const before = w.calls.stat.length
 
   await clock.advance(120000)
@@ -1617,17 +1621,18 @@ test('a guard that throws lets the call pass, with the note', async ($, on) => {
 const merged = (cr: string, usd: number | null, when: string) => ({
   cr, title: `${cr} merged title`, state: 'merged', batch: 'demo', pr: `https://forge.example/pr/${cr.slice(3)}`, cost_usd: usd, when, path: `4-batch/3-done/${cr}`,
 })
+const BOARD_JSON = `${ROOT}/.git/chantier/board.json`
 const SERVER_JSON = `${ROOT}/.git/chantier/server.json`
 const KEY = 'private-key-aaaa'
 const READ_KEY = 'public-key-bbbb'
 const services = (over = {}) => ({
   at: '2026-11-06T09:30:00Z',
-  server: {
+  board: {
     pid: 4242, version: '0.15.1', source: '/x', started: '2026-11-06T08:00:00Z', host: '0.0.0.0', port: 8765,
     url: 'http://192.168.1.5:8765/', local_url: 'http://127.0.0.1:8765/', build_note: null,
   },
-  hub: { pid: 4242, version: '0.15.1', started: '2026-11-06T08:00:00Z', idle: false },
-  writer: { pid: 4242, state: 'synced', text: '' },
+  forge: { pid: 4242, version: '0.15.1', started: '2026-11-06T08:00:00Z', idle: false },
+  plansync: { pid: 4242, state: 'synced', text: '' },
   watchers: ['sess-1'],
   ...over,
 })
@@ -1746,43 +1751,43 @@ test('Backlog, Merged and Services are folded by default, and Backlog says how m
   const ui = await board($)
   expect(await label(ui, 'fold-backlog')).toContain('Backlog (3, 2 ready)')
   for (const k of ['fold-backlog', 'fold-merged', 'fold-services']) expect(await label(ui, k)).toContain('▸')
-  expect(await label(ui, 'fold-services')).toContain('Services (server running, watcher running)')
-  expect(await words(ui)).not.toContain('Server: running')
+  expect(await label(ui, 'fold-services')).toContain('Services (Board running, watcher running)')
+  expect(await words(ui)).not.toContain('Board: running')
   await ui.unmount()
 })
 
-test("the Services fold shows the server, the hub, the writer and this session's watcher, as of a snapshot age", async ($, on) => {
+test("the Services fold shows the Board, the forge reader, the planning sync and this session's watcher, as of a snapshot age", async ($, on) => {
   mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
   const w = world(on)
-  w.put(INDEX, index({ services: services({ server: { ...services().server, build_note: 'server runs another build of chantier 0.15.1 (/y)' } }) }))
+  w.put(INDEX, index({ services: services({ board: { ...services().board, build_note: 'board runs another build of chantier 0.15.1 (/y)' } }) }))
   await openBoard($)
   const ui = await board($)
   await openServices(ui)
   const text = await words(ui)
   expect(text).toContain('As of 30 min ago')
-  expect(text).toContain('Server: running, PID 4242, chantier 0.15.1, server runs another build of chantier 0.15.1 (/y), http://192.168.1.5:8765/')
-  expect(text).toContain('Hub: running, PID 4242')
-  expect(text).toContain('Writer: synced, PID 4242')
+  expect(text).toContain('Board: running, PID 4242, chantier 0.15.1, board runs another build of chantier 0.15.1 (/y), http://192.168.1.5:8765/')
+  expect(text).toContain('Forge reader: running, PID 4242')
+  expect(text).toContain('Planning sync: synced, PID 4242')
   expect(text).toContain('Watcher: running for this session')
   await ui.unmount()
 
-  w.put(INDEX, index({ services: services({ server: null, hub: null, writer: null, watchers: ['other'] }) }))
+  w.put(INDEX, index({ services: services({ board: null, forge: null, plansync: null, watchers: ['other'] }) }))
   await openBoard($)
   const again = await board($)
-  expect(await label(again, 'fold-services')).toContain('Services (server off, watcher other session)')
+  expect(await label(again, 'fold-services')).toContain('Services (Board off, watcher other session)')
   await openServices(again)
   const off = await words(again)
-  expect(off).toContain('Server: not running')
+  expect(off).toContain('Board: not running')
   expect(off).toContain('Watcher: running for another session (other)')
   expect(await links(again)).toEqual([])
   await again.unmount()
 })
 
-test('the board links carry the keys read from server.json, each named; no read_key gives the private link alone', async ($, on) => {
+test('the board links carry the keys read from board.json, each named; no read_key gives the private link alone', async ($, on) => {
   mock.clock(on)
   const w = world(on)
   w.put(INDEX, index({ services: services() }))
-  w.put(SERVER_JSON, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
+  w.put(BOARD_JSON, { key: KEY, read_key: READ_KEY, board: { pid: 1 } })
   await openBoard($)
   const ui = await board($)
   await openServices(ui)
@@ -1798,7 +1803,7 @@ test('the board links carry the keys read from server.json, each named; no read_
   expect(text).not.toContain('No key could be read')
   await ui.unmount()
 
-  w.put(SERVER_JSON, { key: KEY })
+  w.put(BOARD_JSON, { key: KEY, board: { pid: 1 } })
   await openBoard($)
   const alone = await board($)
   await openServices(alone)
@@ -1807,10 +1812,53 @@ test('the board links carry the keys read from server.json, each named; no read_
   await alone.unmount()
 })
 
-test('with no readable server.json the links carry no key and one line says so', async ($, on) => {
+test("an index and a git folder of an older build (server, hub, writer; server.json) are read as the new ones", async ($, on) => {
+  mock.clock(on, { now: Date.parse('2026-11-06T10:00:00Z') })
+  const w = world(on)
+  const { board: b, forge, plansync, ...rest } = services()
+  w.put(INDEX, index({ services: { ...rest, server: b, hub: forge, writer: plansync } }))
+  w.put(SERVER_JSON, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
+  await openBoard($)
+  const ui = await board($)
+  await openServices(ui)
+  const text = await words(ui)
+  expect(text).toContain('Board: running, PID 4242')
+  expect(text).toContain('Forge reader: running, PID 4242')
+  expect(text).toContain('Planning sync: synced, PID 4242')
+  expect(await links(ui)).toContain(`http://192.168.1.5:8765/?k=${KEY}`)
+  await ui.unmount()
+})
+
+test('a board.json that holds no key falls through to the server.json of an older build', async ($, on) => {
   mock.clock(on)
   const w = world(on)
-  w.put(INDEX, index({ services: services({ server: { ...services().server, local_url: null } }) }))
+  w.put(INDEX, index({ services: services() }))
+  w.put(SERVER_JSON, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
+  w.put(BOARD_JSON, { board: { pid: 1 } })
+  await openBoard($)
+  const ui = await board($)
+  await openServices(ui)
+  expect(await links(ui)).toContain(`http://192.168.1.5:8765/?k=${KEY}`)
+  await ui.unmount()
+})
+
+test('the newer of board.json and server.json is the one read, as the CLI reads it', async ($, on) => {
+  mock.clock(on)
+  const w = world(on)
+  w.put(INDEX, index({ services: services() }))
+  w.put(BOARD_JSON, { key: 'new-key-from-board-json', board: { pid: 1 } })
+  w.put(SERVER_JSON, { key: KEY, server: { pid: 1 } }) // written after: an older build still ran
+  await openBoard($)
+  const ui = await board($)
+  await openServices(ui)
+  expect(await links(ui)).toContain(`http://192.168.1.5:8765/?k=${KEY}`)
+  await ui.unmount()
+})
+
+test('with no readable board.json the links carry no key and one line says so', async ($, on) => {
+  mock.clock(on)
+  const w = world(on)
+  w.put(INDEX, index({ services: services({ board: { ...services().board, local_url: null } }) }))
   await openBoard($)
   const ui = await board($)
   await openServices(ui)
@@ -1818,7 +1866,7 @@ test('with no readable server.json the links carry no key and one line says so',
   expect(await words(ui)).toContain('No key could be read')
   await ui.unmount()
 
-  w.put(SERVER_JSON, 'not json')
+  w.put(BOARD_JSON, 'not json')
   await openBoard($)
   const bad = await board($)
   await openServices(bad)
@@ -2004,7 +2052,7 @@ test("the surface's board keys are read from the surface's git folder", async ($
   const w = world(on, STUDIO)
   studio(w)
   surfaceAt(w, SURFACE, 'git@github.com:o/surface.git', { services: services() })
-  w.put(`${SURFACE}/.git/chantier/server.json`, { key: KEY, read_key: READ_KEY, server: { pid: 1 } })
+  w.put(`${SURFACE}/.git/chantier/board.json`, { key: KEY, read_key: READ_KEY, board: { pid: 1 } })
 
   await openBoard($)
   const ui = await board($)

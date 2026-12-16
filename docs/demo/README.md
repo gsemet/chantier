@@ -1,8 +1,8 @@
 # The demo planning surface
 
 A fictional planning surface, kept in the repository for one purpose: `just docs-screenshots`
-copies it to a temporary folder, starts the web board on the copy and takes the screenshots of
-`docs/web-board/`, or, for a PR's before and after (`just docs-screenshots-pr`), the pictures of the
+copies it to a temporary folder, starts Chantier Web on the copy and takes the screenshots of
+`docs/chantier-web/`, or, for a PR's before and after (`just docs-screenshots-pr`), the pictures of the
 views the PR changes. Nothing else reads it.
 
 - It is **not** a planning folder of this repository: chantier's own planning is `.agents/changes/`.
@@ -20,5 +20,5 @@ views the PR changes. Nothing else reads it.
 
 The record files a running batch keeps (`batch.json`, `events.jsonl`, `seat.json`) are kept here
 too, in the format the server reads. The capture script adds what git does not hold: it initialises
-a git repository in its copy, with a bare repository as its origin, so that the surface server's
-writer has an upstream and the board's pill has a fixed state to draw (`synced`).
+a git repository in its copy, with a bare repository as its origin, so that the Chantier Board's
+planning sync has an upstream and the board's pill has a fixed state to draw (`synced`).

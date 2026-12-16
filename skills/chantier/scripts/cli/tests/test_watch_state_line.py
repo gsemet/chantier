@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from test_watch_foreman import BATCH, FM, watcher
 
-from chantier.hub.watch import EVENTS, IDLE, SEAT
+from chantier.forge.watch import EVENTS, IDLE, SEAT
 from chantier.status.state_line import STATE
 
 CRS: list[dict[str, Any]] = [

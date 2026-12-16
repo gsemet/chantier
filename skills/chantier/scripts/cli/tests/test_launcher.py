@@ -207,7 +207,7 @@ OUTDATED = (1, "", "Would install 1 package\nThe environment is outdated; run `u
         ([OUTDATED, "listing:", (0, "", "Installed 1 package")], "synced", (0, True)),
         (
             [OUTDATED, "listing:board"],
-            "sync pending: held by PID 10 serve chantier, PID 30 serve chantier (started by webui)",
+            "sync pending: held by PID 10 board chantier, PID 30 board chantier (started by web)",
             (0, False),
         ),
         (
@@ -230,9 +230,9 @@ def test_the_checked_sync_names_the_holders_and_never_syncs_past_them(
     code, synced = result
     root = world / "with space" / "dev"
     board = [
-        (10, 2, 'chantier.exe" --project "C:/s/projects/chantier" serve --seat abc --ui none'),
-        (20, 10, 'python.exe" chantier serve'),
-        (30, 2, 'chantier.exe" --project chantier serve --stop-idle'),
+        (10, 2, 'chantier.exe" --project "C:/s/projects/chantier" board --seat abc --ui none'),
+        (20, 10, 'python.exe" chantier board'),
+        (30, 2, 'chantier.exe" --project chantier board --stop-idle'),
     ]
     filled = [
         (0, _listing(root, board if a == "listing:board" else []), "") if isinstance(a, str) else a

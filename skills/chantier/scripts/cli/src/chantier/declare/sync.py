@@ -11,7 +11,9 @@ def register(sub: Subparsers) -> None:
         sub,
         "sync",
         "chantier.commands.sync:sync",
-        "the surface's writer: show its state, or `now` to ask for a cycle at once",
+        "the planning sync: show its state, or `now` to ask for a cycle at once",
         NO_BATCH,
     )
-    s.add_argument("action", nargs="?", choices=["now"], help="now: wake the writer and wait")
+    s.add_argument(
+        "action", nargs="?", choices=["now"], help="now: wake the planning sync and wait"
+    )

@@ -1,7 +1,7 @@
-"""What a new `chantier serve` needs of a server it did not start: the command that stops it
-and the PID of one that listens on a port. The surface server's own record is its `server` entry
-of `chantier/server.json` (`hub/state.py`): one server serves a planning surface (or a
-repository), and a new `serve` reads that entry before it binds anything."""
+"""What a new `chantier board` needs of a server it did not start: the command that stops it
+and the PID of one that listens on a port. The Chantier Board's own record is its `board` entry
+of `chantier/board.json` (`forge/state.py`): one Board serves a planning surface (or a
+repository), and a new `board` reads that entry before it binds anything."""
 
 from __future__ import annotations
 
@@ -15,18 +15,19 @@ def stop_command(pid: int) -> str:
 
 
 def silent_text(run: dict[str, Any]) -> str:
-    """The sentence for a live-recorded board that does not answer, said alike by a new `serve`
+    """The sentence for a live-recorded board that does not answer, said alike by a new `board`
     and by a watcher."""
     return (
         f"a chantier board {run.get('version')} (PID {run['pid']}) holds this surface at "
         f"{run['host']}:{run['port']} and does not answer: stop it "
-        f"({stop_command(run['pid'])}), then run serve again"
+        f"({stop_command(run['pid'])}), then run board again"
     )
 
 
 def find_pid(port: int) -> int | None:
-    """The PID of this user's `chantier serve` process (or an older build's `chantier board`)
-    that listens on the port, if any."""
+    """The PID of this user's `chantier board` process (or an older build's `serve` or `board
+    serve`) that
+    listens on the port, if any."""
     import psutil
 
     try:

@@ -1,4 +1,4 @@
-// The contract of the CR board mod (hooks/register.tsx): the shapes of the
+// The contract of the Chantier Pane mod (hooks/register.tsx): the shapes of the
 // STATUS.json files it reads and of the state it keeps. Self-contained: no import.
 
 /** A CR's long gate, as `status/gate.py` builds it: the same words on every surface. */
@@ -92,26 +92,34 @@ export type ChantierPast = {
   path: string
 }
 
+/** The Chantier Board's entry of the services snapshot. */
+export type BoardService = {
+  pid: number
+  version: string
+  source: string
+  started: string
+  host: string
+  port: number
+  /** The board's address, with no key. */
+  url: string
+  /** Its 127.0.0.1 form when it differs; else null. */
+  local_url: string | null
+  /** Set when the Board runs another version or build than the CLI that wrote the index; else null. */
+  build_note: string | null
+}
+
 /** A snapshot of this machine's chantier processes for the planning surface, taken when the CLI wrote the index. It holds no key. */
 export type ChantierServices = {
   /** UTC time of the snapshot. */
   at: string
-  server: {
-    pid: number
-    version: string
-    source: string
-    started: string
-    host: string
-    port: number
-    /** The board's address, with no key. */
-    url: string
-    /** Its 127.0.0.1 form when it differs; else null. */
-    local_url: string | null
-    /** Set when the server runs another version or build than the CLI that wrote the index; else null. */
-    build_note: string | null
-  } | null
-  hub: { pid: number; version: string; started: string; idle?: boolean } | null
-  writer: { pid: number; state: string; text?: string } | null
+  /** The Chantier Board (an index written by an older build holds it as `server`, `hub`, `writer`). */
+  board: BoardService | null
+  forge: { pid: number; version: string; started: string; idle?: boolean } | null
+  plansync: { pid: number; state: string; text?: string } | null
+  /** The keys an older CLI wrote; read only when the new key is absent. */
+  server?: BoardService | null
+  hub?: { pid: number; version: string; started: string; idle?: boolean } | null
+  writer?: { pid: number; state: string; text?: string } | null
   /** The sessions that held a watcher lock of this project at the snapshot. */
   watchers: string[]
 }

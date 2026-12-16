@@ -20,7 +20,7 @@ from chantier.core import clock
 from chantier.core import repo as repo_module
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 from chantier.playbook import config, limits
 
 FOUND_MIN = 6

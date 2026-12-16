@@ -21,9 +21,9 @@ from chantier.board import griller_host as gh
 from chantier.board.projects import Project, project_name
 from chantier.commands.permissions import rule_matches
 from chantier.core.repo import Repo
+from chantier.forge import journal
+from chantier.forge import state as forge_state
 from chantier.host_rows import load_rows
-from chantier.hub import journal
-from chantier.hub import state as hub_state
 
 REAL_COMMAND = griller.command
 STANDIN = Path(__file__).with_name("griller_standin.py")
@@ -173,8 +173,8 @@ def test_the_other_refusals_come_in_their_order(
     monkeypatch.setenv("CHANTIER_HOST", "copilot")
     assert griller.NOT_PROVED_COPILOT in _refused(w, "idea", "").text  # the host before the text
     monkeypatch.setenv("CHANTIER_HOST", "claude")
-    hub_state.modify(repo.git_dir, lambda data: data.pop(hub_state.WRITER, None))
-    assert "writer: " in _refused(w, "idea").text  # a surface's writer not running
+    forge_state.modify(repo.git_dir, lambda data: data.pop(forge_state.PLANSYNC, None))
+    assert "planning sync: " in _refused(w, "idea").text  # a planning sync not running
     live_writer(repo.git_dir)
     w.reg._turn = ("other", "thing", "now", threading.Thread())  # one runs, on another item
     busy = _refused(w, "idea")

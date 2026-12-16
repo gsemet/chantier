@@ -2,7 +2,8 @@
 
 In a batch the waits are the CR entry's (`batch.json`); on a backlog CR they are the folder's
 `waits.json`, written through the store. A wait changes no rule: it is a fact `status`, `handoff`,
-the board and the forge hub read. The hub only signals a wait met (`wait-cleared@1`); the steering
+the board and the forge reader read. The forge reader only signals a wait met (`wait-cleared@1`);
+the steering
 session clears it."""
 
 from __future__ import annotations
@@ -107,13 +108,14 @@ def outside_line(repo: Repo, d: BatchRecord, w: dict[str, Any]) -> str | None:
     if not link or w["type"] not in waits.FORGE_TYPES:
         return None
     from chantier import connectors  # noqa: PLC0415 - slow import
-    from chantier.hub import waits as hub_waits  # noqa: PLC0415 - slow import
+    from chantier.forge import waits as forge_waits  # noqa: PLC0415 - slow import
 
-    reference, connector = hub_waits.batch_place(d, repo), connectors.connector_for(link)
+    reference, connector = forge_waits.batch_place(d, repo), connectors.connector_for(link)
     if reference is None or connector is None or connector.place(link) == reference:
         return None
     return (
-        f"{w['id']} {w['type']}: {link} is not in the batch's repository: the hub does not "
+        f"{w['id']} {w['type']}: {link} is not in the batch's repository: the forge reader does "
+        f"not "
         "read it; clear it by hand"
     )
 
@@ -337,9 +339,9 @@ def _backlog_line(repo: Repo, folder: Path) -> str | None:
     mine = waits.open_of(found or [])
     if not mine:
         return None
-    from chantier.hub import waits as hub_waits  # noqa: PLC0415 - slow import
+    from chantier.forge import waits as forge_waits  # noqa: PLC0415 - slow import
 
-    parts = [what(w) + (GITLAB_NOTE if hub_waits.gitlab_unproved(w) else "") for w in mine]
+    parts = [what(w) + (GITLAB_NOTE if forge_waits.gitlab_unproved(w) else "") for w in mine]
     return f"{repo.rel(folder)} waits for: " + "; ".join(parts)
 
 

@@ -1,5 +1,6 @@
 """The watcher that runs through several events (`watch --stream`) and its idle end, which waits
-for no batch in flight: the same batch the forge hub follows (`batch_prs.followed_batch`). No test
+for no batch in flight: the same batch the forge reader follows (`batch_prs.followed_batch`). No
+test
 sleeps: the watcher is driven with an injected monotonic time."""
 
 from __future__ import annotations
@@ -16,12 +17,12 @@ from chantier import __version__
 from chantier.board.seats import SEAT_CHECK_S
 from chantier.clients.tui.link import Linked
 from chantier.core.repo import Repo
-from chantier.hub import autostart, batch_prs, journal, watch_lines
-from chantier.hub import times as hub_times
-from chantier.hub.autostart import watch_command
-from chantier.hub.lines import STALE_CYCLES
-from chantier.hub.watch import END, EVENTS, IDLE, RETRY_S, SEAT, Watch
-from chantier.hub.watch_reads import Rules
+from chantier.forge import autostart, batch_prs, journal, watch_lines
+from chantier.forge import times as forge_times
+from chantier.forge.autostart import watch_command
+from chantier.forge.lines import STALE_CYCLES
+from chantier.forge.watch import END, EVENTS, IDLE, RETRY_S, SEAT, Watch
+from chantier.forge.watch_reads import Rules
 from chantier.plugin_files import cli_command
 
 IDLE_S = 30  # the idle end the test times give (`<cycle>:<quiet>:<idle_end>`)
@@ -101,7 +102,7 @@ def test_a_net_ask_that_fails_once_the_seat_moved_holds_no_line(
 ) -> None:
     monkeypatch.setattr(autostart, "session_key", lambda: "abc-1")
     found = Repo.find()
-    board = served(found)  # no hub entry: its read is stale, so a wake's net asks
+    board = served(found)  # no forge reader entry: its read is stale, so a wake's net asks
     w = Watch(found, 0, __version__, Rules(stream=stream), board)
     spacing = STALE_CYCLES * CYCLE  # from the start to the first ask, then between two asks
     asks = [spacing, 2 * spacing] if earlier else [spacing]
@@ -175,10 +176,12 @@ FLIGHTS: list[Any] = [
 def test_the_idle_end_waits_for_no_batch_in_flight(
     repo: Path, monkeypatch: pytest.MonkeyPatch, status: str | None, crs: str, flying: bool
 ) -> None:
-    monkeypatch.setenv(hub_times.TEST_ENV, f"{CYCLE:g}:{QUIET:g}:{IDLE_S}")
+    monkeypatch.setenv(forge_times.TEST_ENV, f"{CYCLE:g}:{QUIET:g}:{IDLE_S}")
     write_status(repo, status, paused_crs(crs))
     found = Repo.find()
-    assert (batch_prs.followed_batch(found) is not None) == flying  # the hub follows it too
+    assert (
+        batch_prs.followed_batch(found) is not None
+    ) == flying  # the forge reader follows it too
     w = Watch(found, 0, __version__, board=served(found))
     ended = next((t for t in range(5 * IDLE_S) if w.poll(float(t))), None)
     w.close()
@@ -192,7 +195,7 @@ def test_the_idle_end_waits_for_no_batch_in_flight(
 def test_the_idle_end_counts_from_the_last_moment_a_batch_was_in_flight(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(hub_times.TEST_ENV, f"{CYCLE:g}:{QUIET:g}:{IDLE_S}")
+    monkeypatch.setenv(forge_times.TEST_ENV, f"{CYCLE:g}:{QUIET:g}:{IDLE_S}")
     write_status(repo, "running")
     found = Repo.find()
     w = Watch(found, 0, __version__, board=served(found))

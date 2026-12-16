@@ -1,6 +1,7 @@
 """The journal's published types (`name@N`): the shipped schemas against the models, the recipe's
-merge, the formats the models fix, the writer's refusals and duplicate rule per type, and the
-reading of lines no writer produces any more or yet (versions 0 and 1, an unknown type, a refused
+merge, the formats the models fix, the planning sync's refusals and duplicate rule per type, and the
+reading of lines no planning sync produces any more or yet (versions 0 and 1, an unknown type, a
+refused
 payload). The prepared cases are named as such: the shipped file and the writers cannot make them.
 """
 
@@ -15,10 +16,10 @@ from batch_helpers import changes, open_batch
 from conftest import Chantier
 
 from chantier.core.repo import Repo
-from chantier.hub import journal, schemas
-from chantier.hub.watch_reads import once
+from chantier.forge import journal, schemas
+from chantier.forge.watch_reads import once
 
-SHIPPED = Path(__file__).resolve().parents[1] / "src" / "chantier" / "hub" / "schemas.json"
+SHIPPED = Path(__file__).resolve().parents[1] / "src" / "chantier" / "forge" / "schemas.json"
 HEAD = ["v", "seq", "t", "type", "source", "audience"]
 MERGED = schemas.PUBLISHED["merged@1"].example
 RED = schemas.PUBLISHED["checks-red@1"].example
@@ -147,16 +148,16 @@ def test_every_published_type_appends_in_order_refuses_a_bad_payload_and_keeps_i
     found = Repo.find()
     path = changes(repo) / journal.FILE
     event = {"type": name, **entry.example}
-    (one,) = journal.append(found, [event], "hub")
+    (one,) = journal.append(found, [event], "forge")
     assert list(one)[: len(HEAD)] == HEAD and (one["v"], one["type"]) == (2, name)
     before = path.read_bytes()
     extra = {**event, "unexpected": 1}
     missing = {k: v for k, v in event.items() if k != next(iter(entry.example))}
     for bad in (extra, missing):
         with pytest.raises(ValueError, match="journal payload"):
-            journal.append(found, [bad], "hub")
+            journal.append(found, [bad], "forge")
     assert path.read_bytes() == before
-    again = journal.append(found, [event], "hub")
+    again = journal.append(found, [event], "forge")
     assert (len(again) == 1) is (entry.key is None)
 
 
@@ -174,8 +175,8 @@ def test_a_line_keyed_on_its_head_is_written_again_for_another_head(
 ) -> None:
     found = Repo.find()
     event = {"type": name, **schemas.PUBLISHED[name].example}
-    journal.append(found, [event], "hub")
-    assert len(journal.append(found, [{**event, **change}], "hub")) == written
+    journal.append(found, [event], "forge")
+    assert len(journal.append(found, [{**event, **change}], "forge")) == written
 
 
 def test_a_cli_event_that_is_refused_is_a_code_fault_and_writes_nothing(repo: Path) -> None:
@@ -188,7 +189,7 @@ def test_a_cli_event_that_is_refused_is_a_code_fault_and_writes_nothing(repo: Pa
 
 
 def test_a_version_one_line_and_a_version_two_line_of_one_event_are_one_event(repo: Path) -> None:
-    # a prepared journal: the version 1 lines an older hub or board wrote
+    # a prepared journal: the version 1 lines an older forge reader or board wrote
     old_merged = {"v": 1, "seq": 1, "t": "t", "kind": "merged", "source": "hub"}
     old_red = {"v": 1, "seq": 2, "t": "t", "kind": "checks-red", "source": "hub"}
     folder = changes(repo)
@@ -206,7 +207,8 @@ def test_a_version_one_line_and_a_version_two_line_of_one_event_are_one_event(re
 
 
 def _prepared(repo: Path) -> None:
-    """A journal no writer produces: version 0, version 1 of each kind, an unknown version 2 type
+    """A journal no planning sync produces: version 0, version 1 of each kind, an unknown version 2
+    type
     and a version 2 `merged@1` line whose payload its model refuses."""
     board = {"action": "move", "items": ["x"], "text": "x", "wakes": True}
     header = {"t": "t", "source": "hub", "audience": ["project"]}

@@ -14,7 +14,7 @@ from batch_helpers import changes, record, write_record
 from conftest import Chantier
 from test_board_prs import FIRST, HTTP_OK, LINK, MERGED_AT, TWO_CALLS, Board, seen_lines, served
 
-from chantier.hub import journal as hub_journal
+from chantier.forge import journal as hub_journal
 
 ROW_COUNT = 4
 CLOSED = "batch-3"

@@ -21,7 +21,7 @@ the same in both.
 | Foreman | the project's main checkout; it fast-forwards it after each merge | the surface's checkout; the CLI removes merged CRs' worktrees with `git -C <clone>`; it fast-forwards the clone after each merge |
 | Driver, workers | the CR's worktree of the project | the CR's worktree of the project, under `checkout.yml`'s `worktrees` |
 
-The surface's writer runs in the surface server (`chantier serve`), on one machine per surface:
+The surface's planning sync runs in the Chantier Board (`chantier board`), on one machine per surface:
 it is the only process that commits and pushes the plan. Only the project's code gets worktrees. The surface is never worked in a worktree by the Chief of
 Staff or the Foreman.
 
@@ -39,10 +39,10 @@ A git repository of its own, with one folder per project:
 ```
 
 It is an isolated, multi-user workspace for a very small active team (2 to 4 people) working
-around one subject. It works like an Obsidian vault with obsidian-git: the surface server's
-writer commits, rebases and pushes the plan, within 5 minutes of a change
-([below](#the-surfaces-writer)). Chantier does not coordinate several Chiefs of Staff's work
-beyond that: two machines, each with its writer, meet as two git clones.
+around one subject. It works like an Obsidian vault with obsidian-git: the Chantier Board's
+planning sync commits, rebases and pushes the plan, within 5 minutes of a change
+([below](#the-surfaces-planning-sync)). Chantier does not coordinate several Chiefs of Staff's work
+beyond that: two machines, each with its planning sync, meet as two git clones.
 
 - `checkout.yml` has two keys, `repo:` and `worktrees:`, paths relative to `projects/<name>/`
   (defaults `.repo/` and `.worktrees/`). The project's clone is used for git only
@@ -73,10 +73,10 @@ Never in the surface's git (the CLI keeps a `.gitignore` in the planning folder)
 files (`batch.json`, `events.jsonl`, `brief.md`, the STATUS files, locks, `.batch-number`,
 `seat.json`), the detailed logs (`work/gates/`, `*.log`), the scratch folder (`work/scratch/`) and downloaded CI
 artifacts (any `artifacts-*/` folder under a `work/` folder). Pushed while a CR runs: its
-documents (`intake/`, `01`–`03`), its `evidence/` and the reports in `work/`, by the writer,
-within 5 minutes of a change. The writer pushes every local commit of the surface's branch, the
+documents (`intake/`, `01`–`03`), its `evidence/` and the reports in `work/`, by the planning sync,
+within 5 minutes of a change. The planning sync pushes every local commit of the surface's branch, the
 ones you made by hand included; it never commits the surface's other files (`AGENTS.md`,
-`scripts/`), an ignored path, or the project's clone and worktrees. With no surface server
+`scripts/`), an ignored path, or the project's clone and worktrees. With no Chantier Board
 running, chantier writes nothing to the surface.
 
 ## Archives, in two places
@@ -94,56 +94,56 @@ running, chantier writes nothing to the surface.
 ## Grillers
 
 A Griller writes prototypes, plans and other artifacts cleanly in the CR's folder, in every mode,
-never in the host's scratchpad. Its writes are published by the writer, as every session's. In a
+never in the host's scratchpad. Its writes are published by the planning sync, as every session's. In a
 never-merged worktree it commits nothing: its files go to the Chief of Staff, who places them in
 the planning folder. If the surface's rules rank above the cards, they can say so: "a session in a
 worktree of the surface sends its files to the Chief of Staff."
 
-## The surface's writer
+## The surface's planning sync
 
-One writer per surface and machine, the one that keeps the state and exposes the server (chantier's
-equivalent of Vercel Board). It runs in the surface server, as long as the server does, and:
+One planning sync per surface and machine, the one that keeps the state and exposes the Board's API (chantier's
+equivalent of Vercel Board). It runs in the Chantier Board, as long as the server does, and:
 
 - **commits** the plan's published files, once they have been still for 10 s (or the oldest change
   is 2 minutes old), with your own git identity and hooks; **fetches**, **rebases** on the upstream
   and **pushes**, never forcing. It pushes every local commit of the branch, the surface's other
   files' commits included. Nobody pulls or pushes the surface by hand while it runs.
 - **shows its state:** `synced`, `pending`, `syncing`, `offline`, `conflict` or `blocked` (with the
-  reason), as a `writer:` line in `status` and `seat`, and as a pill on the board
-  ([`web-board.md`](web-board.md#the-surfaces-writer)). `$CHANTIER sync now` (or the board's
+  reason), as a `planning sync:` line in `status` and `seat`, and as a pill on the board
+  ([`chantier-web.md`](chantier-web.md#the-surfaces-planning-sync)). `$CHANTIER sync now` (or the board's
   **Sync now**) asks for a cycle at once.
 - **stops with the server:** after one final cycle, up to 30 s, that commits and pushes what is
   pending.
 - **hands a conflict to the Chief of Staff:** a rebase that conflicts is left for the Chief of
-  Staff to resolve; the writer pushes once it is done. It never commits a file git holds
+  Staff to resolve; the planning sync pushes once it is done. It never commits a file git holds
   unmerged: it is `blocked (unmerged)` until the file is resolved and added (a file it does not
   publish: added, then unstaged with `git restore --staged`).
 - **writes nothing with no server running:** every command that writes in the surface is
-  refused, with the way to start the board. One exception: an isolated Griller (no writer, no
+  refused, with the way to start the board. One exception: an isolated Griller (no planning sync, no
   live Chief of Staff on this machine) files, triages and grills with `--unpublished`, which
   writes the inbox and the backlog only, kept on this machine; a server started later commits and
   pushes the same files.
 
-Preflight P13 fails, so no batch starts, while the writer is `blocked` or `stopped`: a writer
-whose cycles fail says so on its `writer:` line, with since when, how many cycles and the last
-error (`writer: blocked (git-error) since 09:10, 38 cycles: …`), never `synced`. P13 warns while
-the writer is `offline`, in `conflict` or not running, when the surface's `AGENTS.md` still tells
+Preflight P13 fails, so no batch starts, while the planning sync is `blocked` or `stopped`: a planning sync
+whose cycles fail says so on its `planning sync:` line, with since when, how many cycles and the last
+error (`planning sync: blocked (git-error) since 09:10, 38 cycles: …`), never `synced`. P13 warns while
+the planning sync is `offline`, in `conflict` or not running, when the surface's `AGENTS.md` still tells
 the sessions to pull or push by hand, or an autosync of the surface's own is running.
 
 ## With no agent
 
 Start the board from the surface's root with
-`uvx --from git+https://github.com/gsemet/chantier@v<version> chantier serve` (the version the
-surface's planners use). The board serves and runs the writer until you stop it; you guarantee it
+`uvx --from git+https://github.com/gsemet/chantier@v<version> chantier board` (the version the
+surface's planners use). The board serves and runs the planning sync until you stop it; you guarantee it
 is running while you work. A Chief of Staff session that starts later reuses it (`board already running
 at`), and its leaving does not stop it. A session running another chantier version is refused
-with the board's version, PID and stop command, as today ([`web-board.md`](web-board.md), "When
+with the board's version, PID and stop command, as today ([`chantier-web.md`](chantier-web.md), "When
 it stops"): keep the surface's pinned version on the planners' release.
 
 ## Two sessions on one surface
 
 Several Chief of Staff sessions may work one surface on one machine (two projects, two batches).
-None stages, pulls or pushes: one writer commits and pushes for all, and the other sessions write
+None stages, pulls or pushes: one planning sync commits and pushes for all, and the other sessions write
 the working tree under the CLI's locks. One board serves the surface, whatever the port. `preflight` (P14) and `status` list the
 other batches of the surface (project, batch, state, steering, and how many Drivers each runs), so
 a session picks its slots knowing the machine's load; there is no cap and no message between
@@ -156,7 +156,7 @@ surface. You review and merge it on the forge; the Chief of Staff reads the CR l
 
 A PR or MR merged on the project without chantier is archived on your word ("archive <link>") as
 `5-archives/<YYMMDD-HHMM>-outside-<number>-<slug>/`, with `intake/request.md` and `delivery.md`. In
-a planning surface the writer publishes it; with no writer, nothing is written (`--unpublished`
+a planning surface the planning sync publishes it; with no planning sync, nothing is written (`--unpublished`
 covers the inbox and the backlog only).
 
 ## Remote

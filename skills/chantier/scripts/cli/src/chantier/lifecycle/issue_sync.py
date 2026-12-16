@@ -15,7 +15,14 @@ from chantier.core.batch_records import read_record, records_dir
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
 from chantier.core.repo import Repo
-from chantier.hub import autostart, issue_claims, issue_comments, issue_refs, issues_file, listening
+from chantier.forge import (
+    autostart,
+    issue_claims,
+    issue_comments,
+    issue_refs,
+    issues_file,
+    listening,
+)
 from chantier.lifecycle.stages import PRIORITIES, cr_folders, stage_layout
 from chantier.summaries.origin import issue_url
 

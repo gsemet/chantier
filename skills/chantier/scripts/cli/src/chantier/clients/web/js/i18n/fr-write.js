@@ -6,7 +6,7 @@ export default {
   'dialog.cancel': 'Annuler',
   'toast.close': 'Fermer',
   'toast.written': 'Écrit : {text}',
-  'toast.network': 'Le board est injoignable : rien n’a été écrit.',
+  'toast.network': 'Le Chantier Board est injoignable : rien n’a été écrit.',
 
   'triage.backlog': 'Backlog',
   'triage.inbox_sub': '1-inbox : déposé',
@@ -74,19 +74,19 @@ export default {
 
   'journal.button': '✎ {n} écritures depuis ton dernier « rescan »',
   'journal.button.one': '✎ {n} écriture depuis ton dernier « rescan »',
-  'journal.heading': 'Écrit par le board dans le dossier',
+  'journal.heading': 'Écrit par le Chantier Board dans le dossier',
   'journal.nothing': 'rien',
   'journal.rescan': 'J’ai dit « rescan » au CoS',
   'journal.close': 'Fermer',
   'journal.said': 'Le compte repart de zéro.',
   'journal.what':
-    'Ce que ça compte : les changements faits depuis ce board (par exemple déplacements, nouvelles idées, labels, groupes) depuis la dernière fois que tu as appuyé sur le bouton ci-dessous. Chacun est déjà enregistré dans le dossier de planification sur cette machine.',
+    'Ce que ça compte : les changements faits depuis Chantier Web (par exemple déplacements, nouvelles idées, labels, groupes) depuis la dernière fois que tu as appuyé sur le bouton ci-dessous. Chacun est déjà enregistré dans le dossier de planification sur cette machine.',
   'journal.why':
-    'Pourquoi le dire au Chief of Staff : le board ne lui envoie jamais de message. Une session Chief of Staff dont le watcher (ou le chemin de lecture) tourne apprend ces changements toute seule ; une session qui ne fait tourner ni l’un ni l’autre ne les connaît pas.',
+    'Pourquoi le dire au Chief of Staff : le Chantier Board ne lui envoie jamais de message. Une session Chief of Staff dont le watcher (ou le chemin de lecture) tourne apprend ces changements toute seule ; une session qui ne fait tourner ni l’un ni l’autre ne les connaît pas.',
   'journal.todo':
     'Quoi faire : tape « rescan » dans le chat du Chief of Staff ; il relit le backlog et dit ce qui a bougé. Puis appuie sur le bouton ci-dessous pour recompter à partir de zéro.',
   'journal.tip':
-    'Changements enregistrés par ce board depuis ton dernier « rescan » : ouvre pour les voir et savoir quoi dire au Chief of Staff.',
+    'Changements enregistrés par Chantier Web depuis ton dernier « rescan » : ouvre pour les voir et savoir quoi dire au Chief of Staff.',
 
   'new.button': '+ Nouveau',
   'new.title': 'Une nouvelle idée',

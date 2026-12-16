@@ -62,8 +62,8 @@ Driver's force push, which goes to the Chief of Staff, not to you.
 | GitHub | `gh` | `github` | github.com, or GitHub Enterprise when `gh` is logged in to its host |
 | GitLab | `glab` | `gitlab` | gitlab.com, or a self-managed server `glab` is logged in to |
 
-chantier's own reads of a forge (the forge hub, the PRs page) go through a connector, read-only
-([forge connectors](forge-connectors.md)); a link of another forge is named in the hub's error and
+chantier's own reads of a forge (the forge reader, the PRs page) go through a connector, read-only
+([forge connectors](forge-connectors.md)); a link of another forge is named in the forge reader's error and
 on the PRs page, never read; issues of any tracker come from an outside poller
 ([forge connectors](forge-connectors.md#writing-an-outside-poller)).
 

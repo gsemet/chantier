@@ -18,8 +18,8 @@ from chantier.core.ended import ABANDONED, DONE, ENDED
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord, EventRecord
 from chantier.core.repo import Repo
-from chantier.hub.autostart import not_running_line
-from chantier.hub.lines import watch_lines
+from chantier.forge.autostart import not_running_line
+from chantier.forge.lines import watch_lines
 from chantier.status.ready_line import batch_line, ready_line
 from chantier.status.state_line import state_line
 

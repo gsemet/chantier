@@ -831,15 +831,15 @@
       ],
       "trigger": "a handover to or from another session"
     },
-    "writer-off": {
+    "planning-sync-off": {
       "readings": [
-        "topics/writer-off.md"
+        "topics/planning-sync-off.md"
       ],
       "roles": [
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "the surface's writer not running or stopped"
+      "trigger": "the planning sync not running or stopped"
     },
     "stack": {
       "readings": [
@@ -1276,15 +1276,15 @@
       ],
       "trigger": "a role set or changed, a session to rename"
     },
-    "writer": {
+    "planning-sync": {
       "readings": [
-        "topics/writer.md"
+        "topics/planning-sync.md"
       ],
       "roles": [
         "chief-of-staff",
         "griller"
       ],
-      "trigger": "a `writer:` line, a journal `sync-*` line"
+      "trigger": "a `planning sync:` line, a journal `sync-*` line"
     },
     "griller-offline": {
       "readings": [
@@ -1293,7 +1293,7 @@
       "roles": [
         "griller"
       ],
-      "trigger": "the surface's writer not running or stopped, in a Griller"
+      "trigger": "the planning sync not running or stopped, in a Griller"
     },
     "griller-worktree": {
       "readings": [
@@ -1311,7 +1311,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "the board, the surface server, `serve`, a `board` line"
+      "trigger": "the Board, the Chantier Board, `board`, a `board` line"
     },
     "board-restart": {
       "readings": [
@@ -1374,7 +1374,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "'board on my phone', `webui`, `chantier login`"
+      "trigger": "'board on my phone', `web`, `chantier login`"
     },
     "allow-rules": {
       "readings": [

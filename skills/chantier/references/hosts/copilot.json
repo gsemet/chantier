@@ -501,7 +501,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "The host's background shell with the command `$CHANTIER serve --seat <id>`; `serve --restart --seat <id>` runs the same way.",
+        "The host's background shell with the command `$CHANTIER board --seat <id>`; `board --restart --seat <id>` runs the same way.",
         "Add `--forge-always` on a host that cannot run the watcher; read the first lines from the output; stop it with the host's stop of a background shell.",
         "If the host has no background command, give the one line of `session-start.md` and go on: no workaround."
       ],

@@ -1,6 +1,6 @@
-"""The board's Griller: the conversations and the runs of the headless host CLI the surface server
+"""The board's Griller: the conversations and the runs of the headless host CLI the Chantier Board
 starts for a CR of the inbox, the backlog or `3-ready` (AGENTS.md, the fourth exception of the
-surface server). One conversation per (project, item), kept in memory; one run per message, resumed
+Chantier Board). One conversation per (project, item), kept in memory; one run per message, resumed
 from the run before; at most one running turn on the server.
 
 The host side (`Run`, `HEADLESS`, the seam `command(run)` and `environment(run)` that a test
@@ -39,12 +39,12 @@ from chantier.board.griller_host import (
     result,
 )
 from chantier.board.projects import Project
-from chantier.commands.writer_line import line as writer_line
+from chantier.commands.plansync_line import line as plansync_line
 from chantier.core import clock
 from chantier.core.errors import ChantierError
-from chantier.hub import journal
+from chantier.forge import journal
+from chantier.plansync import lines as plansync_lines
 from chantier.playbook import config
-from chantier.writer import lines as writer_lines
 
 __all__ = [  # the host side's names, which the API and the tests reach here
     "CLEARED_ENV",
@@ -70,7 +70,7 @@ chantier board-griller for the board, in the project {root}.
 Your card: {skill}/references/griller.md, its section "Started from the board" first.
 The CLI: {cli}.
 The CR's folder: {folder}. You write only there.
-The user speaks to you from the web board; their words follow.
+The user speaks to you from the Chantier Web; their words follow.
 """
 
 
@@ -167,8 +167,8 @@ class Registry:
         avail = availability(project)
         if not avail["available"]:
             raise Refused(409, str(avail["reason"]))
-        if repo.external and writer_lines.refused(repo.git_dir):
-            raise Refused(409, writer_line(repo))
+        if repo.external and plansync_lines.refused(repo.git_dir):
+            raise Refused(409, plansync_line(repo))
         if (held := self.running()) is not None:  # `_start` checks again, under its lock
             raise Refused(409, _BUSY.format(**held))
         if not text.strip() or len(text) > TEXT_MAX:

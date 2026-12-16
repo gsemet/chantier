@@ -17,7 +17,7 @@ from chantier import __version__, connectors
 from chantier.core import waits
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
-from chantier.hub import journal, state
+from chantier.forge import journal, state
 from chantier.store.folder import FolderStore
 
 SHA = "a" * 40
@@ -183,7 +183,7 @@ def test_add_by_the_driver_or_the_steering_session_and_a_link_no_connector_claim
     code, out, err = chantier(*args)
     assert code == 0, err
     assert [x for x in out if NOT_HERE in x] == [  # recorded, with its line
-        f"w2 merge: {OTHER} {NOT_HERE}: the hub does not read it; clear it by hand"
+        f"w2 merge: {OTHER} {NOT_HERE}: the forge reader does not read it; clear it by hand"
     ]
     assert [(w["id"], w["ref"]) for w in cr(repo, cr_id)["waits"]] == [("w1", PR), ("w2", OTHER)]
     assert f"w2 merge on {OTHER}" in chantier("wait", cr_id)[1][0]
@@ -247,11 +247,11 @@ def test_status_wait_and_handoff_tell_the_open_waits_the_cleared_lines_and_what_
         "ref": PR, "seen_at": "2026-11-20T10:00:00Z",
     }  # fmt: skip
     found = Repo.find()
-    journal.append(found, [{**event, "wait": "w1"}, {**event, "wait": "w2"}], "hub")
-    assert CANNOT_TELL not in chantier("wait", cr_id)[1][0]  # no hub running
-    hub = state.hub_record(__version__)
-    hub["projects"] = {(found.project_dir or found.root).name: {"waits_unseen": [f"{cr_id} w2"]}}
-    state.write_hub(found.git_dir, hub)
+    journal.append(found, [{**event, "wait": "w1"}, {**event, "wait": "w2"}], "forge")
+    assert CANNOT_TELL not in chantier("wait", cr_id)[1][0]  # no forge reader running
+    reader = state.forge_record(__version__)
+    reader["projects"] = {(found.project_dir or found.root).name: {"waits_unseen": [f"{cr_id} w2"]}}
+    state.write_forge(found.git_dir, reader)
     assert "w2 approval on " in chantier("wait", cr_id)[1][0]
     assert chantier("wait", cr_id)[1][0].endswith(CANNOT_TELL)  # w2 is the last one
     assert any(f"| waits: merge, approval {CANNOT_TELL}" in x for x in chantier("status")[1])

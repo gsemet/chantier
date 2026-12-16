@@ -1,7 +1,7 @@
 """Forge connectors: the modules that read a forge, read-only, through the user's own program.
 
 `CONNECTORS` is the plugin table: a connector is one module that implements `base.Connector` and
-one line here. `read` is the one test seam of every forge read (the forge hub, the PRs page)."""
+one line here. `read` is the one test seam of every forge read (the forge reader, the PRs page)."""
 
 from __future__ import annotations
 

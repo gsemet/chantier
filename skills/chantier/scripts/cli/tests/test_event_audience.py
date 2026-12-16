@@ -1,8 +1,9 @@
-"""The addressed events: the version 2 line and its one writer path, the reading of version 0 and
+"""The addressed events: the version 2 line and its one planning sync path, the reading of version
+0 and
 of newer lines, the watcher's filter by audience, its rate limit `events.wake_every` and its
 configuration problems. No test sleeps: a watcher is driven with an injected monotonic time.
 
-The audiences other than `project` are prepared lines: no writer produces one yet."""
+The audiences other than `project` are prepared lines: no planning sync produces one yet."""
 
 from __future__ import annotations
 
@@ -20,11 +21,11 @@ from watch_fakes import served
 from chantier import __version__
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 from chantier.core.repo import Repo
-from chantier.hub import autostart, journal
-from chantier.hub import times as hub_times
-from chantier.hub.board_text import board_text
-from chantier.hub.watch import EVENTS, Watch
-from chantier.hub.watch_reads import Rules, once
+from chantier.forge import autostart, journal
+from chantier.forge import times as forge_times
+from chantier.forge.board_text import board_text
+from chantier.forge.watch import EVENTS, Watch
+from chantier.forge.watch_reads import Rules, once
 from chantier.playbook import config, events_check
 from chantier.plugin_files import read_wake_rules
 
@@ -46,7 +47,7 @@ HEAD = ["v", "seq", "t", "type", "source", "audience"]
 
 
 def raw(repo: Path, *lines: dict[str, Any]) -> None:
-    """Prepare a journal by hand: lines no writer produces any more."""
+    """Prepare a journal by hand: lines no planning sync produces any more."""
     folder = changes(repo)
     folder.mkdir(parents=True, exist_ok=True)
     text = "".join(json.dumps(x) + "\n" for x in lines)
@@ -69,12 +70,12 @@ def test_an_append_writes_a_version_two_line_for_the_project(repo: Path, source:
     ("source", "event"),
     [
         ("nobody", MERGED),
-        ("hub", {**MERGED, "type": "ci-red@1"}),
-        ("hub", {**MERGED, "audience": ["Project"]}),
-        ("hub", {**MERGED, "audience": ["role:"]}),
-        ("hub", {**MERGED, "audience": ["cr:a b"]}),
-        ("hub", {**MERGED, "audience": []}),
-        ("hub", {**MERGED, "audience": "project"}),
+        ("forge", {**MERGED, "type": "ci-red@1"}),
+        ("forge", {**MERGED, "audience": ["Project"]}),
+        ("forge", {**MERGED, "audience": ["role:"]}),
+        ("forge", {**MERGED, "audience": ["cr:a b"]}),
+        ("forge", {**MERGED, "audience": []}),
+        ("forge", {**MERGED, "audience": "project"}),
     ],
 )
 def test_an_append_refuses_a_source_a_type_or_an_audience_of_a_wrong_form(
@@ -105,7 +106,7 @@ def test_a_version_zero_line_reads_as_the_projects_and_a_newer_one_wakes_no_one(
     w.close()
     assert [x for x in w.lines(EVENTS) if "board wrote" in x] == [board_text(old)]
     assert len(w.events) == 1  # the newer line is told by no one
-    (third,) = journal.append(found, [MERGED], "hub")
+    (third,) = journal.append(found, [MERGED], "forge")
     assert third["seq"] == SECOND + 1
     status = chantier("status")[1]
     assert f"{journal.FILE}: line 2 is version 3, newer than this chantier: update it" in status
@@ -186,13 +187,13 @@ def test_the_rate_limit_keeps_a_watcher_up_for_wake_every_and_the_shipped_value_
     assert tree is not None and (shipped["layer"], shipped["seconds"]) == ("defaults", 20)
     assert tree.value["events"][1].value["wake_every"][1].value == shipped["text"]
     ends = {}
-    for name, every in (("shipped", hub_times.wake_every_s(shipped["seconds"])), ("60s", 60.0)):
+    for name, every in (("shipped", forge_times.wake_every_s(shipped["seconds"])), ("60s", 60.0)):
         w = Watch(found, 0, __version__, Rules(wake_every=every), served(found))
         journal.append(found, [{**BOARD, "text": name}], "board")
         ends[name] = next(t for t in range(120) if w.poll(float(t)) == EVENTS)
         w.close()
     assert ends == {"shipped": int(QUIET), "60s": 60}
-    assert hub_times.wake_every_s(None) == 0.0
+    assert forge_times.wake_every_s(None) == 0.0
 
 
 @pytest.mark.parametrize(
@@ -321,7 +322,7 @@ def test_no_role_is_named_and_the_journal_has_one_writer() -> None:
     refs = re.compile(r"journal\.FILE|forge-journal\.jsonl|FILE\b")
     writers = []
     for path in SRC.rglob("*.py"):
-        if path.name == "journal.py" and path.parent.name == "hub":
+        if path.name == "journal.py" and path.parent.name == "forge":
             continue
         text = path.read_text("utf-8")
         if "forge-journal.jsonl" not in text and "journal.FILE" not in text:

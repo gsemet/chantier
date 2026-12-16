@@ -39,14 +39,14 @@ from chantier.commands import live as live_command
 from chantier.core import clock
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_USAGE
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
-from chantier.hub import state
-from chantier.hub.feed import Board as WatchBoard
-from chantier.hub.watch_lines import told
+from chantier.forge import journal as forge_journal
+from chantier.forge import state
+from chantier.forge.feed import Board as WatchBoard
+from chantier.forge.watch_lines import told
 
 T0 = "2030-01-01T00:00:00Z"  # the lease taken at T0 is live until 00:10:00
 WAIT_S = 10.0
-TUI = SKILL / "scripts" / "cli" / "src" / "chantier" / "clients" / "tui"
+LIVE_SRC = SKILL / "scripts" / "cli" / "src" / "chantier" / "clients" / "tui"
 ALLOWED = ("chantier.clients.tui", "chantier.core.errors")
 NEEDS_KEY = "this board needs the link with its key"
 BOARDS = 2
@@ -151,7 +151,7 @@ def live(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Itera
             port, ctx = _serve(stack, projects, found)
             port2, ctx2 = _serve(stack, projects, found)  # a second board, the same repository
             _settle(projects, ctx, ctx2)
-            state.write_server(found.git_dir, "127.0.0.1", port, __version__, str(work))
+            state.write_board(found.git_dir, "127.0.0.1", port, __version__, str(work))
             yield Live(work, port, secret, cr, port2, projects.all()[0].id)
 
 
@@ -236,7 +236,7 @@ def test_the_command_lines_refusals(
     assert code == EXIT_USAGE and "run it in a terminal, or pass --once" in err, err
     other = tmp_path / "other"
     shutil.copytree(live.work, other)
-    (other / ".git" / "chantier" / "server.json").unlink()
+    (other / ".git" / "chantier" / "board.json").unlink()
     monkeypatch.chdir(other)
     monkeypatch.setitem(SEEDED_COMMON_DIRS, _key(other), str(other / ".git"))
     code, _, err = _cli("live", "--once")
@@ -257,7 +257,7 @@ def _drained(feed: Any, done: Any) -> list[Any]:
 
 def test_the_watchers_feed_gives_a_journal_line_and_a_wrong_keys_refusal(live: Live) -> None:
     found = Repo.find(readonly=True)
-    recorded = state.live_server(found.git_dir)
+    recorded = state.live_board(found.git_dir)
     assert recorded is not None
     server, key = recorded
     project = project_name(found)
@@ -288,7 +288,7 @@ def test_two_boards_print_one_screen_with_a_label_each_and_no_key(
     monkeypatch.setattr(live_command, "_width", lambda: 300)
     code, out, err = _cli("live", "--once", "--url", live.url(), "--url", live.url(port=live.port2))
     text = "\n".join(out)
-    assert code == 0 and "chantier live  2 boards" in text, err
+    assert code == 0 and "Chantier Live  2 boards" in text, err
     for label, port in (("a", live.port), ("b", live.port2)):
         assert f"{label}  {live.base(port)}" in text, text
         assert f"{label}/{live.project}" in text and f"{label} {live.cr}" in text, text
@@ -345,7 +345,7 @@ def _imports(path: Path) -> set[str]:
 
 
 def test_the_terminal_client_imports_only_itself_the_version_and_the_errors() -> None:
-    modules = sorted(TUI.glob("*.py"))
+    modules = sorted(LIVE_SRC.glob("*.py"))
     assert {p.name for p in modules} >= {"__init__.py", "link.py", "model.py", "screen.py"}
     for path in modules:
         for name in _imports(path):

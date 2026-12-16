@@ -27,11 +27,13 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # `references/` (`topics/`, `topics.json`, `hosts/` and `forges/` included). A CR that grows the
 # cards raises a figure in the same PR, or removes as much text elsewhere. Each figure is its
 # measure rounded up to the next 100 bytes, made by CR-617 on its base, a80a694e, with its edits.
-# CR-618 raised both by its lines on the surface server an isolated Griller starts and its watcher.
+# CR-618 raised both by its lines on the Chantier Board an isolated Griller starts and its watcher.
 # CR-623 raised both by the `study-pr` topic and the cards' lines on a study with a PR.
 # CR-625 raised both by the newer-data banner and refusal on the board-restart topic's first line.
-TOPICS_TOTAL = 369_000
-REFERENCES_TOTAL = 700_000
+# CR-637 raised both by the board-restart topic's lines on an older build's watcher and the
+# restart's packages, and by the Board's names.
+TOPICS_TOTAL = 370_500
+REFERENCES_TOTAL = 701_500
 
 
 def _run(
@@ -336,7 +338,7 @@ def test_an_isolated_griller_grills_and_only_a_live_seat_stops_it() -> None:
         assert text.count("sync now") == len(
             re.findall(r"[Rr]un no `(?:\$CHANTIER )?sync now", text)
         )
-    for name in ("writer", "board"):
+    for name in ("planning-sync", "board"):
         page = (REFERENCES / "topics" / f"{name}.md").read_text(encoding="utf-8")
         assert "`--unpublished`" in page and "`help griller-offline`" in page, name
         assert "records nothing" not in page, name
