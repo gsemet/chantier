@@ -12,6 +12,9 @@ const win = {
 };
 const for_ = (fns, event) => [...fns].forEach((fn) => fn(event));
 Object.defineProperty(globalThis, 'window', { value: win, configurable: true });
+// pan-drag.js tells one box from a pair with `instanceof Element`, a global Node does not have.
+class Element {}
+Object.defineProperty(globalThis, 'Element', { value: Element, configurable: true });
 
 // An element: a tag, classes and attributes, and a parent. `closest` knows the selector forms
 // pan-drag.js's OWN list uses: tag, .class, [attr] and [attr="value"].
@@ -33,7 +36,7 @@ const el = (tag, { cls = [], attrs = {}, parent = null } = {}) => ({
 });
 
 const box = (overflow) => {
-  const b = {
+  const b = Object.assign(new Element(), {
     ...el('div', { cls: ['gscroll'], attrs: { 'data-pan-box': '' } }),
     clientWidth: 566,
     clientHeight: 300,
@@ -46,7 +49,7 @@ const box = (overflow) => {
     classList: { add() {}, remove() {} },
     focus() {},
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
-  };
+  });
   b.contains = (e) => {
     for (let n = e; n; n = n.parent) if (n === b) return true;
     return false;
