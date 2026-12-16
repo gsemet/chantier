@@ -221,6 +221,7 @@ def test_shipped_texts_name_the_two_keys(tmp_path: Path) -> None:
     web = PLUGIN_ROOT / "skills/chantier/scripts/cli/src/chantier/clients/web/js/i18n"
     shipped = [
         PLUGIN_ROOT / "AGENTS.md",
+        PLUGIN_ROOT / "CONSTITUTION.md",
         *(PLUGIN_ROOT / "docs").glob("*.md"),
         *(PLUGIN_ROOT / "skills/chantier/references").rglob("*.md"),
         *web.glob("*.js"),

@@ -17,6 +17,7 @@ from chantier import roles_data
 from chantier.board.cli_run import judge
 from chantier.cli import main
 from chantier.commands.help import load_topics, section
+from chantier.commands.rules import linked
 from chantier.core import remote_wire
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 
@@ -210,6 +211,32 @@ def test_the_cards_stay_within_their_totals() -> None:
                 "PR, or remove as much text elsewhere"
             )
     assert not grown, "\n".join(grown)
+
+
+AGENTS_LINES, AGENTS_BYTES = 500, 18_000
+
+
+def test_agents_md_stays_short() -> None:
+    """Every session of this project loads `AGENTS.md` whole, at each call (CR-650)."""
+    raw = (SKILL.parents[1] / "AGENTS.md").read_bytes().replace(b"\r\n", b"\n")  # CRLF as LF
+    lines = raw.count(b"\n") + (0 if raw.endswith(b"\n") else 1)
+    assert lines <= AGENTS_LINES and len(raw) <= AGENTS_BYTES, (
+        f"AGENTS.md is {lines} lines and {len(raw):,} bytes; the limits are {AGENTS_LINES} lines "
+        f"and {AGENTS_BYTES:,} bytes. Move text to CONSTITUTION.md or to a guideline in "
+        ".agents/guidelines/; never raise the limit."
+    )
+
+
+def test_rules_does_not_list_the_constitution() -> None:
+    """`rules` lists the Markdown files `AGENTS.md` links, two levels deep (its own `linked`);
+    `CONSTITUTION.md` is named as code, so it is not loaded at each start."""
+    root = SKILL.parents[1]
+    seen = [(root / "AGENTS.md").resolve()]
+    linked(seen[0], root.resolve(), seen, 2)
+    names = [p.name for p in seen]
+    assert "CONTRIBUTING.md" in names, names
+    assert "CONSTITUTION.md" not in names, names
+    assert (root / "CONSTITUTION.md").is_file()
 
 
 # The audit list as `pr-template.md` held it before CR-615 moved it to `pr-audit.md`.

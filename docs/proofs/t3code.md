@@ -190,6 +190,16 @@ each. That saves 26,300 to 33,300 tokens on the first call against a thread, and
 Not tried in T2: a top-level thread as the parent; a `SendMessage` or `TaskStop` sent from a later
 turn of the parent; T3 Code restarted meanwhile; the long gate itself.
 
+A Driver's first call in a real batch (batch-35, 2026-12-10 10:20 UTC to 2026-12-12 19:52 UTC,
+before the shorter `AGENTS.md` of CR-650): 69,888 tokens, the average of 35 Drivers' first calls
+(input, cache read and cache write tokens of a session's first assistant message in its Claude Code
+transcript). It is the baseline for the next real batch, and the 2026-12-04 figures above stay as
+that trial's. It was measured with `experiments/context.py` in the folder of CR-650 on the planning
+surface, which gives the same figure for the other roles and the average context per session. No
+`delegate_task` setting removes the host's own text, tools, skills or agents from a Driver's start.
+The figure with the shorter `AGENTS.md` does not exist yet: a Driver's start loads the main
+checkout's file, so it can only be measured after the merge, on the next real batch.
+
 ## model-at-start
 
 Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`
