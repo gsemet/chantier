@@ -30,6 +30,7 @@ import { leaveBar } from './batch-touch.js';
 const BAR = 16; // the height of a bar, in pixels
 const END = 5; // the radius of the end mark and the half size of the cross
 const GAP = 3; // the room between two segments of a bar
+const LABELS = 76; // the room two time labels (start and end) need on one bar, in px
 const HEAD = 22; // the height of the axis labels' band
 const MAX_ZOOM = 4;
 
@@ -66,7 +67,7 @@ export function render(state) {
   if (!draw) return '';
   const rows = draw.ganttRows;
   const note = draw.closed && draw.notes.all ? html`<p class="note">${draw.notes.all}</p>` : '';
-  const hint = t('batch.gantt_hint');
+  const hint = t(draw.closed ? 'batch.gantt_hint_closed' : 'batch.gantt_hint');
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
   const width = vars({ '--z': String(zoom) });
   const slim = crCollapsed();
@@ -152,13 +153,16 @@ function endMark(c, scale, cy, top, item) {
 
 // A started CR's bar: its segments, its start time at the left end and, once finished, its end.
 function bar(c, at) {
-  const { scale, cy, item } = at;
+  const { scale, cy, item, width } = at;
   const { started_at: from, ended_at: to, segments } = c.times;
   const top = cy - BAR / 2 - 4;
   const parts = segments.map((_, i) => segment(c, i, at));
-  const start = from
-    ? html`<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>`
-    : '';
+  // the start time is left out when the end time, right-aligned on the bar's end, would run over it
+  const room = to ? ((scale.pct(to) - scale.pct(from)) * width) / 100 : Infinity;
+  const start =
+    from && room >= LABELS
+      ? html`<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>`
+      : '';
   return html`${parts}${marks(c, at)}${start}${to ? endMark(c, scale, cy, top, item) : ''}`;
 }
 
@@ -233,7 +237,7 @@ function drawn(root, state) {
     ),
   );
   const word = t(draw.closed ? 'batch.gantt_closed' : 'batch.gantt_now');
-  const now = html`<line class="gt-now${draw.closed ? ' closed' : ''}" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" y="${HEAD - 8}" text-anchor="end">${word}</text>`;
+  const now = html`<line class="gt-now${draw.closed ? ' closed' : ''}" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" dx="-4" y="${HEAD - 8}" text-anchor="end">${word}</text>`;
   const arrows = (draw.closed ? [] : edges(rows)).map((pair) =>
     arrow(pair, rows, ys, scale, area.width),
   );

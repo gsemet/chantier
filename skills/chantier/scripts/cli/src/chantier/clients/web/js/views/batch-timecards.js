@@ -65,15 +65,11 @@ function stamps(c, closed) {
 }
 
 // The lines a closed CR's card adds when its rounds say nothing: where its time stands.
-function closedLines(c, item) {
+export function closedLines(c, item) {
   if (!item || c.times.rounds.length) return [];
   if (item.startUnknown)
     return [
       html`<div class="tc-line"><span class="tc-stamp">${t('batch.start_unknown')}</span></div>`,
-    ];
-  if (item.draw === 'none' || item.draw === 'cross')
-    return [
-      html`<div class="tc-line"><span class="tc-stamp">${t('batch.tl_no_time')}</span></div>`,
     ];
   if (item.start && !item.marks.length)
     return [

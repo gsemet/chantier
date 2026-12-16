@@ -593,7 +593,7 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   button, no hatching or pulse, no lead lane, count chip or curve, no slots line. The record's
   lanes keep the live drawing; an older CR is one dashed bar (`.blk.spn`) with a dot per dated
   step (`.mk`, a ring; solid for the end; a number when close dots are one, 12px apart), or the end
-  dot alone; a CR with no time has its name and "No time in this batch's record" (`.tlnone`); a CR
+  dot alone; a CR with no time has its name and "No time in this batch's record" (`.tlnone`; its Time card adds nothing, as live); a CR
   that never started has no lane. A CR's head is not a link (no opening, no pointer cursor), a tab
   stop all the same. A paragraph above the view says where the times come from and what is missing
   (`.note`).
@@ -628,7 +628,7 @@ close).
   tooltip says "First recorded step to end" or "PR opened to end") with a dot per dated step
   (`.gt-mk`, in the bar's colour, grouped when closer than 12px) or the end mark alone with "Start
   not recorded" in its tooltip, or the line "No time in this batch's record"; a CR that never started
-  keeps the cross. The "closed" line and label (`.gt-now.closed`) stand in for "now". The colour is
+  keeps the cross. A bar too short for two time labels (`LABELS`, 76px) keeps the end one. The hint is `batch.gantt_hint_closed` (no arrows, no folder). The "closed" line and label (`.gt-now.closed`) stand in for "now". The colour is
   the Timeline's, by the same place in `draw.lanes`.
 - **Collapsed.** The "CR column" button ("The Batch views") narrows the left column to the chip's
   width (`--col`, 92px instead of 240px, 220px at 700px or less): a row is the CR chip alone, with no

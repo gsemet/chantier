@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,10 +13,11 @@ from test_board_history import World, entry
 
 from chantier.board.api import ops
 from chantier.board.times import timeline
-from chantier.core import batch_records
+from chantier.core import batch_records, newer_data
 from chantier.core.cr_times import cr_times
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.history import close_record, cr_entry
+from chantier.store.folder import FolderStore
 
 OK, GONE = 200, 404
 
@@ -107,6 +109,38 @@ def test_the_record_stays_at_schema_one() -> None:
     found = close_record(d, "2026-12-01T10:00:00Z", None, {}, {}, CASES["dropped-before-start"][0])
     assert found["schema"] == batch_records.SCHEMA == 1
     assert "times" in found["crs"][0]
+
+
+@pytest.mark.parametrize("old_times", [False, True], ids=["old-without-times", "old-with-times"])
+def test_a_close_leaves_older_records_untouched_and_its_own_reads_with_no_newer_data(
+    tmp_path: Path, old_times: bool
+) -> None:
+    folder = tmp_path / "5-archives" / "batches"
+    folder.mkdir(parents=True)
+    crs: list[dict[str, Any]] = [{"id": "CR-1", "status": "merged"}]
+    if old_times:
+        crs[0]["times"] = {"segments": [], "rounds": [], "runs": []}
+    old = {"schema": 1, "batch": "batch-1", "state": "closed", "crs": crs}
+    older = folder / "batch-01.json"
+    older.write_text(json.dumps(old, indent=2), encoding="utf-8")
+    before = older.read_bytes()
+    repo = SimpleNamespace(
+        store=FolderStore(tmp_path),
+        changes=tmp_path,
+        rel=lambda p: Path(p).resolve().relative_to(tmp_path.resolve()).as_posix(),
+    )
+    d = BatchRecord(id="batch-2", crs=[CrEntry(id="CR-2", status="merged")])
+    record = close_record(d, "2026-12-01T10:00:00Z", None, {}, {}, CASES["merged-after-rounds"][0])
+    record["number"] = 2
+    batch_records.write_close(repo, record, "# batch-2\n")  # type: ignore[arg-type]
+    assert older.read_bytes() == before
+    reads = [
+        batch_records.read_record(repo.store, folder / n)
+        for n in ("batch-01.json", "batch-02.json")
+    ]
+    assert all(r is not None for r in reads)
+    assert reads[1] is not None and "times" in reads[1]["crs"][0]
+    assert newer_data.found() is None
 
 
 def step(name: str, at: str, verdict: str = "", note: str = "") -> dict[str, str]:

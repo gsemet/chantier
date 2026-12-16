@@ -124,7 +124,10 @@ function sourceNote(rec, items) {
   const has = (n) => items.some((i) => i.source === n);
   if (has('archive')) {
     const dates = items.filter((i) => i.source === 'record_dates').length;
-    return [t('batch.note_archive'), dates ? t('batch.note_dates_some', { n: dates }) : ''];
+    return [
+      t('batch.note_archive'),
+      dates ? t(dates === 1 ? 'batch.note_dates_one' : 'batch.note_dates_some', { n: dates }) : '',
+    ];
   }
   if (has('record_dates')) return [t('batch.note_dates')];
   if (has('record')) return [];
@@ -140,7 +143,7 @@ function fileNotes(answer, items) {
     lines.push(
       missing === old.length
         ? t('batch.note_files_all')
-        : t('batch.note_files_some', { n: missing }),
+        : t(missing === 1 ? 'batch.note_files_one' : 'batch.note_files_some', { n: missing }),
     );
   }
   if (answer?.unreadable) lines.push(t('batch.note_unreadable', { n: answer.unreadable }));
