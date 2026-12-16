@@ -236,6 +236,33 @@ export function counts(batch) {
 // user's to answer: they stay in the Batch view.
 export const waitingForYou = (batch) => byState(batch, 'blocked').length;
 
+// The CRs that wait for the user, the one rule of the Batch page's paused banner and of the Triage
+// lane's fourth counter: the open CRs of the batch with an open wait of type `answer` or `approval`
+// (`open_waits`), each once, with its reasons (the types, in the order of its waits). A blocked CR
+// with no such wait is not in it; only the "blocked" counter shows it. Not `waitingForYou`, which
+// counts the blocked CRs for the Home page.
+const USER_WAITS = ['answer', 'approval'];
+export const crsAwaitingUser = (batch) =>
+  crsOf(batch)
+    .filter(isOpen)
+    .map((c) => ({
+      cr: c.cr,
+      reasons: [...new Set((c.open_waits ?? []).map((w) => w.type))].filter((x) =>
+        USER_WAITS.includes(x),
+      ),
+    }))
+    .filter((x) => x.reasons.length);
+
+// A paused batch with a CR ready to merge or pending, or that held CRs of which none is open any
+// more: "no CR is ready" would be wrong to say.
+export const hasReadyOrEnded = (batch) => {
+  const rows = crsOf(batch);
+  return (
+    rows.some((c) => toReview(c) || c.stage === '1-pending') ||
+    (rows.length > 0 && !rows.some(isOpen))
+  );
+};
+
 // The heartbeat: `stopped`, else the minutes since it, and whether that is late: more than the
 // batch's steering wake and a margin.
 export function heartbeat(batch, nowIso) {

@@ -1,8 +1,9 @@
 // The columns of Triage: the Inbox, the Backlog column with its rows P1 to P4, and the last column
-// with its two halves (running batch over next batch, 3-ready with its foot), all built by ui/column.js. A group is a dashed frame with its handle, its count and "undo", before the loose post-its.
+// with its two halves (current batch over next batch, 3-ready with its foot), all built by ui/column.js. A group is a dashed frame with its handle, its count and "undo", before the loose post-its.
 // Pure: markup from the record and a context (see postit.js), nothing bound here.
 import { html } from '../core/dom.js';
 import {
+  batchStats,
   DOTS,
   groupsIn,
   LANES,
@@ -40,12 +41,12 @@ function frame(group, ctx) {
 }
 
 // What a column or a lane holds: the groups, the loose post-its and the drop zone.
-// `more` is markup that follows the post-its (the running batch's pending cards).
-function body(column, items, ctx, more = []) {
+// `more` is markup that follows the post-its (the current batch's pending cards), `after` what follows it.
+function body(column, items, ctx, more = [], after = '') {
   const { groups, loose } = groupsIn(items);
   const empty = !items.length && !more.length;
   const drop = empty ? t(LANES.includes(column) ? 'triage.empty_row' : 'triage.drop') : '';
-  return html`${groups.map((g) => frame(g, ctx))}${loose.map((i) => postit(i, ctx))}${more}<div class="dropzone">${drop}</div>`;
+  return html`${groups.map((g) => frame(g, ctx))}${loose.map((i) => postit(i, ctx))}${more}${after}<div class="dropzone">${drop}</div>`;
 }
 
 // The foot of 3-ready: the counts and the button.
@@ -86,23 +87,32 @@ function pending(c) {
   });
 }
 
-// The last column's top half: the CRs marked for the open batch, then the batch's pending CRs;
-// greyed, with no card, when no batch is open. It is a drop target all the same.
+// The sub-line of "Current batch": the batch, its state, then how many CRs are marked and wait
+// for the order (the whole backlog, whatever the label filter), or that no CR is in it.
+function runningSub(batch, marked, held) {
+  const params = { batch: batch.id, state: batch.state, n: marked };
+  if (marked) return t('triage.running_marked', params);
+  return t(held ? 'triage.running_lane' : 'triage.running_empty', params);
+}
+
+// The last column's top half, "Current batch": a card for each CR of the open batch's `1-pending`
+// and no other, the four statistics below them; greyed, with no card, when no batch is open. The
+// CRs marked for it stay in their own column and are only counted here. A drop target all the same.
 function runningHalf(backlog, base) {
   const ctx = { ...base, column: RUNNING };
   const batch = openBatch(ctx.batch);
-  const marked = batch ? runningItems(backlog, ctx.filter) : [];
   const waiting = batch ? pendingCrs(batch) : [];
+  const stats = batch ? batchStats(batch) : null;
+  const line = stats ? html`<div class="runstats">${t('triage.stats', stats)}</div>` : '';
   return lane({
     drop: RUNNING,
     label: t('triage.lane_running'),
     name: t('triage.lane_running'),
-    count: marked.length + waiting.length,
-    states: counts(marked),
+    count: waiting.length,
     sub: batch
-      ? t('triage.running_lane', { batch: batch.id, state: batch.state })
+      ? runningSub(batch, runningItems(backlog).length, stats.held)
       : t('triage.no_running'),
-    body: body(RUNNING, marked, ctx, waiting.map(pending)),
+    body: body(RUNNING, [], ctx, waiting.map(pending), line),
     idle: !batch,
   });
 }

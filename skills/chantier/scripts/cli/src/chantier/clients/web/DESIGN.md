@@ -28,7 +28,11 @@ fails when the table and `tokens.css` disagree.
   never restyles one (test).
 - **One card, one column, one chip.** Every card is built by `js/ui/card.js` (test): a hairline all
   around, no side accent, the priority chip, when the item has a priority, first in its top row at
-  the top left. Every board column (Triage, the Batch page's Kanban) is built by `js/ui/column.js`: a light area, a
+  the top left, then, on a Triage card, a plain round grill dot (about 9px: grey raw, amber in grill,
+  green specified, violet automatable; its stage word stays in the card's grey text, and the legend
+  and the column counts use the same dot), then the CR's destination chip "→ batch-N" when the CR is
+  marked for the open batch (`.tag.dest`, the look of the `3-ready` chip: `--accent-tint` fill,
+  `--accent` text; a variant of the chip). Every board column (Triage, the Batch page's Kanban) is built by `js/ui/column.js`: a light area, a
   hairline, a plain head (dot, name, count) and a one-line grey sub-line saying what it holds; a
   column that appears on both pages has the same dot colour on both. The chip lives in
   `css/components/chip.css`; the priority chip is Triage's, filled with the priority colour, on
@@ -38,7 +42,7 @@ fails when the table and `tokens.css` disagree.
   same chip, filled when on, outlined grey when off (`.tag.st.off`), the same size in both states. A lane, built by
   the same module (`lane(parts)`), sits in a column's body and has no dot: a Backlog lane's head is
   its priority chip, its count, its grill counts and its fold chevron; Triage's last column holds two named lanes,
-  "Running batch" over "Next batch", each with its name, count, grill counts and own grey sub-line.
+  "Current batch" over "Next batch", each with its name, count, grill counts (Next batch only) and own grey sub-line.
 - **One-line titles.** A CR's title in a card, a row or a table cell is drawn on one line, cut with
   an ellipsis, its full text in the element's `title` attribute; the side panel shows it whole
   (test).
@@ -130,10 +134,10 @@ meets it. A receipt is at most `--ticket-width` wide and as wide as the page whe
 
 ## The last column of Triage
 
-- The last column holds two halves, "running batch" over "next batch" (`3-ready`), always drawn: in
+- The last column holds two halves, "current batch" over "next batch" (`3-ready`), always drawn: in
   every mode, with or without a batch.
-- Each half is a named lane of `js/ui/column.js`, with its head (name, count, grill counts) and its
-  own one-line sub-line; `css/views/triage.css` only places the two halves.
+- Each half is a named lane of `js/ui/column.js`, with its head (name, count; the grill counts on
+  "next batch" only) and its own one-line sub-line; `css/views/triage.css` only places the two halves.
 - Triage is as tall as the main area leaves it (the shell's rule), so its columns scroll in
   themselves and the page does not grow with them, at every width. The two halves take half of
   the column each and each scrolls in itself, on a phone too, so "next batch" is in view as soon as
@@ -142,12 +146,19 @@ meets it. A receipt is at most `--ticket-width` wide and as wide as the page whe
   the last column) is sticky at the top of the column's scrolling body, on the lane's fill
   (`css/components/column.css`, the column's own sheet; no page rule).
 - The top half is greyed (`column-idle`, existing tokens only) with "no running batch" when no
-  batch is open; it stays a drop target, and a drop on it goes to `3-ready`.
-- A CR marked for the open batch (`running_batch` on its item) is drawn in the top half only, as a
-  post-it, never in its inbox or priority row.
-- The batch's pending CRs are plain cards there, neither draggable nor selectable.
-- The three state words ("waiting for its spec", "spec written: joins soon", "waiting for a slot")
-  are words only, in the card's meta line: no new colour, size or icon.
+  batch is open, with no card and no statistics; it stays a drop target, and a drop on it goes to
+  `3-ready`.
+- A card shows where its folder is, and nowhere else. "Current batch" draws the open batch's `1-pending`
+  CRs only, as plain cards, neither draggable nor selectable ("waiting for a slot"). A CR marked for
+  the open batch (`running_batch` on its item) stays in its Inbox or priority row, with its
+  destination chip; the lane only counts it in its sub-line ("batch-36 · running · 2 marked,
+  waiting for order"; "batch-15 · paused · no CR in it" with none at all). A drop on the lane
+  only marks the CR.
+- Below its cards the lane has one line of statistics in `--text-badge`, grey, wrapping: in
+  development (`2-actives`), finished (`3-done`), blocked, waiting for you. The four are always
+  shown and overlap; "waiting for you" is `crsAwaitingUser` of `js/model/semantics.js`, the rule the
+  paused banner uses too.
+- "waiting for a slot" is a word in the card's meta line: no new colour, size or icon.
 
 ## Tokens
 
@@ -228,7 +239,6 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--grid-dot`           | `#dfe2e7`                                                                                                                                                               | colour | bars, arrows, halos and the Batch graph's grid; the column fill |
 | `--col-fill`           | `#fbfbfc`                                                                                                                                                               | colour | bars, arrows, halos and the Batch graph's grid; the column fill |
 | `--row-hover`          | `#f6f7f8`                                                                                                                                                               | colour | hover and band fills                                            |
-| `--gs-grill-rest`      | `#f3e2c4`                                                                                                                                                               | colour | Triage: grill-state post-its, the column over a drag            |
 | `--drop-fill`          | `var(--accent-tint)`                                                                                                                                                    | colour | Triage: grill-state post-its, the column over a drag            |
 | `--drop-edge`          | `var(--accent-light)`                                                                                                                                                   | colour | Triage: grill-state post-its, the column over a drag            |
 | `--label-0`            | `#2a56b8`                                                                                                                                                               | colour | a project label's colour, by its place                          |
@@ -418,7 +428,19 @@ A batch opened with no CR (paused, `crs_total` 0, `model/semantics.js`'s `noCrYe
 what exists and no more. The Batch page shows its four figures, the mode in the title row and the page's empty
 state (`batch.no_cr_yet`), with no graph, Gantt or time cards. The Home batch card keeps its head,
 replaces the bar and its legend by the same line, shows `none yet` under Spent with no meter,
-`0/<total>` slots and `—` for the steering sign, never marked late. No new colour, size or class.
+`0/<total>` slots and `—` for the steering sign, never marked late. The Batch page shows the paused banner
+(below) above its line. No new colour, size or class.
+
+## The paused banner
+
+A paused batch says so at the top of the Batch page: a banner under the four figures and above the
+tabs, on every tab (`js/views/batch.js`). Bold "batch-N is paused", then "No CR is ready for now."
+and the CRs that wait for the user with their reasons ("2 CRs wait for you: CR-702 (approval),
+CR-703 (answer)."); "No CR is ready" is dropped when a CR is ready to merge or pending, or when every
+CR has ended. `--state-waits-tint` fill, `--warn-ink` text, a hairline border and a 10px radius
+(`.pbanner`); markup with `role="status"`, no button, not dismissible, its text wraps. On the fill
+tabs it takes its own height and the view keeps the rest. A running batch, a closed record and a
+project with no batch have none.
 
 ## The Batch page's title row
 

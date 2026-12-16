@@ -1,20 +1,22 @@
 // One Triage card: the item card (ui/item-card.js) with Triage's extras added to it: a check
 // mark when picked, the late-summary clock and the "modified" mark in the top row, the origin badge and the "open"
-// button in the band, the mark "pending", and the attributes the drag and the selection need.
+// button in the band, the grill dot, the destination chip, the mark "pending", and the attributes the drag and the selection need.
 // Pure: it returns markup from an item and a context; `bind` code lives in selection.js and drag.js.
 import { html } from '../core/dom.js';
 import { stageOf } from '../model/grill.js';
 import { itemKey } from '../model/targets.js';
-import { markedWord, RUNNING } from '../model/triage.js';
 import { t } from '../model/words.js';
 import { icon } from '../ui/icons.js';
 import { itemCard } from '../ui/item-card.js';
 
-const MARKS = { spec: '✓', auto: '⚡' };
+// The grill dot of a card, of the legend and of a column's counts: a plain round dot, its colour the stage's.
+export const mark = (stage) => html`<span class="gs ${stage}" aria-hidden="true"></span>`;
 
-// The grill mark of the legend and of a column's counts.
-export const mark = (stage) =>
-  html`<span class="gs ${stage}" aria-hidden="true">${MARKS[stage] ?? ''}</span>`;
+// The chip of a CR marked for the open batch: it stays in its own column and joins once ordered.
+const destination = (item) =>
+  item.running_batch
+    ? html`<span class="tag dest" title="${t('postit.dest_tip')}">→ ${item.running_batch}</span>`
+    : '';
 
 const late = (item) =>
   item.late
@@ -42,14 +44,13 @@ export function postit(item, ctx) {
   const variants = ['pick-up', sel && 'picked', busy && 'pending'];
   const label = `${slug}, ${item.title ?? ''}${sel ? `, ${t('postit.selected')}` : ''}`;
   const attrs = html`draggable="${!busy && !ctx.frozen}" tabindex="0" role="group" aria-label="${label}" aria-busy="${busy}" data-slug="${slug}" data-key="pi-${slug}" title="${t(`postit.${stageOf(item)}`)}"`;
-  const running = ctx.column === RUNNING;
-  return itemCard(item, item.bucket ?? ctx.column, ctx.labels, {
-    note: running ? html`<span>${t(markedWord(item))}</span>` : '',
+  return itemCard(item, ctx.column, ctx.labels, {
+    lead: mark(stageOf(item)),
     classes,
     variants,
     attrs,
     picked: sel,
-    badges: html`${late(item)}${modified(ctx.modified.has(slug))}`,
+    badges: html`${destination(item)}${late(item)}${modified(ctx.modified.has(slug))}`,
     foot: html`${origin(item)}${openButton(item, slug)}`,
   });
 }

@@ -1,5 +1,5 @@
 // The Triage view: the backlog as post-its. The Inbox on the left, the Backlog column of rows P1 to
-// P4 in the middle (up is more urgent), the last column on the right: the running batch over
+// P4 in the middle (up is more urgent), the last column on the right: the current batch over
 // 3-ready, the next batch. A post-it moves by drag and drop or
 // from the selection bar, groups, takes labels; every change is written at once and shown as the
 // folder holds it. Hidden on "All projects".

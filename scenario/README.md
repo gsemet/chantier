@@ -650,9 +650,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   `running-batch` of a backlog CR carrying `work/specifying` writes `work/running-batch` naming the
   batch and moves no folder, appends one `board@1` line with the action `running-batch`, shows the
   item with `running_batch: <batch>` in `project.state` and on `status`'s `running batch:` line; a
-  grilled CR whose spec-writer has not started is refused (409, `the grill is not finished`) and
-  writes nothing; the marked CR moved back to `P2` loses its mark. The no-open-batch drop has no
-  step here: its cover is the in-process test (unit: surface-board) (test:
+  CR with answers and no specification is marked too (200, the mark and an unmoved folder), then
+  dropped on its own column to clear the mark; the marked CR moved back to `P2` loses its mark.
+  The no-open-batch drop has no step here: its cover is the in-process test (unit: surface-board) (test:
   test_board_running_lane.py::test_a_drop_that_marks_nothing);
 - the server's API, protocol 1 (CR-406), against the real `chantier serve` process, its times
   shortened by `CHANTIER_API_TEST_TIMES` (`1:6:5:5`), through `websockets.sync.client` and `http.client`:

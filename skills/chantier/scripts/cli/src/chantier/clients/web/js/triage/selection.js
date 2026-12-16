@@ -70,7 +70,7 @@ function act(action, slugs) {
 }
 
 // The selection as the record now holds it: a slug that left the backlog drops out, and so does
-// one drawn in a folded row (a CR marked for the open batch is drawn in "Running batch").
+// one drawn in a folded row (a marked CR is drawn in its own column, like any other).
 export const selectedNow = (state) => {
   const folded = foldedOf(state);
   return state.selection.filter((s) => {

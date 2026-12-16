@@ -8,6 +8,18 @@
   margin: var(--space-4) 0;
 }
 
+/* the banner of a paused batch: under the figures, above the tabs; its text wraps */
+.batch .pbanner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-off-10);
+  background: var(--state-waits-tint);
+  color: var(--warn-ink);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
 .batch .bwrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;

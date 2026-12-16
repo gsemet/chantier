@@ -30,6 +30,7 @@ import { bindOpen } from '../ui/open.js';
 import { empty, kpi, meter } from '../ui/parts.js';
 import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
 import { kanbanBlock, kanbanTab } from './batch-kanban.js';
+import { pausedBanner } from './batch-paused.js';
 import { bindGateLinks } from './batch-pr-card.js';
 import { prsBlock, prsPanel } from './batch-prs.js';
 import { narrowTouch } from './batch-touch.js';
@@ -138,7 +139,7 @@ export function render(state) {
   const batch = state.data.batch;
   if (!batch) return empty(t('batch.none'));
   if (noCrYet(batch)) {
-    return html`<div class="batch">${figures(batch)}${empty(t('batch.no_cr_yet'))}</div>`;
+    return html`<div class="batch">${figures(batch)}${pausedBanner(batch)}${empty(t('batch.no_cr_yet'))}</div>`;
   }
   const panel =
     {
@@ -150,7 +151,7 @@ export function render(state) {
   const above = fill && drawnNarrow;
   const view = html`<div class="gcol">${tabBar(state.batchTab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(state.batchTab, panel)}</div>`;
   const aside = above ? '' : prsBlock(state);
-  return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}<div class="bwrap">${view}${aside}</div></div>`;
+  return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}${pausedBanner(batch)}<div class="bwrap">${view}${aside}</div></div>`;
 }
 
 // The rows the page draws now: a closed record's, or the live batch's.

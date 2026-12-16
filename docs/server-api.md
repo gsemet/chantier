@@ -128,7 +128,7 @@ refused (400).
 | `history.get` | `project`, `period`, `date`?, `tz` | the period's events by local day (`days`), its `totals`, `undated`, `unreadable`, `now`; `period` is `day`, `week` or `month`, `date` a `YYYY-MM-DD` (default: today), `tz` an IANA time zone name; `project` `*` answers for every project of the surface, each event then carrying its `project`, the totals summed |
 | `seats.register` | `session`, `project`? | the seat of a session is recorded for the board |
 | `backlog.new` | `project`, `text`, `slug`?, `title`? | the item filed in the inbox |
-| `backlog.move` | `project`, `to`, `items`?, `group`? | the items moved to `to` (the inbox, a priority, `3-ready`), or `running-batch`: marked for the open batch, or, from `3-ready`, a journal line only; with no open batch, moved to `3-ready` |
+| `backlog.move` | `project`, `to`, `items`?, `group`? | the items moved to `to` (the inbox, a priority, `3-ready`), or `running-batch`: marked for the open batch (at any stage of the CR's grill), or, from `3-ready`, a journal line only; with no open batch, moved to `3-ready` |
 | `backlog.labels` | `project`, `items`, `add` | labels added to the items |
 | `backlog.group` | `project`, `items`, `name` | the items put in a group |
 | `backlog.ungroup` | `project`, `name` | the group dissolved |
