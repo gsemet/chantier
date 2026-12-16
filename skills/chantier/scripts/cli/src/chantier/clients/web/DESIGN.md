@@ -65,8 +65,8 @@ fails when the table and `tokens.css` disagree.
   (`100dvh`, a phone's browser toolbar shown or hidden), never `100vh`; `html` and `body` do not
   scroll, `.main` does. The main area is as tall as the shell, never as the sidebar: where the
   sidebar is taller than the window, the shell scrolls to its end while the main area stays at the
-  window's top (a scroll over the main area moves the shell once the main area is at its end). On a
-  phone the page is a column: the shell takes what the bottom bar (`.bnav`) leaves and the bar takes
+  window's top (a scroll over the main area moves the shell once the main area is at its end). Where
+  the menu is at the bottom (1000px of window or less, "The menu") the page is a column: the shell takes what the bottom bar (`.bnav`) leaves and the bar takes
   its own room in the flow, so the main area, and its last item, end at the bar's top. The bar is as
   tall as `--bar-height`, its one source, and every layer that floats above it (the toast,
   `css/dialog.css`; the selection bar, `css/views/postit.css`) is offset by that token, so it clears
@@ -77,8 +77,9 @@ fails when the table and `tokens.css` disagree.
 - **The reference look.** This file describes the column, the card and the chip in words only; no
   picture ships in the package, and a pull request's screenshots are the visual record.
 
-- **The language button.** The sidebar's foot holds it on a desktop; where the sidebar is hidden
-  (760px or less of window) the phone's top bar (`.phonebar`) holds the same button at its end (`#lang-phone`,
+- **The language button.** The sidebar's foot holds it on a desktop (an icon only in the collapsed
+  strip, "The collapsed sidebar"); where the sidebar is hidden
+  (1000px or less of window) the phone's top bar (`.phonebar`) holds the same button at its end (`#lang-phone`,
   `.langph`), taking no slot of the bottom bar. Both carry `data-lang` and the same words
   (`lang.switch`), and only one is visible at any width.
 
@@ -95,7 +96,7 @@ fails when the table and `tokens.css` disagree.
 ## Layout organisation
 
 A page is laid out by the room it has, not by the window, because the sidebar takes 248px of the
-window beside it. `#view` (`.view`) is a size container named `page` (`container: page /
+window beside it (60px collapsed, "The collapsed sidebar"). `#view` (`.view`) is a size container named `page` (`container: page /
 inline-size`, `css/shell.css`) and a page's sheet asks the container: `@container page (max-width:
 760px)`. "Page width" below is `.view`'s content box (the window less the sidebar and the paddings).
 `css/` holds two page steps, the same in every sheet and in the scripts (`js/core/page-width.js`:
@@ -114,14 +115,51 @@ shows: `.main` scrolls sideways (`overflow-x: auto`) if one box goes past, so a 
 once, and `scripts/web_narrow_audit.py` fails on it. A title shortened with an ellipsis keeps its
 whole text in `title`.
 
-**The menu.** The menu (the sidebar, the phone's top bar and bottom bar, the panel covering the page,
-the title row's mode switch) is a function of the window, not of a page's room: it moves at **760px
-of window** (`@media (max-width: 760px)`, the sheets `shell.css`, `sidebar.css`, `picker.css`,
-`panel.css` and the others that hold chrome). That is the state today. The value that serves the
-pages better is **1000px** (`web-sidebar` applies it): with the sidebar, the main area is the window
-less 248px, so at 1001px the page is about 689px, under the 760px step. Until `web-sidebar` moves
-it, a window from 761px to 1000px shows the sidebar and a page in its stacked layout (this is
-whole, not squeezed). The threshold is one number, written here and tested (a value above 760).
+**The menu.** The menu (the sidebar, the phone's top bar and bottom bar) is a function of the
+window, not of a page's room: it moves at **1000px of window** (`@media (max-width: 1000px)`), and at
+any width exactly one of the sidebar and the bottom bar is visible: from 1001px the sidebar, at
+1000px and below the phone's top bar and the bottom bar. Nothing collapses by itself. A custom
+property cannot serve in a media query, so the number is written in each rule and a test keeps them
+equal. The sheets whose rule follows it: `shell.css` (the grid in one column, the sidebar hidden, the
+phone's top bar and the bottom bar shown, the breadcrumbs hidden, the page's scroller, the header's
+place), `sidebar.css`, `crumbs.css`, `plansync.css` (the phone's dot and its panel), `dialog.css`
+(the toast above the bar) and `views/batch-views.css` (the view frame's height, "The Batch views").
+The menu only moves: the pages keep their wide layout and their container steps. Page content stays
+at **760px of window**: `shell.css`'s title row, notice and view padding, `components/card.css`,
+`components/column.css`, `batch-nav.css`, `editor.css`, `views/costs-receipt.css` and
+`views/costs-stamp.css` (below), the title row's mode switch (`views/batch.css`), the file panel and
+its dimmed layer (`components.css`, `panel.css`), `defaultTab` in `js/core/store.js` and `PHONE` in
+`js/ui/cr-column.js`.
+
+**The collapsed sidebar.** From 1001px of window the sidebar is open (248px, `--side-width`) or
+collapsed to a strip of icons (`--side-strip`, 60px); the shell takes the class `folded` for it
+(`js/ui/sidebar-fold.js`) and the main area takes the freed width, the pages laying themselves out
+by it through their container steps. One real `<button>` at the sidebar's top, by the project
+switcher (`#side-fold`, `data-fold`), present in both states, collapses and expands it; its tooltip
+and accessible name say what a press does ("Collapse the sidebar" / "Expand the sidebar"), it has
+`aria-pressed` (true when collapsed) and keeps the focus after a press, and there is no shortcut. It
+exists where the sidebar does, so not at 1000px of window or less. The choice is kept in the browser
+through the store's `pref` / `setPref` (key `sidebar`, one for every project, "All projects"
+included; a storage that throws leaves it to the page's life); with none kept the sidebar is open;
+`js/fold-early.js` gives the page its kept state before its first paint. No window width changes the
+kept choice: at 1000px or less it has no effect, and a wider window brings the sidebar back as the
+user left it. Collapsed:
+
+- each view is its icon alone, in the same order, with the same click and `aria-current`; its tooltip
+  and accessible name are the view's name, with its count when it has one; Notifications also
+  carries a small mark on its icon while its count is not zero (no other view has a mark);
+- the project switcher is the project's mark (on "All projects", its overview mark), with the name
+  as tooltip and accessible name; with several projects a click opens the whole menu, 260px wide or
+  more, over the main area (never clipped by the strip); with one project it is not a button;
+- the planning sync's pill is a dot in the state's colour, titled with the state, as the phone's;
+  a click opens the panel, 300px wide, over the main area; a project with no planning surface has
+  none;
+- the data line is hidden, "No data yet" included, but for two states, where an icon stands in its
+  place with the whole line as tooltip and accessible name: the Chantier Board is unreachable (the
+  icon goes when it answers again) and the Chantier Board was upgraded (it stays as long as the line
+  does); one icon at a time, the upgraded one when both are true;
+- the language button is its icon, the word it shows when expanded being its tooltip and accessible
+  name; the section words ("Views", "Sync") are not shown, and the `nav` keeps its accessible name.
 
 **The touch screen** keeps its own window step, `(max-width: 1100px) and (pointer: coarse)`
 ("The Batch views"), and `css/views/costs-receipt.css` and `costs-stamp.css` keep their
@@ -344,6 +382,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--radius-card`        | `14px`                                                                                                                                                                  | radius | a corner radius                                                 |
 | `--radius-nav`         | `8px`                                                                                                                                                                   | radius | a corner radius                                                 |
 | `--side-width`         | `248px`                                                                                                                                                                 | size   | a frame's size                                                  |
+| `--side-strip`         | `60px`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--panel-width`        | `680px`                                                                                                                                                                 | size   | a frame's size                                                  |
 | `--panel-share`        | `45vw`                                                                                                                                                                  | size   | a frame's size                                                  |
 | `--pi-w`               | `320px`                                                                                                                                                                 | size   | a frame's size                                                  |
@@ -645,7 +684,7 @@ Gantt and time cards are loaded with their `batch.times` answer; until it comes,
 the loading or failure line stands in (the next opening asks again).
 
 **Height.** Outside the narrow touch screen (below), the view takes what is left under the title, the
-figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays
+figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the bottom bar. The shell stays
 `100dvh`, never `100vh`; the rest is flex. Each view has one box that scrolls in itself: the
 Timeline's canvas and the Gantt both ways, the Kanban's board sideways while each column scrolls its
 cards. On a very low window the view keeps 200px, and `.main` scrolls to the end of it; an open PR
@@ -667,7 +706,7 @@ one text in `js/views/batch-touch.js` as `NARROW_TOUCH` and in the `@media` rule
 it and keeps the rules above). The page scrolls again on these three tabs: the title, the figures,
 the tabs and the PR panel stay above the view, and the view's frame is as tall as the scroller's
 visible height, `100dvh` (the toolbar of the phone's browser shown or hidden), less `--bar-height`
-at 760px or less (the phone's bottom bar; the scroller is `.app`), the main area's whole height on a
+at 1000px or less (the bottom bar; the scroller is `.app`), the main area's whole height on a
 touch tablet beside the sidebar (the scroller is `.main`). Scrolled down to it, the view takes the
 whole screen; the breadcrumb bar (`.head`) is static there and scrolls away with the page. The view
 catches the top: a proximity scroll snap on the scroller, the frame and the page's top its points,

@@ -89,9 +89,9 @@ export function pill(state) {
   return html`<button class="asy" type="button" data-plansync="toggle" data-key="plansync-pill" aria-haspopup="dialog" aria-expanded="${open(state)}">${dotOf(group)}<span><b>${title(group)}</b><small>${subtitle(group, state.now)}</small></span><span class="car">${icon('chev')}</span></button>${open(state) ? panel(group, state.plansync) : ''}`;
 }
 
-// The dot beside the project picker: only the colour, titled with the state.
-export function dot(state) {
+// The dot beside the project picker (and the collapsed sidebar's icon): only the colour, titled with the state.
+export function dot(state, key = 'plansync-dot') {
   const group = groupOf(state);
   if (!group) return '';
-  return html`<button class="asyd" type="button" data-plansync="toggle" data-key="plansync-dot" aria-haspopup="dialog" aria-expanded="${open(state)}" title="${title(group)}" aria-label="${title(group)}">${dotOf(group)}</button>${open(state) ? panel(group, state.plansync) : ''}`;
+  return html`<button class="asyd" type="button" data-plansync="toggle" data-key="${key}" aria-haspopup="dialog" aria-expanded="${open(state)}" title="${title(group)}" aria-label="${title(group)}">${dotOf(group)}</button>${open(state) ? panel(group, state.plansync) : ''}`;
 }

@@ -97,7 +97,123 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 760px) {
+/* the sidebar's top: the project switcher and the control that collapses the sidebar */
+.sidehead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sidehead .project {
+  flex: 1;
+  min-width: 0;
+}
+
+.fold {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--nav-height);
+  height: var(--nav-height);
+  border: 0;
+  border-radius: var(--radius-nav);
+  background: none;
+  color: var(--ink3);
+}
+
+.fold:hover {
+  background: var(--side-hover);
+}
+
+/* the data line's icon and the notifications' mark exist in the strip only */
+.nmark,
+.hico {
+  display: none;
+}
+
+/* ----- collapsed: a strip of icons, each with its name as its tooltip ----- */
+.app.folded .side {
+  padding: var(--space-4) var(--space-2);
+}
+
+.app.folded .sidehead {
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+
+.app.folded .sidehead .project {
+  flex: none;
+  width: 100%;
+}
+
+.app.folded .side .sec,
+.app.folded .nav .nl,
+.app.folded .nav .n,
+.app.folded .lang .lt,
+.app.folded .ws .who,
+.app.folded .ws .car {
+  display: none;
+}
+
+.app.folded .nav {
+  justify-content: center;
+  padding: 0;
+}
+
+.app.folded .nav .ic {
+  position: relative;
+}
+
+.app.folded .nmark {
+  display: block;
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--side);
+  border-radius: var(--radius-round);
+  background: var(--accent);
+}
+
+.app.folded .side .ws {
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+.app.folded .side .aswrap {
+  display: flex;
+  justify-content: center;
+}
+
+.app.folded .side .aswrap:empty {
+  display: none;
+}
+
+.app.folded .heard {
+  display: flex;
+  justify-content: center;
+}
+
+.app.folded .hico {
+  display: grid;
+  place-items: center;
+  width: var(--nav-height);
+  height: var(--nav-height);
+  color: var(--ink3);
+}
+
+.app.folded .hico.upgraded {
+  color: var(--state-blocked);
+}
+
+.app.folded .lang {
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-off-1) 0;
+}
+
+@media (max-width: 1000px) {
   /* the sidebar only: a Home's narrow column is a `section.block.side` and stays on the phone */
   aside.side {
     display: none;

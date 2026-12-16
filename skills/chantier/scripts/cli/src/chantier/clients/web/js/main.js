@@ -21,24 +21,53 @@ import { bindKeyNotice } from './ui/key-notice.js';
 import { menu, trigger } from './ui/picker.js';
 import { dot, pill } from './ui/plansync.js';
 import { bindPlanSync } from './ui/plansync-events.js';
-import { heard, languageButton, navigation, projectSide } from './ui/sidebar.js';
+import {
+  foldButton,
+  foldLabel,
+  heard,
+  heardIcon,
+  languageButton,
+  languageWord,
+  navigation,
+  projectSide,
+} from './ui/sidebar.js';
+import { applyFold, sidebarCollapsed, toggleSidebar } from './ui/sidebar-fold.js';
 import { batchMode } from './views/batch-head.js';
 import { topicIds } from './views/help-topics.js';
 import { ids, overviewIds, projectViewIds } from './views/registry.js';
 
 const RETRY_MS = 5000;
 
-function drawFrame(state) {
-  paint($('#project-side'), projectSide(state));
+// The sidebar's collapsed state: the strip of icons, each with its words as tooltip and name.
+function drawSide(state, folded) {
+  applyFold();
+  paint($('#project-side'), projectSide(state, folded));
   paint($('#views-label'), t('nav.views'));
-  paint($('#crumbs'), crumbs(state));
-  paint($('#side-nav'), navigation(state));
-  paint($('#plansync-side'), pill(state));
+  paint($('#side-nav'), navigation(state, folded));
+  paint($('#plansync-side'), folded ? dot(state, 'plansync-side-dot') : pill(state));
   paint($('#sync-label'), t('nav.sync'));
   $('#sync-label').hidden = !$('#plansync-side').firstElementChild;
-  paint($('#plansync-phone'), dot(state));
-  paint($('#heard'), heard(state));
+  paint($('#heard'), folded ? heardIcon(state) : heard(state));
   paint($('#lang'), languageButton());
+  const lang = $('#lang');
+  if (folded) {
+    lang.title = languageWord();
+    lang.setAttribute('aria-label', languageWord());
+  } else {
+    lang.removeAttribute('title');
+    lang.removeAttribute('aria-label');
+  }
+  const fold = $('#side-fold');
+  paint(fold, foldButton());
+  fold.title = foldLabel(folded);
+  fold.setAttribute('aria-label', foldLabel(folded));
+  fold.setAttribute('aria-pressed', String(folded));
+}
+
+function drawFrame(state) {
+  drawSide(state, sidebarCollapsed());
+  paint($('#crumbs'), crumbs(state));
+  paint($('#plansync-phone'), dot(state));
   paint($('#lang-phone'), languageButton());
   paint($('#project-phone'), [trigger(state, 'pbtn'), menu(state)]);
   paint($('#title'), title(state));
@@ -89,7 +118,7 @@ function draw(state) {
   const key = `${state.project}|${state.view}`;
   if (key !== shownKey) {
     $('.main').scrollTop = 0;
-    $('.app').scrollTop = 0; // the scroller at 760px or less
+    $('.app').scrollTop = 0; // the scroller at 1000px or less
   }
   shownKey = key;
   drawFrame(state);
@@ -216,6 +245,7 @@ async function boot() {
 setLanguage(pick(new URLSearchParams(location.search).get('lang')));
 configure(ids(), overviewIds(), topicIds(), projectViewIds());
 listenToFrame();
+delegate(document.body, 'click', '[data-fold]', () => toggleSidebar());
 bindScroll($('.main'), $('#head'));
 subscribe(draw);
 watchInbox();

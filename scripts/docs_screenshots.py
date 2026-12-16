@@ -20,8 +20,11 @@ The audit of a narrow window (CR-634) uses more options. `--widths 375,600,760,9
 view (the missing ones too: PRs, History, Dashboard, Configuration's Limits and Timing, a Costs
 batch not finished, a closed batch) at each width as a desktop (mouse) window `--height` tall (800),
 into `<view>-w<width>.png`; `--lang en|fr` sets the board's language; `--hide-sidebar` hides the
-sidebar, so a page shows the width it will have with the menu at the bottom. Without `--widths` the
-run takes the same pictures as before. `scripts/web_narrow_audit.py` measures the same pages.
+sidebar on a window wider than 1000px (at 1000px and below the menu is at the bottom, whatever this
+option says), so a page shows the width it has with no sidebar beside it; `--collapse-sidebar`
+presses the sidebar's control, so a window wider than 1000px shows the strip of icons. Without
+`--widths` the run takes the same pictures as before. `scripts/web_narrow_audit.py` measures the
+same pages.
 """
 
 from __future__ import annotations
@@ -59,7 +62,8 @@ class Cfg:
     widths: list[int] | None = None  # the audit's widths (None: the laptop and the phone)
     height: int = 800  # the audit windows' height
     lang: str = "en"  # the board's language: en or fr
-    hide_sidebar: bool = False  # the page with the menu at the bottom: no sidebar beside it
+    hide_sidebar: bool = False  # a wide window with no sidebar beside the page
+    collapse_sidebar: bool = False  # a wide window with the sidebar collapsed to its strip
     scrub: ClassVar[
         list[tuple[str, str]]
     ] = []  # real text of this machine, and the made-up text shown
@@ -260,6 +264,13 @@ def goto(page: Page, url: str, view: str, project: str) -> None:
             "'aside.side{display:none!important}.app{grid-template-columns:1fr!important}');"
             " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }"
         )
+    if Cfg.collapse_sidebar:
+        fold = page.locator("#side-fold")
+        # the control exists where the sidebar does (not at 1000px of window or less); the choice is
+        # kept in the page's storage, so a later page of the run is already collapsed
+        if fold.is_visible() and fold.get_attribute("aria-pressed") == "false":
+            fold.click()
+            page.wait_for_selector(".app.folded")
     settle(page)
 
 
@@ -473,7 +484,9 @@ def panel(page: Page, url: str, size: str) -> None:
 
 def plansync(page: Page, url: str, size: str) -> None:
     goto(page, url, "home", "*")
-    pill = page.locator('[data-key="plansync-pill"], [data-key="plansync-dot"]')
+    pill = page.locator(
+        '[data-key="plansync-pill"], [data-key="plansync-dot"], [data-key="plansync-side-dot"]'
+    )
     # the planning sync's first cycle sets `synced`; the page shows it at its next refresh
     page.wait_for_selector(".adot.synced", state="attached")
     if pill.locator("visible=true").count() == 0:
@@ -601,7 +614,14 @@ def add_audit_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--height", type=int, default=800, help="the audit windows' height")
     parser.add_argument("--lang", choices=("en", "fr"), default="en", help="the board's language")
     parser.add_argument(
-        "--hide-sidebar", action="store_true", help="hide the sidebar (the menu at the bottom)"
+        "--hide-sidebar",
+        action="store_true",
+        help="hide the sidebar of a window wider than 1000px (at 1000px or less the menu is below)",
+    )
+    parser.add_argument(
+        "--collapse-sidebar",
+        action="store_true",
+        help="collapse the sidebar to its strip of icons (a window wider than 1000px)",
     )
 
 
@@ -611,6 +631,7 @@ def apply_audit_options(args: argparse.Namespace) -> None:
     Cfg.height = args.height
     Cfg.lang = args.lang
     Cfg.hide_sidebar = args.hide_sidebar
+    Cfg.collapse_sidebar = args.collapse_sidebar
 
 
 def main() -> None:

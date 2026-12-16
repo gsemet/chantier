@@ -165,7 +165,7 @@ def test_the_narrow_touch_query_is_one_text_in_the_script_and_the_sheet() -> Non
 def test_the_frame_is_sized_from_the_visible_viewport_on_the_narrow_touch_screen() -> None:
     rule = _touch_rule()
     assert re.search(r"\.batch\.fill \.vframe \{[^}]*height: 100dvh;", rule)
-    assert "calc(100dvh - var(--bar-height))" in rule and "@media (max-width: 760px)" in rule
+    assert "calc(100dvh - var(--bar-height))" in rule and "@media (max-width: 1000px)" in rule
     assert "scroll-snap-type: y proximity" in rule and "scroll-snap-align: start" in rule
     assert re.search(r"\.head \{[^}]*position: static;", rule)
     assert "prefers-reduced-motion: reduce" in rule

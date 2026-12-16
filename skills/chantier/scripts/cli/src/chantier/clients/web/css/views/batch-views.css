@@ -280,8 +280,8 @@
     outline-offset: -2px;
   }
 
-  /* the phone's frame ends at its bottom bar */
-  @media (max-width: 760px) {
+  /* the frame ends at the bottom bar, where the menu is there (1000px of window or less) */
+  @media (max-width: 1000px) {
     .batch.fill .vframe {
       height: calc(100dvh - var(--bar-height));
     }

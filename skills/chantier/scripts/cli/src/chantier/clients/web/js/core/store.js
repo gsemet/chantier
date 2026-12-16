@@ -2,7 +2,7 @@
 // this module is the only one that writes the browser's `localStorage`.
 
 // The Batch view's default tab, read from the width: the Graph on a phone (the board's breakpoint,
-// 760px or less of window, the menu's step, not a page step), the Kanban otherwise. The router reads it too (it imports this module).
+// 760px or less of window: a page's choice of what to show, not the menu's step, which is 1000px), the Kanban otherwise. The router reads it too (it imports this module).
 export const defaultTab = () => (matchMedia('(max-width: 760px)').matches ? 'graph' : 'kanban');
 
 const data = {
