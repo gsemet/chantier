@@ -40,8 +40,9 @@
   height: 24px;
   box-sizing: border-box;
   display: flex;
-  overflow: hidden;
-  border: 1px solid var(--line);
+  overflow: clip; /* not `hidden`: that makes the box a scroll container and the sticky text stays put */
+  border: 0; /* the outline is an inset shadow: a border would keep a 2 px box wider than its stretch */
+  box-shadow: inset 0 0 0 1px var(--line);
   border-radius: var(--radius-off-4);
   font-size: var(--text-badge);
   font-weight: 600;
@@ -55,30 +56,31 @@
 .batch .tl .slot > span {
   position: sticky;
   left: 4px;
+  right: 4px; /* both sides: a centred text wider-box case stays in view from either end */
   margin: 0 auto;
 }
 
 .batch .tl .slot.idle {
   background: var(--line2);
-  border-color: var(--line);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
 
 .batch .tl .slot.some {
   background: var(--accent-tint);
-  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
   color: var(--accent);
 }
 
 .batch .tl .slot.full {
   background: var(--accent);
-  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--panel);
 }
 
 .batch .tl .slot.cap {
   background: var(--state-waits-tint);
-  border-color: var(--state-waits);
+  box-shadow: inset 0 0 0 1px var(--state-waits);
   color: var(--warn-ink);
 }
 
