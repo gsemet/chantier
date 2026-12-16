@@ -48,6 +48,10 @@ class Context:
     history: dict[str, tuple[str, dict[str, Any]]] = field(
         default_factory=dict[str, tuple[str, dict[str, Any]]]
     )
+    # `batch.times`'s answers of the closed batches read, per project, with the state's print
+    batch_times: dict[str, tuple[str, dict[str, dict[str, Any]]]] = field(
+        default_factory=dict[str, tuple[str, dict[str, dict[str, Any]]]]
+    )
     griller: Any = None  # the board's Griller `Registry` (`griller.py`), made at start
     claim: Any = (
         None  # the surface's claim: the held `board-forge.lock` (`claim.py`), kept for its life

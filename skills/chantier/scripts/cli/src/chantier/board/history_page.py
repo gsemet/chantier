@@ -7,12 +7,12 @@ read again while the planning folder does not change."""
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from chantier.board import reads
+from chantier.board.status_steps import UNREADABLE, read_steps
 from chantier.core import clock
 from chantier.core.cr_times import ended
 from chantier.core.ended import ABANDONED, DONE, ENDED
@@ -62,20 +62,9 @@ class _Index:
 def _steps(store: Any, archive: str | None, index: _Index) -> list[dict[str, Any]]:
     """The archived CR's `steps`; none when it has no folder or no `STATUS.json`; a file present
     but unreadable is counted."""
-    if not archive:
-        return []
-    rel = f"{archive.rstrip('/')}/STATUS.json"
-    try:
-        if not store.is_file(rel):
-            return []
-        found = json.loads(store.read_text(rel))
-        steps = found.get("steps") if isinstance(found, dict) else None
-        if not isinstance(steps, list):
-            raise ValueError("no steps")
-    except (OSError, ValueError):
-        index.unreadable += 1
-        return []
-    return [s for s in steps if isinstance(s, dict)]
+    steps, state = read_steps(store, archive)
+    index.unreadable += state == UNREADABLE
+    return steps
 
 
 def _dated(steps: list[dict[str, Any]], name: str) -> str | None:

@@ -63,7 +63,7 @@ def _call(b: Board, secret: str, op: str, args: object = None) -> tuple[int, dic
 
 
 def _args(b: Board, op: str) -> dict[str, Any]:
-    fill = {"project": b.id, "path": "no/such.md"}
+    fill = {"project": b.id, "path": "no/such.md", "batch": "batch-0"}
     required = protocol.OP_ARGS[op].model_json_schema().get("required", [])
     return {name: fill[name] for name in required if name in fill}
 
@@ -86,7 +86,7 @@ def test_an_op_added_later_is_refused_to_the_read_key_with_no_edit_here(board: B
 @pytest.mark.parametrize("op", READS)
 def test_every_op_of_the_allow_list_answers_the_read_key(board: Board, op: str) -> None:
     status, data = _call(board, _read_key(board), op, _args(board, op))
-    assert status == (NOT_FOUND if op == "project.file" else OK), data
+    assert status == (NOT_FOUND if op in {"project.file", "batch.times"} else OK), data
     assert _call(board, board.key, op, _args(board, op))[0] == status
 
 

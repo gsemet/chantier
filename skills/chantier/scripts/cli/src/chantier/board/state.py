@@ -134,7 +134,8 @@ def _batch(repo: Repo, d: BatchRecord, folder: Path, events: list[EventRecord]) 
 
 
 def _history(store: PlanStore, changes: Path) -> list[Any]:
-    """The batches' own records, newest first, as they are."""
+    """The batches' own records, newest first, as they are but for the CRs' `times`: a large batch's
+    record grows several times over with them, and `batch.times` gives them on request."""
     files = sorted(
         store.glob(RECORDS.as_posix(), "batch-*.json"),
         key=lambda name: int(m[1]) if (m := re.search(r"(\d+)", name)) else 0,
@@ -150,7 +151,17 @@ def _history(store: PlanStore, changes: Path) -> list[Any]:
             newer_data.note_schema(record.get("schema"), batch_records.SCHEMA, name)
         closed = isinstance(record, dict) and record.get("state") == "closed"
         out.append(recovered_after(store, changes, record) if closed else record)
-    return out
+    return [_without_times(r) for r in out]
+
+
+def _without_times(record: Any) -> Any:
+    if not isinstance(record, dict) or not isinstance(record.get("crs"), list):
+        return record
+    crs = [
+        {k: v for k, v in c.items() if k != "times"} if isinstance(c, dict) else c
+        for c in record["crs"]
+    ]
+    return {**record, "crs": crs}
 
 
 def _seat(repo: Repo) -> dict[str, Any] | None:

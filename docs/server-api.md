@@ -37,7 +37,7 @@ Every `/api/v1/` answer carries `X-Chantier-Access: read|write` (exposed to othe
 `Access-Control-Expose-Headers: X-Chantier-Access`), and the `welcome` frame carries
 `access: "read" | "write"`, kept for the connection. Under the read key, only these ops answer:
 `board.get`, `project.state`, `project.tree`, `project.file`, `costs.get`, `prs.get`,
-`dashboard.get`, `journal.get`, `config.get`; and only the topics `board`, `project`, `costs`,
+`dashboard.get`, `batch.times`, `journal.get`, `config.get`; and only the topics `board`, `project`, `costs`,
 `prs`, `journal`, `events`. Any other op or topic, present or added later, and any write route,
 answers HTTP 403 (over a WebSocket, a `result` or `error` frame) with `refused: the read-only key
 acts on nothing: use the private link`, and runs nothing. `board.get` and the `board` topic give the
@@ -125,6 +125,7 @@ refused (400).
 | `costs.recompute` | `project` | `202`: the recorded costs are being recomputed |
 | `prs.get` | `project`, `batch`? | the batch's PRs as the forge says they are now (`all_done`, `closed`, the rows, `now`) |
 | `dashboard.get` | `project`, `range`? | the Dashboard's figures over the project's closed batch records (range "10", "20" or "all", default "10"): points, productivity, spending, closed_total, now; read-only, computed from the records the server already reads |
+| `batch.times` | `project`, `batch` | a closed batch's CRs' times, each CR by the first source it has (`source`): `record` (its `times` in the batch record: `segments`, `rounds`, `verifier_at`, `verdict`, `verdict_at`, `runs` with each run's `start`, `end`, `result` and its steps' `kind`, `round`, `start`), `archive` (the dated steps of its archived `STATUS.json` that are not notes, in time order, each `{name, at, round, result}`; `ended` is the record's, else the `Merged` step's), `record_dates` (its `shipped` and `ended`) or `none`. Each CR also carries `file`: `ok`, `missing` (no archived folder or no `STATUS.json` on this machine: these files are never published) or `unreadable` (`null` for `record`, which reads no file); the answer carries `opened`, `closed`, `files_missing` and `unreadable`, the counts of CRs, and `now`. A step's `result` is one word of `VERIFIED`, `NOT VERIFIED`, `pass`, `fail`, `stopped`, `moved`, `exempt`, `waived` or `carried`, taken from the start of its verdict, else `null`; a step's note and the rest of the file (agent, paths, a gate's sentence) never leave. An unknown batch, or one that is not closed, is 404. Read-only, kept until the planning folder changes. `project.state`'s `history` holds the records without each CR's `times`: this op gives them |
 | `history.get` | `project`, `period`, `date`?, `tz` | the period's events by local day (`days`), its `totals`, `undated`, `unreadable`, `now`; `period` is `day`, `week` or `month`, `date` a `YYYY-MM-DD` (default: today), `tz` an IANA time zone name; `project` `*` answers for every project of the surface, each event then carrying its `project`, the totals summed |
 | `seats.register` | `session`, `project`? | the seat of a session is recorded for the board |
 | `backlog.new` | `project`, `text`, `slug`?, `title`? | the item filed in the inbox |
