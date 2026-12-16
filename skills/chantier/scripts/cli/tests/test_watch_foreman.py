@@ -64,7 +64,7 @@ SLOT = {
     "project": "p",
     "batch": BATCH,
     "cr": "CR-1",
-    "until": "2026-12-16T10:03:00Z",
+    "until": "2030-01-01T10:03:00Z",
     "from": "q CR-2",
 }
 ARRIVED = {
