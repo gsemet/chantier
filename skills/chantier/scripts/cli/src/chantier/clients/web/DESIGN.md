@@ -362,6 +362,7 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--shadow-dialog`      | `0 0 0 1px rgb(20 24 31 / 6%), 0 10px 30px rgb(0 0 0 / 12%)`                                                                                                            | shadow | a shadow of a surface                                           |
 | `--shadow-scroll`      | `rgb(16 24 40 / 14%)`                                                                                                                                                   | shadow | the colour of a column's scroll shadow                          |
 | `--shade-size`         | `16px`                                                                                                                                                                  | size   | the height of a column's scroll shadow                          |
+| `--shade-graph`        | `34px`                                                                                                                                                                  | size   | the height of the Batch graph's scroll shadow                   |
 | `--font`               | `"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`                                                                 | font   | the board's faces                                               |
 | `--mono`               | `ui-monospace, consolas, monospace`                                                                                                                                     | font   | the board's faces                                               |
 | `--text`               | `14px`                                                                                                                                                                  | type   | a type size                                                     |
@@ -393,8 +394,6 @@ One row per custom property of `css/tokens.css`, in its order. Kind: `colour`, `
 | `--gap-main`           | `32px`                                                                                                                                                                  | space  | the gap between a page's main regions                           |
 | `--kpi-min`            | `150px`                                                                                                                                                                 | size   | a figure card's least width where the figures wrap              |
 | `--chart-height`       | `160px`                                                                                                                                                                 | size   | a chart's plot height                                           |
-| `--graph-width`        | `720px`                                                                                                                                                                 | size   | the Batch graph's column                                        |
-| `--batches-col-width`  | `440px`                                                                                                                                                                 | size   | a column of the Batches page: its reading width                 |
 
 ### Off-scale values, kept as they were
 
@@ -443,13 +442,14 @@ into the scale is a design change of its own.
 
 The classes in backticks; a trailing `-*` is a prefix.
 
-| Component | Sheet                          | Builder           | Classes                         |
-| --------- | ------------------------------ | ----------------- | ------------------------------- |
-| tinycard  | `css/components/card-tiny.css` | `js/ui/card.js`   | `card-tiny`                     |
-| card      | `css/components/card.css`      | `js/ui/card.js`   | `card`, `card-*`                |
-| column    | `css/components/column.css`    | `js/ui/column.js` | `column`, `column-*`            |
-| chip      | `css/components/chip.css`      | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb` |
-| chart     | `css/components/chart.css`     | `js/ui/chart.js`  | `chart`, `chart-*`              |
+| Component | Sheet                           | Builder           | Classes                         |
+| --------- | ------------------------------- | ----------------- | ------------------------------- |
+| tinycard  | `css/components/card-tiny.css`  | `js/ui/card.js`   | `card-tiny`                     |
+| stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`    |
+| card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                |
+| column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`            |
+| chip      | `css/components/chip.css`       | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb` |
+| chart     | `css/components/chart.css`      | `js/ui/chart.js`  | `chart`, `chart-*`              |
 
 ## Protected features
 
@@ -532,35 +532,51 @@ translation. Only the labels ("Surface", "running", "limit") are in `js/i18n`.
 - On hover or focus, the lit arrows and their heads are drawn again in `--accent` in a layer above
   the cards (`svg.edges.top`, `z-index` 2, no pointer events), so an arrow can be followed end to
   end.
-- Only the open waits are drawn: the waits between CRs that are not finished (no arrow leaves or
-  reaches a merged, done, cancelled or abandoned CR), and of those only the transitive reduction
-  (`reducedEdges` over the CRs not finished); a closed batch's record draws no arrow. The Gantt
-  keeps every declared wait.
-- A hover still lights every declared wait's card, the met and the implied ones included (a
-  finished CR it waited for is lit as a card, with no arrow).
+- Every declared wait is drawn (`edges` of `js/model/semantics.js`, the implied ones included), in
+  the one view of the Batch and Batches pages. An arrow whose origin is merged or done is **met**: it
+  is dashed and at half opacity (`path.met`), and its end at the origin carries a small ring
+  (`circle.ring`, radius 3.5) instead of a plain start; an arrow whose origin is cancelled or
+  abandoned stays solid. A closed batch's record draws no arrow (its Finished band only).
+- Hover or focus on a card lights its arrows, their heads and rings (drawn again in the top layer),
+  and the cards at their other ends; every other arrow dims. The Gantt keeps its own markers.
 - A node's wait count holds every declared wait, and names them in its `title`.
-- The Gantt keeps its own markers.
 - No new colour.
 
 ## The Batch graph's layout
 
-- One column of CRs, at every width, in up to three bands by state, top to bottom, each under its
-  heading: Finished (merged, done, cancelled, abandoned), In progress (an open CR that is not queued) and
-  Coming (a queued CR); a band with no CR is not drawn. The mode (stack, series, parallel) changes
-  nothing in the bands, and a closed batch's record draws its CRs in Finished.
+One view draws the Graph for the Batch page's Graph tab (one column) and for the Batches page (one
+column per project): `js/views/batch-graph-view.js`, with the drawing of `js/views/batch-graph.js`.
+
+- Each column holds three bands by state, top to bottom, each under its heading with a count:
+  Finished (merged, done, cancelled, abandoned), In progress (an open CR that is not queued) and
+  Coming (a queued CR). All three are always drawn; a band with no CR says so in one word
+  (`batch.none_finished`, `batch.none_progress`, `batch.none_coming`). A closed batch's record draws
+  its Finished band only. The mode (stack, series, parallel) changes nothing in the bands.
+- The bands are aligned: a band's height is the tallest of the same band over all the columns
+  (`--bmin`, measured by the view), so the In progress bands line up across projects.
 - Within a band a CR comes after the CRs it waits for (its dependency level over all the batch's
-  CRs), ties in record order, never a time.
-- The Finished band is always drawn unfolded: no fold chip.
-- The column is centred, at most `--graph-width` (720px) wide on desktop, and fills the width on a
-  phone; the lane of arrows sits in its right padding. The box never scrolls sideways.
-- The canvas is measured from zero at each draw, so it is as tall as the drawn column.
+  CRs), ties in record order, never a time. The Finished band is always unfolded.
+- One box scrolls (`.gbox`, `data-scroll="graph-box"`), both ways, with the columns' heads sticky at
+  its top (`.bhd`); the columns have no scroll of their own. A column's head is the project's name
+  and the batch, its state, the CRs merged of the total and the spend; the single view has no head.
+- **Widths.** A ladder of steps per view (many columns: 124, 180, 260, 400, 540; one column: 280,
+  400, 540, 720, 960; a single column never above the box's width), set by the `‹ › − +` bar
+  (`panControls`), Ctrl and the wheel, and, on several columns, **Narrow columns**; the choice is kept
+  (`batchGraphWidthMany`, `batchGraphWidthOne`) and an unknown value gives 400 (many) or 720 (one).
+  The card changes its variant with its column's width (container query `gin`): below 300px the
+  folder chip and the right end go, below 240px the meta line goes and the title takes two lines.
+- **Centring.** One target: the middle of the In progress band of the page's columns together
+  (the boundary of Finished and Coming with no band in progress; the bottom of Finished alone; the
+  top of Coming alone), `js/model/centring.js` (`signature`, `scrollFor`, `centreFor`, pure). The
+  view follows it after each paint while the states do not change and the box is not resized; the
+  user's own vertical scroll stops following and shows **Recentre**, which follows again and centres
+  at once. Resizes keep the anchor.
+- **Shadows.** A soft fade (`--shadow-scroll`, `--shade-graph`) at the box's top and end while content
+  is hidden there (`data-shade` on `.gframe`, no pointer event).
+- On a wide Batch page the Graph tab fills the window like the Kanban (`.batch.fill`); on a narrow
+  window or a narrow touch screen the box is the page's own scroll and the view is paged: the
+  centring runs between the breadcrumb bar and the bottom bar, with no box of its own.
 - The state badge shows its word.
-- The first time the Graph tab is shown in a page load, the page scrolls once so that the In
-  progress band is in view (when it is not already, counting the sticky breadcrumb bar and the
-  phone's bottom bar), its heading landing below the breadcrumb bar (`scroll-margin-top`); it never scrolls by itself again (no scroll on
-  a live update, a resize, a tab re-entry or another batch), and not at all when no CR is in
-  progress. This is the Batch page's Graph tab; the columns of the Batches page centre by their own
-  rules ("The Batches page").
 - No new colour.
 
 ## The Batch Timeline
@@ -680,9 +696,11 @@ close).
 
 The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;
 sheet `css/views/batch-views.css`); a closed batch's Timeline and Gantt fill the height the same way,
-its Kanban is a note. The Graph and the time cards scroll with the page. A closed batch's Timeline,
-Gantt and time cards are loaded with their `batch.times` answer; until it comes, or when it fails,
-the loading or failure line stands in (the next opening asks again).
+its Kanban is a note. The Graph tab fills the same way when the window is wide and not a narrow
+touch screen (its box is the one box, "The Batch graph's layout"); otherwise it, the time cards and
+a closed batch's record scroll with the page. A closed batch's Timeline, Gantt and time cards are
+loaded with their `batch.times` answer; until it comes, or when it fails, the loading or failure
+line stands in (the next opening asks again).
 
 **Height.** Outside the narrow touch screen (below), the view takes what is left under the title, the
 figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the bottom bar. The shell stays
@@ -767,9 +785,8 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 **Navigation.** Everything that scrolls a box:
 
 - A drag of its background with a mouse or a pen (`grab`, then `grabbing`). A block, a card, a lane
-  head, a link or a button is not background, and a drag that moved opens nothing. A drag may
-  move two boxes (the Batches page's row and the column's body). A finger scrolls
-  the box itself.
+  head, a link or a button is not background, and a drag that moved opens nothing. A drag
+  moves one box. A finger scrolls the box itself.
 - The left and right buttons, by most of the box's visible width, smooth unless reduced motion is
   asked for. A button at its end is disabled; with nothing to scroll sideways the two are hidden.
 - Left and Right while the box itself holds the focus (`tabindex="0"` and an `aria-label`), by the
@@ -928,31 +945,22 @@ sends a project's address with `v=batches` to Home. It sits between Notification
 Its words are "Batches" and, in French, "Batchs". It shows no count.
 
 - **Columns.** One column per project with an open batch (running or paused), in the picker's
-  order, side by side in one row (`.brow`) that scrolls sideways as a whole (`--batches-col-width`,
-  at most 20 columns; each column holds one `project` subscription, dropped with its batch and
-  with the page). With no open batch the page says so in one line.
-- **Head.** The project's mark, its name and the batch id, a link to that project's Batch page
-  (a plain click goes there, through `confirmLeave`); the state with its glyph and word; the CRs
-  merged of the total; the spend; and **Recentre**, written but hidden while the column follows
-  its batch (it keeps its place, so the head does not move).
-- **Body.** The batch's graph, the Batch page's own (`js/views/batch-graph.js`, its sheets, the
-  page root carries class `batch`), in a box that scrolls up and down by itself (`.bbody`), with
-  its arrows drawn per column. Its keys are scoped by the project, and its hover light is the
-  column's own. A column with no record yet says why (loading, or the server's refusal).
-- **Centring.** After each paint a column that follows its batch scrolls so that the middle of
-  the In progress band sits at the middle of its box; with no band in progress, the middle of the
-  boundary between Finished and Coming; with only Finished, its bottom; with only Coming, its top
-  (`js/model/centring.js`, a pure table). It centres again only when the states of the column's
-  CRs change or the box is resized; a live update that changes nothing does not move it.
-- **Suspension.** A wheel, a key, a finger or a drag that moves a column's box suspends its
-  centring (and shows **Recentre**); the scroll the browser does on its own, when a box is resized
-  for instance, does not. **Recentre** follows again and centres at once.
-- **Drag.** The background drag of `ui/pan-drag.js` moves two boxes at once: the row sideways and
-  the column's body up and down. A card, a link or a button is not background.
+  order, side by side in the one Graph view of "The Batch graph's layout" (at most 20 columns; each
+  column holds one `project` subscription, dropped with its batch and with the page). With no open
+  batch the page says so in one line.
+- **Head.** Sticky at the top of the box: the project's mark and name and the batch id, a link to
+  that project's Batch page (a plain click goes there, through `confirmLeave`); the state with its
+  glyph and word; the CRs merged of the total; the spend. **Recentre** is one button for the page,
+  in the bar above the box.
+- **Body.** The batch's graph, the Batch page's own, in the page's one box, with its arrows drawn
+  per column. Its keys are scoped by the project, and its hover light is the column's own. A
+  column with no record yet says why (loading, or the server's refusal).
+- **Centring, suspension, drag, widths and shadows** are the view's ("The Batch graph's layout"):
+  one target for all the columns, a drag moves the one box.
 - **A CR** opens the file panel of its own column's project; on every other page "All projects"
   opens nothing in the panel. The panel's close and its leave check are the others'.
-- **Phone.** At 760px of page width or less, one column fills the row's width and the row snaps
-  from one column to the next; the thin bar of the pan buttons is the row's.
+- **Phone.** At 760px of page width or less, one column fills the box's width and the box snaps
+  from one column to the next; the width buttons are hidden.
 - No new colour; the page fills the window like Triage (`.view:has(> .batches)`).
 
 ## History

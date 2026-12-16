@@ -117,7 +117,6 @@ export default {
   'batchnav.latest': 'Aller au dernier',
   'batches.none': "Aucun batch n'est en cours ou en pause dans les projets.",
   'batches.row': 'Les batchs ouverts de tous les projets',
-  'batches.column': 'Graphe de {project} · {batch}',
   'batches.open': 'Ouvrir la page Batch de {project}',
   'batches.recentre': 'Recentrer',
   'batches.recentre_tip': 'Suivre de nouveau les CR en cours',

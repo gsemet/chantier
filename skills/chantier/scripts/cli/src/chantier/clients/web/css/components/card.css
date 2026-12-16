@@ -178,12 +178,6 @@ a.card {
   min-width: 0;
 }
 
-@media (max-width: 760px) {
-  .card-lite :is(.card-drop, .card-meta > :not(.card-end ~ *)) {
-    display: none;
-  }
-}
-
 /* the Batch's time card: a punched paper card (the receipt's paper, ink and shadow), mono type, one
    ruled line per round, its rubber stamps tilted. The tilts and the stamp's opacity are set here. */
 .card-paper {
@@ -206,17 +200,6 @@ a.card {
 
 .card-paper .card-top {
   flex-wrap: wrap;
-}
-
-.card-paper .card-body {
-  margin-top: var(--space-2);
-  padding-bottom: var(--space-2);
-}
-
-.card-paper .card-meta {
-  margin-top: auto;
-  border-top: 1px dashed var(--paper-rule);
-  background: none;
 }
 
 .card-paper .tc-no {
@@ -258,43 +241,35 @@ a.card {
   color: var(--ok-ink);
 }
 
-/* a rubber stamp: a double rule, tilted, translucent, over the card and never in the way */
-.card-stamp {
-  position: absolute;
-  right: var(--space-3);
-  padding: var(--space-off-2) var(--space-2);
-  border: 2px solid currentcolor;
-  border-radius: var(--radius-off-4);
-  font-size: var(--text-small);
-  font-weight: 700;
-  letter-spacing: var(--caption-spacing);
-  opacity: var(--stamp-op);
-  pointer-events: none;
-  white-space: nowrap;
+/* the graph's card in a narrow column (`.gin` of `views/batch-graph.css` is the container): under
+   300px the folder's name and the cost leave and the title wraps; under 240px the metadata band
+   leaves too */
+@container gin (width < 300px) {
+  .card-compact .card-end {
+    display: none;
+  }
+
+  .card-compact .lbl {
+    flex: none;
+    max-width: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .card-compact .card-title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
-.card-stamp-merged {
-  bottom: var(--space-off-50);
-  color: var(--bad-ink);
-  font-size: var(--text-off-16);
-  transform: rotate(var(--tilt-merged));
+@container gin (width < 240px) {
+  .card-compact .card-meta {
+    display: none;
+  }
 }
 
-.card-stamp-ready {
-  bottom: var(--space-off-50);
-  color: var(--accent);
-  transform: rotate(var(--tilt-ready));
-}
-
-.card-stamp-working {
-  bottom: var(--space-off-50);
-  border-style: dashed;
-  color: var(--stamp-hand);
-  transform: rotate(var(--tilt-working));
-}
-
-.card-stamp-rework {
-  top: var(--space-off-30);
-  color: var(--stamp-rework);
-  transform: rotate(var(--tilt-rework));
+@media (max-width: 760px) {
+  .card-lite :is(.card-drop, .card-meta > :not(.card-end ~ *)) {
+    display: none;
+  }
 }

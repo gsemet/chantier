@@ -1,4 +1,4 @@
-// The pan and zoom means of the Batch's three wide views (Timeline, Gantt, Kanban). A view marks its
+// The pan and zoom means of the Batch's wide views (Timeline, Gantt, Kanban, and the graph's). A view marks its
 // one scrolling box with `data-pan-box` (and what sticks over its left edge with `data-pan-stuck`),
 // writes `panControls()` in its frame and binds with `bindPan(root, zoom)`: a drag of the background
 // (`pan-drag.js`), the left and right buttons, Left and Right on the focused box, Shift + wheel, and,
@@ -22,10 +22,11 @@ const button = (kind, way, glyph, label) =>
 
 // The one control group of a view: left and right, and for a view that zooms, out and in; with
 // `column`, the button of the CR column first (`cr-column.js`, the Timeline's and the Gantt's), and
-// with `lead`, a view's own button (markup) first (the Kanban's very small cards).
-export function panControls({ zoom = false, column = false, lead = '' } = {}) {
+// with `lead`, a view's own button (markup) first (the Kanban's very small cards), and with `labels`
+// (`{ out, in }`, words), the zoom buttons' names (the Batch graph's: the columns' width).
+export function panControls({ zoom = false, column = false, lead = '', labels = null } = {}) {
   const zooms = zoom
-    ? html`${button('zoom', 'out', '−', t('batch.zoom_out'))}${button('zoom', 'in', '+', t('batch.zoom_in'))}`
+    ? html`${button('zoom', 'out', '−', labels?.out ?? t('batch.zoom_out'))}${button('zoom', 'in', '+', labels?.in ?? t('batch.zoom_in'))}`
     : '';
   return html`<div class="vctl" data-key="vctl">${lead}${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
 }
@@ -131,8 +132,7 @@ function presses(root, boxOf, zoom) {
   ];
 }
 
-// `drag: false` leaves the background drag to the page (the Batches page binds its own, on two boxes).
-export function bindPan(root, zoom = null, { drag = true } = {}) {
+export function bindPan(root, zoom = null) {
   const boxOf = () => $('[data-pan-box]', root);
   const sync = () => {
     const box = boxOf();
@@ -156,7 +156,7 @@ export function bindPan(root, zoom = null, { drag = true } = {}) {
   for (const [target, type, handler, options] of listen)
     target.addEventListener(type, handler, options);
   const offs = [...presses(root, boxOf, zoom)];
-  if (drag) offs.push(bindDrag(root, boxOf));
+  offs.push(bindDrag(root, boxOf));
   if (zoom) offs.push(bindPinch(root, boxOf, zoom));
 
   const stop = () => {

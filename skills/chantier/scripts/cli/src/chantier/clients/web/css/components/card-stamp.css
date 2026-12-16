@@ -1,0 +1,40 @@
+/* a rubber stamp: a double rule, tilted, translucent, over the card and never in the way */
+.card-stamp {
+  position: absolute;
+  right: var(--space-3);
+  padding: var(--space-off-2) var(--space-2);
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-off-4);
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: var(--caption-spacing);
+  opacity: var(--stamp-op);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.card-stamp-merged {
+  bottom: var(--space-off-50);
+  color: var(--bad-ink);
+  font-size: var(--text-off-16);
+  transform: rotate(var(--tilt-merged));
+}
+
+.card-stamp-ready {
+  bottom: var(--space-off-50);
+  color: var(--accent);
+  transform: rotate(var(--tilt-ready));
+}
+
+.card-stamp-working {
+  bottom: var(--space-off-50);
+  border-style: dashed;
+  color: var(--stamp-hand);
+  transform: rotate(var(--tilt-working));
+}
+
+.card-stamp-rework {
+  top: var(--space-off-30);
+  color: var(--stamp-rework);
+  transform: rotate(var(--tilt-rework));
+}

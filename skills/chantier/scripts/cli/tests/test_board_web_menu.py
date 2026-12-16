@@ -131,14 +131,19 @@ def test_batches_is_an_all_projects_entry_between_notifications_and_history() ->
         assert f"'nav.batches': '{word}'" in _read("js", "i18n", f"{lang}.js")
 
 
-def test_the_batches_page_centres_by_the_table_and_follows_until_the_user_moves() -> None:
+def test_the_batches_page_and_the_batch_graph_share_one_view_and_one_centring_target() -> None:
     centring = _read("js", "model", "centring.js")
-    for name in ("signature", "targetOf", "scrollFor"):
+    for name in ("signature", "scrollFor", "centreFor"):
         assert f"export const {name}" in centring or f"export function {name}" in centring
-    page = _read("js", "views", "batches.js")
-    for word in ("suspend(", "recentre(", "'wheel'", "'keydown'", "'touchmove'", "bindDrag("):
-        assert word in page
-    assert "data-project" not in page and "data-col=" in page
+    assert "targetOf" not in centring
+    view = _read("js", "views", "batch-graph-view.js")
+    for word in ("'wheel'", "'keydown'", "data-recentre", "bindDrag(", "ResizeObserver"):
+        assert word in view or word in _read("js", "ui", "pan.js"), word
+    for page in ("batches.js", "batch.js"):
+        assert "batch-graph-view.js" in _read("js", "views", page), page
+    assert "data-project" not in _read("js", "views", "batches.js")
+    for old in ("bbody", "brow", "suspend(", "recentre("):
+        assert old not in _read("js", "views", "batches.js"), old
 
 
 @pytest.fixture(scope="module")
@@ -160,10 +165,37 @@ def probe() -> dict[str, Any]:
     return found
 
 
-def test_centring_targets_follow_the_spec_table(probe: dict[str, Any]) -> None:
-    # finished + queued: the boundary; finished only: the last one's bottom; queued only: the first
-    # one's top; a CR in progress: the middle of its band; nothing: no target
-    assert probe["targets"] == [320, 300, 40, 420, None]
+def test_the_centring_puts_the_bands_middle_in_the_middle_and_stops_at_the_ends(
+    probe: dict[str, Any],
+) -> None:
+    # free: the band's middle; near the top: 0; near the end: the last scroll; nothing to scroll: 0
+    assert probe["centres"] == [60, 0, 1600, 0]
+
+
+def test_the_view_steps_its_widths_and_always_draws_the_three_bands(probe: dict[str, Any]) -> None:
+    ladders = probe["ladders"]
+    assert [w["px"] for w in ladders["many"]] == [124, 180, 260, 400, 540]
+    assert [w["px"] for w in ladders["one"]] == [280, 400, 540, 720, 960]
+    assert [w["px"] for w in ladders["oneNarrow"]][-1:] == [600]  # never past its box
+    assert probe["steps"] == {
+        "down": 540,
+        "up": None,
+    }  # in a 600 box: minus goes to 540, plus is grey
+    assert probe["liveBands"] == probe["emptyBands"] == ["finished", "progress", "coming"]
+    assert "Nothing in progress" in probe["emptyText"] and "Nothing queued" in probe["emptyText"]
+    assert probe["closedBands"] == ["finished"]
+    assert probe["legend"] == [["working", "queued", "merged"], ["merged"]]
+
+
+def test_arrows_are_met_from_finished_crs_only_and_implied_ones_stay(probe: dict[str, Any]) -> None:
+    # merged, done: met (dashed); cancelled, abandoned, open, queued: not
+    assert probe["met"] == [True, True, False, False, False, False]
+    assert probe["edges"] == [["A", "B"], ["B", "C"], ["A", "C"]]  # A->C is drawn though A->B->C
+    assert probe["metEdges"] == [["A", "B", True], ["B", "C", False], ["A", "C", True]]
+
+
+def test_a_sideways_drag_that_drifts_does_not_stop_the_following(probe: dict[str, Any]) -> None:
+    assert probe["stops"] == [False, True, False, False, False]
 
 
 def test_the_scroll_stops_at_both_ends_and_a_cost_moves_nothing(probe: dict[str, Any]) -> None:
@@ -174,7 +206,7 @@ def test_the_scroll_stops_at_both_ends_and_a_cost_moves_nothing(probe: dict[str,
 
 def test_the_columns_are_the_open_batches_in_picker_order(probe: dict[str, Any]) -> None:
     assert probe["order"]["cols"] == ["zeta", "alpha", "gamma"]  # not sorted: the picker's order
-    assert probe["order"]["text"].count("Recentre") == len(probe["order"]["cols"])
+    assert probe["order"]["text"].count("Recentre") == 1  # one for the page, not one per column
     assert probe["empty"]["cols"] == []
     assert "No batch is running or paused in any project." in probe["empty"]["text"]
 

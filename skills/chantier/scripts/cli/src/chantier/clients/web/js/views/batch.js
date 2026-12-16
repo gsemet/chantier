@@ -1,8 +1,7 @@
 // The Batch view: four figures, five tabs on the same batch (the Kanban of its three folders, the
-// graph of the CRs in bands by state, the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
+// graph of the CRs in bands by state (`batch-graph-view.js`, shared with the Batches page), the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
-// view. The graph's arrows are
-// measured, so they are drawn in `after` and on a resize. The Kanban, the Timeline and the Gantt
+// view. The Graph tab, on a wide screen, the Kanban, the Timeline and the Gantt
 // fill the window's height (`.batch.fill`), their one box panning in itself (`ui/pan.js`); at
 // 960px of page and less (`core/page-width.js`) their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
@@ -22,7 +21,7 @@ import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty } from '../ui/parts.js';
 import { figures, recordFigures } from './batch-figures.js';
-import { bindLight, drawEdges, graphBlock } from './batch-graph.js';
+import { afterGraphView, bindGraphView, graphView } from './batch-graph-view.js';
 import { kanbanBlock, kanbanTab } from './batch-kanban.js';
 import { pausedBanner } from './batch-paused.js';
 import { bindGateLinks } from './batch-pr-card.js';
@@ -78,28 +77,35 @@ const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };
 
 const FILL_TABS = ['kanban', 'timeline', 'gantt'];
 
-// The Batch page on a closed batch: its graph from the record, all its CRs finished, so with no
-// arrow (a hover still lights a CR's waits); no PR column. Its Kanban is a note; its Timeline, Gantt
-// and time cards draw the times its record keeps (`batch.times`), the Timeline and the Gantt
-// filling the window's height as live.
+// The Batch page on a closed batch: its graph from the record, the Finished band only, with its
+// recorded dependencies dashed (a hover still lights a CR's waits); no PR column. Its Kanban is a
+// note; its Timeline, Gantt and time cards draw the times its record keeps (`batch.times`), the
+// Timeline and the Gantt filling the window's height as live, the Graph too on a wide screen.
 function recorded(rec, state) {
   const line = DEPS_LINE[rec.after_source];
   const note = line ? html`<p class="note">${t(line)}</p>` : '';
   const tab = state.batchTab;
+  const wide = wideGraph(tab);
+  const column = { id: '', rows: recordRows(rec), batch: rec, recorded: true };
   const panel =
     {
-      graph: () => graphBlock(recordRows(rec), rec, state.now, true),
+      graph: () =>
+        graphView([column], { single: true, closed: true, paged: !wide, now: state.now }),
       kanban: () => html`<p class="note">${t('batch.kanban_closed')}</p>`,
     }[tab]?.() ?? lazyTab(state);
-  const fill = ['timeline', 'gantt'].includes(tab);
+  const fill = ['timeline', 'gantt'].includes(tab) || wide;
   return html`<div class="batch${fill ? ' fill' : ''}">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(tab)}${panelOf(tab, panel)}</div></div></div>`;
 }
 let drawnNarrow = null; // the page's width class at the last draw: a resize redraws only past the step
 const narrow = () => pageNarrow(WIDE);
+// The Graph tab fills the window's height, as the Timeline does, on a wide screen only: on a narrow
+// page or a narrow touch screen it keeps the page's own scroll.
+const wideGraph = (tab) => tab === 'graph' && !narrow() && !narrowTouch().matches;
 let prsOpen = false; // the PR panel of the three views, for the page load
 
 export function render(state) {
   const record = shownRecord(state.data, state.batchId);
+  drawnNarrow = narrow();
   if (record) return recorded(record, state);
   const batch = state.data.batch;
   if (!batch) return empty(t('batch.none'));
@@ -109,9 +115,14 @@ export function render(state) {
   const panel =
     {
       kanban: () => kanbanBlock(state, batch.crs),
-      graph: () => graphBlock(batch.crs, batch, state.now),
+      graph: () =>
+        graphView([{ id: '', rows: batch.crs, batch }], {
+          single: true,
+          paged: !wideGraph('graph'),
+          now: state.now,
+        }),
     }[state.batchTab]?.() ?? lazyTab(state);
-  const fill = FILL_TABS.includes(state.batchTab);
+  const fill = FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab);
   drawnNarrow = narrow();
   const above = fill && drawnNarrow;
   const view = html`<div class="gcol">${tabBar(state.batchTab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(state.batchTab, panel)}</div>`;
@@ -126,59 +137,11 @@ function rowsNow() {
   return record ? recordRows(record) : (data?.batch?.crs ?? []);
 }
 
-// The one scroll of the graph: the first time it is shown in a page load, the page scrolls so that
-// the In progress band is in view, when it is not already; never again (no scroll on a live update,
-// a resize, a tab re-entry or another batch), and none when no CR is in progress.
-let opened = false;
-
-function openOnProgress(root) {
-  if (opened || !$('.graph', root)) return;
-  opened = true;
-  const band = $('[data-band="progress"]', root);
-  if (!band) return;
-  const box = band.getBoundingClientRect();
-  if (box.top >= viewTop() && box.bottom <= viewBottom()) return;
-  band.scrollIntoView({ block: 'start' });
-}
-
-// The part of the window the page shows: below the sticky breadcrumb bar, and above the phone's
-// fixed bottom bar when it is shown.
-function viewTop() {
-  const head = $('.main > .head');
-  return head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
-}
-
-function viewBottom() {
-  const bar = $('.bnav');
-  const box = bar?.getBoundingClientRect();
-  return box?.height ? Math.min(window.innerHeight, box.top) : window.innerHeight;
-}
-
-// The graph tab: the arrows follow the layout, a resize redraws them once per frame, and a hover
-// lights a CR.
+// The graph tab: the view (`batch-graph-view.js`) measures, centres and draws its own arrows.
+const columnsNow = () => [{ id: '', rows: rowsNow() }];
 const graphTab = {
-  mount(root) {
-    let frame = 0;
-    const onResize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => drawEdges(root, rowsNow()));
-    };
-    window.addEventListener('resize', onResize);
-    // The font changes the nodes' sizes: the arrows are drawn again once it is loaded.
-    let alive = true;
-    document.fonts?.ready.then(() => alive && onResize());
-    const stop = bindLight(root, rowsNow);
-    return () => {
-      alive = false;
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(frame);
-      stop();
-    };
-  },
-  after: (root) => {
-    drawEdges(root, rowsNow());
-    openOnProgress(root);
-  },
+  mount: (root) => bindGraphView(root, columnsNow),
+  after: (root) => afterGraphView(root),
 };
 
 // The module of the open tab: the graph, the Kanban, or the Timeline, the Gantt or the time cards
