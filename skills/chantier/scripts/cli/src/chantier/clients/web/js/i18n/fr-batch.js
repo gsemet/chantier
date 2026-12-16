@@ -52,6 +52,8 @@ export default {
   'batch.gantt_ended': 'Terminé à {time}',
   'batch.gantt_hint':
     "Survole ou touche une barre pour voir son état et ses heures. Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Survole un CR pour voir ce qu'il attend ; clique pour ouvrir son dossier.",
+  'batch.gantt_hint_closed':
+    'Survole ou touche une barre pour voir son état et ses heures. Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette.',
   'timecard.title': 'CARTE DE POINTAGE',
   'timecard.number': 'N° {n}',
   'timecard.coder': 'codeur',
@@ -149,6 +151,7 @@ export default {
     "Dessiné d'après le registre du batch. Les pilotes de pile et de QA, les pauses et les notes des étapes ne sont pas conservés ; les créneaux du projet n'ont jamais été enregistrés.",
   'batch.note_archive':
     "Dessiné d'après les fichiers STATUS.json archivés des CR : le registre de ce batch ne garde pas leurs heures. Chaque barre commence à la première étape enregistrée ; les étapes des agents ne sont pas dans ces fichiers.",
+  'batch.note_dates_one': 'Pour 1 CR, seulement les dates du registre du batch.',
   'batch.note_dates_some': 'Pour {n} CR, seulement les dates du registre du batch.',
   'batch.note_dates':
     "Dessiné d'après les dates du registre du batch : il ne garde pas les heures de ses CR. Chaque barre va de l'ouverture de la PR à la fin de la CR.",
@@ -158,6 +161,7 @@ export default {
     "Le registre de ce batch ne garde pas les heures de ses CR. L'onglet Graphe montre ses CR.",
   'batch.note_files_all':
     "Les fichiers d'étapes des CR (STATUS.json) ne sont pas sur cette machine.",
+  'batch.note_files_one': "Les fichiers d'étapes de 1 CR ne sont pas sur cette machine.",
   'batch.note_files_some': "Les fichiers d'étapes de {n} CR ne sont pas sur cette machine.",
   'batch.note_unreadable': '{n} fichiers STATUS.json sont illisibles.',
   'batch.tl_under_min': 'moins de 1 min',

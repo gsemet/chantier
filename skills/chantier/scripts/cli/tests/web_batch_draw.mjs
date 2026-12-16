@@ -16,6 +16,8 @@ const root = `${pathToFileURL(process.argv[2]).href}/`;
 const load = (path) => import(new URL(path, root).href);
 const words = await load('js/model/words.js');
 const { closedDraw } = await load('js/model/batch-draw.js');
+const { closedLines } = await load('js/views/batch-timecards.js');
+const { textOf } = await load('js/core/dom.js');
 const { groupMarks, markWords } = await load('js/model/batch-marks.js');
 
 let input = '';
@@ -32,6 +34,10 @@ for (const [name, { lang = 'en', rec, answer }] of Object.entries(JSON.parse(inp
     drawable: draw.drawable,
     notes: draw.notes,
     rows: draw.rows.map((r) => r.cr),
+    // what a closed card adds under its rounds, by CR
+    cardLines: Object.fromEntries(
+      draw.rows.map((c) => [c.cr, textOf(closedLines(c, draw.items.get(c.cr)))]),
+    ),
     ganttRows: draw.ganttRows.map((r) => r.cr),
     lanes: draw.lanes.map((l) => ({
       unit: l.unit,

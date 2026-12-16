@@ -52,6 +52,8 @@ export default {
   'batch.gantt_ended': 'Ended {time}',
   'batch.gantt_hint':
     'Hover or tap a bar for its state and times. Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. Hover a CR to see what it waits for; click to open its folder.',
+  'batch.gantt_hint_closed':
+    'Hover or tap a bar for its state and times. Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel.',
   'timecard.title': 'TIME CARD',
   'timecard.number': 'No. {n}',
   'timecard.coder': 'coder',
@@ -149,6 +151,7 @@ export default {
     "Drawn from the batch's record. The stack and QA drivers, the pauses and the steps' notes are not kept; the project slots were never recorded.",
   'batch.note_archive':
     "Drawn from the CRs' archived STATUS.json files: this batch's record does not hold its CRs' times. Each bar starts at the first recorded step; the agents' steps are not in these files.",
+  'batch.note_dates_one': 'For 1 CR, only the dates of the batch record.',
   'batch.note_dates_some': 'For {n} CRs, only the dates of the batch record.',
   'batch.note_dates':
     "Drawn from the batch record's dates: this batch's record does not hold its CRs' times. Each bar runs from the PR's opening to the CR's end.",
@@ -157,6 +160,7 @@ export default {
   'batch.note_none':
     "This batch's record does not hold its CRs' times. The Graph tab shows its CRs.",
   'batch.note_files_all': "The CRs' step files (STATUS.json) are not on this machine.",
+  'batch.note_files_one': 'The step files of 1 CR are not on this machine.',
   'batch.note_files_some': 'The step files of {n} CRs are not on this machine.',
   'batch.note_unreadable': '{n} STATUS.json files could not be read.',
   'batch.tl_under_min': 'under 1 min',

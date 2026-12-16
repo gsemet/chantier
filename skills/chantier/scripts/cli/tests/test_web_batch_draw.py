@@ -175,6 +175,13 @@ def test_a_cr_with_no_time_but_a_round_is_named_and_one_not_started_has_no_lane(
     assert drawn["no_date"]["lanes"] == [] and drawn["no_date"]["drawable"] is False
 
 
+def test_a_card_of_a_cr_never_taken_says_nothing_more_than_a_live_one(
+    drawn: dict[str, dict[str, Any]],
+) -> None:
+    for name, cr_id in (("none_started", "CR-2"), ("unstarted", "CR-1")):
+        assert "No time in this batch" not in drawn[name]["cardLines"][cr_id]
+
+
 def test_the_archive_words_its_two_shipped_steps_apart_and_flags_a_step_after_the_end(
     drawn: dict[str, dict[str, Any]],
 ) -> None:
@@ -203,10 +210,10 @@ def test_an_archive_with_no_end_says_so(drawn: dict[str, dict[str, Any]]) -> Non
         ("archive", "archived STATUS.json files"),
         ("dates_both", "batch record's dates"),
         ("none_started", "The CRs' step files (STATUS.json) are not on this machine."),
-        ("mixed", "The step files of 1 CRs are not on this machine."),
+        ("mixed", "The step files of 1 CR are not on this machine."),
         ("whole_batch", "only when the batch opened and closed"),
         ("no_date", "The Graph tab shows its CRs"),
-        ("mixed", "For 1 CRs, only the dates of the batch record."),
+        ("mixed", "For 1 CR, only the dates of the batch record."),
         ("mixed", "2 STATUS.json files could not be read."),
     ],
 )
