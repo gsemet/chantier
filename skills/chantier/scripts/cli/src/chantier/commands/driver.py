@@ -29,7 +29,7 @@ from chantier.commands.park import unpark
 from chantier.commands.permissions import project_remote
 from chantier.commands.take_checks import check_take_all
 from chantier.commands.waits import add_to_cr
-from chantier.core import leases
+from chantier.core import leases, surface_slots, surface_words
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
@@ -194,12 +194,17 @@ def take(args: argparse.Namespace) -> list[str]:
     from chantier.commands.batch_status import refresh_for_check  # noqa: PLC0415 - slow import
 
     fresh = refresh_for_check(repo, batch, "foreman")  # the budget is checked on the real spend
-    with changes_lock(repo), RenderedBatch(repo, batch, actor="foreman") as b:
+    with (
+        changes_lock(repo),
+        surface_slots.locked(repo, args.cr != "stack"),
+        RenderedBatch(repo, batch, actor="foreman") as b,
+    ):
         check_epoch(b, args.epoch)
         d = b.record
         if args.cr == "stack":
             return _take_stack(repo, b, batch, args, fresh)
         c = b.cr(args.cr)
+        new_slot = c.status != "working"
         old = check_take_all(repo, d, c, note=args.note, reclaim=bool(args.reclaim))
         row = driver_row(d.host, "take <cr>", c.kind, c.study_pr)  # before any state changes
         reopened = _reopen(b)
@@ -210,8 +215,9 @@ def take(args: argparse.Namespace) -> list[str]:
         facts = cr_facts(repo, batch, d, c, landed)
         line = (lease.n, leases.driver_line(c.id, lease))
         start = start_lines(row.role, c.id, line, cli_command(repo), batch)
+        on_surface = surface_words.take_words(repo, d, new_slot)
     return [
-        f"took {c.id} ({len(held(d))} of {d.slots} slots held), lease {lease.n} until "
+        f"took {c.id} ({len(held(d))} of {d.slots} slots held{on_surface}), lease {lease.n} until "
         f"{leases.hms(lease.expires)}{back}",
         *reopened,
         *facts,

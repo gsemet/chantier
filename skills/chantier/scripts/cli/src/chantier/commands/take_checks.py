@@ -4,7 +4,7 @@ call it, so a check added here is answered by both."""
 from __future__ import annotations
 
 from chantier.commands.driver_checks import check_release_branch
-from chantier.core import leases
+from chantier.core import leases, surface_slots
 from chantier.core.records import BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import cr_directory, stage_layout
@@ -28,6 +28,8 @@ def check_take_all(
     refuse_held(c)
     refuse_parked_waiting(c)
     check_take(d, c, note)
+    if c.status != "working":
+        surface_slots.check(repo, d, c.id)
     old = leases.check_free(repo, d, c.id, reclaim)
     if c.status != "working":
         check_release_branch(repo, d, c)

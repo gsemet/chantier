@@ -8,7 +8,7 @@ from itertools import takewhile
 from typing import NamedTuple
 
 from chantier.commands.crs import Across
-from chantier.core import lease_stack, leases, no_pr
+from chantier.core import lease_stack, leases, no_pr, surface_words
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
@@ -60,11 +60,13 @@ def restack_line(d: BatchRecord, cr_id: str, above: list[str]) -> list[str]:
     ]
 
 
-def _takes(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
+def _takes(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """A free slot and the CR `take` gives it first; the stack's step when there is one (a `take
     stack` due, or a note to the running stack driver: `stack_upkeep.step_lines`)."""
     out = []
     first = next_to_start(d) if d.status == "running" and slot_free(d) else None
+    if first and surface_words.take_held_back(repo, d):  # `next` says why, not `take`
+        first = None
     if first:
         out.append(
             Due(
@@ -289,7 +291,12 @@ def due(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The steering session's due items, in order: a free slot to take (and the first stack), a
     CR handed back with no ask, an order not done, a restack owed, a lease not confirmed. The
     commands carry the batch's own `--epoch`."""
-    found = [*_takes(d, events), *_judges(repo, d, events), *_orders(d), *_restacks(d, events)]
+    found = [
+        *_takes(repo, d, events),
+        *_judges(repo, d, events),
+        *_orders(d),
+        *_restacks(d, events),
+    ]
     found += _reclaims(repo, d)
     epoch = f"--epoch {d.foreman_epoch}"
     return [x._replace(text=x.text.replace("--epoch <n>", epoch)) for x in found]

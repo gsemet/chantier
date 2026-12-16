@@ -36,7 +36,7 @@ from chantier.forge.watch import END, EVENTS, IDLE, SEAT, Watch
 from chantier.forge.watch_lines import Ended
 from chantier.forge.watch_reads import Rules
 
-KINDS = 4  # then the "still watching" line
+KINDS = 5  # then the "still watching" line
 FM, COS = "fm-1", "cos-1"
 BATCH = "batch-01"
 MERGED = {
@@ -59,6 +59,14 @@ MET = {
     "ref": "abc",
     "seen_at": "t",
 }
+SLOT = {
+    "type": "surface-slot@1",
+    "project": "p",
+    "batch": BATCH,
+    "cr": "CR-1",
+    "until": "2026-12-16T10:03:00Z",
+    "from": "q CR-2",
+}
 ARRIVED = {
     "type": "arrived@1",
     "project": "p",
@@ -70,7 +78,7 @@ ARRIVED = {
 }
 CONFIG = {"type": "config@1", "key": "batch.slots", "old": 1, "new": 2, "batch": None}
 OTHER_BATCH = {**MERGED, "batch": "batch-02"}
-WAKING: list[dict[str, Any]] = [MERGED, RED, CONFLICT, MET]
+WAKING: list[dict[str, Any]] = [MERGED, RED, CONFLICT, MET, SLOT]
 QUIETLY: list[dict[str, Any]] = [BOARD_LINE, CONFIG, OTHER_BATCH, {**CONFLICT, "batch": "batch-02"}]
 
 
@@ -120,6 +128,7 @@ def test_the_foremans_watcher_tells_its_batchs_four_kinds_and_runs_on(
     assert first[:3] == [merged_text(MERGED), red_text(RED), conflict_text(CONFLICT)]
     assert len(first) == KINDS + 2 and first[-2].startswith("state: ")
     assert first[3].startswith("forge saw pipeline met: CR-1 w1")
+    assert first[4].startswith("surface slot free for p: take CR-1 before ")
     assert second[0].startswith("forge saw merged: CR-2") and "still watching" in second[-1]
     assert second[-1].endswith(f"{watch_command(found, w.cursor, True)})") and w.cursor > len(first)
 

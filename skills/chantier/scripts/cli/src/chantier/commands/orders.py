@@ -17,7 +17,7 @@ from chantier.commands.orders_apply import (
 from chantier.commands.orders_merged import stop_before_merge
 from chantier.commands.orders_waive import USAGE as WAIVE_USAGE
 from chantier.commands.orders_word import Word
-from chantier.core import git, leases
+from chantier.core import git, leases, surface_slots
 from chantier.core.batch import Batch, check_epoch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -114,6 +114,8 @@ def _qa_folder(repo: Repo, b: Batch, note: str) -> str:
     before anything is created, and the open order holds the slot until `order done`."""
     check_budget(b.record)
     check_slot(b.record, "a QA driver")
+    surface_slots.check(repo, b.record, "a QA driver")
+    surface_slots.consume(repo)  # the project's own reservation is used up by this slot
     return shown(
         repo,
         new_request(
@@ -324,6 +326,7 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
         fresh = refresh_for_check(repo, resolve_batch(repo, args.batch), actor)  # budget checked
     with (
         changes_lock(repo),
+        surface_slots.locked(repo, args.kind == "qa"),
         RenderedBatch(repo, resolve_batch(repo, args.batch), actor=actor) as b,
     ):
         check_epoch(b, args.epoch)

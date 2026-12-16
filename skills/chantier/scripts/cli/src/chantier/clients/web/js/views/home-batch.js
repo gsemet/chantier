@@ -1,9 +1,10 @@
 // Home, the batch block: its state and mode, the bar of its CRs by state, the four small figures.
-import { html } from '../core/dom.js';
+import { html, whole } from '../core/dom.js';
 import { age, usd } from '../core/format.js';
 import { counts, heartbeat, noCrYet, steeringWord } from '../model/semantics.js';
 import { pendingShares, sharesOf } from '../model/shares.js';
 import { spentAge } from '../model/spend-age.js';
+import { reasonOf, surfaceFigure } from '../model/surface-slots.js';
 import { t } from '../model/words.js';
 import { dot, meter, stateIcon, tag } from '../ui/parts.js';
 import { shareTrend } from '../ui/shares.js';
@@ -67,6 +68,14 @@ function shareCells(batch) {
   });
 }
 
+// Under the slots: the surface's figure, and the server's sentence when a slot is held back.
+function surfaceCell(batch) {
+  const figure = surfaceFigure(batch);
+  if (!figure) return '';
+  const why = reasonOf(batch);
+  return html`<small class="mut">${figure}</small>${why ? html`<small class="mut">${whole(why)}</small>` : ''}`;
+}
+
 function figures(batch, now) {
   const beat = sign(batch, now);
   const who = batch.steering === 'direct' ? 'home.sign_cos' : 'home.sign_foreman';
@@ -77,7 +86,7 @@ function figures(batch, now) {
   const old = spentAge(batch, now);
   const figure = none ? t('batch.spent_none_yet') : usd(batch.spent_usd);
   const opened = batch.created ? t('time.ago', { age: age(batch.created, now) }) : '—';
-  return html`<div class="mini"><div><small>${t('home.spent')}</small><b>${figure}</b> <span class="mut">/ ${usd(batch.budget_usd)}</span>${spent}${old ? html`<small class="mut">${old}</small>` : ''}</div><div><small>${t('home.slots')}</small><b>${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}</b></div><div><small>${t(who)}</small><b class="${beat.late ? 'late' : ''}">${beat.text}</b></div><div><small>${t('home.opened')}</small><b>${opened}</b></div>${shareCells(batch)}</div>`;
+  return html`<div class="mini"><div><small>${t('home.spent')}</small><b>${figure}</b> <span class="mut">/ ${usd(batch.budget_usd)}</span>${spent}${old ? html`<small class="mut">${old}</small>` : ''}</div><div><small>${t('home.slots')}</small><b>${batch.slots?.taken ?? 0}/${batch.slots?.total ?? 0}</b>${surfaceCell(batch)}</div><div><small>${t(who)}</small><b class="${beat.late ? 'late' : ''}">${beat.text}</b></div><div><small>${t('home.opened')}</small><b>${opened}</b></div>${shareCells(batch)}</div>`;
 }
 
 export function batchBlock(state) {

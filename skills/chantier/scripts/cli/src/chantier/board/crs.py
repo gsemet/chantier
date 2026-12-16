@@ -9,7 +9,7 @@ from typing import Any
 
 from chantier.board.backlog import count_files, description
 from chantier.board.times import cr_times
-from chantier.core import leases
+from chantier.core import leases, surface_words
 from chantier.core import waits as typed_waits
 from chantier.core.files import rel_in, subject
 from chantier.core.no_pr import holds_no_place, in_no_chain, summary
@@ -134,6 +134,7 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
     return {
         "phase": phase_text(c),
         "next_to_start": c.id == next_to_start(d),
+        "held_back": None,  # the sentence on the CR `next_to_start` names: `cr_rows`
         "cr": c.id,
         "title": subject(shown_title(repo.store, c.title, folder)),
         "folder": repo.rel(folder) if folder else None,
@@ -204,4 +205,9 @@ def _by_hand_back(d: BatchRecord, review: dict[str, dict[str, Any]]) -> list[str
 
 def cr_rows(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[dict[str, Any]]:
     """Every CR of the batch, merged and cancelled included, in order."""
-    return [_row(repo, d, c, events) for c in sorted(d.crs, key=lambda x: x.order)]
+    rows = [_row(repo, d, c, events) for c in sorted(d.crs, key=lambda x: x.order)]
+    why = surface_words.take_held_back(repo, d)
+    for row in rows:
+        if row["next_to_start"]:
+            row["held_back"] = why
+    return rows

@@ -17,6 +17,7 @@ from conftest import Chantier
 
 from chantier.core.repo import Repo
 from chantier.forge import journal, schemas
+from chantier.forge.schemas_config import config_text
 from chantier.forge.watch_reads import once
 
 SHIPPED = Path(__file__).resolve().parents[1] / "src" / "chantier" / "forge" / "schemas.json"
@@ -281,4 +282,4 @@ def test_status_lines_skip_an_unknown_type_and_a_refused_payload_and_hide_nothin
     (folder / journal.FILE).write_text("".join(json.dumps(x) + "\n" for x in lines), "utf-8")
     entries = journal.read(Repo.find().store, Repo.find().changes)[0]
     out = journal.lines(entries, "b", {"CR-5"}, [])
-    assert out == [schemas.config_text({**slots, "type": "config@1"})]
+    assert out == [config_text({**slots, "type": "config@1"})]

@@ -26,7 +26,6 @@ A model fixes each field's JSON type and only the formats that cannot change: a 
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -41,10 +40,17 @@ from chantier.forge.plansync_text import (
     sync_late_text,
     sync_resumed_text,
 )
-from chantier.forge.schemas_base import SHA_SHOWN, CrId, Payload, Sha, WaitId
-from chantier.forge.schemas_forge import PrConflicting1, conflict_text
+from chantier.forge.schemas_base import SHA_SHOWN, CrId, Payload, Sha
+from chantier.forge.schemas_config import config_text
+from chantier.forge.schemas_forge import (
+    PrConflicting1,
+    WaitCleared1,
+    conflict_text,
+    wait_cleared_text,
+)
 from chantier.forge.schemas_issues import Issue1, IssueComment1, issue_comment_text, issue_text
 from chantier.forge.schemas_msg import Msg1, msg_text
+from chantier.forge.schemas_surface import SurfaceSlot1, surface_slot_text
 from chantier.forge.schemas_sync import (
     Arrived1,
     SyncBlocked1,
@@ -52,8 +58,6 @@ from chantier.forge.schemas_sync import (
     SyncLate1,
     SyncResumed1,
 )
-
-LIMITS = ("batch.slots", "specifying.parallel", "context.autocompact", "context.maximum")
 
 
 class Merged1(Payload):
@@ -88,15 +92,6 @@ class Board1(Payload):
     wakes: bool
 
 
-class WaitCleared1(Payload):
-    batch: str
-    cr: CrId
-    wait: WaitId
-    wait_type: str
-    ref: str
-    seen_at: str
-
-
 def merged_text(e: dict[str, Any]) -> str:
     """The line a `merged@1` event is told by, in `status` and at a watcher's end."""
     head = f"forge saw merged: {e.get('cr')} {e.get('pr')}"
@@ -120,42 +115,6 @@ def red_text(e: dict[str, Any]) -> str:
         "ready to merge in the record; for the steering session: tell the user and note the "
         "CR's live Driver, record nothing"
     )
-
-
-def wait_cleared_text(e: dict[str, Any]) -> str:
-    """The line a `wait-cleared@1` event is told by: the forge shows a wait met."""
-    ref = str(e.get("ref"))
-    if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", ref):
-        ref = ref[:SHA_SHOWN]
-    return (
-        f"forge saw {e.get('wait_type')} met: {e.get('cr')} {e.get('wait')} ({ref}); "
-        f"for the steering session: wait {e.get('cr')} clear {e.get('wait')} --epoch <n>, "
-        "then take it back"
-    )
-
-
-def config_text(e: dict[str, Any]) -> str:
-    """The line a `config@1` event is told by: the limit that changed on the board, and what
-    happens to the batch (a context limit: from each Driver's next take)."""
-    key = e.get("key")
-    old = "inherited" if e.get("old") is None else e.get("old")
-    new = "inherited" if e.get("new") is None else e.get("new")
-    if key not in LIMITS:
-        end = str(key).rpartition(".")[2]  # `fallback`: a key of old journal lines
-        when = "at the next start" if end in ("model", "escalation") else "at the next batch"
-        when = "from the next agent start" if end == "fallback" else when
-        return (
-            f"config changed on the board: {key} {old} -> {new}; applies {when}; "
-            "for the Chief of Staff: tell the user, act on nothing"
-        )
-    head = f"config changed on the board: {key} {e.get('old')} -> {e.get('new')}"
-    if str(key).startswith("context."):
-        return f"{head}; applies from each Driver's next take; tell the user, act on nothing"
-    if key != "batch.slots":
-        return head
-    if e.get("batch"):
-        return f"{head}; {e['batch']} keeps {e.get('old')} until an order slots"
-    return f"{head}; from the next open (no batch)"
 
 
 @dataclass(frozen=True)
@@ -214,6 +173,19 @@ PUBLISHED: dict[str, Entry] = {
             "wait_type": "pipeline",
             "ref": "3f1c9a0e5b7d2c4a6e8f0b1d3c5a7e9f1b3d5c7a",
             "seen_at": "2026-11-20T10:02:03Z",
+        },
+    ),
+    "surface-slot@1": Entry(
+        SurfaceSlot1,
+        True,
+        surface_slot_text,
+        lambda e: ("surface-slot", e.get("batch"), e.get("cr"), e.get("until")),
+        {
+            "project": "billing",
+            "batch": "batch-3",
+            "cr": "CR-12",
+            "until": "2026-12-16T10:03:00Z",
+            "from": "chantier CR-7",
         },
     ),
     "config@1": Entry(

@@ -52,6 +52,13 @@ def _problems(text: str) -> list[str]:
         ("context:\n  autocompact: 0\n", CONTEXT_BAD.format("autocompact", "0")),
         ("context:\n  maximum: 4e5\n", CONTEXT_BAD.format("maximum", "4e5")),
         ("context:\n  window: 1\n", 'context: unknown key "window": one of autocompact, maximum'),
+        ("surface:\n  slots: 3\n  reservation: 5m\n", None),
+        ("surface:\n  slots: default\n  reservation: default\n", None),
+        ("surface:\n  slots: 0\n", '"slots" is a whole number, 1 or more'),
+        ("surface:\n  slots: 2.5\n", '"slots" is a whole number, 1 or more'),
+        ("surface:\n  reservation: 30s\n", '"reservation"'),
+        ("surface:\n  reservation: soon\n", '"reservation"'),
+        ("surface:\n  window: 1\n", 'surface: unknown key "window": one of slots, reservation'),
         ("context: 300000\n", '"context" holds its keys: `autocompact:`, `maximum:`'),
     ],
 )

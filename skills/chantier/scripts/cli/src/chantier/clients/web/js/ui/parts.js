@@ -1,5 +1,5 @@
 // The small pieces every view draws the same way: tags, meters, figures, the empty state, marks.
-import { html, vars } from '../core/dom.js';
+import { html, whole as noBreak, vars } from '../core/dom.js';
 import { markOf, percent } from '../core/format.js';
 import { vstate } from '../model/semantics.js';
 import { t } from '../model/words.js';
@@ -30,6 +30,10 @@ export const stateTag = (c, opts) =>
   tag(`st ${vstate(c)}`, html`${stateIcon(c)}${t(`state.${vstate(c)}`)}`, opts);
 
 // The tag of the CR the batch would start next, in the queued grey; nothing for another.
+// The sentence on the CR the surface holds back, as the server gives it.
+export const heldBack = (c) =>
+  c.held_back ? html`<div class="np">${noBreak(c.held_back)}</div>` : '';
+
 export const nextTag = (c) => (c.next_to_start ? tag('queued', t('card.next')) : '');
 
 // "release" or "fix" for a CR of that kind, else nothing.

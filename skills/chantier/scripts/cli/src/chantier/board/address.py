@@ -23,7 +23,7 @@ from chantier.board.links import (
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.playbook.board_check import MAX_PORT
-from chantier.playbook.layers import load_board
+from chantier.playbook.layers_key import load_board
 
 DEFAULT_HOST, DEFAULT_PORT = "127.0.0.1", 8765
 NETWORK = "network"

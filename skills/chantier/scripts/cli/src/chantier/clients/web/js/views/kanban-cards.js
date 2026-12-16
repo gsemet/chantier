@@ -9,7 +9,7 @@ import { card } from '../ui/card.js';
 import { icon } from '../ui/icons.js';
 import { files, waitsMeta } from '../ui/item-card.js';
 import { opener } from '../ui/open.js';
-import { nextTag, stateIcon } from '../ui/parts.js';
+import { heldBack, nextTag, stateIcon } from '../ui/parts.js';
 
 // One bar per round of the CR's limit; the rounds taken are filled with the accent.
 function bars(c, batch) {
@@ -43,7 +43,7 @@ export function crCard(state, c, tiny = false) {
     top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span><span class="place"></span>`,
     title: title(c.title),
     desc: c.description ?? '',
-    body: bars(c, batch),
+    body: html`${bars(c, batch)}${heldBack(c)}`,
     meta: html`${phase}<span>${t('card.round', { r: roundText(c, batch) })}</span>${files(c.files)}${deps}${waitsMeta(c.open_waits)}`,
     end: html`<span title="${t(`state.${vstate(c)}`)}">${stateIcon(c)}</span>${usd(c.cost_usd)}`,
   });

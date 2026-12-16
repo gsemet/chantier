@@ -16,7 +16,7 @@ from test_plugin_files import ALL_ROLES, _front, agent_file
 from chantier.board.address import settings
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
-from chantier.playbook import config, layers, limits
+from chantier.playbook import config, layers_key, limits
 from chantier.playbook.context import DRIVER_ROLES, agent_window
 from chantier.playbook.lists import items
 from chantier.playbook.long_gate import load_long_gate
@@ -63,6 +63,7 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
         "context",
         "events",
         "issues",
+        "surface",
     }  # valid, and nothing else
     assert set(tree.value["hosts"][1].value) == set(HOSTS)
     held = tree.value["hosts"][1].value[host_name][1].value
@@ -342,7 +343,7 @@ def test_the_light_readers_see_the_board_and_long_gate_keys_of_any_layer(
     (surface.clone / "chantier.yaml").write_text("long_gate:\n  parallel: 3\n", encoding="utf-8")
     repo = Repo.find()
     assert load_long_gate(repo) == (3, {}, [], [])  # the stronger layer wins
-    board, problems = layers.load_board(repo)
+    board, problems = layers_key.load_board(repo)
     assert problems == [] and board.get("port") == PORT
     assert settings(repo, None, None) == ("127.0.0.1", PORT, False)
     (surface.clone / "chantier.yaml").write_text("long_gate: default\n", encoding="utf-8")

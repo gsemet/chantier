@@ -34,6 +34,7 @@ from chantier.store import READ_ONLY
 
 KEYS = ("agent", "model", "escalation")
 PROJECT_LABEL = "surface project"
+SURFACE_LABEL = "surface"
 REPOSITORY_LABEL = "repository"
 LABELS = ("defaults", "surface", PROJECT_LABEL, REPOSITORY_LABEL)
 TOOLS_FILE = "the agent file's"
@@ -61,7 +62,10 @@ class Target:
 
 
 def _target(repo: Repo, label: str = PROJECT_LABEL) -> Target:
-    folder = repo.project_folder if label == PROJECT_LABEL else repo.root
+    if label == PROJECT_LABEL:
+        folder = repo.project_folder
+    else:
+        folder = repo.surface_root if label == SURFACE_LABEL else repo.root
     found = [folder / n for n in config.FILES if (folder / n).is_file()]
     path = (
         repo.store.config_path if label == PROJECT_LABEL else (found or [folder / config.FILE])[0]
@@ -78,6 +82,12 @@ def command_target(repo: Repo) -> Target:
     """The file `models set` writes: the surface's project file, the one the board writes; with
     no surface, the code repository's root file, in its main checkout."""
     return _target(repo) if repo.external else _target(repo, REPOSITORY_LABEL)
+
+
+def surface_target(repo: Repo) -> Target | None:
+    """The surface root's `chantier.yaml`, the file the surface keys are saved in; None with no
+    planning surface."""
+    return _target(repo, SURFACE_LABEL) if repo.external and repo.surface_root.is_dir() else None
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -236,8 +246,8 @@ def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
         return []
     if path[:1] == ("hosts",) and path[2:3] == ("timing",):
         return []  # the Timing tab shows it
-    if ".".join(path) in LIMIT_KEYS:
-        return []  # the Limits tab shows it
+    if ".".join(path) in LIMIT_KEYS or path[:1] == ("surface",):
+        return []  # the Limits tab shows it, or the surface group
     value = ", ".join(n.value for n in node.value) if node.kind == "list" else node.value
     return [{"path": ".".join(path), "value": str(value), "layer": node.layer}] if value else []
 
@@ -250,6 +260,14 @@ def _batch(repo: Repo) -> str | None:
     return found[0] if found else None
 
 
+def _surface(user: list[layers.Layer], defaults: Node | None, target: Target | None) -> Any:
+    """The surface group: its two keys, the file they are saved in and that file's hash; None
+    with no planning surface."""
+    if target is None:
+        return None
+    return edit_views.surface_view(user, defaults, target.shown, _sha(_read_bytes(target.path)))
+
+
 def _view(
     repo: Repo,
     user: list[layers.Layer],
@@ -257,7 +275,11 @@ def _view(
     problems: list[str],
     held: tuple[Target | None, bytes | None],
 ) -> dict[str, Any]:
-    target, data = held  # the file the page writes (None with no surface) and its bytes
+    target, data = held  # the file a write changed, or the page's (None with no surface), its bytes
+    if target is not None and target.label == SURFACE_LABEL:
+        target = _writable(repo)  # the surface group has its own file, below
+        data = _read_bytes(target.path) if target else None
+    surface = surface_target(repo)
     roles_by_host = _by_host()
     hosts: dict[str, Any] = {}
     last: layers.Judged | None = None
@@ -269,6 +291,7 @@ def _view(
         "timing": edit_views.timing_view(user, defaults),
         "limits": (limits := edit_views.limits_view(user, defaults)),
         "context_warnings": edit_views.context_warnings(hosts, limits),
+        "surface": _surface(user, defaults, surface),
         "others": _flat(last.merged.tree, ()),
         "files": [
             {"label": "defaults", "path": layers.DEFAULTS_DISPLAY},

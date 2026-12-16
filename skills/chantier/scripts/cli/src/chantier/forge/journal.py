@@ -48,7 +48,9 @@ from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.forge import schemas
-from chantier.forge.schemas import PUBLISHED, config_text, merged_text, wait_cleared_text
+from chantier.forge.schemas import PUBLISHED, merged_text
+from chantier.forge.schemas_config import config_text
+from chantier.forge.schemas_forge import wait_cleared_text
 from chantier.lifecycle.stages import changes_lock
 
 if TYPE_CHECKING:

@@ -21,6 +21,7 @@ from chantier.playbook.models import (
     NAMED_AGENT_MODEL_AT_START,
 )
 from chantier.playbook.role_models import RESET_TEXT, quoted_default, role_models
+from chantier.playbook.surface_check import surface_key
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
 from chantier.skill_roles import sessions_of
@@ -89,7 +90,7 @@ def check(
             bad(
                 kline,
                 f'unknown key "{key}": the top-level keys are "hosts", "prices", "board", "ci", '
-                '"long_gate", "specifying", "batch", "context", "events" and "issues"',
+                '"long_gate", "specifying", "batch", "context", "events", "issues" and "surface"',
             )
 
 
@@ -327,6 +328,7 @@ _KEYED: dict[str, Callable[[Node, int, Bad], Any]] = {
     "context": context_key,
     "events": events_key,
     "issues": issues_key,
+    "surface": surface_key,
 }
 
 

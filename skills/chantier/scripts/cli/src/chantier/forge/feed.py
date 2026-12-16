@@ -21,7 +21,7 @@ from chantier.board.command import BEYOND, NO_NETWORK, files_line
 from chantier.clients.tui.link import Idle, Item, Link, Linked, Refusal
 from chantier.core.repo import Repo
 from chantier.forge import state
-from chantier.playbook.layers import load_board
+from chantier.playbook.layers_key import load_board
 from chantier.plugin_files import cli_command
 
 CLIENT = f"chantier-watch/{__version__}"

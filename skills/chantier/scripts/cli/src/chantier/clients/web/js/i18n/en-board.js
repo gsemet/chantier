@@ -84,6 +84,17 @@ export default {
   'config.limits.unset': 'not set',
   'config.limits.overridden':
     'overridden by {path}: a save here changes nothing until that line is removed',
+  'config.surface.title': 'The whole surface',
+  'config.surface.text':
+    "These two limits cover every project of the planning surface, not this project alone. They are saved in the surface's own file, {file}, apart from the other changes.",
+  'config.surface.slots': 'Drivers at once on the surface',
+  'config.surface.slots.text':
+    'the most Drivers running at once across every project of the surface; not set: no cap. A lowered limit stops nothing; it applies from the next take',
+  'config.surface.reservation': 'Reservation of a freed slot',
+  'config.surface.reservation.text':
+    'how long a freed surface slot waits for the project it is reserved for, such as 3m (1 minute or more)',
+  'config.surface.save': 'Save the surface',
+  'config.surface.cancel': 'Cancel',
   'config.limits.unreadable': 'The limits could not be read: the shipped defaults are missing.',
   'config.leg_default': 'shipped default',
   'config.leg_set': 'set in chantier.yaml',

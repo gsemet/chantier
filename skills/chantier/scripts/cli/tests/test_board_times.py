@@ -14,6 +14,9 @@ def ev(t: str, kind: str, **fields: Any) -> EventRecord:
     return EventRecord(t=f"2026-06-18T{t}Z", actor="x", kind=kind, cr="CR-1", **fields)
 
 
+OPENED = 3
+
+
 def at(t: str) -> str:
     return f"2026-06-18T{t}Z"
 
@@ -307,4 +310,6 @@ TIMELINES: dict[str, tuple[list[EventRecord], list[CrEntry], list[Any], list[Any
 @pytest.mark.parametrize("name", TIMELINES)
 def test_timeline(name: str) -> None:
     events, entries, lanes, pauses = TIMELINES[name]
-    assert timeline(events, entries) == {"lanes": lanes, "pauses": pauses}
+    got = timeline(events, entries)
+    got.pop("slots")
+    assert got == {"lanes": lanes, "pauses": pauses}

@@ -7,6 +7,7 @@ from typing import Any
 
 from chantier.playbook import context, layers, limits, models, timing, timing_check
 from chantier.playbook.lines import minutes
+from chantier.playbook.surface_check import SURFACE_KEYS
 from chantier.playbook.yaml_subset import Node
 
 TIMING_COLUMN_WORDS = {
@@ -70,6 +71,28 @@ def limits_view(user: list[layers.Layer], defaults: Node | None) -> dict[str, An
             "default": found["layer"] == "defaults",
             "layers": found["layers"],
             "overridden_by": repository.display if repository and held is not None else None,
+        }
+    return out
+
+
+def surface_view(
+    user: list[layers.Layer], defaults: Node | None, file: str, sha256: str | None
+) -> dict[str, Any]:
+    """The surface group of the page: `slots` and `reservation` as the surface root's file holds
+    them (`value`, None when it does not) and what applies (`effective`: `reservation` falls back
+    on the shipped default, `slots` on no cap), the file they are saved in and its hash."""
+    own = next((layer for layer in user if layer.label == "surface"), None)
+    out: dict[str, Any] = {"file": file, "sha256": sha256}
+    for key in SURFACE_KEYS:
+        held = limits.scalar(own.tree, key) if own else None
+        shipped = limits.scalar(defaults, key)
+        whole = int if key == "slots" else str  # the file's text, a number for the cap
+        found = held if held is not None else shipped
+        out[key] = {
+            "value": whole(held) if held is not None else None,
+            "effective": whole(found) if found is not None else None,
+            "layer": "surface" if held is not None else "defaults" if shipped else None,
+            "default": held is None and shipped is not None,
         }
     return out
 

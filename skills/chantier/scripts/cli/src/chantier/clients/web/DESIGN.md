@@ -462,6 +462,21 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
   click does nothing.
 - No new colour, size or token.
 
+## The surface's slots
+
+A planning surface can cap the Drivers running at once across all its projects (`surface.slots`). The
+server words every reason; the page shows the sentence as it comes, with no words of its own and no
+translation. Only the labels ("Surface", "running", "limit") are in `js/i18n`.
+
+- The figure (`js/model/surface-slots.js`): "Surface 5 of 6", or "5 running, limit 3" above the
+  limit (`slots.surface.above`), nothing with no limit.
+- The Batch page's title row (`batch-head.js`) shows it as a pill beside the mode's, the sentence
+  (`slots.reason`) in its tooltip; the slots figure (`batch.js`) and the Home batch card
+  (`home-batch.js`) show the figure and the sentence in plain text under the slots.
+- The CR the surface holds back (`held_back`) shows its sentence under its title, on its Kanban card
+  and graph node (`heldBack` in `ui/parts.js`).
+- No new colour, size, token or class: the existing `.mpill`, `.tip`, `small.mut` and `.np`.
+
 ## The Batch graph's arrows
 
 - An arrow goes from a CR to the CR that waits for it: it leaves the right edge of the CR, runs in a
@@ -1014,6 +1029,15 @@ A discussion with a Griller, in the file panel, for an item of the inbox, the ba
   for the typed text, `--panel` for the answer) and the hairline all around; no side accent, no new
   component, token or colour; states are words only. Every word is an i18n key of `en-griller.js` and
   `fr-griller.js`.
+
+## The Configuration page, surface group
+
+Under the Limits tab's project limits, `js/views/config-surface.js` draws `surface.slots` and
+`surface.reservation` in a `.limits` section headed "The whole surface", with a note that says they
+cover every project and names the file they are saved in (the surface root's `chantier.yaml`, from
+`view.surface.file`). They are judged and saved alone, with their own Save and Cancel and the
+file's own hash (`view.surface.sha256`), never together with the project's changes. Same rows,
+inputs and `.eff` line as the project's limits; no new component and no token.
 
 ## The Configuration page, Models tab
 

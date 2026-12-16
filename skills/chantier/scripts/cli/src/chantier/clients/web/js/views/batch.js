@@ -25,6 +25,7 @@ import {
 } from '../model/history.js';
 import { counts, noCrYet } from '../model/semantics.js';
 import { spentAge } from '../model/spend-age.js';
+import { reasonOf, surfaceFigure } from '../model/surface-slots.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty, kpi, meter } from '../ui/parts.js';
@@ -80,7 +81,10 @@ function lazyTab(state) {
 const slotsSub = (batch, c) => {
   const next = batch.crs.find((r) => r.next_to_start);
   const queued = t('batch.queued', { n: c.queued });
-  return whole(next ? t('batch.queued_next', { q: queued, cr: next.cr }) : queued);
+  const line = whole(next ? t('batch.queued_next', { q: queued, cr: next.cr }) : queued);
+  const figure = surfaceFigure(batch);
+  const why = reasonOf(batch);
+  return figure ? html`${line}<br />${figure}${why ? html`<br />${whole(why)}` : ''}` : line;
 };
 
 function figures(batch, now) {
