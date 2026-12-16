@@ -1,6 +1,6 @@
 """Data written by a newer chantier: one finding for the process's life, the first cause wins.
 
-The readers the surface server already runs note what they meet above this build (a version, a
+The readers the Chantier Board already runs note what they meet above this build (a version, a
 record's schema, a client's name); the server publishes the finding as `newer` and refuses the
 writes (`board/api/ops.py`). Versions are compared as versions, never as text; an equal or lower
 one, or one that cannot be read, notes nothing. A restart is the only way out of a finding."""

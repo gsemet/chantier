@@ -1,4 +1,4 @@
-"""The web board's menu and panel as shipped: no Kanban page, Notifications, Help last, the Grill
+"""The Chantier Web's menu and panel as shipped: no Kanban page, Notifications, Help last, the Grill
 button off, the panel's backdrop, the History's filter words in both languages, the public key's
 reading of the board's feed, and Home opening on the project's and the plan's paths. Static reads
 of the web client's files."""
@@ -37,8 +37,8 @@ def test_the_kanban_page_is_gone_but_the_batch_kanban_stays() -> None:
     for path in WEB.rglob("*.js"):
         text = path.read_text(encoding="utf-8")
         assert "go: 'kanban'" not in text and 'data-go="kanban"' not in text, path.name
-    assert not (DOCS / "web-board" / "kanban-pc.png").exists()
-    assert "kanban-pc" not in (DOCS / "web-board.md").read_text(encoding="utf-8")
+    assert not (DOCS / "chantier-web" / "kanban-pc.png").exists()
+    assert "kanban-pc" not in (DOCS / "chantier-web.md").read_text(encoding="utf-8")
 
 
 def test_the_menu_order_ends_with_help_and_history_is_on_all_projects() -> None:

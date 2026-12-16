@@ -21,7 +21,7 @@ from chantier.board import key as keys
 from chantier.board.api import auth, ops, protocol, times, topics
 from chantier.board.api.push import PushLoop
 from chantier.board.context import Request
-from chantier.hub import state
+from chantier.forge import state
 
 OK, FORBIDDEN, NO_KEY, NOT_FOUND, SEE_OTHER = 200, 403, 401, 404, 303
 HOST = "board.local:8080"
@@ -197,7 +197,7 @@ def test_a_server_json_with_only_a_key_gets_a_read_key_and_keeps_its_key(
     # a lost read key is put back by the server's tick
     state._asserted[git_dir] = {"pid": 1}
     state.modify(git_dir, lambda data: data.pop("read_key"))
-    state.reassert_server(git_dir, board.key, first)
+    state.reassert_board(git_dir, board.key, first)
     assert keys.public_key(home) == first
     # `--new-key` replaces both
     assert keys.load_or_create(home, new=True) != board.key

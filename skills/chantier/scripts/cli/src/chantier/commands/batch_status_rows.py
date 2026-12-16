@@ -8,14 +8,14 @@ from chantier.commands import wait_view
 from chantier.commands.activity import stopped_text
 from chantier.commands.batch_status_orders import ended_unrecorded
 from chantier.commands.leftover import ended_words
-from chantier.commands.writer_line import entry as writer_entry
+from chantier.commands.plansync_line import entry as plansync_entry
 from chantier.core import leases, no_pr
 from chantier.core.clock import age_minutes
 from chantier.core.endblockers import end_blockers
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 from chantier.rails import all_merged, held, spent_text, waits_all
 from chantier.stack_words import state_word
 from chantier.status.gate import gate_view
@@ -88,7 +88,7 @@ def _cr_row(
 
 
 def _seen_lines(repo: Repo, d: BatchRecord) -> list[str]:
-    """What the forge saw merged that the record does not hold (the hub's and the board's
+    """What the forge saw merged that the record does not hold (the forge reader's and the board's
     journal): one line per open CR of this batch, then the `batch.slots` change saved on the board
     and not yet ordered, for the Chief of Staff. Nothing is written; an unreadable line is named."""
     entries, bad, later, unknown = journal.read(repo.store, repo.changes)
@@ -104,7 +104,7 @@ def _seen_lines(repo: Repo, d: BatchRecord) -> list[str]:
     open_crs = {c.id for c in d.crs if c.status not in ENDED}
     lines += journal.lines(entries, d.id, open_crs, d.orders, wait_view.open_keys(d))
     if repo.external:
-        lines += journal.writer_lines(entries, writer_entry(repo))
+        lines += journal.plansync_lines(entries, plansync_entry(repo))
     return lines
 
 

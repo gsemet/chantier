@@ -1,5 +1,6 @@
 """The good calls of the API: every op's data against the old route's answer or the store, the
-`events` topic's cursor, the long-poll woken by a change, the 409 with no live writer, a write from
+`events` topic's cursor, the long-poll woken by a change, the 409 with no live planning sync, a
+write from
 each cell of the key matrix, the forge read shared by three watchers of the PRs topic."""
 
 from __future__ import annotations
@@ -36,9 +37,9 @@ from chantier.board.griller import Registry
 from chantier.board.projects import Projects
 from chantier.board.seats import Seats
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
-from chantier.hub import state as hub_state
-from chantier.hub.board_text import board_text
+from chantier.forge import journal as forge_journal
+from chantier.forge import state as forge_state
+from chantier.forge.board_text import board_text
 from chantier.playbook import edit
 
 MANY_LINES, THREE, FIVE = 5, 3, 5
@@ -95,9 +96,9 @@ def test_a_good_call_of_every_op_answers_the_data_its_route_gave_or_the_store_ho
     assert isinstance(tree["files"], list)
     assert good("seats.register", {"project": home, "session": "s1"})["seats"] == 1
     assert board.ctx.seats.count() == 1
-    status, body = call(board, "writer.sync", {})  # in-project: no writer to ask
-    good.seen.add("writer.sync")
-    assert (status, body["data"]["code"], body["data"]["writer"]) == (
+    status, body = call(board, "plansync.sync", {})  # in-project: no planning sync to ask
+    good.seen.add("plansync.sync")
+    assert (status, body["data"]["code"], body["data"]["plansync"]) == (
         CONFLICT,
         "off",
         {"state": "off"},
@@ -112,7 +113,7 @@ def test_a_good_call_of_every_op_answers_the_data_its_route_gave_or_the_store_ho
     assert status == NOT_FOUND  # no such item: refused before anything starts
     stops: list[int] = []
     board.ctx.stop = lambda: stops.append(1)  # the real one would end this board
-    assert good("server.stop", {})["stopping"] is True and stops
+    assert good("board.stop", {})["stopping"] is True and stops
     ran = good("cli.run", {**good.args, "argv": ["rules"]})
     assert ran["code"] == 0 and "launch" in ran
     _written(good)
@@ -223,8 +224,10 @@ def test_a_write_with_no_live_writer_answers_409_and_writes_nothing(surface: Sur
     ctx = _surface_ctx()
     args = {"project": "demo"}
     inbox = surface.project / "changes" / "1-inbox"
-    assert ops.call(ctx, "backlog.new", {**args, "text": "# kept"}).status == OK  # a writer lives
-    hub_state.modify(surface.root / ".git", lambda data: data.pop(hub_state.WRITER, None))
+    assert (
+        ops.call(ctx, "backlog.new", {**args, "text": "# kept"}).status == OK
+    )  # a planning sync lives
+    forge_state.modify(surface.root / ".git", lambda data: data.pop(forge_state.PLANSYNC, None))
     before = sorted(p.name for p in inbox.iterdir())
     for op, more in (
         ("backlog.new", {"text": "# refused"}),
@@ -232,9 +235,9 @@ def test_a_write_with_no_live_writer_answers_409_and_writes_nothing(surface: Sur
     ):
         got = ops.call(ctx, op, {**args, **more})
         assert (got.status, got.ok) == (CONFLICT, False), op
-        assert got.error and "writer" in got.error, op
+        assert got.error and "planning sync" in got.error, op
     assert sorted(p.name for p in inbox.iterdir()) == before
-    sync = ops.call(ctx, "writer.sync", {})
+    sync = ops.call(ctx, "plansync.sync", {})
     assert sync.status == CONFLICT and sync.data and sync.data["code"] == "off"
 
 

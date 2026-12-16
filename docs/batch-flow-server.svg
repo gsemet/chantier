@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 828" width="1240" height="828" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How Chantier works</title>
-  <desc>How Chantier works, with the surface server (chantier serve). A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. A server routes events and states: the Chief of Staff and the Foreman watch events; Drivers watch none. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. Five Driver branches execute the batch: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver run short-lived Workers (Investigator, Coder, Inspector, Verifier, Debugger, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver. The surface server (event and state router, forge events) reads the forge (GitHub or GitLab), serves live state to the web board and chantier live, wakes the Chief of Staff and the Foreman through their watchers, and takes the Drivers' states and messages without sending them any. Chief of Staff reports to you, and you merge the pull requests. At the batch's pause the steering session starts a read-only retro critic, which checks the retro's points and drops by default.</desc>
+  <desc>How Chantier works, with the Chantier Board (chantier board). A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. The Chantier Board routes events and states: the Chief of Staff and the Foreman watch events; Drivers watch none. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. Five Driver branches execute the batch: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver run short-lived Workers (Investigator, Coder, Inspector, Verifier, Debugger, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver. The Chantier Board (event and state router, forge reader) reads the forge (GitHub or GitLab), serves live state to Chantier Web and Chantier Live, wakes the Chief of Staff and the Foreman through their watchers, and takes the Drivers' states and messages without sending them any. Chief of Staff reports to you, and you merge the pull requests. At the batch's pause the steering session starts a read-only retro critic, which checks the retro's points and drops by default.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="#334155"/>
@@ -25,7 +25,7 @@
   <!-- Header -->
   <text x="32" y="44" font-size="25" font-weight="700" fill="#0f172a">🏗️ How Chantier works</text>
   <text x="32" y="68" font-size="13.5" fill="#475569">Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to a Foreman session.</text>
-  <text x="32" y="86" font-size="13.5" fill="#475569">A server routes events and states: the CoS and the Foreman watch events; Drivers watch none.</text>
+  <text x="32" y="86" font-size="13.5" fill="#475569">The Chantier Board routes events and states: the CoS and the Foreman watch events; Drivers watch none.</text>
 
   <!-- Top-right CR definition callout -->
   <rect x="908" y="22" width="300" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
@@ -44,7 +44,7 @@
     <text x="215" y="112.5">Worker</text>
 
     <rect x="278" y="102" width="16" height="12" rx="3.5" fill="#eef2f7" stroke="#1e3a8a" stroke-width="1.5"/>
-    <text x="301" y="112.5">Surface server</text>
+    <text x="301" y="112.5">Chantier Board</text>
 
     <line x1="408" y1="108" x2="436" y2="108" stroke="#334155" stroke-width="1.8"/>
     <text x="444" y="112.5">Dispatch</text>
@@ -53,7 +53,7 @@
     <text x="554" y="112.5">Report / wake</text>
 
     <line x1="656" y1="108" x2="684" y2="108" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round"/>
-    <text x="692" y="112.5">Surface watcher / events</text>
+    <text x="692" y="112.5">Watcher / events</text>
 
     <text x="860" y="112.5">🔬 Retro critic</text>
   </g>
@@ -221,7 +221,7 @@
     <tspan fill="#c2410c" font-weight="600"> Done or blocked: returns to driver</tspan>
   </text>
 
-  <!-- 06: Surface watchers & events (distinct dotted violet arrows: CoS, Foreman, Drivers) -->
+  <!-- 06: Session watchers & events (distinct dotted violet arrows: CoS, Foreman, Drivers) -->
   <!-- Chief of Staff watcher -->
   <line x1="291" y1="706" x2="291" y2="430" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
   <rect x="239" y="562" width="104" height="32" rx="16" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
@@ -232,7 +232,7 @@
   <rect x="496" y="562" width="104" height="32" rx="16" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
   <text x="548" y="582.5" font-size="12.5" font-weight="700" fill="#6d28d9" text-anchor="middle">👀 watcher</text>
 
-  <!-- Drivers -> Surface server (states & events) -->
+  <!-- Drivers -> Chantier Board (states & events) -->
   <line x1="821" y1="654" x2="821" y2="702" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
   <text x="835" y="677" font-size="12.5" text-anchor="start">
     <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#6d28d9">06</tspan>
@@ -240,23 +240,24 @@
   </text>
   <text x="835" y="694" font-size="11.5" fill="#64748b" text-anchor="start">all drivers · handback · msg@1</text>
 
-  <!-- Bottom Left: Web board & live -->
+  <!-- Bottom Left: Chantier Web and Chantier Live -->
   <rect x="32" y="716" width="192" height="80" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
-  <text x="128" y="751" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🌐 Web board · ⌨️ live</text>
-  <text x="128" y="774" font-size="12" fill="#475569" text-anchor="middle">live UI &amp; API</text>
+  <text x="128" y="742" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🌐 Chantier Web</text>
+  <text x="128" y="762" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">⌨️ Chantier Live</text>
+  <text x="128" y="782" font-size="12" fill="#475569" text-anchor="middle">live UI &amp; API</text>
 
   <line x1="288" y1="756" x2="230" y2="756" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
   <text x="259" y="747" font-size="12" fill="#1e3a8a" font-weight="600" text-anchor="middle">state</text>
 
-  <!-- Bottom Center: Surface server -->
+  <!-- Bottom Center: Chantier Board -->
   <rect x="288" y="708" width="672" height="96" rx="14" fill="#eef2f7" stroke="#1e3a8a" stroke-width="2.2"/>
-  <text x="308" y="733" font-size="14.5" font-weight="700" fill="#1e3a8a">🖥️ Surface server <tspan font-weight="400" fill="#64748b">·</tspan> <tspan font-size="13.5" font-family="ui-monospace, Menlo, Consolas, monospace">chantier serve</tspan></text>
+  <text x="308" y="733" font-size="14.5" font-weight="700" fill="#1e3a8a">🖥️ Chantier Board <tspan font-weight="400" fill="#64748b">·</tspan> <tspan font-size="13.5" font-family="ui-monospace, Menlo, Consolas, monospace">chantier board</tspan></text>
 
   <rect x="306" y="746" width="310" height="44" rx="9" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
   <text x="461" y="773" font-size="13.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">🔀 Event &amp; state router</text>
 
   <rect x="632" y="746" width="310" height="44" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text x="787" y="773" font-size="13.5" font-weight="700" fill="#c2410c" text-anchor="middle">🏛️ Forge events</text>
+  <text x="787" y="773" font-size="13.5" font-weight="700" fill="#c2410c" text-anchor="middle">🏛️ Forge reader</text>
 
   <!-- Bottom Right: Forge -->
   <rect x="1024" y="716" width="184" height="80" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>

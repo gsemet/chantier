@@ -13,7 +13,7 @@ from conftest import Chantier, sh
 from chantier.core import clock
 from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.repo import Repo
-from chantier.hub import state
+from chantier.forge import state
 
 FROM_AGENTS_MD = ("--default-branch", "main")  # what the Chief of Staff read in the rules
 
@@ -147,4 +147,4 @@ def name_server(git_dir: Path, pid: int = 0, version: str = "9.9.9") -> None:
         "served": "x",
         "started": clock.now(),
     }
-    state.modify(git_dir, lambda data: data.__setitem__(state.SERVER, entry))
+    state.modify(git_dir, lambda data: data.__setitem__(state.BOARD, entry))

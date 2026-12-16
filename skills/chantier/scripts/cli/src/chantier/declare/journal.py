@@ -12,7 +12,7 @@ HELP = (
     "issue@1, only for an issue a CR's issue: line names; --json - reads the payload from stdin; "
     "journal interests: what the CRs wait for (runs interests)"
 )
-PATH = "chantier.hub.journal_add"
+PATH = "chantier.forge.journal_add"
 
 
 def register(sub: Subparsers) -> None:
@@ -32,6 +32,6 @@ def register(sub: Subparsers) -> None:
         metavar="PAYLOAD",
         help="the payload as a JSON object, or - to read it from stdin (UTF-8)",
     )
-    q = add_command(actions, "interests", "chantier.hub.interests:show", interests.HELP, NO_BATCH)
+    q = add_command(actions, "interests", "chantier.forge.interests:show", interests.HELP, NO_BATCH)
     q.set_defaults(cmd="interests")
     interests.options(q)

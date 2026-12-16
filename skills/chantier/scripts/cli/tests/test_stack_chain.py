@@ -18,7 +18,7 @@ from chantier.commands import delivery
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.git import is_ancestor
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 
 PR = "https://github.com/acme/demo/pull/{}"
 NOT_BASED = "branch not based on"
@@ -226,7 +226,7 @@ def test_a_cr_below_seen_merged_is_never_the_cr_below(stack3: World, journal_lin
             "into_cr": None,
             "merged_at": "2026-11-18T10:01:40Z",
         }
-        journal.append(Repo.find(), [event], "hub")
+        journal.append(Repo.find(), [event], "forge")
         code, _, err = w.ship(1)
         assert code == 0, err
     else:
@@ -370,7 +370,7 @@ def test_out_of_draft_reads_a_cr_below_seen_merged_as_ended(stack3: World) -> No
         "merged_at": "2026-11-18T10:01:40Z",
     }
     assert out_of_draft(w, 1, 2)[0] == EXIT_PRECONDITION  # the merge is not in the journal yet
-    journal.append(Repo.find(), [event], "hub")
+    journal.append(Repo.find(), [event], "forge")
     code, _, err = out_of_draft(w, 1, 2)
     assert code == 0, err
 

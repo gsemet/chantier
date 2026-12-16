@@ -204,7 +204,7 @@ def test_the_key_and_the_origin(board: Board) -> None:
 
 def test_an_old_route_answers_404_even_for_a_post_a_cookie_carries(board: Board) -> None:
     cookie = keys.set_cookie(board.key, board.ctx.cookie).split(";")[0]
-    for path in ("/api/seats", "/api/projects/x/backlog/new", "/api/writer/sync"):
+    for path in ("/api/seats", "/api/projects/x/backlog/new", "/api/plansync/sync"):
         for kind in ("text/plain", "application/json"):
             head = {"cookie": cookie, "content-type": kind}
             got, _, _ = http(board, "POST", path, {}, False, origin="http://evil.example", **head)

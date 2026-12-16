@@ -1,5 +1,5 @@
 """What `status`, `handoff`, `take` and `wait` print of a CR's open waits: the facts line, the
-status segment, and the notes for a wait the forge hub cannot read."""
+status segment, and the notes for a wait the forge reader cannot read."""
 
 from __future__ import annotations
 
@@ -16,21 +16,21 @@ UNSEEN_NOTE = " (the forge cannot tell: cleared by hand)"
 
 
 def unseen_keys(repo: Repo) -> set[str]:
-    """The `<cr> <wait id>` keys the live forge hub's entry for this project names as waits the
-    forge cannot tell about; none with no hub running."""
-    from chantier.hub import state  # noqa: PLC0415 - slow import
+    """The `<cr> <wait id>` keys the live forge reader's entry for this project names as waits the
+    forge cannot tell about; none with no forge reader running."""
+    from chantier.forge import state  # noqa: PLC0415 - slow import
 
-    record = state.live_entry(repo.git_dir, state.HUB) or {}
+    record = state.live_entry(repo.git_dir, state.FORGE) or {}
     mine = (record.get("projects") or {}).get((repo.project_dir or repo.root).name) or {}
     found = mine.get("waits_unseen")
     return {str(x) for x in found} if isinstance(found, list) else set()
 
 
 def _suffix(w: dict[str, Any], key: str, notes: tuple[set[str], set[str]]) -> str:
-    from chantier.hub import waits as hub_waits  # noqa: PLC0415 - slow import
+    from chantier.forge import waits as forge_waits  # noqa: PLC0415 - slow import
 
     unseen, outside = notes
-    if hub_waits.gitlab_unproved(w):
+    if forge_waits.gitlab_unproved(w):
         return GITLAB_NOTE
     if key in outside:
         return OUTSIDE_NOTE
@@ -51,14 +51,14 @@ def _notes(repo: Repo, d: BatchRecord, mine: list[dict[str, Any]]) -> tuple[set[
     """(the waits the forge cannot tell about, the waits of another repository)."""
     if not any(w["type"] in waits.FORGE_TYPES for w in mine):
         return set(), set()
-    from chantier.hub import waits as hub_waits  # noqa: PLC0415 - slow import
+    from chantier.forge import waits as forge_waits  # noqa: PLC0415 - slow import
 
-    return unseen_keys(repo), hub_waits.outside(repo, d)
+    return unseen_keys(repo), forge_waits.outside(repo, d)
 
 
 def status_segment(repo: Repo, c: CrEntry) -> str:
     """` | waits: <type>[, <type>...]` for a status row, with `(the forge cannot tell...)` after
-    a type the hub's entry names; empty for a CR with no open wait."""
+    a type the forge reader's entry names; empty for a CR with no open wait."""
     mine = open_counted(c)
     if not mine:
         return ""

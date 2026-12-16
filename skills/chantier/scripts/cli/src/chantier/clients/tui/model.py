@@ -1,4 +1,4 @@
-"""The screen's data of `chantier live`: a plain object fed with each item of the link, with no
+"""The screen's data of Chantier Live: a plain object fed with each item of the link, with no
 Rich and no network in it.
 
 From `board`: the projects and the server's version and folder served. From `project`: the batch's
@@ -191,12 +191,12 @@ class Model:
         if isinstance(found, dict):
             out.append(
                 f"{lead} This board runs {found.get('running')} and is read-only: update chantier "
-                f"and restart the board (chantier serve --restart). Cause: {found.get('cause')}"
+                f"and restart the board (chantier board --restart). Cause: {found.get('cause')}"
             )
         if _higher(board.get("version"), __version__):
             out.append(
-                f"{lead} This chantier live runs {__version__}: update chantier and restart "
-                "chantier live."
+                f"{lead} This Chantier Live runs {__version__}: update chantier and restart "
+                "Chantier Live."
             )
         return out
 

@@ -322,7 +322,7 @@
     },
     {
       "cr": "CR-404",
-      "title": "the surface's writer (Part C of seven)",
+      "title": "the planning sync (Part C of seven)",
       "result": "merged",
       "archive": "5-archives/261120-1534-404-planning-server",
       "pr": "https://github.com/gsemet/chantier/pull/379",
@@ -337,7 +337,7 @@
     },
     {
       "cr": "CR-405",
-      "title": "forge connectors as plugins, and a hub that polls only what is awaited",
+      "title": "forge connectors as plugins, and a forge reader that polls only what is awaited",
       "result": "merged",
       "archive": "5-archives/261120-1303-405-forge-connectors",
       "pr": "https://github.com/gsemet/chantier/pull/375",

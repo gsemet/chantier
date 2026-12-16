@@ -161,14 +161,13 @@ def test_no_cli_command_is_named_roles(capsys: pytest.CaptureFixture[str]) -> No
 
 
 def _parsers() -> dict[str, argparse.ArgumentParser]:
-    """Every command's parser by its spelling: `board serve` and the other actions included."""
+    """Every command's parser by its spelling."""
 
     def subs(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
         found = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
         return dict(found[0].choices) if found else {}
 
-    root = subs(chantier_parser())
-    return root | {f"board {a}": p for a, p in subs(root["board"]).items()}
+    return subs(chantier_parser())
 
 
 def test_each_role_lists_commands_the_cli_takes() -> None:
@@ -177,8 +176,8 @@ def test_each_role_lists_commands_the_cli_takes() -> None:
         assert role.commands, role.name
         for entry in role.commands:
             words = entry.split()
-            name = " ".join(words[:2]) if words[0] == "board" else words[0]
-            assert name in parsers and name != "board", (role.name, entry)
+            name = words[0]
+            assert name in parsers, (role.name, entry)
             taken = {o for a in parsers[name]._actions for o in a.option_strings}
             for option in (w for w in words if w.startswith("--")):
                 assert option in taken, (role.name, entry, option)
@@ -192,7 +191,7 @@ NEW_SPELLING = {
     "inbox": "msg --read",
     "interests": "journal interests",
     "log": "handoff --log",
-    **{n: f"board {n}" for n in ("serve", "webui", "live", "login", "logout", "watch")},
+    **{"serve": "board", "webui": "web", **{n: n for n in ("live", "login", "logout", "watch")}},
 }
 
 

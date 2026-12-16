@@ -1,4 +1,4 @@
-"""CR-545: the web board on a phone, read in the files as they ship (DESIGN.md: "Rules", Home's
+"""CR-545: the Chantier Web on a phone, read in the files as they ship (DESIGN.md: "Rules", Home's
 attention tiles, Triage's last column, History)."""
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ def _phone_has_a_language_button() -> bool:
     return (
         button is not None
         and "data-lang" in button.group(0)
-        and bar.rindex("lang-phone") > bar.rindex("writer-phone")
+        and bar.rindex("lang-phone") > bar.rindex("plansync-phone")
         and "paint($('#lang-phone'), languageButton());" in _web("js", "main.js")
         and bool(
             re.search(r"\.phonebar,\s*\.bnav\s*\{\s*display:\s*none", _web("css", "shell.css"))

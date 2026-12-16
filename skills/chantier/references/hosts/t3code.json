@@ -540,7 +540,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "Start `$CHANTIER serve --seat <id>` (or `serve --restart --seat <id>`) in a background shell command (`IsDaemon: true` when supported).",
+        "Start `$CHANTIER board --seat <id>` (or `board --restart --seat <id>`) in a background shell command (`IsDaemon: true` when supported).",
         "Add `--forge-always` when no watcher runs; read the first lines for the URL and stop with the host's task stop tool on the user's word."
       ],
       "mark": "untested"
@@ -689,7 +689,7 @@
       ],
       "means": [
         "A board started by the watcher runs detached and stops when the seat leaves or 30 minutes after its last subscribed client.",
-        "A board started directly as a daemon task stops when its task is killed or on `server.stop`."
+        "A board started directly as a daemon task stops when its task is killed or on `board.stop`."
       ],
       "mark": "untested"
     },

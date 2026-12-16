@@ -16,13 +16,13 @@ from chantier.core.git import git, is_ancestor, run
 from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 from chantier.stack_chain import chain_below
 from chantier.stacks import _live_start, chain
 
 
 def landed_of(repo: Repo, d: BatchRecord) -> frozenset[str]:
-    """The CRs of the batch the forge hub saw merged, as `take` reads them."""
+    """The CRs of the batch the forge reader saw merged, as `take` reads them."""
     return journal.seen_merged(journal.read(repo.store, repo.changes)[0], d)
 
 
@@ -185,7 +185,7 @@ NOT_PLACED = "not placed yet: the base may change"
 def chain_base_lines(repo: Repo, d: BatchRecord, c: CrEntry) -> list[str]:
     """`phase <cr> rebase` for a CR of a stack batch's chain: `chain base: <ref>`, the ref of its
     place read from the record now (`_place_base`, no forge read), for a CR `stack` placed or whose
-    start branch is live (the merges the forge hub saw read as ended); any other CR of the chain,
+    start branch is live (the merges the forge reader saw read as ended); any other CR of the chain,
     `NOT_PLACED`. None for a CR out of the chain, or when a read fails."""
     try:
         if not is_stacked(d, c):

@@ -1,5 +1,5 @@
 """The checks of the `issues` block of a `chantier.yaml`: `owner`, the forge login whose
-`/chantier` comments trigger, `every`, how often the forge hub reads the labelled issues while it
+`/chantier` comments trigger, `every`, how often the forge reader reads the labelled issues while it
 listens, and `budget`, the USD an issue's Griller may spend before the user's yes, checked as
 `long_gate` is."""
 

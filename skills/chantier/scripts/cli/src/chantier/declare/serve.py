@@ -1,4 +1,4 @@
-"""The parser of the `serve` command; the handlers load when one runs."""
+"""The parser of the `board` command; the handlers load when one runs."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from chantier.commands.registry import NO_BATCH, Subparsers, add_command
 
 SHIPPED_UI = Path(__file__).resolve().parents[1] / "clients" / "web"
 HELP = (
-    "serve the board's API and the web client (or another UI: --ui) on this machine (on the "
+    "serve the Chantier Board's API and Chantier Web (or another UI: --ui) on this machine (on the "
     "local network with --host or chantier.yaml's board.host: network), behind a key; "
-    "--restart: stop the running board cleanly, after its writer's last cycle, then serve on "
-    "this build"
+    "--restart: stop the running board cleanly, after its planning sync's last cycle, "
+    "then start on this build"
 )
 
 
 def register(sub: Subparsers) -> None:
     """Declare this module's commands."""
-    s = add_command(sub, "serve", "chantier.board.command:board", HELP, NO_BATCH)
+    s = add_command(sub, "board", "chantier.board.command:board", HELP, NO_BATCH)
     s.add_argument(
         "--host",
         help="the address to listen on, for this start (default: chantier.yaml's board.host: "
@@ -56,7 +56,8 @@ def register(sub: Subparsers) -> None:
     s.add_argument(
         "--restart",
         action="store_true",
-        help="stop the running board cleanly, after its writer's last cycle, then serve on this "
+        help="stop the running board cleanly, after its planning sync's last cycle, then start "
+        "on this "
         "build (not with --stop-idle)",
     )
 
@@ -73,7 +74,7 @@ def _switches(s: argparse.ArgumentParser) -> None:
         "--stop-idle",
         action="store_true",
         help="stop by itself after 30 minutes with no client (no page, no watcher, no chantier "
-        "live), after the writer's last cycle: what a watcher passes to the board it starts",
+        "live), after the planning sync's last cycle: what a watcher passes to the board it starts",
     )
     s.add_argument(
         "--seatless",

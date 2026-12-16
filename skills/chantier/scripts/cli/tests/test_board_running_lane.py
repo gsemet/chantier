@@ -17,8 +17,8 @@ from chantier.board import write_api
 from chantier.board.backlog import running_batch_of
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
-from chantier.hub.board_text import board_text
+from chantier.forge import journal as forge_journal
+from chantier.forge.board_text import board_text
 from chantier.store import FolderStore
 
 OK = HTTPStatus.OK

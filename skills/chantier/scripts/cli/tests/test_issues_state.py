@@ -14,7 +14,7 @@ from conftest import Chantier
 from test_issues_griller import URL, enter, folder, held, listened, refused, said
 
 from chantier.core.repo import Repo
-from chantier.hub import issue_claims, listening
+from chantier.forge import issue_claims, listening
 from chantier.lifecycle import issue_sync
 
 __all__ = ["listened"]  # the fixture, shared

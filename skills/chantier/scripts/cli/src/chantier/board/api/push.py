@@ -1,9 +1,9 @@
 """The API's push: what clients watch, and the loop that looks at it. `PushLoop.poll(now)` takes
-the monotonic time (a test drives it with no sleep and no thread, as `HubLoop.poll`): every
+the monotonic time (a test drives it with no sleep and no thread, as `ForgeLoop.poll`): every
 `PUSH_EVERY_S`, or at once when the file watch wakes it (a project's files settled), for each topic
 and arguments that someone watches, it reads the rev and, when it moved, sends the whole value once
 to every watcher. A topic nobody watches costs nothing. `observed()` says whether any client
-watches: the forge hub reads only then, and a board started with `--stop-idle` stops after a long
+watches: the forge reader reads only then, and a board started with `--stop-idle` stops after a long
 spell with none."""
 
 from __future__ import annotations

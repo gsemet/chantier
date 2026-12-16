@@ -155,7 +155,7 @@ def _choose(args: argparse.Namespace) -> tuple[str, Profile, Picked] | None:
 
 
 def profile_for(args: argparse.Namespace) -> tuple[str, Profile] | None:
-    """The profile `live` and `webui` use for their link, by the same rule as a command's."""
+    """The profile `live` and `web` use for their link, by the same rule as a command's."""
     taken = _choose(args)
     return None if taken is None else (taken[0], taken[1])
 
@@ -164,7 +164,7 @@ def _refused(status: int, said: str, name: str, base: str) -> str:
     if status == UNAUTHORIZED:
         return (
             f"the server at {base} refused the key of profile {name}: log in again with the "
-            "link it prints (chantier webui)"
+            "link it prints (chantier web)"
         )
     if status == FORBIDDEN:
         return (
@@ -174,7 +174,7 @@ def _refused(status: int, said: str, name: str, base: str) -> str:
     if status == NOT_FOUND and said.startswith("unknown op"):
         return (
             f"the server at {base} runs an older chantier with no remote commands: stop it and "
-            "start it again (chantier serve) from this version"
+            "start it again (chantier board) from this version"
         )
     return said
 
@@ -223,7 +223,7 @@ def forward(
         reply = post(profile.url, profile.key, "cli.run", body, RUN_TIMEOUT_S)
     except Unreachable as e:
         raise ChantierError(
-            f"remote: profile {name}: no chantier server answers at {profile.url}: {e}; run it "
+            f"remote: profile {name}: no Chantier Board answers at {profile.url}: {e}; run it "
             "here with --profile local, or chantier logout",
             EXIT_EXTERNAL,
         ) from e

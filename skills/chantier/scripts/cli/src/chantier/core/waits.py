@@ -3,7 +3,7 @@
 A wait is one JSON object (`make`): `id` (`w1`, `w2`, ...), `type` (one of `TYPES`), `ref`, `link`,
 `since`, `note`, `cleared_at`, `cleared_by`. In a batch the waits are the CR entry's `waits`; in the
 backlog they are the CR folder's `waits.json` (`{"schema": 1, "waits": [...]}`). A wait changes no
-rule: it is a fact that `status`, `handoff`, the board and the forge hub read."""
+rule: it is a fact that `status`, `handoff`, the board and the forge reader read."""
 
 from __future__ import annotations
 

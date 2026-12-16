@@ -50,7 +50,7 @@ External layout, beside it:
 
 ```text
 <surface>/
-├── AGENTS.md                the surface's own rules; its sync is the surface server's writer
+├── AGENTS.md                the surface's own rules; its sync is the Chantier Board's planning sync
 └── projects/<name>/
     ├── project.md           the project: remote, default branch, `- Archive in the PR: yes|no`
     ├── checkout.yml         `repo:` and `worktrees:`, relative to this folder
@@ -58,11 +58,11 @@ External layout, beside it:
 ```
 
 What is published and what stays local: the batch's own files (`batch.json`, `events.jsonl`,
-`brief.md`, the STATUS files, locks, `.batch-number`, `seat.json`, `arrivals-told.json`, `issues.json`, `forge-journal.jsonl`, which also holds the board's writes and the writer's lines) and the detailed logs
+`brief.md`, the STATUS files, locks, `.batch-number`, `seat.json`, `arrivals-told.json`, `issues.json`, `forge-journal.jsonl`, which also holds the board's writes and the planning sync's lines) and the detailed logs
 (`work/gates/`, `*.log`), the scratch folder (`work/scratch/`) and downloaded CI artifacts (any
 `artifacts-*/` folder under a `work/` folder) are ignored by git, by a `.gitignore` the CLI keeps in the planning
-folder. A running CR's documents, reports and evidence are pushed with the surface, by the surface server's writer, within 5 minutes; with no writer running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, kept on this machine unpublished). A path too
-long for git blocks the writer with the reason `path-too-long`; its line names the file and the
+folder. A running CR's documents, reports and evidence are pushed with the surface, by the Chantier Board's planning sync, within 5 minutes; with no planning sync running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, kept on this machine unpublished). A path too
+long for git blocks the planning sync with the reason `path-too-long`; its line names the file and the
 way out. A CR's folder
 may also hold `prototypes/NN-<idea>/` and `experiments/`, created only when used and published
 with the CR like its documents. A backlog CR may hold a `waits.json` (`wait <folder> add`): its typed waits, published and moved
@@ -71,7 +71,7 @@ the file, and `order drop` writes a dropped CR's open waits back into one. The a
 has two places: the surface's `5-archives/` (with a `delivery.md`: the PR, the merge time; for a CR ended done, no PR and your words) and,
 by the project's setting (default no), a cleaned copy in the CR's PR, in external mode.
 
-A CR that waits for something outside the batch carries typed **waits**: `chantier wait <cr> add <type>` records one (an `answer`, an `approval`, a `pipeline` with its PR or MR, or a `merge`; `--ref`, `--link` and `--note` say what and why) and `chantier wait <cr> clear <id>` clears it; `status` shows each open wait, and the forge hub appends a `wait-cleared@1` line when the forge shows a PR wait met. A Driver, the stack driver and a QA driver hold a short **lease** on their unit (`chantier lease <unit> renew`, or `hold` to keep it live for a bounded time while a long step runs): `take --reclaim` takes a CR again once the steering session checked that its Driver ended, and while the lease is live only on your word. `chantier access [write|claim|push] [<cr>]` changes nothing: it says why this session may or may not write the planning folder, claim a CR or push its branch. `chantier brief <role>` writes a role's start brief in the repository's git folder (`chantier/briefs/`), never in the planning folder.
+A CR that waits for something outside the batch carries typed **waits**: `chantier wait <cr> add <type>` records one (an `answer`, an `approval`, a `pipeline` with its PR or MR, or a `merge`; `--ref`, `--link` and `--note` say what and why) and `chantier wait <cr> clear <id>` clears it; `status` shows each open wait, and the forge reader appends a `wait-cleared@1` line when the forge shows a PR wait met. A Driver, the stack driver and a QA driver hold a short **lease** on their unit (`chantier lease <unit> renew`, or `hold` to keep it live for a bounded time while a long step runs): `take --reclaim` takes a CR again once the steering session checked that its Driver ended, and while the lease is live only on your word. `chantier access [write|claim|push] [<cr>]` changes nothing: it says why this session may or may not write the planning folder, claim a CR or push its branch. `chantier brief <role>` writes a role's start brief in the repository's git folder (`chantier/briefs/`), never in the planning folder.
 
 `STATUS.md` and `STATUS.json` exist at three levels (the planning folder, `4-batch/`, the CR), each
 linking to the others. The CLI rewrites them at every state change, from the state alone; a
@@ -126,11 +126,11 @@ without a yes, everything stays. Close last: those files hold the exit report an
 
 `forge-journal.jsonl`, at the planning folder's root, never published, holds every event of the
 project: the forge's (a merge the record does not hold, a CI turning red on a PR ready to merge, a PR of the batch in conflict with its base),
-the board's writes, the writer's (a conflict, a block, a push that is late, the resumption), the issue events an outside poller writes and the owner's `/chantier` comments the hub reads. Its name is historical, it is not only the forge's. One line is one JSON
-object, written by one function (`hub/journal.py`, `append`), under the project's lifecycle lock:
+the board's writes, the planning sync's (a conflict, a block, a push that is late, the resumption), the issue events an outside poller writes and the owner's `/chantier` comments the forge reader reads. Its name is historical, it is not only the forge's. One line is one JSON
+object, written by one function (`forge/journal.py`, `append`), under the project's lifecycle lock:
 
 ```json
-{"v": 2, "seq": 41, "t": "2026-11-18T10:02:03Z", "type": "merged@1", "source": "hub",
+{"v": 2, "seq": 41, "t": "2026-11-18T10:02:03Z", "type": "merged@1", "source": "forge",
  "audience": ["project"], "batch": "batch-29", "cr": "CR-12", "pr": "#88", "into": "main",
  "into_cr": null, "merged_at": "2026-11-18T10:01:40Z"}
 ```
@@ -141,36 +141,38 @@ object, written by one function (`hub/journal.py`, `append`), under the project'
 | `seq` | 1 for the first line, then the highest readable `seq` plus one; a watcher's cursor counts it |
 | `t` | the time of the append |
 | `type` | `name@N`, the published type (`merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1`, `config@1`, `board@1`, `issue@1`, `issue-comment@1`, `msg@1`, `arrived@1` or `sync-*@1`), then the fields of that type |
-| `source` | who wrote it: `hub` (the forge hub: the surface server), `board` (its PRs page, Configuration page and backlog writes), `writer` (the surface's writer), `cli` (`chantier msg`, and `file` and `triage`, which write `arrived@1`), `poller` (an outside poller, through `chantier journal add`) |
+| `source` | who wrote it: `forge` (the forge reader: the Chantier Board), `board` (its PRs page, Configuration page and backlog writes), `plansync` (the surface's planning sync), `cli` (`chantier msg`, and `file` and `triage`, which write `arrived@1`), `poller` (an outside poller, through `chantier journal add`) |
 | `audience` | whom it is for: one or more of `project`, `role:<name>`, `cr:<id>`, `session:<key>`, `user` |
 
 A published `name@N` never changes; a change is a new `name@N+1`, and every type's JSON Schema
-ships in `hub/schemas.json`.
+ships in `forge/schemas.json`.
+
+Lines written before this build say `hub` for `forge` and `writer` for `plansync`; they are read under the new names and never rewritten.
 
 Every line is for `["project"]` except `msg@1`, which is for the batch's steering session
-(`session:<key>`, or `role:steering` when no steering session recorded its transcript): `merged@1` and `checks-red@1` by the hub or the
-board's PRs page, `pr-conflicting@1` and `wait-cleared@1` by the hub, `config@1` by the Configuration page, `board@1` by the backlog writes, `issue@1` by an outside poller, `issue-comment@1` by the hub, `arrived@1` by the writer (a pull) and by `file` and `triage` (another session), `sync-*@1` by the writer. The CLI
+(`session:<key>`, or `role:steering` when no steering session recorded its transcript): `merged@1` and `checks-red@1` by the forge reader or the
+board's PRs page, `pr-conflicting@1` and `wait-cleared@1` by the forge reader, `config@1` by the Configuration page, `board@1` by the backlog writes, `issue@1` by an outside poller, `issue-comment@1` by the forge reader, `arrived@1` by the planning sync (a pull) and by `file` and `triage` (another session), `sync-*@1` by the planning sync. The CLI
 checks an audience value's form, never what it names.
 
 | Type | Written by | Wakes a watcher |
 |---|---|---|
-| `merged@1` | the hub, the board's PRs page | yes |
-| `checks-red@1` | the hub | yes |
-| `pr-conflicting@1` | the hub | yes |
-| `wait-cleared@1` | the hub | yes |
+| `merged@1` | the forge reader, the board's PRs page | yes |
+| `checks-red@1` | the forge reader | yes |
+| `pr-conflicting@1` | the forge reader | yes |
+| `wait-cleared@1` | the forge reader | yes |
 | `config@1` | the board's Configuration page | yes |
 | `board@1` | the board's backlog writes and its Griller's turns (action `grill`) | when `wakes`: true for `new`, `move`, `edit` and `running-batch` |
-| `arrived@1` | the writer (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Chief of Staff's) | yes |
+| `arrived@1` | the planning sync (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Chief of Staff's) | yes |
 | `issue@1` | an outside poller, through `chantier journal add`, only for an issue a CR's `issue:` line names | when `wakes` (default true) |
-| `issue-comment@1` | the hub, for a [listening project](configuring-a-project.md#listening-to-github-issues) | yes |
+| `issue-comment@1` | the forge reader, for a [listening project](configuring-a-project.md#listening-to-github-issues) | yes |
 | `msg@1` | a Driver, through `chantier msg steering` | when `wakes`: true for `anomaly` and `blocked` |
-| `sync-conflict@1` | the writer | yes |
-| `sync-blocked@1` | the writer | yes |
-| `sync-late@1` | the writer | yes |
-| `sync-resumed@1` | the writer | no |
+| `sync-conflict@1` | the planning sync | yes |
+| `sync-blocked@1` | the planning sync | yes |
+| `sync-late@1` | the planning sync | yes |
+| `sync-resumed@1` | the planning sync | no |
 
-An event the hub or the board builds from a forge read or a backlog or Configuration write that its
-type's model refuses is not written, the others are, and the hub's entry or the page's reply names
+An event the forge reader or the board builds from a forge read or a backlog or Configuration write that its
+type's model refuses is not written, the others are, and the forge reader's entry or the page's reply names
 it (`skipped: journal payload <type>: ...`).
 
 A version 0 or 1 line's `kind` is read as `<kind>@1` and never rewritten (version 0's `by` is its
@@ -179,7 +181,7 @@ for `seq` and wakes no one, and `status` names it (`line <n> is of type <t>, unk
 chantier: update it`; `line <n> unreadable`). A line of a newer version counts for `seq`, wakes no
 one and is named by `status`.
 
-`chantier watch` receives, from the surface server's `events` topic, the lines for it: `project`, its own `session:<key>` and each `--for`
+`chantier watch` receives, from the Chantier Board's `events` topic, the lines for it: `project`, its own `session:<key>` and each `--for`
 value (repeatable; none is the default command). A line for another audience moves its cursor and
 is never printed. The watcher ends 20 s after the last new event for it that wakes, and no sooner
 than `events.wake_every` (`chantier.yaml`, default `20s`, 20 s or more) after its start.

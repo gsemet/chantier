@@ -98,18 +98,18 @@ chantier is four things in one repository:
    command that changes anything (it reads the head, the remote and the status to say what is
    off) and no forge command but the reads of `ship`, `take`, `round` and `handoff` and the stacks and bases `forge-stack` makes, with the user's own `gh` or `glab` (AGENTS.md names them): the agents have `git`, `gh` and `glab` and do the rest. It writes
    only in the planning folder (the target repository's `.agents/changes/`, or the project's
-   folder of an external planning surface, plus its own `.gitignore`, and the surface server's key,
-   record and the forge hub's record in the git folder (`chantier/server.json`), the hub's lock
-   (`chantier/hub.lock`), and each watcher's
+   folder of an external planning surface, plus its own `.gitignore`, and the Chantier Board's key,
+   record and the forge reader's record in the git folder (`chantier/board.json`), the forge reader's lock
+   (`chantier/board-forge.lock`), and each watcher's
    lock, `chantier/watch-<project>/<session>.lock`, with a seatless watcher's `<session>.noseat`
    beside it),
    as plain JSON and
    Markdown: the CR folders in `1-inbox/`, `2-backlog/`,
    `3-ready/`, `4-batch/` (`1-pending/`, `2-actives/`, `3-done/`), `5-archives/` and `6-trash/`
    (each with a `work/` folder while it runs), and the batch's own files at the root of
-   `4-batch/` (`batch.json`, `events.jsonl`, the brief, `STATUS.md`). The one write elsewhere is not the CLI's: on the user's yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named, and nothing else there. The agents read the project's `AGENTS.md`, and the optional `chantier.yaml` files (the project's root and, with an external planning surface, the surface's) set the team, the models and the limits above the plugin's shipped defaults.
+   `4-batch/` (`batch.json`, `events.jsonl`, the brief, `STATUS.md`). The one write elsewhere is not the CLI's: on the user's yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named, replaces there the user's own rules that name the renamed commands (`chantier serve`, `chantier webui`: P10 names each with its replacement), and nothing else there. The agents read the project's `AGENTS.md`, and the optional `chantier.yaml` files (the project's root and, with an external planning surface, the surface's) set the team, the models and the limits above the plugin's shipped defaults.
    The CLI knows no role: the cards hold each role's contract, and `brief` builds each
-   prompt from them and the facts. One named exception among the tools: `serve`, the web board's server, for
+   prompt from them and the facts. One named exception among the tools: `board`, the Chantier Board, the server of Chantier Web and Chantier Live, for
    the user on this machine and the local network, behind a key (in its URL for the web client, in
    a header or a WebSocket's first message for any other client), through one published API over a
    WebSocket, and over HTTP as the same protocol behind a proxy for instance (it serves the record
@@ -131,31 +131,31 @@ chantier is four things in one repository:
    also appends one `board@1` line to the project's journal, which the Chief of Staff's watcher
    reads; takes its dependencies like the
    rest of the CLI and knows no role; its web client, in `clients/web/`, is hand-written HTML, CSS and ES modules, with no
-   build step, served as plain files (`--ui` serves another folder, or none); the server's code
+   build step, served as plain files (`--ui` serves another folder, or none); the Board's code
    names nothing of it (a test checks it)).
-   The server keeps two keys, a private one that reads and acts and a public one that reads only;
+   The Board keeps two keys, a private one that reads and acts and a public one that reads only;
    a client that holds the public key opens an allow-list of reads and acts on nothing. `chantier
-   webui` prints the board's link and starts the server when none runs; `chantier login` stores a
-   server's address and key as a profile so that the CLI's other commands (`--profile`) run on
+   web` prints Chantier Web's link and starts the Board when none runs; `chantier login` stores a
+   Board's address and key as a profile so that the CLI's other commands (`--profile`) run on
    another machine through the private-key op `cli.run`. The board's Griller (a named exception, see
-   `docs/web-board.md`) starts the headless host CLI as the `board-griller`
+   `docs/chantier-web.md`) starts the headless host CLI as the `board-griller`
    agent, one run per typed message, on an item of the inbox, the backlog or `3-ready` only.
-   The server's three jobs and what it reads are drawn in [`docs/surface-server.svg`](docs/surface-server.svg).
-   The board's process also runs the surface's writer, a named git exception: while the server
+   The Board's two functions, the forge reader and the planning sync, and what it reads are drawn in [`docs/chantier-board.svg`](docs/chantier-board.svg).
+   The board's process also runs the surface's planning sync, a named git exception: while the Board
    runs, it commits, rebases and pushes the planning surface's published paths and the local
    commits of the surface's branch; the board's own code commits nothing.
-   The forge hub is the surface server's second role, a named exception among the tools: one
-   process per planning surface and machine, `chantier serve`, started by a session's watcher,
+   The forge reader is the Chantier Board's second role, a named exception among the tools: one
+   process per planning surface and machine, `chantier board`, started by a session's watcher,
    detached, when none runs and the session holds the seat, on the user's one yes for the watcher
    and the board, by the Chief of Staff on a host that cannot run the watcher, or by a seatless
    watcher (`watch --no-seat`), which an isolated Griller runs on the user's one yes and which takes
    no seat; one a watcher started stops by itself when its seat leaves or 30 minutes after its last
-   subscribed client, after its writer's last cycle. A seatless watcher's board stops 30 minutes
+   subscribed client, after its planning sync's last cycle. A seatless watcher's board stops 30 minutes
    after its last client, or when a Chief of Staff's session takes it over (its watcher holding the
-   seat, or its `serve --seat`): a clean stop after its writer's last cycle, then that session's own
-   start. The hub reads the
+   seat, or its `board --seat`): a clean stop after its planning sync's last cycle, then that session's own
+   start. The forge reader reads the
    forge, read-only, with the user's own `gh` or `glab`, on its own, and needs the network for
-   that: at most once every 20 s while at least one client is subscribed to the server (a board
+   that: at most once every 20 s while at least one client is subscribed to the Board (a board
    page, a session's watcher, `chantier live`), and not otherwise, but for a board started with
    `--forge-always` by the Chief of Staff on a host that cannot run the watcher, which reads it
    every 20 s with or without a client (the user's answer of 2026-11-21), one query per
@@ -166,19 +166,19 @@ chantier is four things in one repository:
    project's GitHub repository (the one `origin` names, read with `git remote get-url`), read-only,
    with `gh api`: the issues labelled `chantier` changed since its last read and their comments, and
    appends one `issue-comment@1` line per `/chantier` comment of `issues.owner` it keeps; each session's watcher, run for the
-   Chief of Staff's whole session with or without a batch, subscribes to the surface server's
-   `events` topic for its project (the hub's lines, the board's writes, the writer's and an
+   Chief of Staff's whole session with or without a batch, subscribes to the Chantier Board's
+   `events` topic for its project (the forge reader's lines, the board's writes, the planning sync's and an
    outside poller's `issue@1` lines), never reads the journal file or the forge, and starts the
-   server, detached, when none runs and its session holds the seat, and ends 20 s after the last new event for it that wakes, and no
+   Board, detached, when none runs and its session holds the seat, and ends 20 s after the last new event for it that wakes, and no
    sooner than `events.wake_every` after its start, which wakes its session, or when the
    project's seat is another session's, or 2 h after its start with no event for it that wakes,
    while the project does not listen to issues
-   (so a watcher an ended session left behind stops). A seatless watcher reads the writer's
-   `sync-*@1` lines and its own lines only, starts a server only at its launch while a seat of the
+   (so a watcher an ended session left behind stops). A seatless watcher reads the planning sync's
+   `sync-*@1` lines and its own lines only, starts a Board only at its launch while a seat of the
    surface names a session, never ends on the seat, and ends after 2 h with nothing to tell, or with
-   no link while one does; the hub records nothing in
+   no link while one does; the forge reader records nothing in
    a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the
-   server runs no git but its writer's, that read of its forge hub and that of a command its
+   Board runs no git but its planning sync's, that read of its forge reader and that of a command its
    `cli.run` runs, the batch's end cleanup), and every journal
    line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never started
    by chantier) writes into a project's journal only through `journal add`, only `issue@1` lines,
@@ -197,19 +197,19 @@ chantier is four things in one repository:
    [`config/chantier.defaults.yml`](config/chantier.defaults.yml), and its start takes the start block
    `chantier brief foreman` prints (the host row `start-foreman`).
 
-4. **A mod** ([`hooks/`](hooks/), Claude Code only): the CR board, a read-only pane over
+4. **A mod** ([`hooks/`](hooks/), Claude Code only): Chantier Pane, a read-only pane over
    `.agents/changes/STATUS.json`. `hooks/hooks.json` names `register.tsx`, which
-   hooks `skill.prompt`, `session.compact` (the automatic reload), the `/chantier-board` command
+   hooks `skill.prompt`, `session.compact` (the automatic reload), the `/chantier-pane` command
    and the `cr-board` pane, and guards the writes of a worker and a CR Driver (`agent.spawn` and
    `tool.call`: it starts an agent whose prompt holds a `writes:` line in its first folder (a CR Driver in its worktree, or in the project's root before the worktree exists) and
    refuses its Write, Edit or NotebookEdit outside the folders named, and the Bash or PowerShell
    writes it can see; what it cannot see, such as an interpreter's inline code, is left to the
    cards); `types/index.d.ts`
    (named in `plugin.json`) is its contract. It writes nothing and runs no process but
-   `git rev-parse`; besides `STATUS.json` it reads one file, the git folder's `chantier/server.json`,
-   for the web board's key (the links of its Services section), and writes what it reads there nowhere. Copilot has no such thing: its manifest names no hooks. The mod reads
-   `STATUS.json` (`schema` 3) as `status.py` writes it: change both together. The CR board pane
-   reads `STATUS.json` (`schema` 3); the web board reads the server's API, which the views of
+   `git rev-parse`; besides `STATUS.json` it reads one file, the git folder's `chantier/board.json`,
+   for Chantier Web's key (the links of its Services section), and writes what it reads there nowhere. Copilot has no such thing: its manifest names no hooks. The mod reads
+   `STATUS.json` (`schema` 3) as `status.py` writes it: change both together. Chantier Pane pane
+   reads `STATUS.json` (`schema` 3); Chantier Web reads the Board's API, which the views of
    `status.py` feed: change them together (protocol 1, `docs/server-api.md`: an addition only; a change is protocol 2).
 
 The design rule that shapes everything: **no model outside the role's list without the user's yes to
@@ -225,7 +225,7 @@ goals and boundaries, not procedures. Keep both true in any change.
 .claude-plugin/             ← Claude Code plugin manifest and marketplace
 .github/plugin/             ← GitHub Copilot plugin manifest and marketplace
 agents/                     ← Claude Code agents, one per role
-hooks/, types/              ← Claude Code only: the CR board mod and its contract, the reload after a compaction, and the guard of the writes of a worker and a CR Driver
+hooks/, types/              ← Claude Code only: Chantier Pane mod and its contract, the reload after a compaction, and the guard of the writes of a worker and a CR Driver
 config/                     ← the plugin's shipped defaults (chantier.defaults.yml): the models each role runs, equal to the agent files' (a test checks it)
 com.github.copilot/agents/  ← Copilot agents, one per role (chantier-<role>)
 skills/chief-of-staff/      ← the Chief of Staff's entry point (thin: it loads the cards below)
@@ -291,15 +291,15 @@ which runs no chantier command, only `python` in the served build.
 
 Another project runs chantier from its checkout in plugin mode, a build that points at the
 checkout's source, so each new process runs the code the checkout holds, with no version bump; uv
-builds again only when `pyproject.toml` changes. A process already running (a board, its writer,
-the forge hub, a watcher) keeps the modules it has loaded until it is replaced (for the board,
-`serve --restart` on the user's yes), and anything it loads or serves later (a module, a card, a web
+builds again only when `pyproject.toml` changes. A process already running (a board, its planning sync,
+the forge reader, a watcher) keeps the modules it has loaded until it is replaced (for the board,
+`board --restart` on the user's yes), and anything it loads or serves later (a module, a card, a web
 client file) comes from the checkout as it then stands, with no notice at equal versions. While a
 chantier dev session holds its seat (its `seat.json` names a `build`, its watcher's lock is held),
 watchers of another build (a plugin copy, another checkout) start no board, and a board of another
-build is replaced by `serve --restart` on the user's yes; a plugin-mode session of the same checkout
-is the same build. The dev session is still told, on `status`, the watcher's start line and `serve`,
-when the board runs another build than its checkout's (`server.json` records each entry's `source`).
+build is replaced by `board --restart` on the user's yes; a plugin-mode session of the same checkout
+is the same build. The dev session is still told, on `status`, the watcher's start line and `board`,
+when the board runs another build than its checkout's (`board.json` records each entry's `source`).
 
 ## Daily work
 
@@ -414,8 +414,8 @@ the plan's store, the batch, the seat), then the domain modules (`lifecycle/`, `
 each with its `register(sub)`) and `board/`, then `cli.py`.
 
 The modules listed in `tests/test_store_reads.py` read the planning folder only through the plan's store
-(`Repo.store`); a new module of `board/`, `hub/` or `status/` follows it. `tests/test_store_runtime.py`
-proves it at run time: the board, `status` and the hub open or list no file of the planning folder outside
+(`Repo.store`); a new module of `board/`, `forge/` or `status/` follows it. `tests/test_store_runtime.py`
+proves it at run time: the board, `status` and the forge reader open or list no file of the planning folder outside
 the store. The configuration is not the store's: `playbook/` reads it.
 
 A dependency must replace hand-written code and ship wheels for Linux, macOS (x86_64 and arm64)

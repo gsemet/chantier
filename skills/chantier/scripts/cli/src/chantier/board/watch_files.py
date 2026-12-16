@@ -1,4 +1,4 @@
-"""The surface server's watch of the planning files: the system tells it of a change (inotify,
+"""The Chantier Board's watch of the planning files: the system tells it of a change (inotify,
 FSEvents, ReadDirectoryChangesW, through `watchfiles`); once a project's files are quiet for
 `QUIET_S` (or `MOST_S` after the first change of a stream that never pauses), the server walks
 that project once (`Context.settle`) and wakes the push loop. Where the notification watch cannot
@@ -24,7 +24,7 @@ from chantier.board.context import Context
 from chantier.board.fingerprint import counts_for
 from chantier.core.errors import ChantierError
 
-NOTIFY, CHECK = "notify", "check"  # the mode, as `server.json`'s `server` entry says it
+NOTIFY, CHECK = "notify", "check"  # the mode, as `board.json`'s `board` entry says it
 QUIET_S = 1.0  # a project settles once its files are quiet this long
 MOST_S = 5.0  # and at the latest this long after the first change of a stream
 DEBOUNCE_MS, STEP_MS = 200, 50  # the notification backend's grouping of changes

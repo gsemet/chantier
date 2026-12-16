@@ -6,7 +6,7 @@ export default {
   'dialog.cancel': 'Cancel',
   'toast.close': 'Close',
   'toast.written': 'Written: {text}',
-  'toast.network': 'The board could not be reached: nothing was written.',
+  'toast.network': 'The Chantier Board could not be reached: nothing was written.',
 
   'triage.backlog': 'Backlog',
   'triage.inbox_sub': '1-inbox: filed',
@@ -74,19 +74,19 @@ export default {
 
   'journal.button': '✎ {n} writes since your last ‘rescan’',
   'journal.button.one': '✎ {n} write since your last ‘rescan’',
-  'journal.heading': 'Written by the board in the folder',
+  'journal.heading': 'Written by the Chantier Board in the folder',
   'journal.nothing': 'nothing',
   'journal.rescan': 'I said ‘rescan’ to the CoS',
   'journal.close': 'Close',
   'journal.said': 'Counted from now on.',
   'journal.what':
-    'What it counts: the changes made from this board (for example moves, new ideas, labels, groups) since you last pressed the button below. Each one is already saved in the planning folder on this machine.',
+    'What it counts: the changes made from Chantier Web (for example moves, new ideas, labels, groups) since you last pressed the button below. Each one is already saved in the planning folder on this machine.',
   'journal.why':
-    'Why tell the Chief of Staff: the board never sends it a message. A Chief of Staff session whose watcher (or pull path) runs learns of these changes by itself; one running neither does not.',
+    'Why tell the Chief of Staff: the Chantier Board never sends it a message. A Chief of Staff session whose watcher (or pull path) runs learns of these changes by itself; one running neither does not.',
   'journal.todo':
     'What to do: type ‘rescan’ in the Chief of Staff’s chat; it reads the backlog again and says what moved. Then press the button below to count again from zero.',
   'journal.tip':
-    'Changes saved by this board since your last ‘rescan’: open to see them and what to tell the Chief of Staff.',
+    'Changes saved by Chantier Web since your last ‘rescan’: open to see them and what to tell the Chief of Staff.',
 
   'new.button': '+ New',
   'new.title': 'A new idea',

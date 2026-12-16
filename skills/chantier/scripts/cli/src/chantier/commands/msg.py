@@ -20,10 +20,10 @@ from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, read_events
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm
-from chantier.hub import autostart, journal, lock, state
+from chantier.forge import autostart, journal, lock, state
 from chantier.lifecycle.session import RenderedBatch
 
-TEXT_MAX = 300  # as `hub/journal_add.py`'s
+TEXT_MAX = 300  # as `forge/journal_add.py`'s
 WAKES = ("anomaly", "blocked")
 NOT_DELIVERED = (
     "not delivered: no watcher subscribed; the steering session reads it with inbox; reach it by "
@@ -55,13 +55,13 @@ def steering_of(d: BatchRecord) -> tuple[str, str]:
 
 
 def delivered(repo: Repo, key: str) -> bool:
-    """A watcher of that session holds its lock and a surface server runs, so its `events` topic
+    """A watcher of that session holds its lock and a Chantier Board runs, so its `events` topic
     carries the line. The server publishes no list of its subscriptions: this is the closest
     reading that changes no protocol."""
     return (
         bool(key)
         and key in lock.watchers(repo.git_dir, project_name(repo))
-        and state.live_entry(repo.git_dir, state.SERVER) is not None
+        and state.live_entry(repo.git_dir, state.BOARD) is not None
     )
 
 

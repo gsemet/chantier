@@ -1,4 +1,4 @@
-"""The web board's structure: its modules, the lazy imports of its server, the frame it ships.
+"""The Chantier Web's structure: its modules, the lazy imports of its server, the frame it ships.
 The behaviour (key, guard, state, files, costs, seats) belongs to `just scenario`."""
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ MODULES = [
     "journal",
     "write_api",
     "config_api",
-    "writer_api",
+    "plansync_api",
     "prs",
 ]
 LAZY = ("starlette", "uvicorn", "websockets", "rich", "blessed")
@@ -122,7 +122,7 @@ def test_a_held_port_is_refused_with_the_port_and_the_way_out(
         held.bind(("127.0.0.1", 0))
         held.listen()
         port = held.getsockname()[1]
-        code, out, err = chantier("serve", "--host", "127.0.0.1", "--port", str(port))
+        code, out, err = chantier("board", "--host", "127.0.0.1", "--port", str(port))
     assert code == EXIT_EXTERNAL and not out
     assert err.count("\n") == 1 and err.startswith("error: board not started: ")
     assert f"port {port}" in err and "--port" in err
@@ -228,7 +228,7 @@ def test_the_probe_answers_its_frozen_fields_and_every_old_route_is_unknown(
     probe = get("/api/board")
     assert probe.status == OK and set(json.loads(probe.body)) == PROBE
     assert json.loads(probe.body)["protocols"] == [1]
-    for old in ("/api/projects/x/state", "/api/autosync", "/api/seats", "/api/writer/sync"):
+    for old in ("/api/projects/x/state", "/api/autosync", "/api/seats", "/api/plansync/sync"):
         assert get(old).status == NOT_FOUND, old
 
 

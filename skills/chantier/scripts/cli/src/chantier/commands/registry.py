@@ -40,11 +40,11 @@ IGNORED_LEASE = "accepted and ignored: `rules` names no unit"
 
 
 def add_unpublished(s: argparse.ArgumentParser) -> None:
-    """`--unpublished`: the write is kept on this machine when no writer runs."""
+    """`--unpublished`: the write is kept on this machine when no planning sync runs."""
     s.add_argument(
         "--unpublished",
         action="store_true",
-        help="inbox and backlog only: with no writer running, write anyway, unpublished (an "
+        help="inbox and backlog only: with no planning sync running, write anyway, unpublished (an "
         "isolated Griller: `help griller-offline`)",
     )
 
@@ -132,8 +132,7 @@ def add_command(  # noqa: PLR0913, PLR0917 - the command's words
 
 
 # `chantier --help`'s groups, in order; every name the root parser accepts is in one of them or
-# among the old names (`near_misses.FOLDS`), which its last block lists. `board` is printed as its
-# six actions.
+# among the old names (`near_misses.FOLDS`), which its last block lists.
 GROUPS = (
     (
         "session",
@@ -174,7 +173,7 @@ GROUPS = (
             "release",
         ),
     ),
-    ("board", ("board", "sync", "journal", "issues")),
+    ("board", ("board", "web", "live", "login", "logout", "watch", "sync", "journal", "issues")),
 )
 OLD_NAMES = "old names, still accepted"
 

@@ -1,5 +1,5 @@
 """The board's journal: one JSON line per write the board made, in `board-journal.jsonl` at the
-planning folder's root. It is local (ignored by git); the server is its only writer. "Rescan" is
+planning folder's root. It is local (ignored by git); the Board is its only writer. "Rescan" is
 a line, not a deletion: the entries that count are the lines after the last one."""
 
 from __future__ import annotations

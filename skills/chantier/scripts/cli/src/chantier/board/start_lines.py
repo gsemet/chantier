@@ -1,4 +1,4 @@
-"""The start lines of `chantier serve`: the links, the exposure and the file watch's mode, and
+"""The start lines of `chantier board`: the links, the exposure and the file watch's mode, and
 the lines of a board that already runs."""
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def read_only_lines(host: str, port: int, read_key: str) -> list[str]:
 
 
 def files_line(mode: object) -> str | None:
-    """The start line of the file watch's mode (`server.json`'s `files`); None for none."""
+    """The start line of the file watch's mode (`board.json`'s `files`); None for none."""
     return WATCHES if mode == NOTIFY else CHECKS if mode else None
 
 

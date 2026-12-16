@@ -22,12 +22,12 @@ from chantier.board.seats import SEAT_CHECK_S
 from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
+from chantier.forge import issue_claims, issue_comments, issues_file, journal, listening
+from chantier.forge import lock as hub_lock
+from chantier.forge.watch import EVENTS, Watch
+from chantier.forge.watch_cmd import run
+from chantier.forge.watch_reads import Rules, seat_moved
 from chantier.host_rows import load_rows
-from chantier.hub import issue_claims, issue_comments, issues_file, journal, listening
-from chantier.hub import lock as hub_lock
-from chantier.hub.watch import EVENTS, Watch
-from chantier.hub.watch_cmd import run
-from chantier.hub.watch_reads import Rules, seat_moved
 from chantier.plugin_sessions import session_roles
 from chantier.roles_data import load_roles, roles_file
 
@@ -119,7 +119,7 @@ def test_assign_claim_and_release_hold_an_issue_for_one_session(
     said(chantier, "claim", "42")
     assert held(listened)["sessions"] == [mine]
     assert held(listened)["last_at"] == "2026-12-05T01:00:00Z"
-    listening.write(listened, listening.Listening(True, NOW, LATER))  # the hub's own write
+    listening.write(listened, listening.Listening(True, NOW, LATER))  # the forge reader's own write
     assert held(listened)["session"] == mine["key"]
 
     be(monkeypatch, "sess-other")
@@ -200,7 +200,7 @@ def test_the_issue_griller_s_watcher_tells_only_its_comments_and_ends_with_its_c
 
     board = served(listened)
     w = griller(listened, board)
-    journal.append(listened, [comment(42, f"session:{SESSION}"), comment(7, "project")], "hub")
+    journal.append(listened, [comment(42, f"session:{SESSION}"), comment(7, "project")], "forge")
     reason, t = None, 0
     while reason is None and t < QUIET_BY:
         reason, t = w.poll(float(t)), t + 1

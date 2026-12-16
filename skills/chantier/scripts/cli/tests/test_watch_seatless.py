@@ -27,11 +27,10 @@ from chantier.commands.arrival_line import arrival_lines
 from chantier.commands.msg import delivered
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
-from chantier.host_rows import load_rows
-from chantier.hub import autostart, feed, journal, lock, schemas, state
-from chantier.hub import times as hub_times
-from chantier.hub.watch import END, EVENTS, IDLE, RETRY_S, SILENT_S, Watch
-from chantier.hub.watch_lines import (
+from chantier.forge import autostart, feed, journal, lock, schemas, state
+from chantier.forge import times as forge_times
+from chantier.forge.watch import END, EVENTS, IDLE, RETRY_S, SILENT_S, Watch
+from chantier.forge.watch_lines import (
     NO_BOARD,
     SEATLESS_IDLE_END,
     SEATLESS_NO_KEY,
@@ -39,10 +38,11 @@ from chantier.hub.watch_lines import (
     SEATLESS_TOOK_OVER,
     Ended,
 )
-from chantier.hub.watch_reads import checked
-from chantier.hub.watch_seat import seat_named
-from chantier.hub.watch_seatless import SeatlessWatch
-from chantier.writer.surface import Surface
+from chantier.forge.watch_reads import checked
+from chantier.forge.watch_seat import seat_named
+from chantier.forge.watch_seatless import SeatlessWatch
+from chantier.host_rows import load_rows
+from chantier.plansync.surface import Surface
 
 ME, OTHER = "s-me", "s-other"
 OLD_PID, PORT = 4242, 8765
@@ -67,7 +67,7 @@ def _watcher(
 
 def _journal(repo: Repo, *types: str) -> None:
     events = [{"type": t, **schemas.PUBLISHED[t].example} for t in types]
-    assert len(journal.append(repo, events, "writer")) == len(events)
+    assert len(journal.append(repo, events, "plansync")) == len(events)
 
 
 @pytest.mark.parametrize("case", ["no-seat", "another-s-seat", "running", "no-key", "dev-build"])
@@ -91,10 +91,10 @@ def test_what_a_seatless_watcher_starts_at_its_launch(
     line = w.start()[0]
     w.close()
     spawns = case in ("no-seat", "another-s-seat")
-    assert board.spawned == ([feed.serve_argv(found, None)] if spawns else [])
+    assert board.spawned == ([feed.board_argv(found, None)] if spawns else [])
     assert (f"; started the board (PID {PID})" in line) == spawns
     assert (NO_BOARD in line) == (case == "dev-build") and board.registered == []
-    assert board.spawned == [] or board.spawned[0][-3:] == ["serve", "--stop-idle", "--seatless"]
+    assert board.spawned == [] or board.spawned[0][-3:] == ["board", "--stop-idle", "--seatless"]
     seat = repo / ".agents" / "changes" / "seat.json"
     assert (seat.read_bytes() if seat.exists() else None) == kept
 
@@ -128,7 +128,7 @@ def test_a_seat_holder_s_watcher_takes_over_a_seatless_server_only(
     w.close()
     took = TOOK_OVER.format(pid=PID)
     assert board.stopped == ([PID] if seatless else [])
-    assert board.spawned == ([feed.serve_argv(found, f"{ME}-session")] if seatless else [])
+    assert board.spawned == ([feed.board_argv(found, f"{ME}-session")] if seatless else [])
     assert (took in line) == seatless and bool(board.registered) != seatless
 
 
@@ -187,20 +187,20 @@ def test_serve_seat_takes_over_a_seatless_server_only(
 
     def stop(host: str, port: int, key: str, op: str, timeout: float) -> Any:
         asked.append(op)
-        state.remove_entry(home.git_dir, state.SERVER, OLD_PID)  # the stopped server's `finally`
+        state.remove_entry(home.git_dir, state.BOARD, OLD_PID)  # the stopped server's `finally`
         return 200, {"data": {"stopping": True}}
 
     monkeypatch.setattr(restart, "call_op", stop)
     monkeypatch.setattr("chantier.board.command.register_seat", lambda *_a, **_k: True)
     monkeypatch.setattr(procs, "alive", lambda _pid: False)
     flags = ["--forge-always"] if forge else []
-    code, out, err = chantier("serve", "--seat", "s-chief", "--port", 0, *flags)
+    code, out, err = chantier("board", "--seat", "s-chief", "--port", 0, *flags)
     assert code == 0, err
-    assert asked == (["server.stop"] if seatless else [])
+    assert asked == (["board.stop"] if seatless else [])
     assert (len(bound) == 1) == seatless  # it serves itself, else it joins
     assert any(TOOK_OVER.format(pid=OLD_PID) in x for x in out) == seatless
     if seatless:
-        written = json.loads(path.read_text("utf-8"))["server"]
+        written = json.loads(path.read_text("utf-8"))["board"]
         assert "seatless" not in written and written["seated"] is True
         assert written.get("forge") == ("always" if forge else None)
 
@@ -212,7 +212,7 @@ def test_the_seatless_watcher_tells_the_publication_lines_and_its_take_over(
     board = FakeBoard(found, entry(seatless=True))
     w = _watcher(monkeypatch, board, kind=SeatlessWatch)
     w.start()
-    quiet = hub_times.quiet_s()
+    quiet = forge_times.quiet_s()
     _journal(found, "sync-resumed@1")
     assert w.poll(0.0) is None and w.poll(quiet) is None  # it wakes nothing
     _journal(found, TOLD[0], *PASSED)
@@ -240,7 +240,7 @@ def test_a_server_with_no_seat_holder_behind_it_is_no_take_over(
     w.start()
     assert w.poll(0.0) is None
     board.running = entry(pid=PID + 1)  # `webui`'s, say, after the Griller's died
-    assert w.poll(RETRY_S) is None and w.poll(RETRY_S + hub_times.quiet_s()) is None
+    assert w.poll(RETRY_S) is None and w.poll(RETRY_S + forge_times.quiet_s()) is None
     assert [after for after, _ in board.feeds] == [0, 0] and w.look.take() == []
     w.close()
 
@@ -296,7 +296,7 @@ def test_a_lost_server_is_started_again_only_with_the_seat_free(
     board.feeds[0][1].extra = [Linked(None, None, "reset")]
     assert w.poll(1.0) is None and w.poll(1.0 + RETRY_S) is None
     if not named:
-        assert board.spawned == [feed.serve_argv(found, None)]
+        assert board.spawned == [feed.board_argv(found, None)]
         w.close()
         return
     assert board.spawned == [] and w.poll(1.0 + 2 * RETRY_S) is None
@@ -313,7 +313,7 @@ def test_a_seatless_watcher_with_nothing_to_tell_ends_after_two_hours(
     found = Repo.find()
     w = _watcher(monkeypatch, served(found), kind=SeatlessWatch)
     w.start()
-    end = hub_times.idle_end_s()
+    end = forge_times.idle_end_s()
     assert w.poll(0.0) is None and w.poll(end - 1) is None and w.poll(end) == IDLE
     command = autostart.watch_command(found, 0, seatless=True)
     assert w.lines(IDLE) == [SEATLESS_IDLE_END.format(project=w.project, watch=command)]
@@ -371,7 +371,13 @@ def test_the_cards_and_the_rules_name_the_seatless_watcher() -> None:
     topic = _words(references / "topics" / "griller-offline.md")
     assert "Start the board; only the Chief of Staff does." in card
     assert "Start the board or the watcher" not in card and "help griller-offline" in card
-    named = ("offer", "no live writer", "take-over", "End and restart", "after the isolation test")
+    named = (
+        "offer",
+        "no live planning sync",
+        "take-over",
+        "End and restart",
+        "after the isolation test",
+    )
     assert not [w for w in named if w not in topic]
     for text in (card, topic):  # every mention of `sync now` forbids it
         assert len(re.findall("sync now", text)) == len(re.findall(r"no `[^`]*sync now", text))

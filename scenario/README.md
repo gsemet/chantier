@@ -57,7 +57,7 @@ raises a warning.
 | sum of the units | | 3071.1 | 2884.8 |
 
 In run B, `surface-board` failed one check ("the server reads the forge once per cycle for the one
-project with an open PR, and no second hub reads", 284 of 285); alone, minutes later, it passed
+project with an open PR, and no second forge reader reads", 284 of 285); alone, minutes later, it passed
 285 of 285 in 424.0 s. The failure depends on the load of the machine.
 
 The target of under 300 s on a quiet machine and on Linux CI is not proven: no run came under 300 s,
@@ -238,7 +238,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   one, or a lower ready one past it, gives the default branch, a CR with an `after` is on its
   dependency's branch whatever ready CR sits above it, and a taken CR whose start CR has ended
   prints the default branch; a branch with no PR, a
-  cancelled or merged CR skipped, and a CR whose PR the forge shows merged: the hub's `merged@1` line
+  cancelled or merged CR skipped, and a CR whose PR the forge shows merged: the forge reader's `merged@1` line
   of the journal, run on the fake forge, with `take` and `handoff` printing the default branch and a
   `base:` line, until `order merged`; with no journal line, a's branch as before; a fix, a release, a CR with an `after` and a parallel batch
   unchanged), recorded at its first take (the default branch once its CR is cancelled or the batch leaves the
@@ -401,23 +401,23 @@ does a unit that is not in `UNITS` and a test that does not exist.
   `delivery.md`, and a batch CR's `order accept` then `close --yes` archive it there with its
   `delivery.md` and findings, each saying `Archive in the PR: no (no PR)`; no planning folder
   appears in the clone (unit: surface-board);
-- the surface's writer: a real `serve --seat` on a surface with a bare origin prints its `writer:` line;
+- the surface's planning sync: a real `board --seat` on a surface with a bare origin prints its `planning sync:` line;
   a `file` then `triage` reach the origin within the shortened bound (`CHANTIER_WRITER_TEST_TIMES`);
-  `seat` prints `writer: synced`; a commit pushed from a second clone is integrated, and the CR it brings into `1-inbox` is told once as `arrived@1` via `pull`; a change on both
-  sides gives `writer: conflict` and `sync-conflict@1`, and the Chief of Staff's resolution is pushed
+  `seat` prints `planning sync: synced`; a commit pushed from a second clone is integrated, and the CR it brings into `1-inbox` is told once as `arrived@1` via `pull`; a change on both
+  sides gives `planning sync: conflict` and `sync-conflict@1`, and the Chief of Staff's resolution is pushed
   with `sync-resumed@1`; `sync now` commits and pushes the configuration file a save left; with the
-  board stopped `file` is refused with "the surface's writer is not running: nothing written" and
+  board stopped `file` is refused with "the surface's planning sync is not running: nothing written" and
   nothing changes, while an isolated Griller's `file` and `summary set --unpublished` write and say
   `not published`, and a server started later publishes the CR and its recorded answer once; an
-  in-project board has `writer == {"state":"off"}`, no `autosync` key and a
+  in-project board has `planning sync == {"state":"off"}`, no `autosync` key and a
   route of the versions before protocol 1 (`/api/autosync`) answers 404 (unit: surface-board);
 - an isolated Griller's server (CR-618): with no server, `seat` names `watch --no-seat`, which
-  starts one with no seat; its writer publishes a filed CR and its recorded answer to the bare
+  starts one with no seat; its planning sync publishes a filed CR and its recorded answer to the bare
   origin once; a Chief of Staff's watcher takes that server over and says so, one server serves
   after it, no commit is lost or rewritten, and the Griller's watcher tells it and links on
   (unit: surface-board) (test:
   test_watch_seatless.py::test_a_seat_holder_s_watcher_takes_over_a_seatless_server_only);
-- the live terminal view (CR-418): with the real `serve --seat` running over a batch with a working
+- the live terminal view (CR-418): with the real `board --seat` running over a batch with a working
   CR, `chantier live --once` and `chantier live --once --transport http` each exit 0 with the CR in
   Tasks, the Ready box drawn (and, on a screen wide enough for the left column, the Agents box), a
   Flow line's date and time, and `working 1` in the header, the planning folder's git status and
@@ -425,14 +425,14 @@ does a unit that is not in `UNITS` and a test that does not exist.
   unchanged; once the board has stopped, `live --once` exits 4 with `no board runs for this
   surface` (unit: surface-board) (test:
   test_live_link.py::test_live_once_prints_the_working_cr_and_its_lease_and_a_journal_line_comes_once);
-- two sessions on one machine (CR-323): `status` and `preflight` list the other batches of the surface (`other batches on this surface: <project> <batch> <state>, steering <who>, <n> Drivers`, P14 informational, passing, and no P14 line in-project); one board per repository: a second `serve --port 0` with a live board prints `board already running at` its link, also from another project of the surface with `--seat`, `GET /api/board` answers its `pid`, `server.json` holds the `server` entry while the board runs and no more once it has stopped, the key staying, and a `board.json` of an older version (a key, a live older `running` record) is migrated into it and deleted, the new board refused with the stop command (unit: surface-board) (test: test_board_running.py::test_a_new_board_reuses_refuses_or_starts_by_what_the_surface_already_runs);
+- two sessions on one machine (CR-323): `status` and `preflight` list the other batches of the surface (`other batches on this surface: <project> <batch> <state>, steering <who>, <n> Drivers`, P14 informational, passing, and no P14 line in-project); one board per repository: a second `board --port 0` with a live board prints `board already running at` its link, also from another project of the surface with `--seat`, `GET /api/board` answers its `pid`, `board.json` holds the `server` entry while the board runs and no more once it has stopped, the key staying, and a `board.json` of an older version (a key, a live older `running` record) is migrated into it and deleted, the new board refused with the stop command (unit: surface-board) (test: test_board_running.py::test_a_new_board_reuses_refuses_or_starts_by_what_the_surface_already_runs);
 - typed waits (CR-409): `wait add` records a merge, approval, pipeline and answer wait on a CR
-  (ids w1..w4, the forge ones on its PR), `status` shows them on the CR's row, the hub tells the
+  (ids w1..w4, the forge ones on its PR), `status` shows them on the CR's row, the forge reader tells the
   approval and pipeline waits the forge shows met in one `wait-cleared@1` line each, once
   whatever the cycles, the waits stay open until `wait clear` (needs `--epoch`), and the merge
   wait is told when the PR merges (unit: surface-board); on GitLab, a blocked hand-back with `--wait
   pipeline` records the wait on the head and the MR, the fake `glab` (`api graphql`) turns the head
-  green, the hub tells it once and the Foreman clears it and takes the CR back, the approval half
+  green, the forge reader tells it once and the Foreman clears it and takes the CR back, the approval half
   not played (not proved on GitLab) (unit: gitlab) (test: test_waits.py::test_a_blocked_handback_records_its_waits_and_the_steering_session_clears_them);
 - the board's PRs (the `prs.get` op over HTTP, the fake `gh` answering its one `api
   graphql` query): one row per CR with a PR, read on the forge against the record; a PR merged on
@@ -446,12 +446,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
   <time>; for the steering session: order merged <cr>`, and so does the Foreman's heartbeat form
   (`status --refresh --batch --epoch`) with the batch's orders unchanged; after `order merged` the
   line no longer prints (unit: surface-board);
-- the forge hub and `chantier watch` (CR-358, CR-429), on a two-project surface with the fake `gh`,
+- the forge reader and `chantier watch` (CR-358, CR-429), on a two-project surface with the fake `gh`,
   the test seams `CHANTIER_HUB_TEST_TIMES` and `CHANTIER_API_TEST_TIMES` shortening the cycle, the
   quiet and the board's waits, the surface's `chantier.yaml` naming a free `board.port`, the
-  watchers background processes and the board a watcher starts killed through `server.json` at the
+  watchers background processes and the board a watcher starts killed through `board.json` at the
   step's end:
-  - `status` of a running batch with no watcher prints `forge hub: none running` and, as its last
+  - `status` of a running batch with no watcher prints `forge reader: none running` and, as its last
     line, `watch: not running: for the Chief of Staff, start in the background: <command>` (the
     command ends `watch --after 0 --stream`, the host being Claude Code, no `--batch`, then `; after the user's no, at each user
     message: <command> watch --once --after 0`); while watchers of the session run, it prints
@@ -459,23 +459,23 @@ does a unit that is not in `UNITS` and a test that does not exist.
     watcher's end it ends with the line again; `--after` past the journal's end exits 1, and
     `watch --once` with no `--after` exits 1 (unit: surface-board) (test:
     test_watch_events.py::test_watch_refusals_and_the_pull_path,
-    test_forge_hub.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version,
+    test_forge_reader.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version,
     test_watcher_autostart.py::test_the_outputs_end_with_the_line_when_no_watcher_of_this_session_runs);
   - with no board, A's watcher, its session holding A's seat, starts one, detached: its start line
-    ends `; started the board (PID <n>)`, the PID `server.json` names, and the board's `board:
+    ends `; started the board (PID <n>)`, the PID `board.json` names, and the board's `board:
     watches the planning files` line follows; B's watcher subscribes to the same board and starts
-    none; the `hub` entry of `server.json` names the board's PID, never a watcher's, with a read per
-    project; `status` prints `forge hub: PID <board pid>, the surface server, last read <t>`; each
+    none; the `forge` entry of `board.json` names the board's PID, never a watcher's, with a read per
+    project; `status` prints `forge reader: PID <board pid>, the Chantier Board, last read <t>`; each
     cycle makes one `api graphql` call per project with an open PR (unit: surface-board) (test:
     test_watch_board.py::test_the_seat_rule_with_and_without_a_running_board,
     test_watch_board.py::test_the_start_is_detached_on_each_system,
     test_watch_board.py::test_the_boards_lines_follow_the_start_line,
-    test_forge_hub.py::test_a_hub_cycle_reads_only_what_there_is_to_read_and_is_due_every_twenty_seconds);
+    test_forge_reader.py::test_a_hub_cycle_reads_only_what_there_is_to_read_and_is_due_every_twenty_seconds);
   - A's PR merged on the forge: A's watcher ends with `forge saw merged: ... order merged <cr>` and
     `watch: <batch> still running: for the Chief of Staff, start again in the background now:
-    <command> watch --after 1 --stream`, the merge written once (`source: hub`); B's watcher keeps running
+    <command> watch --after 1 --stream`, the merge written once (`source: forge`); B's watcher keeps running
     and the board keeps reading the forge; neither project's record changes (unit: surface-board)
-    (test: test_forge_hub_cycle.py::test_a_hub_cycle_writes_each_event_once,
+    (test: test_forge_reader_cycle.py::test_a_hub_cycle_writes_each_event_once,
     test_watch_events.py::test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes);
   - two of A's merges within the quiet give one end with both lines, for a `--for role:griller`
     watcher too; a watcher restarted with `--after <n>` subscribes, starts no board and replays
@@ -484,24 +484,24 @@ does a unit that is not in `UNITS` and a test that does not exist.
     test_watch_board.py::test_a_lost_link_is_opened_again_from_the_cursor_and_repeats_no_line);
   - a ready PR's checks failing print `forge saw checks red` at the watcher's end and never in
     `status` (unit: surface-board) (test:
-    test_forge_hub.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version);
+    test_forge_reader.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version);
   - `order merged <cr>` twice: the second answers `<cr> already merged` and records no order
     (unit: surface-board);
-  - CR-484, one board per surface: `serve` started by hand and a watcher that spawns a board,
-    started together, leave one serving process (`server.json`'s `server` PID lives, no second
-    `serve` of the surface runs), a `hub` entry that names a PID and no `idle` beside the running
-    watcher, a merge journalled once and told, and, after `serve --restart`, the next merge told
+  - CR-484, one board per surface: `board` started by hand and a watcher that spawns a board,
+    started together, leave one serving process (`board.json`'s `server` PID lives, no second
+    `board` of the surface runs), a `forge` entry that names a PID and no `idle` beside the running
+    watcher, a merge journalled once and told, and, after `board --restart`, the next merge told
     once to a watcher subscribed before it (unit: surface-board) (test:
     test_board_claim.py::test_a_start_that_loses_the_claim_joins_the_board_that_won_it,
     test_watch_confirm.py::test_a_restarted_server_gets_the_watchers_link_again_from_its_cursor);
-  - with every watcher ended and no page open, the board still runs, its `hub` entry says `idle`,
-    `status` prints `forge hub: PID <n>, the surface server, idle (no client subscribed)` and the
+  - with every watcher ended and no page open, the board still runs, its `forge` entry says `idle`,
+    `status` prints `forge reader: PID <n>, the Chantier Board, idle (no client subscribed)` and the
     fake `gh` is called no more (unit: surface-board) (test:
     test_board_idle.py::test_the_hub_reads_the_forge_only_while_a_client_observes,
-    test_forge_hub.py::test_the_hub_line_names_the_surface_server_and_says_idle_while_no_client_is_subscribed);
+    test_forge_reader.py::test_the_hub_line_names_the_surface_server_and_says_idle_while_no_client_is_subscribed);
   - a merge the board's PRs page reads first: the page writes the line (`source: board`), a watcher
-    wakes on it, and the hub, observed again, reads the forge at once and writes no second line
-    (unit: surface-board) (test: test_forge_hub.py::test_the_board_and_the_hub_share_the_journal_once,
+    wakes on it, and the forge reader, observed again, reads the forge at once and writes no second line
+    (unit: surface-board) (test: test_forge_reader.py::test_the_board_and_the_hub_share_the_journal_once,
     test_board_idle.py::test_a_client_observes_with_a_socket_sub_or_a_recent_long_poll);
   - A's batch paused (every CR merged or dropped): A's watcher keeps running, and `status` still
     holds the `pull path` line; a board write on A (`new`) ends it with the `board wrote (new)`
@@ -520,21 +520,21 @@ does a unit that is not in `UNITS` and a test that does not exist.
     board started; ended: ...`, exit 1, and starts no board (unit: surface-board) (test:
     test_watch_board.py::test_the_seat_rule_with_and_without_a_running_board);
   - a board started by hand with `--forge-always`: a watcher of a project with no seat subscribes to
-    it; a journal of version 0 lines is kept as written; with no client subscribed the hub still
-    calls the fake `gh` each cycle; a PR merged after A's pause writes no line for A and the hub no
-    longer reads its PRs; the other project's merge is written once by the hub and `watch --once
+    it; a journal of version 0 lines is kept as written; with no client subscribed the forge reader still
+    calls the fake `gh` each cycle; a PR merged after A's pause writes no line for A and the forge reader no
+    longer reads its PRs; the other project's merge is written once by the forge reader and `watch --once
     --after 2` prints it (unit: surface-board) (test:
     test_board_idle.py::test_with_the_forge_always_the_hub_reads_with_no_client,
     test_board_idle.py::test_the_two_flags_together_are_a_usage_error);
   - the streaming watcher (CR-476), on a third project with a running batch of three CRs: one
     `watch --stream` watcher prints two `forge saw merged` blocks, each closed by `watch: <batch>
     told up to cursor <n>; still watching (...)`, and still runs after the second; the batch then
-    paused with one PR open, it runs on past its quick idle end, the hub reads that PR and its
-    merge gives a third block (`source: hub`), and it still runs past the idle end; another
+    paused with one PR open, it runs on past its quick idle end, the forge reader reads that PR and its
+    merge gives a third block (`source: forge`), and it still runs past the idle end; another
     session's `seat take` ends it with the seat line (unit: surface-board) (test:
     test_watch_stream.py::test_a_streaming_watcher_tells_each_block_and_runs_on_until_the_seat_moves,
     test_watch_stream.py::test_the_idle_end_waits_for_no_batch_in_flight,
-    test_forge_hub.py::test_the_hub_reads_a_paused_batch_while_one_of_its_prs_is_open);
+    test_forge_reader.py::test_the_hub_reads_a_paused_batch_while_one_of_its_prs_is_open);
   - the Foreman's watcher (CR-479), on the same third project, its batch running with a recorded
     Foreman session and another session's seat: its `watch --stream` subscribes to the running board
     and starts none; on a CR's merge it prints the `forge saw merged ... for the steering session`
@@ -561,10 +561,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
     (unit: surface-board) (test:
     test_watch_stack.py::test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing);
   - the journal is ignored by git (`git check-ignore`), the record (`batch.json`, `events.jsonl`)
-    is unchanged by the hub, a forge error lands in the `hub` entry and not in the journal, and no `gh`
+    is unchanged by the forge reader, a forge error lands in the `forge` entry and not in the journal, and no `gh`
     call is made but read-only `api graphql` queries (unit: surface-board) (test:
-    test_forge_hub.py::test_a_forge_error_lands_in_the_hub_record_not_in_the_journal,
-    test_surface_server.py::test_a_hub_entry_that_cannot_be_written_is_written_at_the_next_cycle);
+    test_forge_reader.py::test_a_forge_error_lands_in_the_hub_record_not_in_the_journal,
+    test_board_server.py::test_a_hub_entry_that_cannot_be_written_is_written_at_the_next_cycle);
   - an outside poller (CR-410): two CRs name one Jira link on their `issue:` lines (one in the inbox,
     one triaged to `2-backlog/P2/`); `interests --kind issue --json` lists the link twice
     (`tracker` `jira`, `read_by` `outside`, exit 0); a board started by hand and a watcher
@@ -576,36 +576,36 @@ does a unit that is not in `UNITS` and a test that does not exist.
     unchanged each time; the fake `gh` is never called (unit: surface-board) (test:
     test_outside_poller.py::test_journal_add_writes_the_event_once,
     test_outside_poller.py::test_journal_add_refuses_what_it_must_and_writes_nothing,
-    test_forge_hub.py::test_the_hub_never_collects_the_issues_provider);
-  - `serve` and `webui` (CR-456, unit: surface-board): the first server starts on the default walk, and a second surface's `serve` takes the next free port from
+    test_forge_reader.py::test_the_hub_never_collects_the_issues_provider);
+  - `board` and `web` (CR-456, unit: surface-board): the first server starts on the default walk, and a second surface's `board` takes the next free port from
     8765 and prints `board: port 8765 is held by ...: this one takes port <n>`, each server answers with its own cookie
-    only; `webui` on a running server prints `board already running at`; after the server is killed it starts
-    `serve --stop-idle` with no `--seat`, prints `board on` and the idle-stop line, and the server answers
-    `board.get`; a watcher's board still runs `serve --seat ... --stop-idle`;
+    only; `web` on a running server prints `board already running at`; after the server is killed it starts
+    `board --stop-idle` with no `--seat`, prints `board on` and the idle-stop line, and the server answers
+    `board.get`; a watcher's board still runs `board --seat ... --stop-idle`;
   - remote commands (CR-458, unit: surface-board): `login <private link>` stores the profile for the served project and prints
     no key; through it a `file` lands in the server's inbox, a `note` shows in the record, and a `status` prints what
     `status --profile local` prints less the `watch:` line; `gate` is refused (exit 1); `login <read link> --profile ro
     --no-default` then a `note --profile ro` is refused with nothing written; `logout` ends the profiles; with the server
     stopped and a profile set, a remote `status` exits 4 with its `error: remote:` line and a command for another
     project still runs here;
-  - the surface server (CR-386, CR-429), on the same surface: `chantier serve --port 0` started by
-    hand prints `board: watches the planning files`, `server.json` names its PID in `server` and in
-    `hub` with its file watch, `status` prints `forge hub: PID <board pid>, the surface server, idle
-    (no client subscribed)`, and no `board.json` or `hub.json` is left; a `project` subscription
+  - the Chantier Board (CR-386, CR-429), on the same surface: `chantier board --port 0` started by
+    hand prints `board: watches the planning files`, `board.json` names its PID in `board` and in
+    `forge` with its file watch, `status` prints `forge reader: PID <board pid>, the Chantier Board, idle
+    (no client subscribed)`, and no `board.json` or `forge.json` is left; a `project` subscription
     over a WebSocket gets an event for a CR filed by the CLI, and a `backlog.move` over HTTP reaches
-    it as an event with a new `rev` within 3 s; a second `serve --port 0` prints `board already
+    it as an event with a new `rev` within 3 s; a second `board --port 0` prints `board already
     running at`, also with `--seat` from the other project; a `board.json` prepared with a key and a
     live older `running` record refuses `board` with the stop command and its key lands in
-    `server.json`; a watcher of A started while the board runs subscribes, starts no board, and ends
+    `board.json`; a watcher of A started while the board runs subscribes, starts no board, and ends
     on A's merge with `forge saw merged: ... order merged <cr>`, the line written once with
-    `source: "hub"`; the board killed hard, the running watcher starts a new one, `status` names the
+    `source: "forge"`; the board killed hard, the running watcher starts a new one, `status` names the
     new PID with a `last read`, and the next merge still wakes it; the board a watcher started
     outlives the watcher and stops once its seat is released; with no batch in flight (A's batch
     written paused, its CRs merged, the record put back after), a watcher with no event ends with
     `watch: no event for <name> in 2 h; ended, ...`, then its board stops by itself with no
-    subscriber, its writer's final cycle having pushed the CR filed just before; the record is
-    unchanged by the server and the git folder's `chantier/` holds only `server.json`,
-    `server.json.lock`, `hub.lock`, `writer.lock`, `writer.wake` and the
+    subscriber, its planning sync's final cycle having pushed the CR filed just before; the record is
+    unchanged by the server and the git folder's `chantier/` holds only `board.json`,
+    `board.json.lock`, `board-forge.lock`, `board-sync.lock`, `board-sync.wake` and the
     `watch-<project>/<session>.lock` files (unit: surface-board) (test:
     test_board_idle.py::test_the_start_line_says_the_file_watch,
     test_file_watch.py::test_the_push_loop_walks_nothing_per_pass_and_one_settle_moves_the_topics,
@@ -613,7 +613,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
     test_board_idle.py::test_an_idle_board_stops_and_its_writer_runs_before_its_entry_goes,
     test_watch_board.py::test_a_watcher_with_no_event_that_wakes_ends_after_the_idle_end,
     test_watch_board.py::test_a_refusal_a_silent_board_or_a_board_gone_ends_the_watcher,
-    test_surface_server.py::test_two_writers_of_server_json_lose_neither_entry,
+    test_board_server.py::test_two_writers_of_server_json_lose_neither_entry,
     test_board_running.py::test_new_key_keeps_the_running_record_and_the_exit_removes_only_its_own);
 - the two limits `specifying.parallel` and `batch.slots` (CR-383): the board's `config.put` op writes
   the project folder's file and says, role-free, `slots 4 -> 6: <batch> keeps <n> until an order
@@ -627,9 +627,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   test_limits.py::test_the_board_saves_a_limit_keeps_comments_journals_one_line_and_removes_it,
   test_limits.py::test_a_put_of_both_limits_and_a_role_edit_writes_three_lines_and_status_follows_the_orders,
   test_limits.py::test_open_and_the_playbook_take_the_limits_from_the_layers,
-  test_forge_hub.py::test_a_config_line_ends_the_watcher_and_is_told_in_its_form,
+  test_forge_reader.py::test_a_config_line_ends_the_watcher_and_is_told_in_its_form,
   test_board_config.py::test_a_save_writes_one_config_line_per_changed_key_and_a_dry_run_none);
-- addressed events (CR-385): every line of `forge-journal.jsonl` the hub and the board write is
+- addressed events (CR-385): every line of `forge-journal.jsonl` the forge reader and the board write is
   version 2, `v`, `seq`, `t`, `type`, `source` and `audience: ["project"]` first, with no `by`; a
   journal of version 0 lines (a `by`, no `v`) keeps them as written, a board write appends its
   version 2 line after them and the watcher started with the printed `--after` prints it once; a
@@ -654,7 +654,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   dropped on its own column to clear the mark; the marked CR moved back to `P2` loses its mark.
   The no-open-batch drop has no step here: its cover is the in-process test (unit: surface-board) (test:
   test_board_running_lane.py::test_a_drop_that_marks_nothing);
-- the server's API, protocol 1 (CR-406), against the real `chantier serve` process, its times
+- the server's API, protocol 1 (CR-406), against the real `chantier board` process, its times
   shortened by `CHANTIER_API_TEST_TIMES` (`1:6:5:5`), through `websockets.sync.client` and `http.client`:
   a WebSocket with the cookie from the board's own origin gets `welcome` (the ops and topics counted
   are those of `protocol.OPS` and `protocol.TOPICS`, the probe's PID); a `project` subscription gets
@@ -674,16 +674,16 @@ does a unit that is not in `UNITS` and a test that does not exist.
   test_server_api.py::test_an_old_route_answers_404_even_for_a_post_a_cookie_carries,
   test_server_api_ws.py::test_a_socket_says_hello_gets_welcome_and_watches_a_project,
   test_server_api_ws.py::test_a_stopping_server_closes_each_socket_with_1001);
-- the board's exposure (CR-426): `serve --port 0` with no `--host` and no `chantier.yaml` listens on
-  127.0.0.1 (`server.json` records it, one start line); with `board.host: network` it accepts either
-  outcome, as the runner's network decides: the link on a network address (`server.json` records
+- the board's exposure (CR-426): `board --port 0` with no `--host` and no `chantier.yaml` listens on
+  127.0.0.1 (`board.json` records it, one start line); with `board.host: network` it accepts either
+  outcome, as the runner's network decides: the link on a network address (`board.json` records
   0.0.0.0, then the `on this machine:` link, then the `board: listens on the local network (` line),
   or the link on 127.0.0.1 and the `board: no local network address found; on this machine only` line;
   `board.host: 127.0.0.1` in `chantier.yaml` is refused by `playbook` and `board` (exit 2) with the
-  message pointing to `--host`; a second `serve --new-key` on a running board prints another key, the
+  message pointing to `--host`; a second `board --new-key` on a running board prints another key, the
   first link answers 401 and the new one 303 with `Max-Age=2592000` (unit: surface-board) (test:
   test_board_exposure.py::test_the_default_is_this_machine_and_network_is_found_at_each_start);
-- the board's UI folder (CR-411): `serve --ui <folder>` serves that folder's `index.html` with the
+- the board's UI folder (CR-411): `board --ui <folder>` serves that folder's `index.html` with the
   policy and its `app.js`, and none of the shipped client's files; `--ui none` answers the 404 line
   outside `/api/` while `board.get` answers over HTTP; a folder with no `index.html` is refused
   with the usage exit (1) and records no board entry; `--ui` on a running board prints the `--ui not applied` line,

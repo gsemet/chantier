@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright>=1.49"]
 # ///
-"""Measure the web board's pages in a narrow window, on the fictional demo (CR-634).
+"""Measure the Chantier Web's pages in a narrow window, on the fictional demo (CR-634).
 
 It runs the same pages as `docs_screenshots.py` (same demo copy, same server, same clock, same
 steps), at the audit widths as desktop windows, and for each page and width reports:
@@ -107,7 +107,8 @@ PROBE = """
     }
   };
   scan(main, (cs) => (cs.position === 'fixed' ? vw : mr), false);
-  // what floats over the page (a dialog, the picker's menu, the writer's panel, the CR panel) is
+  // what floats over the page (a dialog, the picker's menu, the planning sync's panel, the CR
+  // panel) is
   // measured against the window: whole on both sides, nothing of it scrolling the page
   const overlays = 'dialog[open], .menu[role="menu"], .apop, .panel.open';
   for (const over of document.querySelectorAll(overlays)) {

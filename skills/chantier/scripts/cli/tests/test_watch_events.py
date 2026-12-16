@@ -18,11 +18,11 @@ from chantier import __version__, connectors
 from chantier.board.projects import project_name
 from chantier.board.seats import SEAT_CHECK_S
 from chantier.core.repo import Repo
-from chantier.hub import autostart, journal, lock, watch_lines
-from chantier.hub import times as hub_times
-from chantier.hub.autostart import pull_command, watch_command
-from chantier.hub.schemas_forge import conflict_event, conflict_text
-from chantier.hub.watch import EVENTS, SEAT, Watch
+from chantier.forge import autostart, journal, lock, watch_lines
+from chantier.forge import times as forge_times
+from chantier.forge.autostart import pull_command, watch_command
+from chantier.forge.schemas_forge import conflict_event, conflict_text
+from chantier.forge.watch import EVENTS, SEAT, Watch
 from chantier.plugin_files import cli_command
 
 
@@ -84,14 +84,14 @@ def test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes(
         data = {"id": "batch-01", "status": status, "crs": []}
         (folder / "batch.json").write_text(json.dumps(data), encoding="utf-8")
     found = Repo.find()
-    assert (hub_times.cycle_s(), hub_times.quiet_s()) == (CYCLE, QUIET)
+    assert (forge_times.cycle_s(), forge_times.quiet_s()) == (CYCLE, QUIET)
     w = Watch(found, 0, __version__, board=served(found))
     ended: tuple[int, str] | None = None
     for t in range(120):
         if t == 0:
             journal.append(found, lines, "board")
         if again is not None and t == again:
-            journal.append(found, [RED | {"head": "f" * 40}], "hub")
+            journal.append(found, [RED | {"head": "f" * 40}], "forge")
         reason = w.poll(float(t))
         if reason:
             ended = (t, reason)
@@ -212,7 +212,7 @@ def test_the_board_and_config_lines_are_never_duplicates_and_status_holds_none(
     }
     written = journal.append(found, [*twice[:2], merge, *twice[2:], merge], "board")
     assert len(written) == len(twice) + 1
-    assert len(journal.append(found, [merge], "hub")) == 0  # the merge key is the merge's alone
+    assert len(journal.append(found, [merge], "forge")) == 0  # the merge key is the merge's alone
     out = chantier("status")[1]
     assert not any(x.startswith(("board wrote", "config changed")) for x in out)
     assert "applies at the next start" in journal.event_text(role_line())
@@ -274,7 +274,7 @@ def test_an_arrived_line_is_told_in_one_sentence_and_wakes(
     repo: Path, line: dict[str, Any], text: str
 ) -> None:
     found = Repo.find()
-    (written,) = journal.append(found, [line], "writer")
+    (written,) = journal.append(found, [line], "plansync")
     assert (
         watch_lines.told(written)
         == text + "; for the Chief of Staff: tell the user, act on nothing"
@@ -293,7 +293,7 @@ def test_the_pull_path_moves_the_told_mark_to_the_arrivals_it_prints(
     host(monkeypatch)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-me")
     found = Repo.find()
-    journal.append(found, [board_line(True), arrived_line(1), arrived_line(2)], "writer")
+    journal.append(found, [board_line(True), arrived_line(1), arrived_line(2)], "plansync")
     assert chantier("watch", "--once", "--after", "2")[0] == 0
     assert told_mark(repo) == FEW
     assert chantier("watch", "--once", "--after", "0")[0] == 0
@@ -319,7 +319,7 @@ def test_the_session_start_lists_the_arrivals_no_watcher_told_once(  # noqa: PLR
     found = Repo.find()
     before = told_mark(repo)
     shown = 0 if watcher else min(count, LIMIT)
-    journal.append(found, [arrived_line(n) for n in range(count)], "writer")
+    journal.append(found, [arrived_line(n) for n in range(count)], "plansync")
     held = lock.WatcherLock(found.git_dir, project_name(found), "someone")
     if watcher:
         assert held.acquire()

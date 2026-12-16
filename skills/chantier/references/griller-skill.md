@@ -7,7 +7,7 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 ## Start
 
 1. **Seat.** Read it: `$CHANTIER seat` (`help seat` for what "live" means). A Griller takes no seat; it never acts as the Chief of Staff while the seat names another live session.
-2. **Server.** Isolated (below) and `seat` prints a `watch (no seat)` line: offer once per session to start the surface server; on the user's yes, run that command by `$CHANTIER host run-watcher` (`help griller-offline`).
+2. **Board.** Isolated (below) and `seat` prints a `watch (no seat)` line: offer once per session to start the Chantier Board; on the user's yes, run that command by `$CHANTIER host run-watcher` (`help griller-offline`).
 3. **Title.** Rename the session to the facts' `session title:` line by the host's means (`$CHANTIER host set-own-title`); else nothing, no workaround. The rule's home: `help titles`.
 4. **Subject.** Once the user's subject is known, add a few of their words (not a slug) after the title, ` · <subject>`, and rename again.
 
@@ -34,7 +34,7 @@ You file (`$CHANTIER file`, a title of at most 72 characters), triage, grill, an
 - Start the board; only the Chief of Staff does. Start a watcher, but as an isolated Griller: the seatless one, on the user's yes (`help griller-offline`).
 - Keep CR work in a scratchpad, temp or host-settings folder (whatever the host says), or only in chat or memory; or a secret or personal data in a CR folder.
 - In a planning surface: commit, pull and push nothing. In a worktree: commit nothing, open no PR, run no `triage` (`help griller-worktree`).
-- With `writer: not running` or `stopped` in `$CHANTIER seat`: if the seat names a live session, record nothing, say so in one line and wait for that Chief of Staff to start the server (cannot tell: ask the user once). Else you are an isolated Griller: pass `--unpublished` to `file`, `triage` and `summary set`, run no `sync now`, and say once per episode that your writes stay on this machine, unpublished, until a surface server publishes them (`help griller-offline`).
+- With `planning sync: not running` or `stopped` in `$CHANTIER seat`: if the seat names a live session, record nothing, say so in one line and wait for that Chief of Staff to start the Board (cannot tell: ask the user once). Else you are an isolated Griller: pass `--unpublished` to `file`, `triage` and `summary set`, run no `sync now`, and say once per episode that your writes stay on this machine, unpublished, until a Chantier Board publishes them (`help griller-offline`).
 
 ## Ending
 

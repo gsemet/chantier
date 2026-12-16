@@ -50,8 +50,8 @@ ORDER_VALUE_OPTIONS = (
 # `triage`'s one-of group: `--abandon` or `--restore` is read as its old command only alone in it.
 TRIAGE_CHOICES = ("--priority", "--ready", "--inbox", "--running-batch")
 # The old names that a new spelling runs, with that spelling (`--help` and `chantier --help`'s
-# last block print them). The `board` six are real nested parsers (`declare/board.py`); the other
-# six are rewritten here, before parsing, to the old command's own argv.
+# last block print them). These six are rewritten here, before parsing, to the old command's own
+# argv.
 FOLDS = (
     ("abandon <item>", "triage <item> --abandon"),
     ("restore <item> [--slug S]", "triage <item> --restore [--slug S]"),
@@ -59,12 +59,6 @@ FOLDS = (
     ("inbox [--read SEQ|all]", "msg --read [SEQ|all]"),
     ("interests", "journal interests"),
     ("log <cr>", "handoff <cr> --log"),
-    ("serve", "board serve"),
-    ("webui", "board webui"),
-    ("live", "board live"),
-    ("login", "board login"),
-    ("logout", "board logout"),
-    ("watch", "board watch"),
 )
 
 
@@ -172,7 +166,7 @@ def _msg(argv: list[str], name: int) -> list[str]:
 
 
 def _folded(argv: list[str], name: int) -> list[str]:
-    """A new spelling (`FOLDS`, but `board`'s) rewritten to its old command's argv."""
+    """A new spelling (`FOLDS`) rewritten to its old command's argv."""
     cmd = argv[name]
     if cmd == "triage":
         return _triage(argv, name)

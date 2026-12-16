@@ -1,5 +1,6 @@
-"""`chantier live`'s terminal client: a client of the surface server's published API
-(`docs/server-api.md`), read-only toward the server, the second one after the web board; it writes
+"""Chantier Live (`chantier live`), the terminal client: a client of the Chantier Board's published
+API (`docs/server-api.md`), read-only toward the Board, the second one after Chantier Web; it
+writes
 only `live.json`, the column widths, on a drag's release (`widths.py`). Three parts, each tested
 alone:
 `link.py` (the transport: the WebSocket, else the HTTP long-poll), `model.py` (the screen's data,

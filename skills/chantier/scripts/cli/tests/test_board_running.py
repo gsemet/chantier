@@ -1,4 +1,4 @@
-"""One surface server per planning surface: its `server` entry in `server.json`, the migration of
+"""One Chantier Board per planning surface: its `server` entry in `server.json`, the migration of
 `board.json`, and what a new `board` does."""
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from chantier.board import key as board_key
 from chantier.board.projects import open_projects
 from chantier.core.errors import EXIT_EXTERNAL
 from chantier.core.files import try_lock, unlock
-from chantier.hub import state
+from chantier.forge import state
 
 LINK_PORT = 40123
 PORT = 1234
@@ -39,16 +39,17 @@ def _prepare_board(
     plan: tuple[bool, dict[str, Any] | None, Any],
     old: bool = False,
 ) -> tuple[Path, list[int]]:
-    """`old`: the record sits in an older version's `board.json` (with a key) instead."""
+    """`old`: the record sits in an older build's `server.json` (with a key and its `server`
+    entry)."""
     alive, record, answer = plan
     prepared(repo, chantier, "Board one")
     home = open_projects().home
     path = board_key.key_path(home)
     if old:
-        old_file = path.with_name(state.OLD_BOARD)
+        old_file = path.with_name(state.OLD_FILE)
         old_file.parent.mkdir(parents=True, exist_ok=True)
         data = {"key": "old-key", "created": "2026-01-01T00:00:00Z"}
-        old_file.write_text(json.dumps(data if record is None else {**data, "running": record}))
+        old_file.write_text(json.dumps(data if record is None else {**data, "server": record}))
     else:
         board_key.load_or_create(home)
         if record is not None:
@@ -77,7 +78,7 @@ def _answer(served: str, version: str, pid: int | None = None) -> dict[str, Any]
 
 
 def _plans(served: str) -> dict[str, tuple[bool, dict[str, Any] | None, Any]]:
-    """(the recorded process is alive, the `server` entry, what the probe answers) by case."""
+    """(the recorded process is alive, the `board` entry, what the probe answers) by case."""
     rec = {
         "pid": 4242,
         "host": "127.0.0.1",
@@ -117,7 +118,7 @@ def test_a_new_board_reuses_refuses_or_starts_by_what_the_surface_already_runs(
 ) -> None:
     plan = _plans(open_projects().served.as_posix())[case]
     path, bound = _prepare_board(repo, chantier, monkeypatch, plan, old=case.startswith("migrate"))
-    code, out, err = chantier("serve", "--host", "127.0.0.1", "--port", str(LINK_PORT + 1))
+    code, out, err = chantier("board", "--host", "127.0.0.1", "--port", str(LINK_PORT + 1))
     stop = running.stop_command(4242)
     if case == "same":
         assert code == 0
@@ -133,14 +134,15 @@ def test_a_new_board_reuses_refuses_or_starts_by_what_the_surface_already_runs(
     elif case == "dead":
         assert code == 0 and len(bound) == 1
         # the fresh entry was written (`_run` is stubbed, so it stays)
-        assert json.loads(path.read_text("utf-8"))["server"]["pid"] == os.getpid()
+        assert json.loads(path.read_text("utf-8"))["board"]["pid"] == os.getpid()
     elif case == "migrate-live-older":
         assert code == EXIT_EXTERNAL and "0.0.1" in err and "PID 4242" in err and stop in err
-        assert not bound and not path.with_name(state.OLD_BOARD).exists()
-        assert json.loads(path.read_text("utf-8"))["key"] == "old-key"
+        assert not bound and path.with_name(state.OLD_FILE).exists()  # never removed: the guard
+        assert state.read(path.parent.parent)["key"] == "old-key"
     elif case == "migrate-key-only":
-        assert code == 0 and len(bound) == 1 and not path.with_name(state.OLD_BOARD).exists()
+        assert code == 0 and len(bound) == 1 and path.with_name(state.OLD_FILE).exists()
         assert json.loads(path.read_text("utf-8"))["key"] == "old-key"
+        assert "server" not in json.loads(path.read_text("utf-8"))  # the new names only
     else:
         assert code == EXIT_EXTERNAL and "0.0.1" in err and not bound
         if case == "no-record-old":
@@ -157,13 +159,13 @@ def test_new_key_keeps_the_running_record_and_the_exit_removes_only_its_own(
     git = home.git_dir
     path = board_key.key_path(home)
     first = board_key.load_or_create(home)
-    state.write_server(git, "127.0.0.1", PORT, "1", "x")
-    state.write_hub(git, state.hub_record("1"))
+    state.write_board(git, "127.0.0.1", PORT, "1", "x")
+    state.write_forge(git, state.forge_record("1"))
     assert board_key.load_or_create(home, new=True) != first
     data = json.loads(path.read_text("utf-8"))
-    assert data["server"]["port"] == PORT and data["server"]["pid"] == os.getpid()
-    assert data["hub"]["pid"] == os.getpid()
-    for name in (state.SERVER, state.HUB):
+    assert data["board"]["port"] == PORT and data["board"]["pid"] == os.getpid()
+    assert data["forge"]["pid"] == os.getpid()
+    for name in (state.BOARD, state.FORGE):
         state.remove_entry(git, name, os.getpid() + 1)
         assert name in json.loads(path.read_text("utf-8"))
         state.remove_entry(git, name, os.getpid())
@@ -178,7 +180,7 @@ def test_new_key_keeps_the_running_record_and_the_exit_removes_only_its_own(
     monkeypatch.setattr(command, "probe", lambda *_a, **_k: None)
     try:
         for extra in ((), ("--new-key",)):
-            code, out, err = chantier("serve", "--port", "0", *extra)
+            code, out, err = chantier("board", "--port", "0", *extra)
             assert code == EXIT_EXTERNAL and out == [] and not bound
             assert f"board not started: {path}: " in err and "write lock" in err
     finally:
@@ -210,8 +212,8 @@ def test_board_seat_adds_the_foreign_build_line_only_for_the_sessions_own_projec
         return True
 
     monkeypatch.setattr(command, "register_seat", register)
-    monkeypatch.setattr("chantier.hub.lines.is_dev_checkout", lambda: True)
-    monkeypatch.setattr("chantier.hub.lines.is_chantier_project", lambda _repo: True)
+    monkeypatch.setattr("chantier.forge.lines.is_dev_checkout", lambda: True)
+    monkeypatch.setattr("chantier.forge.lines.is_chantier_project", lambda _repo: True)
     real = open_projects
 
     def opened() -> Any:
@@ -220,7 +222,7 @@ def test_board_seat_adds_the_foreign_build_line_only_for_the_sessions_own_projec
         return found
 
     monkeypatch.setattr("chantier.board.command.open_projects", opened)
-    code, out, err = chantier("serve", "--seat", "s-1")
+    code, out, err = chantier("board", "--seat", "s-1")
     assert code == 0, err
     assert any(x.startswith("board already running at") for x in out) and len(seats) == 1
     said = [x for x in out if x.startswith("board runs another build of chantier")]

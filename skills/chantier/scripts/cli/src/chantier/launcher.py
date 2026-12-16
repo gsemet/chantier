@@ -134,8 +134,8 @@ def _tokens(line: str) -> list[str]:
 
 def _holder(pid: int, line: str) -> str:
     """`PID <n> <subcommand> <project>` from a holder's command line (the project's folder name,
-    from `--project`, left out when absent); a `serve` with `--stop-idle` and no `--seat` adds
-    `(started by webui)`."""
+    from `--project`, left out when absent); a `board` with `--stop-idle` and no `--seat` adds
+    `(started by web)`, a seatless one (`--seatless`) `(seatless)`."""
     words = _tokens(line)
     names = [w.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe") for w in words]
     if "chantier" not in names:  # not a chantier command (a test run, a shell): its program
@@ -155,8 +155,11 @@ def _holder(pid: int, line: str) -> str:
     if project:
         text += f" {project}"
     seat = any(w == "--seat" or w.startswith("--seat=") for w in rest)
-    if sub == "serve" and "--stop-idle" in rest and not seat:
-        text += " (started by webui)"
+    if sub == "board" and "--stop-idle" in rest:
+        if "--seatless" in rest:
+            text += " (seatless)"
+        elif not seat:
+            text += " (started by web)"
     return text
 
 

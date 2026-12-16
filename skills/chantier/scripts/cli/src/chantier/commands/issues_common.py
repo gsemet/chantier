@@ -8,7 +8,7 @@ import argparse
 from chantier.connectors.base import Place
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
-from chantier.hub import issue_comments, listening
+from chantier.forge import issue_comments, listening
 
 OFF_ASSIGN = "the listening is off (help issues)"
 TARGETS: dict[str | None, str] = {  # the positional arguments each action takes

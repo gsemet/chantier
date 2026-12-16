@@ -1,6 +1,6 @@
 """The long gate of a CR as every surface shows it: one `gate` object, one text.
 
-`chantier status`, STATUS.md, STATUS.json, the pane and the web board all read what this builds,
+`chantier status`, STATUS.md, STATUS.json, the pane and the Chantier Web all read what this builds,
 so a CR says the same thing everywhere. The waiver comes from the record (`stacks`), the rest
 from the CR's events and the gate lock."""
 

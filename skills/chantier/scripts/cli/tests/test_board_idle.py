@@ -1,4 +1,5 @@
-"""A board with no client: the idle stop of `--stop-idle` (its count, its reset, the writer's last
+"""A board with no client: the idle stop of `--stop-idle` (its count, its reset, the planning
+sync's last
 cycle before the `server` entry goes), the forge read only while a client observes (or always,
 with `--forge-always`), `PushLoop.observed`, the two flags refused together, and the start and
 "already running" lines. The time is passed in; the one real `_run` waits for a bounded time."""
@@ -30,8 +31,8 @@ from chantier.board.projects import Projects, open_projects
 from chantier.board.seats import Seats
 from chantier.board.watch_files import CHECK, NOTIFY
 from chantier.core.errors import EXIT_USAGE
-from chantier.hub import state
-from chantier.hub.loop import HubLoop
+from chantier.forge import state
+from chantier.forge.loop import ForgeLoop
 
 WAIT_S = 10.0
 THERE = ("127.0.0.1", 40123)
@@ -93,11 +94,11 @@ def test_an_idle_board_stops_and_its_writer_runs_before_its_entry_goes(
     monkeypatch.setenv(times.TEST_ENV, "2:30:1:1:5:0.2")  # the idle stop after 0.2 s
     order: list[str] = []
     monkeypatch.setattr(command, "make_server", lambda _ctx: _Server(order, 1.0))
-    monkeypatch.setattr(command, "_start_writer", lambda _p: _Stub(order, "writer"))
+    monkeypatch.setattr(command, "_start_plansync", lambda _p: _Stub(order, "plansync"))
     real = state.remove_entry
 
     def remove(git_dir: Path, kind: str, pid: int) -> None:
-        if kind == state.SERVER:
+        if kind == state.BOARD:
             order.append("entry")
         real(git_dir, kind, pid)
 
@@ -110,28 +111,28 @@ def test_an_idle_board_stops_and_its_writer_runs_before_its_entry_goes(
     ctx = command._context(base.projects, base.seats, sock, None)
     files: Any = _Stub(order, "files")
     command._run(ctx, sock, files, argparse.Namespace(stop_idle=stop_idle, forge_always=False))
-    assert order == [first, "writer", "files", "entry"]
+    assert order == [first, "plansync", "files", "entry"]
     assert (idle.STOPPED in capsys.readouterr().out) is stop_idle
 
 
 @pytest.fixture
-def hub_loop(world: World, monkeypatch: pytest.MonkeyPatch) -> HubLoop:
-    monkeypatch.setattr("chantier.hub.loop.hub_times.poll_s", lambda: 0.01)
-    world.hub.close()
+def hub_loop(world: World, monkeypatch: pytest.MonkeyPatch) -> ForgeLoop:
+    monkeypatch.setattr("chantier.forge.loop.forge_times.poll_s", lambda: 0.01)
+    world.reader.close()
     world.forge = {10: merged(MAIN, T1)}
-    return HubLoop(world.repo("alpha"), NEW_VERSION)
+    return ForgeLoop(world.repo("alpha"), NEW_VERSION)
 
 
 def test_the_hub_reads_the_forge_only_while_a_client_observes(
-    world: World, hub_loop: HubLoop
+    world: World, hub_loop: ForgeLoop
 ) -> None:
     git = world.repo("alpha").git_dir
     for at in range(0, int(MINUTE) + 1, 5):
         hub_loop.poll(float(at), lambda: False)
-    held = state.live_entry(git, state.HUB)
+    held = state.live_entry(git, state.FORGE)
     assert world.calls == [] and held is not None and held["idle"] is True
     hub_loop.poll(MINUTE + 1, lambda: True)  # the first observer: a cycle at once
-    assert len(world.calls) == CALLS and "idle" not in (state.live_entry(git, state.HUB) or {})
+    assert len(world.calls) == CALLS and "idle" not in (state.live_entry(git, state.FORGE) or {})
     hub_loop.poll(MINUTE + 2, lambda: True)
     assert len(world.calls) == CALLS
     hub_loop.poll(MINUTE + 1 + CYCLE, lambda: True)
@@ -140,13 +141,13 @@ def test_the_hub_reads_the_forge_only_while_a_client_observes(
 
 
 def test_with_the_forge_always_the_hub_reads_with_no_client(
-    world: World, hub_loop: HubLoop
+    world: World, hub_loop: ForgeLoop
 ) -> None:
     git = world.repo("alpha").git_dir
     always = command._observer(argparse.Namespace(forge_always=True), PushLoop(_ctx_of(world)))
     for at in range(0, int(MINUTE) + 1, 5):
         hub_loop.poll(float(at), always)
-        assert "idle" not in (state.live_entry(git, state.HUB) or {})
+        assert "idle" not in (state.live_entry(git, state.FORGE) or {})
     assert len(world.calls) == CALLS * (1 + int(MINUTE // CYCLE))
     hub_loop.stop()
 
@@ -176,7 +177,7 @@ def test_h4a_a_sink_that_raises_is_unsubscribed_so_the_hub_no_longer_counts_it(
     repo: Path,
 ) -> None:
     """CR-535 H4(a): a watcher gone (its sink raises, a closed loop's post) holds no subscription,
-    so the hub that cycles only while observed sees it gone, not a ghost."""
+    so the forge reader that cycles only while observed sees it gone, not a ghost."""
     loop = PushLoop(_ctx())
     gone: list[bool] = []
 
@@ -224,14 +225,14 @@ def test_a_second_board_with_the_forge_always_registers_its_seat_and_says_the_fo
         return True
 
     monkeypatch.setattr(command, "register_seat", register)
-    code, out, err = chantier("serve", "--seat", "s-1", "--forge-always")
+    code, out, err = chantier("board", "--seat", "s-1", "--forge-always")
     assert code == 0, err
     assert seats == [("127.0.0.1", THERE[1], ANY, open_projects().home_id, "s-1")]
     assert (command.FORGE_WHEN_OBSERVED in out) is told and command.WATCHES in out
 
 
 def test_the_two_flags_together_are_a_usage_error(repo: Path, chantier: Chantier) -> None:
-    code, _, err = chantier("serve", "--stop-idle", "--forge-always")
+    code, _, err = chantier("board", "--stop-idle", "--forge-always")
     assert code == EXIT_USAGE and options.BOTH_FLAGS in "".join(err)
 
 

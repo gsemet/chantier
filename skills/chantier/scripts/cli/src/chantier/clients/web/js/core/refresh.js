@@ -11,9 +11,9 @@ const FAILS_BEFORE_NOTICE = 2;
 
 export const unreachable = (fails) => fails >= FAILS_BEFORE_NOTICE;
 
-const lines = (b) => JSON.stringify([b?.projects ?? [], b?.writer ?? null, b?.newer ?? null]);
+const lines = (b) => JSON.stringify([b?.projects ?? [], b?.plansync ?? null, b?.newer ?? null]);
 
-// The board's events carry the seats too, which no view shows: redraw on the projects, the writer
+// The board's events carry the seats too, which no view shows: redraw on the projects, the planning sync
 // and the newer-data finding.
 function onBoard(data) {
   if (lines(snapshot().board) !== lines(data)) update({ board: data });

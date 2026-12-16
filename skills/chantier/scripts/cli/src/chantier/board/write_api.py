@@ -2,7 +2,8 @@
 `file` and `triage` commands run (`lifecycle/backlog.py`, `summaries/edit.py`), one JSON answer
 `{"ok", "lines", "results", "journal"}` and the status of the CLI's exit code (400 usage, 409
 precondition or conflict, 500 otherwise). Each write adds one line to the journal, and one `board`
-line to the project's forge journal (`hub/journal.py`), which the Chief of Staff's watcher reads."""
+line to the project's forge journal (`forge/journal.py`), which the Chief of Staff's watcher
+reads."""
 
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ from chantier.core.errors import (
 from chantier.core.files import inside, rel_in
 from chantier.core.records import GROUP_MAX
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
+from chantier.forge import journal as forge_journal
 from chantier.lifecycle import backlog, running_batch
 from chantier.lifecycle.stages import PRIORITIES
 from chantier.summaries.edit import change_group, change_labels, label_set, one_line

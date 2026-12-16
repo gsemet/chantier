@@ -26,7 +26,7 @@ from chantier.clients.profiles import Profile, Profiles
 from chantier.core.origin import normalize_origin
 from chantier.core.remote_wire import FORWARDED_ENV, VIA_SERVER
 from chantier.core.repo import Repo
-from chantier.hub import autostart
+from chantier.forge import autostart
 from chantier.plugin_files import cli_command
 
 URL = "http://10.0.0.5:9000/"
@@ -153,7 +153,7 @@ def test_login_stores_the_profile_lists_it_and_logout_forgets_it(
     ("setup", "args", "want"),
     [
         ({"status": 401}, ["--project", "a"], (EXTERNAL, "refused the key")),
-        ({"down": True}, [], (EXTERNAL, "no chantier server answers")),
+        ({"down": True}, [], (EXTERNAL, "no Chantier Board answers")),
         ({"access": None}, [], (EXTERNAL, "older chantier")),
         ({}, ["--project", "zz"], (1, "serves a")),
         ({}, ["--profile", "local"], (1, "not a profile name")),
@@ -209,7 +209,7 @@ def test_which_commands_go_to_the_server(
         ["login"],
         ["watch"],
         ["live", "--once"],
-        ["webui"],
+        ["web"],
     ],
 )
 def test_these_never_reach_the_server(
@@ -262,7 +262,7 @@ class _Bytes:
         ({"status": 401}, "refused the key"),
         ({"status": 403}, "read-only"),
         ({"status": 404, "board": {}}, "refused"),
-        ({"down": True}, "no chantier server answers"),
+        ({"down": True}, "no Chantier Board answers"),
         ({"status": 400}, "refused"),
     ],
 )

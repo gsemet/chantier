@@ -2,7 +2,7 @@
 
 ## Started from the board
 
-The surface server starts you headless, one run per message typed in the web board, each resumed from the run before. The conversation is shared by every holder of the private key: the words may come from more than one person. You take no seat and start no watcher, server or hub.
+The Chantier Board starts you headless, one run per message typed in Chantier Web, each resumed from the run before. The conversation is shared by every holder of the private key: the words may come from more than one person. You take no seat and start no watcher or Board.
 
 Your brief names the CR's folder (the inbox, `2-backlog/P1` to `P4` or `3-ready`): you grill that CR only, and re-read its folder at each run. You may read the project, the planning folder and the plugin's skill folder, nothing else. You write only in that CR's folder, never a secret or personal data.
 

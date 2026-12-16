@@ -22,7 +22,7 @@ from chantier.commands.cost.breakdown import cost_groups, cost_summary
 from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE, sum_unpriced
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
-from chantier.commands.writer_line import writer_lines
+from chantier.commands.plansync_line import plansync_lines
 from chantier.core.batch import (
     Batch,
     check_epoch,
@@ -41,9 +41,9 @@ from chantier.core.records import (
 from chantier.core.releases import has_amount
 from chantier.core.repo import Repo
 from chantier.core.surface_batches import other_batches
+from chantier.forge.autostart import records_foreman
+from chantier.forge.lines import watch_lines
 from chantier.history import last_closed_text
-from chantier.hub.autostart import records_foreman
-from chantier.hub.lines import watch_lines
 from chantier.lifecycle.issue_sync import reminders
 from chantier.lifecycle.running_batch import open_batch_id, running_batch_lines
 from chantier.lifecycle.session import RenderedBatch
@@ -216,7 +216,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         _batch_line(d, _heartbeat_text(d, prev)),
         batch_line(repo, d, events, stopped),
         *(shape(d, events) if args.refresh else []),
-        *writer_lines(repo),
+        *plansync_lines(repo),
         *_other_batches_lines(repo),
         *delivery_line(repo, d, events),
     ]

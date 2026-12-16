@@ -12,7 +12,7 @@ from chantier.commands.issues_common import listened, refuse
 from chantier.connectors.base import Place
 from chantier.connectors.github import DEFAULT_HOST
 from chantier.core.repo import Repo
-from chantier.hub import issue_claims, issue_comments, issue_refs, issues_file
+from chantier.forge import issue_claims, issue_comments, issue_refs, issues_file
 from chantier.lifecycle import issue_sync
 from chantier.lifecycle.stages import cr_folder_arg
 

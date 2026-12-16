@@ -633,6 +633,12 @@
     "title": "NoArgs",
     "type": "object"
   },
+  "op.board.stop": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "NoArgs",
+    "type": "object"
+  },
   "op.cli.run": {
     "additionalProperties": false,
     "properties": {
@@ -938,6 +944,12 @@
     "title": "ProjectArgs",
     "type": "object"
   },
+  "op.plansync.sync": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "NoArgs",
+    "type": "object"
+  },
   "op.project.file": {
     "additionalProperties": false,
     "properties": {
@@ -1052,18 +1064,6 @@
       "session"
     ],
     "title": "SeatArgs",
-    "type": "object"
-  },
-  "op.server.stop": {
-    "additionalProperties": false,
-    "properties": {},
-    "title": "NoArgs",
-    "type": "object"
-  },
-  "op.writer.sync": {
-    "additionalProperties": false,
-    "properties": {},
-    "title": "NoArgs",
     "type": "object"
   },
   "topic.board": {

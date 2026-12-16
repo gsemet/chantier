@@ -11,7 +11,7 @@ neither. The commit that follows is the maintainer's.
 import json
 from pathlib import Path
 
-from chantier.hub import schemas
+from chantier.forge import schemas
 
 FILE = (
     Path(__file__).resolve().parent.parent
@@ -21,7 +21,7 @@ FILE = (
     / "cli"
     / "src"
     / "chantier"
-    / "hub"
+    / "forge"
     / "schemas.json"
 )
 

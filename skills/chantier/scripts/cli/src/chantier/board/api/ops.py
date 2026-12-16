@@ -1,6 +1,6 @@
 """The API's ops: each of today's routes as `<area>.<verb>`, with checked arguments and a
 `Result` (an HTTP status, the route's JSON answer as `data`). The handlers read and write through
-the same functions the routes do (`reads`, `write_api`, `config_api`, `writer_api`)."""
+the same functions the routes do (`reads`, `write_api`, `config_api`, `plansync_api`)."""
 
 from __future__ import annotations
 
@@ -19,10 +19,10 @@ from chantier.board import (
     history_page,
     journal,
     overview,
+    plansync_api,
     prs,
     reads,
     write_api,
-    writer_api,
 )
 from chantier.board.api import protocol
 from chantier.board.api.result import Result as Result  # noqa: PLC0414 - kept for the callers
@@ -55,7 +55,8 @@ READ_OPS = frozenset(
     }
 )
 # What a board that met data from a newer chantier still does: the reads, the Griller's reading,
-# stop and end, the seats, the costs read again, the writer's sync and the stop of the server.
+# stop and end, the seats, the costs read again, the planning sync's sync and the stop of the
+# server.
 # Every other op, one added later included, is refused until the board is restarted.
 NEWER_OPS = READ_OPS | {
     "history.get",
@@ -64,16 +65,16 @@ NEWER_OPS = READ_OPS | {
     "griller.end",
     "seats.register",
     "costs.recompute",
-    "writer.sync",
-    "server.stop",
+    "plansync.sync",
+    "board.stop",
 }
 NEWER_REFUSED = (
     "refused: data written by a newer chantier; this board ({running}) is read-only until it is "
-    "restarted on the newer build (chantier serve --restart)"
+    "restarted on the newer build (chantier board --restart)"
 )
 NEWER_REFUSED_RUN = (
     "refused: data written by a newer chantier; this board ({running}) is read-only: restart it "
-    "on the server's machine (chantier serve --restart there)"
+    "on the server's machine (chantier board --restart there)"
 )
 
 
@@ -242,12 +243,13 @@ def _cli_run(ctx: Context, a: Any) -> Result:
 
 
 def _sync(ctx: Context, a: Any) -> Result:
-    body, status = writer_api.sync_data(ctx)
+    body, status = plansync_api.sync_data(ctx)
     return _of(status, body)
 
 
-def _server_stop(ctx: Context, a: Any) -> Result:
-    """The board's clean stop (Ctrl-C's path: the `finally` of `serve` runs, the writer's last
+def _board_stop(ctx: Context, a: Any) -> Result:
+    """The board's clean stop (Ctrl-C's path: the `finally` of `serve` runs, the planning sync's
+    last
     cycle included), refused while a client's command runs, so none is cut."""
     if ctx.runs.running():
         return fail(409, COMMAND_RUNS)
@@ -269,8 +271,8 @@ HANDLERS: dict[str, Handler] = {
     "journal.get": _on_project(_journal),
     "config.get": _on_project(_config),
     "config.put": _writes(*config_api.WRITE),
-    "writer.sync": _sync,
-    "server.stop": _server_stop,
+    "plansync.sync": _sync,
+    "board.stop": _board_stop,
     "cli.run": _cli_run,
     "griller.get": _griller(_griller_get),
     "griller.send": _griller(_griller_send),

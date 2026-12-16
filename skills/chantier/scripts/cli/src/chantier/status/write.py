@@ -13,7 +13,7 @@ from chantier.core import clock
 from chantier.core.files import rel_in, write_file
 from chantier.core.records import BatchRecord, EventRecord, read_events
 from chantier.core.repo import Repo
-from chantier.hub import lock, state
+from chantier.forge import lock, state
 from chantier.status.markdown import batch_markdown, cr_markdown, dashboard_markdown
 from chantier.status.views import batch_view, cr_view, dashboard_view
 
@@ -80,26 +80,27 @@ def _picked(entry: dict[str, Any] | None, names: tuple[str, ...]) -> dict[str, A
 
 def services_view(repo: Repo) -> dict[str, Any]:
     """A snapshot of this machine's chantier processes for the planning surface, taken now. It
-    holds no key: the keys stay in `server.json`."""
+    holds no key: the keys stay in `board.json`. Its keys are `board`, `forge` and `plansync`
+    (an older build wrote `server`, `hub` and `writer`; Chantier Pane reads either)."""
     git_dir = repo.git_dir
-    server = state.live_entry(git_dir, state.SERVER)
-    if server is not None:
-        host, port = server["host"], server["port"]
-        server = {
-            **{n: server.get(n) for n in ("pid", "version", "source", "started", "host", "port")},
+    board = state.live_entry(git_dir, state.BOARD)
+    if board is not None:
+        host, port = board["host"], board["port"]
+        board = {
+            **{n: board.get(n) for n in ("pid", "version", "source", "started", "host", "port")},
             "url": url(host, port),
             "local_url": local_url(host, port),
-            "build_note": _build_note(server),
+            "build_note": _build_note(board),
         }
-    writer = state.live_entry(git_dir, state.WRITER)
-    hub = _picked(state.live_entry(git_dir, state.HUB), ("pid", "version", "started", "idle"))
-    if hub is not None:
-        hub["idle"] = bool(hub["idle"])
+    plansync = state.live_entry(git_dir, state.PLANSYNC)
+    forge = _picked(state.live_entry(git_dir, state.FORGE), ("pid", "version", "started", "idle"))
+    if forge is not None:
+        forge["idle"] = bool(forge["idle"])
     return {
         "at": clock.now(),
-        "server": server,
-        "hub": hub,
-        "writer": _picked(writer, ("pid", "state", "text")),
+        "board": board,
+        "forge": forge,
+        "plansync": _picked(plansync, ("pid", "state", "text")),
         "watchers": lock.watchers(git_dir, project_name(repo)),
     }
 

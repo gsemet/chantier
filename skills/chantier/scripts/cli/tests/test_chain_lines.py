@@ -26,7 +26,7 @@ from chantier.commands import chain_check, facts, forge_base
 from chantier.commands import gate as gate_command
 from chantier.commands.chain_check import OffChain
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
-from chantier.hub import journal
+from chantier.forge import journal
 from chantier.status.advice import Facts, driver_step
 
 OFF = "off chain:"

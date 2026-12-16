@@ -15,7 +15,7 @@ from chantier.core.records import (
     read_batch_json,
 )
 from chantier.core.repo import Repo
-from chantier.hub import arrivals, journal
+from chantier.forge import arrivals, journal
 from chantier.lifecycle.backlog import file_idea_at, move_item
 from chantier.lifecycle.filing import shown
 from chantier.lifecycle.moveout import folder_taken, remember_cr

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import write_bytes
+from chantier.plansync import lines
 from chantier.store.base import (
     CONFIG_FILES,
     LOCAL_FILES,
@@ -15,12 +16,11 @@ from chantier.store.base import (
     is_published,
 )
 from chantier.store.folder import FolderStore
-from chantier.writer import lines
 
 
 class SurfaceStore(FolderStore):
     """The same files as `FolderStore`, the project's configuration file beside them, and the
-    refusal of a published write while the surface's writer does not run (its `writer` entry in
+    refusal of a published write while the planning sync does not run (its `plansync` entry in
     the surface's git folder), but a write of the inbox or the backlog asked with
     `--unpublished`."""
 
@@ -39,14 +39,17 @@ class SurfaceStore(FolderStore):
         self, rels: list[str], *, config: bool = False, command: str | None = None
     ) -> None:
         """The paths stay in the folder; a published path, or the configuration, needs a live
-        writer: with none, exit 2 and nothing changes, but with `--unpublished` and every path in
+        planning sync: with none, exit 2 and nothing changes, but with `--unpublished` and every
+        path in
         the inbox or the backlog. One look at the entry per call."""
         super().check_publish(rels, config=config, command=command)
         published = [rel for rel in rels if is_published(rel)]
         if not (config or published):
             return
         if not lines.refused(self.git_dir):
-            lines.wrote(self.git_dir)  # the command's output says whether the writer pushed it
+            lines.wrote(
+                self.git_dir
+            )  # the command's output says whether the planning sync pushed it
             return
         local = not config and all(is_local_stage(rel) for rel in published)
         if local and self.unpublished:

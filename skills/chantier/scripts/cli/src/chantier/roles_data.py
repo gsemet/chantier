@@ -16,7 +16,7 @@ KINDS = ("steering", "driver", "worker", "review-step", "critic")
 WRITES = ("none", "worktree", "cr-folder")
 UNITS = ("cr", "order", "stack", "folder", "none")
 HOSTS = ("claude", "copilot")
-STARTERS = ("user", "surface-server")
+STARTERS = ("user", "board")
 FIELDS = (
     "name",
     "kind",
@@ -177,7 +177,7 @@ def _check(found: tuple[Role, ...]) -> None:
             if token not in (*names, *KINDS, *STARTERS):
                 raise _bad(
                     f"role {r.name}",
-                    f"started_by: {token!r} is not a role, a kind, user or surface-server",
+                    f"started_by: {token!r} is not a role, a kind, user or board",
                 )
         given = [r.first is not None, *(h.wrapper is not None for h in r.hosts.values())]
         if any(given) and not all(given):

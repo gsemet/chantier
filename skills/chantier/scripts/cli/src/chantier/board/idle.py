@@ -1,6 +1,7 @@
 """The idle stop of a board started with `--stop-idle` (a watcher starts it so): once no client
 has observed it (the push loop's `observed()`) for `IDLE_STOP_S`, counted from its start or from
-the last moment one did, it stops by the path Ctrl-C and the seat rule take, so its writer's final
+the last moment one did, it stops by the path Ctrl-C and the seat rule take, so its planning sync's
+final
 cycle runs before its `server` entry goes. The seats registered on it are no observers.
 `IdleStop.poll(now)` takes the monotonic time, so a test drives it with no sleep."""
 

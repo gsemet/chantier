@@ -11,7 +11,7 @@ from typing import NamedTuple
 from chantier.board.projects import project_name
 from chantier.commands.brief_parts import refuse
 from chantier.core.repo import Repo
-from chantier.hub import issue_comments
+from chantier.forge import issue_comments
 from chantier.lifecycle import issue_sync
 from chantier.lifecycle.stages import cr_folder_arg
 from chantier.plugin_files import read_issues

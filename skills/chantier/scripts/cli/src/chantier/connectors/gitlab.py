@@ -13,7 +13,8 @@ from chantier.connectors.run import node, run
 
 DEFAULT_HOST = "gitlab.com"
 # Whether GitLab's approvals were read on a real merge request on Free and on Premium (the proof
-# of CR-409's specification, 5.3). Until they were, `review` is `unproved`, the hub reads no
+# of CR-409's specification, 5.3). Until they were, `review` is `unproved`, the forge reader reads
+# no
 # GitLab `approval` wait and `wait` says that such a wait is cleared by hand.
 APPROVAL_PROVED = False
 GITLAB_FIELDS = (

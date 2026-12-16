@@ -139,15 +139,16 @@ CHECKOUT_BUILD = (
     "Another project runs chantier from its checkout in plugin mode, a build that points at the "
     "checkout's source, so each new process runs the code the checkout holds, with no version "
     "bump; uv builds again only when `pyproject.toml` changes. A process already running (a "
-    "board, its writer, the forge hub, a watcher) keeps the modules it has loaded until it is "
-    "replaced (for the board, `serve --restart` on the user's yes), and anything it loads or "
+    "board, its planning sync, the forge reader, a watcher) keeps the modules it has loaded "
+    "until it is "
+    "replaced (for the board, `board --restart` on the user's yes), and anything it loads or "
     "serves later (a module, a card, a web client file) comes from the checkout as it then "
     "stands, with no notice at equal versions. While a chantier dev session holds its seat (its "
     "`seat.json` names a `build`, its watcher's lock is held), watchers of another build (a "
     "plugin copy, another checkout) start no board, and a board of another build is replaced by "
-    "`serve --restart` on the user's yes; a plugin-mode session of the same checkout is the same "
-    "build. The dev session is still told, on `status`, the watcher's start line and `serve`, "
-    "when the board runs another build than its checkout's (`server.json` records each entry's "
+    "`board --restart` on the user's yes; a plugin-mode session of the same checkout is the same "
+    "build. The dev session is still told, on `status`, the watcher's start line and `board`, "
+    "when the board runs another build than its checkout's (`board.json` records each entry's "
     "`source`)."
 )
 
@@ -201,7 +202,7 @@ SYNC_OFFER_PHRASES = (
     "stop them on the user's yes",
     "own board or watcher",
     "Anything else is not own.",
-    "unless another session's watcher takes the hub",
+    "unless another session's watcher takes the Board",
     "no third line",
     "the yes covers the restart",
 )

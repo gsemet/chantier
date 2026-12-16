@@ -36,7 +36,7 @@ def test_the_inbox_is_the_second_view_and_reads_only() -> None:
     assert len(scripts) > len(MODEL_AND_VIEW)
     for name, text in scripts.items():
         assert not re.search(r"core/(transport|api)\.js|from '\.\./api/", text), name
-        assert "localStorage" not in text, name  # `core/store.js` is the only writer of it
+        assert "localStorage" not in text, name  # `core/store.js` is the only planning sync of it
     pure = scripts["model/inbox.js"]  # pure: no page, no store, no words
     assert not [w for w in ("document", "window", "localStorage", "Notification") if w in pure]
     assert re.findall(r"from '([^']+)'", pure) in ([], ["../core/format.js"])

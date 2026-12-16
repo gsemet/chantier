@@ -18,7 +18,7 @@ from chantier.core import no_pr
 from chantier.core.no_pr_record import NoPr
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import CHANGES, Repo
-from chantier.hub.batch_prs import to_read
+from chantier.forge.batch_prs import to_read
 from chantier.rails import series_predecessor
 from chantier.rails_release import readiness_key
 from chantier.stack_words import rebase_off

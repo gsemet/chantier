@@ -21,7 +21,7 @@ from chantier.board.key import KeyFile, key_path, load_or_create
 from chantier.board.projects import open_projects
 from chantier.board.seats import Seats
 from chantier.core import clock
-from chantier.hub import journal
+from chantier.forge import journal
 
 BACK = "2026-11-20T10:00:00Z"
 FEED_KEYS = {"project", "kind", "at", "cr", "title", "batch", "pr"}
@@ -52,11 +52,12 @@ class Served:
         settled(self.ctx)
 
     def red(self, name: str, cr: str, at: str) -> None:
-        """A `checks-red@1` line the hub would write, at `at`, through the one append function."""
+        """A `checks-red@1` line the forge reader would write, at `at`, through the one append
+        function."""
         clock.fix(at)
         pr = LINK.format(name, 10 if cr == "CR-1" else 11)
         event = journal.red_event("batch-01", cr, pr, at[11:13].ljust(40, "c"))
-        assert journal.append(self.forge.repo(name), [event], "hub")
+        assert journal.append(self.forge.repo(name), [event], "forge")
         settled(self.ctx)
 
     def states(self, name: str) -> dict[str, str]:

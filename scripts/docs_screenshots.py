@@ -2,14 +2,14 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright>=1.49"]
 # ///
-"""Take the screenshots of docs/web-board/ from the real web board, on the fictional demo.
+"""Take the screenshots of docs/chantier-web/ from the real Chantier Web, on the fictional demo.
 
-It copies docs/demo/ to a temporary folder outside the repository, starts `chantier serve` on the
+It copies docs/demo/ to a temporary folder outside the repository, starts `chantier board` on the
 copy (loopback, any free port, the clock fixed), opens the board's pages in Chromium at a laptop
-and a phone size, and writes `docs/web-board/<view>-pc.png` and `<view>-phone.png`. The server is
+and a phone size, and writes `docs/chantier-web/<view>-pc.png` and `<view>-phone.png`. The server is
 stopped whatever happens. Nothing falls back: a step that fails stops the script.
 
-With no argument it writes the whole set into `docs/web-board/` (not `inbox-all`, which is taken
+With no argument it writes the whole set into `docs/chantier-web/` (not `inbox-all`, which is taken
 only when `--views` names it). A PR's before and after use three options: `--out <folder>` (where
 the pictures go), `--views a,b` (only those views, by file name without the size, for instance
 `config,editor`) and `--checkout <folder>` (run the board, and its demo, of another checkout: the
@@ -54,7 +54,7 @@ class Cfg:
 
     root: Path = _HERE
     demo: Path = _HERE / "docs" / "demo"
-    out: Path = _HERE / "docs" / "web-board"
+    out: Path = _HERE / "docs" / "chantier-web"
     only: set[str] | None = None  # the views to take (None: all)
     widths: list[int] | None = None  # the audit's widths (None: the laptop and the phone)
     height: int = 800  # the audit windows' height
@@ -143,7 +143,8 @@ def second_batch(surface: Path) -> None:
 
 
 def make_surface(parent: Path) -> Path:
-    """A copy of the demo, a git repository, and a bare origin, so the writer shows `synced`."""
+    """A copy of the demo, a git repository, and a bare origin, so the planning sync shows
+    `synced`."""
     surface = parent / "surface"
     shutil.copytree(Cfg.demo, surface)
     second_batch(surface)
@@ -166,7 +167,7 @@ def make_surface(parent: Path) -> Path:
     run(*git, "init", "-q", "-b", "main", cwd=surface)
     run(*git, "add", "-A", cwd=surface)
     run(*git, "commit", "-q", "-m", "demo", cwd=surface)
-    # The surface's origin: a bare repository beside it, so the surface's writer has an upstream
+    # The surface's origin: a bare repository beside it, so the planning sync has an upstream
     # to push to and shows `synced` (the board starts it with the server).
     origin = parent / "origin.git"
     run(*git, "init", "-q", "--bare", "-b", "main", str(origin))
@@ -194,7 +195,7 @@ def start_board(surface: Path, home: Path) -> tuple[subprocess.Popen[str], str]:
         "--project",
         str(Cfg.root),
         "chantier",
-        "serve",
+        "board",
         "--host",
         "127.0.0.1",
         "--port",
@@ -470,17 +471,17 @@ def panel(page: Page, url: str, size: str) -> None:
     shot(page, "panel", size)
 
 
-def writer(page: Page, url: str, size: str) -> None:
+def plansync(page: Page, url: str, size: str) -> None:
     goto(page, url, "home", "*")
-    pill = page.locator('[data-key="writer-pill"], [data-key="writer-dot"]')
-    # the writer's first cycle sets `synced`; the page shows it at its next refresh
+    pill = page.locator('[data-key="plansync-pill"], [data-key="plansync-dot"]')
+    # the planning sync's first cycle sets `synced`; the page shows it at its next refresh
     page.wait_for_selector(".adot.synced", state="attached")
     if pill.locator("visible=true").count() == 0:
-        return  # a sidebar hidden on a wide window leaves no button for the writer's panel
+        return  # a sidebar hidden on a wide window leaves no button for the planning sync's panel
     pill.locator("visible=true").first.click()
     page.locator(".apop").locator("visible=true").first.wait_for()
     settle(page)
-    shot(page, "writer", size)
+    shot(page, "plansync", size)
 
 
 def editor(page: Page, url: str, size: str) -> None:
@@ -576,7 +577,7 @@ STEPS = {
     "panel": panel,
     "editor": editor,
     "new": new_dialog,
-    "writer": writer,
+    "plansync": plansync,
     "picker": picker,
     "triage-selection": selection,
     # the audit's views (AUDIT_ONLY)
@@ -613,9 +614,9 @@ def apply_audit_options(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Take the web board's screenshots on the demo.")
+    parser = argparse.ArgumentParser(description="Take the Chantier Web's screenshots on the demo.")
     parser.add_argument(
-        "--out", type=Path, help="the folder for the pictures (default: docs/web-board/)"
+        "--out", type=Path, help="the folder for the pictures (default: docs/chantier-web/)"
     )
     parser.add_argument(
         "--views", help="only these views, by file name without the size, e.g. config,editor"

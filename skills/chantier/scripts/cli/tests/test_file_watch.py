@@ -1,4 +1,4 @@
-"""The surface server's watch of the planning files: a project settles once quiet for `QUIET_S` (or
+"""The Chantier Board's watch of the planning files: a project settles once quiet for `QUIET_S` (or
 `MOST_S` into a stream that never pauses), one walk each; a lock or an uncounted file settles
 nothing; the push loop's passes walk nothing; the real notification backend sees a write; with
 no backend, or once it dies, the checks every `CHECK_S` see it. The settle rule is driven with a
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_writer_arrivals import CH, arrived, other_commit  # the writer tests' helpers
+from test_plansync_arrivals import CH, arrived, other_commit  # the planning sync tests' helpers
 
 from chantier.board import command, context, fingerprint
 from chantier.board import key as keys

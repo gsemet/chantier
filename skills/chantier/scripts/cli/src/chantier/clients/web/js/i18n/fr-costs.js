@@ -4,7 +4,7 @@ export default {
   'costs.never': 'Pas encore calculé',
   'costs.recompute': '↻ Recalculer',
   'costs.recomputing': 'recalcul…',
-  'costs.note': "le serveur relit les transcripts : aucun tour d'agent",
+  'costs.note': "le Chantier Board relit les transcripts : aucun tour d'agent",
   'costs.spent': 'Dépensé, {batch}',
   'costs.spent_closed': 'clos, {d}',
   'costs.spent_running': 'en cours, {d}',

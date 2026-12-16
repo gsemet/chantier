@@ -27,7 +27,7 @@ CHILD = (
 STARTER = (
     "import subprocess, sys, time\n"
     "from pathlib import Path\n"
-    "from chantier.hub import feed\n"
+    "from chantier.forge import feed\n"
     "argv = [sys.executable, '-I', '-c', sys.argv[2], sys.argv[3]]\n"
     "if sys.argv[1] == 'spawn':\n"
     "    feed.spawn(argv, Path.cwd())\n"

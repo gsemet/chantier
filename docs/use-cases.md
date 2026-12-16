@@ -69,7 +69,7 @@ The Chief of Staff reads `AGENTS.md` (or `CLAUDE.md`, or `.github/copilot-instru
 tells you how it will build, test, ship, merge and release here, and on which branch. It asks
 about what the instructions leave open (a long gate, say), with a recommended answer, and offers
 to write that answer in `AGENTS.md`. There is no other configuration: every agent reads
-`AGENTS.md`, at every session, and chantier writes only in `.agents/changes/`, and fast-forwards a clean main checkout after a merge it records. Startup effects are explicit: official CLI preparation is bounded to the selected source/version, the board asks before launch, and the surface server publishes the plan (it commits and pushes it).
+`AGENTS.md`, at every session, and chantier writes only in `.agents/changes/`, and fast-forwards a clean main checkout after a merge it records. Startup effects are explicit: official CLI preparation is bounded to the selected source/version, the board asks before launch, and the Chantier Board publishes the plan (it commits and pushes it).
 
 ## Turn ideas into ready work
 
@@ -97,9 +97,9 @@ A **spec-writer** agent writes the Change Specification (`03-change-spec.md`) in
 while you go on talking. The Chief of Staff reviews it against your answers, nothing dropped and
 nothing invented, before it shows it to you. On a CR the Chief of Staff judges impactful, a fresh
 **spec critic** (🧐) then checks the specification against your request, your answers and the rest
-of the software; the writer first applies the findings that need no decision of yours, and the
+of the software; the planning sync first applies the findings that need no decision of yours, and the
 critic's questions come to you with the specification's own, after one summary line (for example
-"10 findings, 6 fixed without you, 4 questions"). Open questions come to you, and the writer runs
+"10 findings, 6 fixed without you, 4 questions"). Open questions come to you, and the planning sync runs
 again with your answers. A specified CR waits in the inbox or the backlog until you say it is for
 the next batch: it then moves to `3-ready`. A simple CR may go there with no specification
 (automatable): its Driver works from the request alone.
@@ -232,7 +232,7 @@ chantier stops instead of improvising: in a linked worktree, unattended, without
 instructions, with a missing agent, a refused tool or an unknown model. Foreman mode also needs
 the Claude Desktop app, the Copilot App or a T3 Code thread ([supported hosts](hosts.md)); with no argument, direct mode is used where the host
 cannot start a Foreman session, and a forced `foreman` there is refused with the reason. On a planning surface, a command that
-writes the plan is refused while no surface server runs, and nothing is written: it says to start
-the surface server (a Griller with no Chief of Staff on this machine still files and grills the
+writes the plan is refused while no Chantier Board runs, and nothing is written: it says to start
+the Chantier Board (a Griller with no Chief of Staff on this machine still files and grills the
 inbox and the backlog, kept there unpublished). It tells you which condition failed and what you can do; it
 never offers a workaround.

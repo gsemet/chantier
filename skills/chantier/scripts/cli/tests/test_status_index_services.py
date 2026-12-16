@@ -16,7 +16,7 @@ from conftest import Chantier
 
 from chantier.core import clock
 from chantier.core.repo import Repo
-from chantier.hub import autostart, lock, state
+from chantier.forge import autostart, lock, state
 from chantier.lifecycle.stages import stage_layout
 from chantier.status.figures import figures_text
 from chantier.status.views import dashboard_view
@@ -60,7 +60,7 @@ def test_services_name_the_live_processes_and_hold_no_key(
 ) -> None:
     open_batch(repo, chantier, monkeypatch, "One")
     git = Repo.find().git_dir
-    state.write_server(git, "127.0.0.1", 8765, "0.0.1", "x")
+    state.write_board(git, "127.0.0.1", 8765, "0.0.1", "x")
     state.set_key(git, KEY, READ_KEY)
     name = (Repo.find().project_dir or Repo.find().root).name
     held = lock.WatcherLock(git, name, "sess-a")
@@ -70,13 +70,13 @@ def test_services_name_the_live_processes_and_hold_no_key(
     finally:
         held.release()
 
-    server = services["server"]
+    server = services["board"]
     assert server["pid"] == os.getpid()
     assert server["url"] == "http://127.0.0.1:8765/" and server["local_url"] is None
     assert server["build_note"] == "server is chantier 0.0.1, this is chantier " + (
         __import__("chantier").__version__
     )
-    assert services["hub"] is None and services["writer"] is None
+    assert services["forge"] is None and services["plansync"] is None
     assert services["watchers"] == ["sess-a"] and services["at"]
     text = (changes(repo) / "STATUS.json").read_text("utf-8")
     assert KEY not in text and READ_KEY not in text
@@ -88,7 +88,7 @@ def test_no_server_gives_a_null_server(
 ) -> None:
     open_batch(repo, chantier, monkeypatch, "One")
     services = written(repo)["services"]
-    assert services["server"] is None and services["watchers"] == []
+    assert services["board"] is None and services["watchers"] == []
 
 
 STATES = ["queued", "working", "ready", "merged", "merged", "cancelled"]
@@ -189,7 +189,7 @@ def test_status_names_the_server_with_its_public_link_only_and_the_watcher(
     open_batch(repo, chantier, monkeypatch, "One")
     monkeypatch.setattr(autostart, "session_key", lambda: "me-1")
     git = Repo.find().git_dir
-    state.write_server(git, "127.0.0.1", 8765, "0.0.1", "x")
+    state.write_board(git, "127.0.0.1", 8765, "0.0.1", "x")
     state.set_key(git, KEY, read_key)
     name = (Repo.find().project_dir or Repo.find().root).name
     held = [lock.WatcherLock(git, name, s) for s in sessions]

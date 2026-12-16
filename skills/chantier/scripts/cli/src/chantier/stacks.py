@@ -54,7 +54,7 @@ def in_order(b_data: BatchRecord, landed: frozenset[str] = frozenset()) -> list[
     a fix of a release that stays, a release whose PR is merged (for the order it counts as
     merged), a CR held, parked or depending on one, a study (in any state: it stands in none), and
     a CR `out_of_place` (ended, of `landed`: seen merged on the forge, see
-    `hub.journal.seen_merged`, or handed back with no PR)."""
+    `forge reader.journal.seen_merged`, or handed back with no PR)."""
     return [
         x
         for x in ranked(b_data.crs)

@@ -3,7 +3,7 @@
 # com.github.copilot/agents/) stay hand-written: `just roles` checks them against this file.
 # It lists the plugin's roles only; a project's own roles are not read from here.
 # Fields: kind (steering | driver | worker | review-step | critic); started_by (role names, a
-# kind, user or surface-server); writes (none | worktree | cr-folder); reply (<file>[#<heading>]
+# kind, user or board); writes (none | worktree | cr-folder); reply (<file>[#<heading>]
 # under references/, or none); card (relative to references/); first (the wrapper's
 # "Prompt starts with:" text, null without a wrapper); unit (cr | order | stack | folder | none);
 # rows (the host rows brief prints, null: every row); commands (the chantier commands the role
@@ -275,12 +275,12 @@ roles:
         tools: [execute, read, search]
   - name: board-griller
     kind: worker
-    started_by: [surface-server]
+    started_by: [board]
     writes: none
     reply: 'griller.md#Started from the board'
     card: griller.md
     first: 'chantier board-griller for the board, in the project <root>.'
-    description: 'Grills one chantier CR from the web board, headless. Started only by the surface server, never as a subagent.'
+    description: 'Grills one chantier CR from Chantier Web, headless. Started only by the Chantier Board, never as a subagent.'
     unit: folder
     rows: []
     commands: [summary, access, rules]
@@ -411,7 +411,7 @@ roles:
     description: 'Runs one chantier batch for the Chief of Staff: starts its Drivers and records their ends. Started by the Chief of Staff.'
     unit: none
     rows: null
-    commands: [foreman, next, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, board watch, host, help]
+    commands: [foreman, next, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, watch, host, help]
     hosts:
       claude:
         wrapper: null

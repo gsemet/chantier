@@ -1,4 +1,4 @@
-"""The socket of the surface server: bound before anything is printed, a port held said."""
+"""The socket of the Chantier Board: bound before anything is printed, a port held said."""
 
 from __future__ import annotations
 

@@ -26,7 +26,7 @@ Analysis, estimate, options, a proposed priority with its reason, or a proposed 
 
 ## The CR
 
-Write only in its folder. Record each ask and your answer in `02-answers.md`, dated, with the comment's link, a proposed priority as `Proposed priority: P<k> (the owner confirms)`. Take a change of the issue's body or of an earlier comment into `01-intent.md` and say it was changed. Then `$CHANTIER summary lint <folder>` and `$CHANTIER summary set <folder> ...`. With `writer: not running` or `stopped` on `$CHANTIER seat`, record nothing and say so.
+Write only in its folder. Record each ask and your answer in `02-answers.md`, dated, with the comment's link, a proposed priority as `Proposed priority: P<k> (the owner confirms)`. Take a change of the issue's body or of an earlier comment into `01-intent.md` and say it was changed. Then `$CHANTIER summary lint <folder>` and `$CHANTIER summary set <folder> ...`. With `planning sync: not running` or `stopped` on `$CHANTIER seat`, record nothing and say so.
 
 ## A request that changes the planning
 

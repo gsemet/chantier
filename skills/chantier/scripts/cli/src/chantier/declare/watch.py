@@ -5,8 +5,8 @@ from __future__ import annotations
 from chantier.commands.registry import NO_BATCH, Subparsers, add_command
 
 HELP = (
-    "wait in the background for the events of this project, subscribed to the surface server "
-    "(chantier serve): the forge's (merges, CI red on a PR ready to merge), the board's writes "
+    "wait in the background for the events of this project, subscribed to the Chantier Board "
+    "(chantier board): the forge's (merges, CI red on a PR ready to merge), the board's writes "
     "(backlog, configuration) and the issue events an outside poller writes, with or without a "
     "batch; with no server running it starts one, detached, when the project's seat is this "
     "session's, else it ends and says why; every event is addressed (its audience: project, "
@@ -35,7 +35,7 @@ HELP = (
 
 def register(sub: Subparsers) -> None:
     """Declare this module's commands."""
-    s = add_command(sub, "watch", "chantier.hub.watch_cmd:watch", HELP, NO_BATCH)
+    s = add_command(sub, "watch", "chantier.forge.watch_cmd:watch", HELP, NO_BATCH)
     s.add_argument(
         "--after",
         type=int,

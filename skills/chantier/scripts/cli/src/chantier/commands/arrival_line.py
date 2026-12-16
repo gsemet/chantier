@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from chantier.board.projects import project_name
 from chantier.core.repo import Repo
-from chantier.hub import arrival_mark, journal, lock
-from chantier.hub.autostart import not_running_line
+from chantier.forge import arrival_mark, journal, lock
+from chantier.forge.autostart import not_running_line
 from chantier.plugin_files import cli_command
 
 

@@ -183,7 +183,7 @@ def edit_surface_file(
 
 def edit_file(repo: Repo, changes: object) -> Edited:
     """`models set`'s write, in the file `edit.command_target` names, checked as the board's save
-    is (in a surface, its writer must run: the store's refusal); no stale check, no journal
+    is (in a surface, its planning sync must run: the store's refusal); no stale check, no journal
     line."""
     wanted = _shape(changes)
     target = _refuse_early(edit.command_target(repo))

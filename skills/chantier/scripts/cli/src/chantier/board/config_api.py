@@ -16,7 +16,7 @@ from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import read_batch_json
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
+from chantier.forge import journal as forge_journal
 from chantier.playbook import edit, edit_write
 from chantier.playbook.limits_check import LIMIT_KEYS
 

@@ -18,7 +18,7 @@ from chantier.core.batch import stale_epoch
 from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.lines import ci_lines, team_lines, timing_lines
 from chantier.plugin_files import (
@@ -135,7 +135,7 @@ def unit_facts(
     c: CrEntry,
     landed: frozenset[str] | None = None,
 ) -> list[str]:
-    """The facts of a CR that a worker's own brief holds. `landed`: the CRs the forge hub saw
+    """The facts of a CR that a worker's own brief holds. `landed`: the CRs the forge reader saw
     merged, from the journal (read here when the caller passes none)."""
     return (
         _cr_facts_head(repo, batch, d, c, landed)

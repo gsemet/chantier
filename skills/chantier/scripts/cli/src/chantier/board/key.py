@@ -14,7 +14,7 @@ from typing import Literal
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.core.files import read_text
 from chantier.core.repo import Repo
-from chantier.hub import state
+from chantier.forge import state
 
 COOKIE_PREFIX = "chantier_board_"
 HEADER = "x-chantier-board-key"
@@ -30,7 +30,7 @@ def cookie_name(served: Path | str) -> str:
 
 
 def key_path(repo: Repo) -> Path:
-    """`<git common dir>/chantier/server.json`: never in a working tree, never pushed."""
+    """`<git common dir>/chantier/board.json`: never in a working tree, never pushed."""
     return state.path(repo.git_dir)
 
 
@@ -61,7 +61,7 @@ def public_key(repo: Repo) -> str:
 
 def load_or_create(repo: Repo, new: bool = False) -> str:
     """The board's private key; made at the first start, replaced by `--new-key` (the public
-    read-only key with it), which keeps the `server` and `hub` entries. A file with a key and no
+    read-only key with it), which keeps the `board` and `forge` entries. A file with a key and no
     read-only key (an older build's) gets one here. A failed write raises `state.StateError`."""
     found = state.read(repo.git_dir)
     key = found.get("key")

@@ -8,14 +8,14 @@ from chantier.commands.registry import NO_BATCH, Subparsers, add_command
 
 HELP = (
     "what the CRs of this project wait for: the PRs or MRs of the batch that runs or is paused "
-    "with open PRs, which the forge hub reads, and the issues the CRs' issue: lines name, which "
+    "with open PRs, which the forge reader reads, and the issues the CRs' issue: lines name, which "
     "only an outside poller reads; --json is the poller's input"
 )
 
 
 def register(sub: Subparsers) -> None:
     """Declare `interests`."""
-    options(add_command(sub, "interests", "chantier.hub.interests:show", HELP, NO_BATCH))
+    options(add_command(sub, "interests", "chantier.forge.interests:show", HELP, NO_BATCH))
 
 
 def options(s: argparse.ArgumentParser) -> None:

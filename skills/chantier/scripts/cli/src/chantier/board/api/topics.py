@@ -15,8 +15,8 @@ from chantier.board.context import Context
 from chantier.board.projects import Project
 from chantier.core import clock
 from chantier.core.files import rel_in
-from chantier.hub import journal as forge_journal
-from chantier.hub import schemas
+from chantier.forge import journal as forge_journal
+from chantier.forge import schemas
 
 Reading = tuple[str, dict[str, Any] | None] | None
 Read = Callable[[Context, Any, str | None], Reading]
@@ -45,7 +45,7 @@ def _on_project(read: Callable[[Context, Project, Any, str | None], Reading]) ->
 
 def _board(ctx: Context, a: Any, last: str | None) -> Reading:
     data = overview.board_data(ctx)
-    rev = _hash(*(data[k] for k in ("projects", "seats", "writer", "activity", "newer")))
+    rev = _hash(*(data[k] for k in ("projects", "seats", "plansync", "activity", "newer")))
     return _unchanged(rev, last, lambda: data)
 
 

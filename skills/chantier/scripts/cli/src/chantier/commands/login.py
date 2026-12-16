@@ -39,12 +39,11 @@ def _probe(base: str, key: str) -> tuple[dict[str, Any], str | None]:
         reply = remote.post(base, key, "board.get", {}, PROBE_S)
     except remote.Unreachable as e:
         raise ChantierError(
-            f"login: no chantier server answers at {base}: {e}", EXIT_EXTERNAL
+            f"login: no Chantier Board answers at {base}: {e}", EXIT_EXTERNAL
         ) from e
     if reply.status == remote.UNAUTHORIZED:
         raise ChantierError(
-            "login: the server refused the key: give the link it printed (chantier webui "
-            "prints it)",
+            "login: the server refused the key: give the link it printed (chantier web prints it)",
             EXIT_EXTERNAL,
         )
     if reply.status != remote.OK or reply.data is None:
@@ -86,7 +85,7 @@ def login(args: argparse.Namespace) -> list[str]:
     if access not in KINDS:
         raise ChantierError(
             f"login: the server at {base} runs an older chantier ({version}): stop it and "
-            "start it again (chantier serve) from this version",
+            "start it again (chantier board) from this version",
             EXIT_EXTERNAL,
         )
     ids = _projects(list(args.projects), data)
@@ -112,7 +111,7 @@ def login(args: argparse.Namespace) -> list[str]:
     if access == "read":
         return [
             head,
-            "read-only: live and webui use it; every other command needs the private link",
+            "read-only: live and web use it; every other command needs the private link",
         ]
     if not default:
         return [head, f"--profile {name} runs a command there"]

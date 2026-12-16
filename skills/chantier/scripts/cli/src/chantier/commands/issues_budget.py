@@ -11,7 +11,7 @@ from chantier import plugin_files
 from chantier.commands.issues_common import number_of, refuse
 from chantier.commands.issues_spend import Spent, limit, spent
 from chantier.core.repo import Repo
-from chantier.hub import autostart, issue_claims, issues_file
+from chantier.forge import autostart, issue_claims, issues_file
 
 WARN_AT = 0.8
 TO_CHIEF = "send the Chief of Staff [issue-griller→chief-of-staff] #{n}"

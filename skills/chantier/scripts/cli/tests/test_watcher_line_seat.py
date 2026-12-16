@@ -14,8 +14,8 @@ from conftest import Chantier
 from watch_fakes import FakeBoard, served, serving
 
 from chantier.core.repo import Repo
-from chantier.hub import autostart, feed, journal
-from chantier.hub.watch import END, SEAT, Watch
+from chantier.forge import autostart, feed, journal
+from chantier.forge.watch import END, SEAT, Watch
 from chantier.plugin_files import cli_command
 
 ME, OTHER = "s-me", "s-other"
@@ -109,7 +109,7 @@ def test_open_with_no_seat_names_the_seat_first_and_that_watcher_then_starts(
     w = Watch(found, int(command[1]), board=board)
     w.start()  # `Ended` (no seat for the project) would be raised here
     w.close()
-    assert board.spawned == [[*feed.serve_argv(found, "s-chief")]]
+    assert board.spawned == [[*feed.board_argv(found, "s-chief")]]
 
 
 # (host, this session's own id, the value given, the value recorded)

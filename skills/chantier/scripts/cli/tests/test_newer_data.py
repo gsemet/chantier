@@ -22,7 +22,7 @@ from chantier.board.api import ops, topics, ws
 from chantier.board.state import _history
 from chantier.clients.tui.link import Event
 from chantier.core import batch_records, newer_data, records, waits
-from chantier.hub import issues_file, journal
+from chantier.forge import issues_file, journal
 from chantier.store.folder import FolderStore
 from chantier.summaries import store as summaries
 
@@ -167,8 +167,9 @@ def test_a_newer_client_counts_with_the_private_key_only(board: Board) -> None:
     assert got["cause"] == f"a client runs chantier-remote/{HIGHER}"
     assert (got["running"], bool(got["since"])) == (__version__, True)
     assert topics._board(board.ctx, None, rev)[1] is not None  # type: ignore[index]
-    # the writer's op passes to its handler (which has no writer here); a write does not
-    assert "newer chantier" not in json.dumps(call(board, "writer.sync")[1])
+    # the planning sync's op passes to its handler (which has no planning sync here); a write does
+    # not
+    assert "newer chantier" not in json.dumps(call(board, "plansync.sync")[1])
     status, said = call(board, "journal.rescan", {"project": board.id})
     assert status == CONFLICT and "newer chantier" in said["error"]
 
@@ -176,7 +177,7 @@ def test_a_newer_client_counts_with_the_private_key_only(board: Board) -> None:
 ALLOWED = {
     *("board.get", "project.state", "project.tree", "project.file", "costs.get", "prs.get"),
     *("dashboard.get", "journal.get", "config.get", "history.get", "griller.get", "griller.stop"),
-    *("griller.end", "seats.register", "costs.recompute", "writer.sync", "server.stop"),
+    *("griller.end", "seats.register", "costs.recompute", "plansync.sync", "board.stop"),
 }
 
 
@@ -188,9 +189,9 @@ def test_a_board_that_met_newer_data_refuses_every_op_that_writes(name: str) -> 
         assert ops.newer_refusal(name) is None
         return
     after = (
-        "is read-only: restart it on the server's machine (chantier serve --restart there)"
+        "is read-only: restart it on the server's machine (chantier board --restart there)"
         if name == "cli.run"
-        else "is read-only until it is restarted on the newer build (chantier serve --restart)"
+        else "is read-only until it is restarted on the newer build (chantier board --restart)"
     )
     refused = ops.call(None, name, {}, "write")  # type: ignore[arg-type]  # before anything is read
     assert (refused.status, refused.error) == (
@@ -206,8 +207,8 @@ def test_live_says_first_that_the_data_is_newer(width: int) -> None:
     found = {"since": "x", "running": "0.15.0", "cause": "a client runs chantier-live/99.0.0"}
     lead = "newer data: Some data was written by a newer version of chantier."
     for data, remedy in (
-        ({"version": "0.15.0", "newer": found}, "restart the board (chantier serve --restart)"),
-        ({"version": HIGHER, "newer": None}, "update chantier and restart chantier live."),
+        ({"version": "0.15.0", "newer": found}, "restart the board (chantier board --restart)"),
+        ({"version": HIGHER, "newer": None}, "update chantier and restart Chantier Live."),
     ):
         m.feed(Event("board", "board", {**data, "projects": [{"id": "p"}]}, "2030-01-01T00:00:00Z"))
         out = drawn(m, width)

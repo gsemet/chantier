@@ -1,4 +1,4 @@
-"""The Chief of Staff's watcher tells a stack left overdue (`hub/watch_stack.py`): once per CR and
+"""The Chief of Staff's watcher tells a stack left overdue (`forge/watch_stack.py`): once per CR and
 run, with its next block, in the plain and the `--stream` forms; never the Foreman's watcher, and
 it records nothing. No test sleeps: the watcher runs on an injected monotonic time and
 `clock.fix` pins the wall clock."""
@@ -18,11 +18,11 @@ from chantier.core import clock
 from chantier.core.records import EventRecord
 from chantier.core.repo import Repo
 from chantier.declare.watch import HELP
-from chantier.hub import autostart
-from chantier.hub.schemas import PUBLISHED
-from chantier.hub.watch import EVENTS, Watch
-from chantier.hub.watch_lines import OVERDUE_DIRECT, OVERDUE_FOREMAN, STACK_OVERDUE
-from chantier.hub.watch_reads import Rules
+from chantier.forge import autostart
+from chantier.forge.schemas import PUBLISHED
+from chantier.forge.watch import EVENTS, Watch
+from chantier.forge.watch_lines import OVERDUE_DIRECT, OVERDUE_FOREMAN, STACK_OVERDUE
+from chantier.forge.watch_reads import Rules
 
 FM, COS = "fm-1", "cos-1"
 PR = "https://github.com/o/r/pull/"

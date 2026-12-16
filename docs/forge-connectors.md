@@ -47,7 +47,7 @@ judges them against what the forge said. The registry is derived at each cycle f
 never stored. There are three providers:
 
 - `batch`, of kind `pr`: the PRs of a project's running batch, while one of them is not held
-  merged, done, cancelled or abandoned (never the PR of a CR handed back with no PR). The forge hub reads them and journals a merge the record does
+  merged, done, cancelled or abandoned (never the PR of a CR handed back with no PR). The forge reader reads them and journals a merge the record does
   not hold (`merged@1`), a red CI on a PR ready to merge (`checks-red@1`) and an open or draft PR
   of a CR not ended that the forge shows in conflict with its base (`pr-conflicting@1`, once per
   PR and head; a state the forge has not computed yet gives no line).
@@ -57,28 +57,28 @@ never stored. There are three providers:
   line, and the steering session clears the wait. A wait on a link of another repository, one no
   connector claims, a GitLab approval (its review is `unproved`) and a backlog CR's wait are not
   read: they are cleared by hand. Waits the forge can no longer show met (a review it cannot tell,
-  a head that moved past the wait's sha, a closed request) are named in the hub's entry
+  a head that moved past the wait's sha, a closed request) are named in the forge reader's entry
   (`waits_unseen`), and `wait` and `status` say so.
 - `issues`, of kind `issue`: the issues the CRs' `issue:` lines name (a CR folder of any stage but
   the archives and the trash; its `ref` is the line's link, exactly as written). Only an outside
-  poller reads them, never the hub: see [Writing an outside
+  poller reads them, never the forge reader: see [Writing an outside
   poller](#writing-an-outside-poller).
 
 `chantier --project <p> interests [--kind pr|issue] [--json]` lists them, read-only.
 
 ## The budget
 
-The forge hub reads at most once every 20 s, through the connector of its forge, one query per
+The forge reader reads at most once every 20 s, through the connector of its forge, one query per
 repository of a project for which the registry holds a PR or MR, and only those: a project nobody waits on is not
 read; and only while a client is subscribed to the server (always, for a board started with
 `--forge-always` on a host that cannot run the watcher). The board's PRs page keeps its own read, at most once every 10 s per project and batch shown.
 A query whose error names one of its PRs (`#<n>`, or the query's alias `p<n>` or `m<n>`: not
 shown, a GraphQL error) is made again for each PR alone, so that PR leaves the others read; an
 error that names none (the program missing, the network down) costs that one query; each PR not read, a batch record that cannot
-be read and a provider that fails are named in the hub's error, and one project's failure never
+be read and a provider that fails are named in the forge reader's error, and one project's failure never
 stops the next project's read.
 
-A link that no connector reads (a PR of another forge) is not read: the hub's error and the PRs
+A link that no connector reads (a PR of another forge) is not read: the forge reader's error and the PRs
 page's error line say `no connector reads <link>: chantier reads GitHub and GitLab`, and the other
 PRs of the batch are read as usual.
 
@@ -103,7 +103,7 @@ A connector inside chantier's package only: none is loaded from outside it.
 
 ## Writing an outside poller
 
-chantier's hub never reads an issue a CR's `issue:` line names (the `/chantier` comments of a
+chantier's forge reader never reads an issue a CR's `issue:` line names (the `/chantier` comments of a
 [listening project](configuring-a-project.md#listening-to-github-issues) are another read). An
 outside poller, your own program (a script, a cron job, a
 scheduled task, a service), asks chantier which issues are awaited, polls your tracker (Jira,

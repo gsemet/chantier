@@ -1,10 +1,10 @@
-"""`chantier live`: one to four running boards watched live in the terminal, through the server's
-published API (`clients/tui/`), read-only toward the server. A board is the one recorded as running
-for this surface or project, called on the loopback address, or each `--url`; `live` never starts
-one and never writes `server.json`. The one file it writes is `live.json` in the user's chantier
-configuration folder, the two column widths, on a mouse drag's release; it reads it at its start,
-before it connects, and `--once` does neither. It prints through its own console and returns no
-lines."""
+"""Chantier Live (`chantier live`): one to four running boards watched live in the terminal,
+through the Chantier Board's published API (`clients/tui/`), read-only toward the server. A board
+is the one recorded as running for this surface or project, called on the loopback address, or
+each `--url`; `live` never starts one and never writes `board.json`. The one file it writes is
+`live.json` in the user's chantier configuration folder, the two column widths, on a mouse drag's
+release; it reads it at its start, before it connects, and `--once` does neither. It prints
+through its own console and returns no lines."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from chantier.clients.tui.model import Model, merged
 from chantier.clients.tui.ready import ready_height
 from chantier.clients.tui.view import View
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_USAGE, ChantierError
-from chantier.hub import state
+from chantier.forge import state
 
 ONCE_S = 10.0  # `--once` waits this long for the first event of every subscription
 ONCE_W = 120  # `--once`'s width when the terminal says none
@@ -39,7 +39,7 @@ LABELS = "abcd"
 LOOK_S = 0.05  # `--once` looks at what the readers have found this often
 NO_KEY = "--url: the link holds no key (?k=...): give the link the board printed"
 NO_BOARD = (
-    "live: no board runs for this surface: start one with chantier serve (or chantier webui), "
+    "live: no board runs for this surface: start one with chantier board (or chantier web), "
     "or pass --url <link>"
 )
 NO_TERMINAL = "live draws a screen: run it in a terminal, or pass --once for one printed screen"
@@ -59,7 +59,7 @@ def from_link(link: str) -> tuple[str, str]:
 
 def recorded() -> tuple[str, str]:
     """The board recorded as running for this surface or project, on the loopback address."""
-    found = state.live_server(open_projects().home.git_dir)
+    found = state.live_board(open_projects().home.git_dir)
     if found is None:
         raise ChantierError(NO_BOARD, EXIT_EXTERNAL)
     entry, key = found

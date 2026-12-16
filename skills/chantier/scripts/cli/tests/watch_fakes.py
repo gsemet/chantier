@@ -1,4 +1,5 @@
-"""A board for the watcher's tests: `FakeBoard` replaces `hub.feed.Board` whole, so a `Watch`
+"""A board for the watcher's tests: `FakeBoard` replaces `forge reader.feed.Board` whole, so a
+`Watch`
 runs with no server, no process and no sleep. Its feed serves the journal file's lines past the
 cursor it was opened with, each told as the server's `events` topic tells it."""
 
@@ -12,8 +13,8 @@ from chantier import __version__
 from chantier.board.api.topics import _told
 from chantier.clients.tui.link import Event, Linked
 from chantier.core.repo import Repo
-from chantier.hub import journal
-from chantier.hub.feed import Board, Feed, Got
+from chantier.forge import journal
+from chantier.forge.feed import Board, Feed, Got
 
 PID = 4242  # the board's own process, as `server.json` names it
 KEY = "k"
@@ -69,8 +70,10 @@ class JournalFeed:
 class FakeBoard(Board):
     """The recorded server (`running`: its entry, or None), what the probe answers, and what the
     watcher asked of it: the starts, the registrations, the links it opened and the net's reads
-    (`asked`: the clock at each). `prs` is what a read answers (an exception is raised), `hub` the
-    hub's entry (None: none, so stale); `starts` is called at each spawn (to record a server, or
+    (`asked`: the clock at each). `prs` is what a read answers (an exception is raised), `forge
+    reader` the
+    forge reader's entry (None: none, so stale); `starts` is called at each spawn (to record a
+    server, or
     not); the clock moves only by `sleep`."""
 
     def __init__(
@@ -125,7 +128,7 @@ class FakeBoard(Board):
             self.starts(self)
         return PID
 
-    def hub(self, git_dir: Path) -> dict[str, Any] | None:
+    def reader(self, git_dir: Path) -> dict[str, Any] | None:
         return self.hub_entry
 
     def prs(

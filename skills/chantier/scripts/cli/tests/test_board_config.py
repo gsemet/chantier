@@ -18,8 +18,8 @@ from chantier.board.context import Context
 from chantier.board.projects import Projects
 from chantier.board.seats import Seats
 from chantier.core.repo import Repo
-from chantier.hub import journal as forge_journal
-from chantier.hub.schemas import config_text
+from chantier.forge import journal as forge_journal
+from chantier.forge.schemas import config_text
 from chantier.playbook import models
 
 OK, BAD, CONFLICT = 200, 400, 409

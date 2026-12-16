@@ -21,7 +21,7 @@ from chantier.core import clock
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
 from chantier.core.repo import Repo
-from chantier.hub import journal
+from chantier.forge import journal
 
 TTL_S = 10.0
 MERGED_NOT_RECORDED = "merged on the forge, not recorded yet: tell the Chief of Staff"
@@ -285,7 +285,7 @@ def rows_of(
     closed: bool = False,
 ) -> list[dict[str, Any]]:
     """The rows of the CRs `withpr` against the forge's read, with where each merged PR landed:
-    the one function the page and the forge hub both judge with, so they never disagree."""
+    the one function the page and the forge reader both judge with, so they never disagree."""
     found = [(c, _number(c["pr"])) for c in withpr]
     rows = [row_of(c, forge[n], n, branches) for c, n in found if n in forge]
     if closed:

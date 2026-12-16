@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from chantier.hub import state
+from chantier.forge import state
 
-FULL = {"key": "k", "created": "t", "server": {"pid": 1}, "hub": {"pid": 2}}
+FULL = {"key": "k", "created": "t", "board": {"pid": 1}, "forge": {"pid": 2}}
 
 
 def _git(tmp_path: Path, text: str | None) -> Path:
@@ -43,14 +43,14 @@ def test_a_bad_read_never_erases_the_other_entries(
 
 
 def test_the_board_puts_back_its_entry_and_key(tmp_path: Path) -> None:
-    git = _git(tmp_path, json.dumps({"hub": {"pid": 2}}))
-    state.write_server(git, "127.0.0.1", 1, "1", "x")
+    git = _git(tmp_path, json.dumps({"forge": {"pid": 2}}))
+    state.write_board(git, "127.0.0.1", 1, "1", "x")
 
     def lose(data: dict[str, Any]) -> None:
-        data.pop("server")
+        data.pop("board")
         data.pop("key", None)
 
     state.modify(git, lose)
-    state.reassert_server(git, "k")
+    state.reassert_board(git, "k")
     got = state.read(git)
-    assert got["key"] == "k" and got["server"]["port"] == 1 and got["hub"] == {"pid": 2}
+    assert got["key"] == "k" and got["board"]["port"] == 1 and got["forge"] == {"pid": 2}

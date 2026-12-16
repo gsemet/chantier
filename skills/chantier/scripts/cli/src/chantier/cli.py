@@ -55,7 +55,7 @@ from chantier.declare import (
     webui,
 )
 from chantier.near_misses import FOLDS, normalize
-from chantier.writer import lines as writer_lines
+from chantier.plansync import lines as plansync_lines
 
 MAX_LINES = 10
 # The facts of a CR, a list of files, the whole batch, or what the user approves, is useless cut
@@ -152,7 +152,7 @@ _MODULES = (
     sync,
     validate,
     watch,
-    board,  # last: it reuses the server's modules and writes every fold's epilog lines
+    board,  # last: it writes every fold's epilog lines
 )
 HELP_INDENT = 2
 HELP_NAME = 22  # the column of the commands' help texts
@@ -186,22 +186,17 @@ def _entry(name: str, help_: str | None, width: int) -> list[str]:
 
 
 def _grouped(sub: argparse._SubParsersAction) -> str:  # type: ignore[type-arg]
-    """`chantier --help`'s commands, in `GROUPS`' six groups (`board` as its actions), then the
+    """`chantier --help`'s commands, in `GROUPS`' six groups then the
     old names with their new spellings. The subparsers' own list, argparse's one block, is
     emptied: argparse groups no subcommand."""
     helps = {a.dest: a.help for a in sub._choices_actions}
     sub._choices_actions.clear()
-    board_ = sub.choices["board"]._actions  # `next` is a command module here
-    (actions,) = [a for a in board_ if isinstance(a, argparse._SubParsersAction)]
-    inner = {f"board {a.dest}": a.help for a in actions._choices_actions}
     width = shutil.get_terminal_size().columns - 2
     out: list[str] = []
     for title, names in GROUPS:
         out += ["", f"{title}:"]
         for name in names:
-            shown = inner if name == "board" else {name: helps[name]}
-            for each, help_ in shown.items():
-                out += _entry(each, help_, width)
+            out += _entry(name, helps[name], width)
     out += ["", f"{OLD_NAMES}:"]
     pad = max(len(old) for old, _ in FOLDS)
     out += [" " * HELP_INDENT + f"{old.ljust(pad)}  = {new}" for old, new in FOLDS]
@@ -236,7 +231,10 @@ def _one_spelling_of_a_cr(args: argparse.Namespace) -> None:
         args.crs = [normalize_cr(x) for x in args.crs]
 
 
-TAIL = ("next: ", "watch: not running:")  # the last lines a cut and the writer's notes keep last
+TAIL = (
+    "next: ",
+    "watch: not running:",
+)  # the last lines a cut and the planning sync's notes keep last
 
 
 def _tail(lines: list[str]) -> int:
@@ -259,9 +257,10 @@ def cut(lines: list[str]) -> list[str]:
 
 
 def with_notes(lines: list[str]) -> list[str]:
-    """The `writer: <state>: not pushed yet (...)` lines of a command that wrote to a surface,
+    """The `planning sync: <state>: not pushed yet (...)` lines of a command that wrote to a
+    surface,
     before a last `next:` line and a last `watch: not running:` line."""
-    notes = writer_lines.notes()
+    notes = plansync_lines.notes()
     if not notes:
         return lines
     at = len(lines) - _tail(lines)
@@ -290,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     plugin_files.SKILL = args.skill
-    writer_lines.forget()
+    plansync_lines.forget()
     try:
         sent = client.forward(args, argv, parser)
         if sent is not None:  # a profile's server ran it
@@ -303,9 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     full = args.cmd in FULL_OUTPUT or (args.cmd == "order" and args.kind == "qa")  # a prompt
     if not full:
         lines = cut(lines)
-    if args.cmd != "serve":  # its routes write too, and its output is its own
+    if args.cmd != "board":  # its routes write too, and its output is its own
         lines = with_notes(lines)
-    if lines:  # `serve` printed its own lines while it served
+    if lines:  # `board` printed its own lines while it served
         print("\n".join(lines))
     return int(code)
 

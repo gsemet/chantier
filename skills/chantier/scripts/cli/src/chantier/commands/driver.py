@@ -38,8 +38,8 @@ from chantier.core.records import LIVE, BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm
 from chantier.driver_prompt import DriverBlock, driver_row, start_lines
-from chantier.hub import journal
-from chantier.hub.autostart import not_running_line
+from chantier.forge import journal
+from chantier.forge.autostart import not_running_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, done_cr, start_cr
 from chantier.playbook.lines import team_lines, timing_lines

@@ -111,9 +111,9 @@ Copilot `steering_wake` 4m, `cache_ttl` 5m, `ci_reruns` 1; T3 Code `steering_wak
 `ci_reruns` 1. A column's value beats the general one
 within a layer, and a stronger layer beats a weaker one, whatever the key. `chantier playbook`
 prints the result as `timing:` lines; a running batch keeps the timing it opened with. The
-[web board](web-board.md)'s Configuration page has a Timing tab for it.
+[Chantier Web](chantier-web.md)'s Configuration page has a Timing tab for it.
 
-The file's other keys are `prices`, `board` (where [the web board](web-board.md) listens: `host`
+The file's other keys are `prices`, `board` (where [Chantier Web](chantier-web.md) listens: `host`
 and `port`), `specifying` (`parallel`: the most CRs specified at once on the project, 4 by default), `batch` (`slots`: the slots `open` gives a batch when no `--slots` is given, 4 by default), `events` (`wake_every`: a session's watcher tells its events no sooner than this after its start or its last telling, 20 s by default), `ci` (`beside_gate: true`: a CR's CI runs while its local long gate runs; it spends CI
 minutes on every approved round, off by default) and `long_gate` (`parallel`: how many long gates may run at once; `commands`: the long gate's names and their commands, read only from the code repository's root `chantier.yaml`; [your gates](gates.md)). Only the `chantier` CLI reads these files: it refuses an unknown role or key, a model it cannot take on
 that host, and an incomplete price entry, with the line, and turns a model name into an exact
@@ -209,7 +209,7 @@ which `--reset` would remove. No model is named `default`: the command refuses i
 `--reset`. It writes, with the same checks as the board, a single file:
 
 - with an external planning surface, the project's `projects/<name>/chantier.yaml` in the surface,
-  which the surface's writer commits and pushes; it is refused while that writer is not running;
+  which the surface's planning sync commits and pushes; it is refused while that planning sync is not running;
 - with none, the `chantier.yaml` (or `chantier.yml`) at the code repository's root in the main
   checkout, which chantier neither commits nor pushes: commit it yourself, since until it is
   committed the main checkout may not be fast-forwarded after a merge.
@@ -321,7 +321,7 @@ models are not available (an organisation may disable them):
   `gemini-4-neon` and `gpt-6.2-astra` are not in GitHub's tables (accepted as written), and every
   entry after the first starts a generic agent.
 
-The board's Griller runs only the plugin's own agent: its models are yours to set, its agent is not (see [the web board](web-board.md#the-boards-griller)). It runs on Claude Code only, so its T3 Code list has no effect today.
+The board's Griller runs only the plugin's own agent: its models are yours to set, its agent is not (see [Chantier Web](chantier-web.md#the-chantier-boards-griller)). It runs on Claude Code only, so its T3 Code list has no effect today.
 
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`

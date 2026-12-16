@@ -1,5 +1,5 @@
-"""`chantier serve`: the surface server (the web board, the watch of the planning files and the
-forge hub loop in the same process). The options, the key, the start lines and the probe of a
+"""`chantier board`: the Chantier Board (the Chantier Web, the watch of the planning files and the
+forge reader loop in the same process). The options, the key, the start lines and the probe of a
 server already running; `starlette`, `uvicorn` and `watchfiles` load only once the board serves."""
 
 from __future__ import annotations
@@ -52,13 +52,13 @@ from chantier.board.watch_files import FileWatchThread
 from chantier.core import newer_data
 from chantier.core.errors import ChantierError
 from chantier.declare.serve import SHIPPED_UI
-from chantier.hub import lock, state
-from chantier.hub.lines import foreign_build_clause
-from chantier.hub.loop import HubLoop, HubThread
+from chantier.forge import lock, state
+from chantier.forge.lines import foreign_build_clause
+from chantier.forge.loop import ForgeLoop, ForgeThread
+from chantier.plansync import lines as plansync_lines
+from chantier.plansync import record as plansync_record
+from chantier.plansync.loop import PlanSyncLoop, PlanSyncThread
 from chantier.playbook.layers import load_board
-from chantier.writer import lines as writer_lines
-from chantier.writer import record as writer_record
-from chantier.writer.loop import WriterLoop, WriterThread
 
 # the start lines moved to `start_lines`; what other modules and the tests read here stays here
 __all__ = [
@@ -107,20 +107,21 @@ def _holder(host: str, port: int, key: str, served: str) -> str:
     return "another program"
 
 
-def _start_writer(projects: Projects) -> WriterThread | None:
-    """The surface's writer, only when the folder served is an external planning surface: its
-    start line, and its thread. A writer that cannot start (its lock is held by another process)
+def _start_plansync(projects: Projects) -> PlanSyncThread | None:
+    """The planning sync, only when the folder served is an external planning surface: its
+    start line, and its thread. A planning sync that cannot start (its lock is held by another
+    process)
     leaves the board serving, and says why."""
     home = projects.home
     if not home.external:
         return None
-    loop = WriterLoop(home)
+    loop = PlanSyncLoop(home)
     why = loop.start()
     if why:
-        print(f"board: writer not started: {' '.join(why.split())}", flush=True)
+        print(f"board: planning sync not started: {' '.join(why.split())}", flush=True)
         return None
-    print(writer_lines.state_line(writer_record.read(home.git_dir)), flush=True)
-    thread = WriterThread(loop)
+    print(plansync_lines.state_line(plansync_record.read(home.git_dir)), flush=True)
+    thread = PlanSyncThread(loop)
     thread.start()
     return thread
 
@@ -156,13 +157,13 @@ def _watch_files(ctx: Context) -> FileWatchThread:
     for project in ctx.projects.all():
         ctx.settle(project)
     git_dir = ctx.projects.home.git_dir
-    files = FileWatchThread(ctx, lambda mode: state.set_server_files(git_dir, mode))
+    files = FileWatchThread(ctx, lambda mode: state.set_board_files(git_dir, mode))
     files.start()
     return files
 
 
 def _observer(args: argparse.Namespace, loop: PushLoop) -> Callable[[], bool]:
-    """What the forge hub asks before a cycle: a client observes the server, or always with
+    """What the forge reader asks before a cycle: a client observes the server, or always with
     `--forge-always` (a host that cannot run the watcher)."""
     return (lambda: True) if args.forge_always else loop.observed
 
@@ -182,7 +183,7 @@ def _run(
     ctx: Context, sock: socket.socket, files: FileWatchThread, args: argparse.Namespace
 ) -> None:
     """Serve until Ctrl-C, or, for a board started with `--seat`, until its seats leave, or, with
-    `--stop-idle`, after `IDLE_STOP_S` with no client. The forge hub reads only while a client
+    `--stop-idle`, after `IDLE_STOP_S` with no client. The forge reader reads only while a client
     observes, or always with `--forge-always`."""
     projects, stop = ctx.projects, ctx.stop
     assert isinstance(stop, _Stopper)
@@ -190,8 +191,8 @@ def _run(
     ctx.seats.arm(stop)
     loop = ctx.push = PushLoop(ctx)
     observed = _observer(args, loop)
-    hub = HubThread(HubLoop(projects.home, held=ctx.claim), stop, observed)
-    hub.start()
+    forge = ForgeThread(ForgeLoop(projects.home, held=ctx.claim), stop, observed)
+    forge.start()
     git_dir = projects.home.git_dir
     push = PushThread(loop, stop, _each_pass(git_dir, ctx, stop))
     push.start()
@@ -202,7 +203,7 @@ def _run(
     idle = IdleThread(IdleStop(watched, stop, time.monotonic())) if args.stop_idle else None
     if idle is not None:
         idle.start()
-    writer = _start_writer(projects)
+    plansync = _start_plansync(projects)
     try:
         stop.server.run(sockets=[sock])
     except KeyboardInterrupt:
@@ -212,20 +213,20 @@ def _run(
             ctx.griller.stop_all("the board stopped")
         if idle is not None:
             idle.stop()
-        if writer is not None:
-            writer.stop()  # its final cycle, before the server's entry goes
+        if plansync is not None:
+            plansync.stop()  # its final cycle, before the server's entry goes
         files.stop()
         push.stop()
-        hub.stop()
+        forge.stop()
         sock.close()
         with contextlib.suppress(OSError):  # an entry left behind names a dead process
-            state.remove_entry(projects.home.git_dir, state.SERVER, os.getpid())
+            state.remove_entry(projects.home.git_dir, state.BOARD, os.getpid())
 
 
 def _another_version(version: object, pid: object, link: str, stop: str) -> ChantierError:
     return _not_started(
-        f"chantier serve {version} (PID {pid}) already serves this surface at {link}; this is "
-        f"chantier {__version__}: to replace it, stop it ({stop}), then run serve again"
+        f"chantier board {version} (PID {pid}) already serves this surface at {link}; this is "
+        f"chantier {__version__}: to replace it, stop it ({stop}), then run board again"
     )
 
 
@@ -266,7 +267,7 @@ def _answering(projects: Projects, host: str, port: int, key: str) -> tuple[str,
 
 
 def _writing(write: Callable[[], T]) -> T:
-    """A write of `server.json`; a refused one is `board not started: <path>: <reason>`."""
+    """A write of `board.json`; a refused one is `board not started: <path>: <reason>`."""
     try:
         return write()
     except OSError as e:
@@ -312,7 +313,7 @@ def _joined(projects: Projects, args: argparse.Namespace, key: str, won: bool) -
     it; None when none does. A start that did not win the claim waits for the winner's board."""
     host, port, _ = settings(projects.home, args.host, args.port)
     git_dir = projects.home.git_dir
-    run = state.live_entry(git_dir, state.SERVER)
+    run = state.live_entry(git_dir, state.BOARD)
     if run is None and not won:
         run = claim.wait_for_board(git_dir, key)
     there = _recorded(projects, run, key) if run else _answering(projects, host, port, key)
@@ -337,15 +338,16 @@ def board(args: argparse.Namespace) -> list[str]:
     host, port, _ = settings(projects.home, args.host, args.port)
     _migrated(projects, args, host, port)
     key = _writing(lambda: load_or_create(projects.home, args.new_key))
-    held = lock.HubLock(projects.home.git_dir)
-    try:  # the claim: held for the whole life of the serving process (the hub loop keeps it)
+    held = lock.ForgeLock(projects.home.git_dir)
+    # the claim: held for the whole life of the serving process (the forge reader loop keeps it)
+    try:
         return _start(args, projects, key, held, ui)
     finally:
         held.release()
 
 
 def _start(
-    args: argparse.Namespace, projects: Projects, key: str, held: lock.HubLock, ui: Path | None
+    args: argparse.Namespace, projects: Projects, key: str, held: lock.ForgeLock, ui: Path | None
 ) -> list[str]:
     host, port, no_network = settings(projects.home, args.host, args.port)
     git_dir = projects.home.git_dir
@@ -355,6 +357,7 @@ def _start(
     old = take_over_at_start(projects.home, key, held) if args.seat else None
     if (joined := _joined(projects, args, key, held.acquire())) is not None:
         return joined
+    lock.migrate_files(git_dir)  # the claim is won: the older files are renamed
     _writing(lambda: state.check_writable(git_dir))  # a refused write: known before any bind
     sock = _listen(args, projects, host, port, key)
     bound, served = sock.getsockname()[1], projects.served.as_posix()
@@ -363,7 +366,7 @@ def _start(
     files = _watch_files(ctx)  # the mode is known before the start line
     try:
         extra = extra_of(args, files)
-        _writing(lambda: state.write_server(git_dir, host, bound, __version__, served, **extra))
+        _writing(lambda: state.write_board(git_dir, host, bound, __version__, served, **extra))
     except ChantierError:
         files.stop()
         sock.close()

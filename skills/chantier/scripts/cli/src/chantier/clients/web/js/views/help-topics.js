@@ -57,7 +57,7 @@ export const TOPICS = [
   {
     id: 'boards',
     group: 'concepts',
-    doc: 'https://github.com/gsemet/chantier/blob/main/docs/boards.md',
+    doc: 'https://github.com/gsemet/chantier/blob/main/docs/views.md',
   },
   {
     id: 'chief_of_staff',

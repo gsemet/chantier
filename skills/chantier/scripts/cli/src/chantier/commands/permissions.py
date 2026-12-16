@@ -73,8 +73,8 @@ def _settings_rules(
     repo: Repo | None,
 ) -> tuple[dict[str, list[str]], list[str], dict[str, str]]:
     """The `permissions` allow, deny and ask strings of the user's three settings files, the
-    files that could not be read, and the first file each allow rule came from. A file that is
-    absent holds nothing."""
+    files that could not be read, and the files each allow rule came from (joined by ", ").
+    A file that is absent holds nothing."""
     files = [Path.home() / ".claude" / "settings.json"]
     if repo:
         folder = repo.session_checkout().top or repo.session_root
@@ -92,11 +92,8 @@ def _settings_rules(
             permissions = json.loads(read_text(path)).get("permissions", {})
             for kind in rules:
                 rules[kind] += [r for r in permissions.get(kind, []) if isinstance(r, str)]
-            origins |= {
-                r: str(path)
-                for r in permissions.get("allow", [])
-                if isinstance(r, str) and r not in origins
-            }
+            for r in {r for r in permissions.get("allow", []) if isinstance(r, str)}:
+                origins[r] = ", ".join(filter(None, [origins.get(r, ""), str(path)]))
         except (OSError, ValueError, AttributeError):
             unreadable.append(str(path))
     return rules, unreadable, origins
@@ -297,8 +294,22 @@ def _stale(allow: list[str], broad: list[str], dev: bool) -> list[str]:
     return stale
 
 
+_RENAMED = re.compile(r'(chantier(?:\.py)?"?\s+)(?:board\s+)?(serve|webui)\b')
+_RENAMED_TO = {"serve": "board", "webui": "web"}
+
+
+def _renamed(allow: list[str]) -> list[tuple[str, str]]:
+    """The user's own allow rules that name a command chantier renamed (`serve`, `webui`, and
+    the removed `board serve`, `board webui`), each with the rule that replaces it."""
+    found = []
+    for r in dict.fromkeys(allow):
+        if _RENAMED.search(r):
+            found.append((r, _RENAMED.sub(lambda m: m[1] + _RENAMED_TO[m[2]], r)))
+    return found
+
+
 def _advice(rules: dict[str, Any], origins: dict[str, str], mode: str) -> str:
-    """The end of the P10 line for the broad and stale chantier rules; empty with none."""
+    """The end of the P10 line for the broad, stale and renamed chantier rules; empty with none."""
     allow = [r for r in rules["allow"] if _counts_as_allow(r)]
     samples = [fill_sample(s) for s in SAMPLES if s[1] == mode and s[0] == "batch"]
     broad = _broad(allow)
@@ -312,6 +323,14 @@ def _advice(rules: dict[str, Any], origins: dict[str, str], mode: str) -> str:
     if stale:
         named = "; ".join(f"{r} ({origins.get(r, '?')})" for r in stale)
         text += f"; stale chantier rules, remove them by hand: {named}"
+    renamed = _renamed(allow)
+    if renamed:
+        named = "; ".join(f"{r} ({origins.get(r, '?')}) -> {new}" for r, new in renamed)
+        text += (
+            "; renamed commands (`serve` is `board`, `webui` is `web`), the Chief of Staff "
+            "replaces these rules, in each settings file that holds one, on the user's "
+            f"one yes: {named}"
+        )
     return text
 
 

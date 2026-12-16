@@ -1,11 +1,11 @@
-// The CR board: a read-only pane over the planning folder's `STATUS.json`: the project's
+// The Chantier Pane: a read-only pane over the planning folder's `STATUS.json`: the project's
 // `.agents/changes/`, or, in a planning surface, the `projects/<name>/changes/` whose seat or current
 // batch names this session, else one section per project.
 // With a `planning:` pointer in the project's `AGENTS.md`, it reads that project's folder in the surface
 // found above or beside the project's checkout, whose `origin` is the pointer's url.
 // It writes nothing and runs no process but `git rev-parse` and `git remote get-url origin`. Besides the
 // index it reads the project's `AGENTS.md` (the `planning:` line), the seat and batch records, and the git
-// folder's `chantier/server.json`, for the web board's key (the board's links in the Services section);
+// folder's `chantier/board.json`, for the Chantier Web's key (the board's links in the Services section);
 // what it reads there is drawn, never written anywhere. See README.md.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, Register } from 'claude-code'
@@ -21,9 +21,9 @@ import type {
   ChantierSheet,
 } from '../types'
 
-const PANE = 'cr-board'
-const TITLE = 'CR board'
-const COMMAND = 'chantier-board'
+const PANE = 'chantier-pane'
+const TITLE = 'Chantier Pane'
+const COMMAND = 'chantier-pane'
 const ROLE_SKILLS = ['chantier', 'chief-of-staff', 'griller']
 const WHO: Record<string, string> = { 'chief-of-staff': 'the Chief of Staff', griller: 'the Griller' }
 const reloadLine = (role: string) => {
@@ -156,25 +156,40 @@ function perMerged(b: ChantierBatch): number | null {
   return costs.length === 0 ? null : costs.reduce((a, c) => a + c, 0) / costs.length
 }
 
-/** The board's keys, read from the git folder's `chantier/server.json`; both null when it cannot be read or holds none. */
+/** The board's keys, read from the git folder's `chantier/board.json`; both null when it cannot be read or holds none. */
 type BoardKeys = { key: string | null; readKey: string | null }
 
 async function readBoardKeys($: Engine, common: string | null): Promise<BoardKeys> {
   if (common === null) return { key: null, readKey: null }
-  try {
-    const d = (await readJson($, common + '/chantier/server.json')) as { key?: unknown; read_key?: unknown } | null
-    const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
-    return { key: text(d?.key), readKey: text(d?.read_key) }
-  } catch {
-    return { key: null, readKey: null }
+  const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
+  // `board.json`, or the `server.json` an older build wrote when it is the newer of the two (as the CLI
+  // reads it); the other one when the first holds no key.
+  const mtimeOf = async (name: string): Promise<number | null> => {
+    try {
+      return (await $.fs.stat(common + '/chantier/' + name)).mtimeMs
+    } catch {
+      return null
+    }
   }
+  const [fresh, older] = await Promise.all([mtimeOf('board.json'), mtimeOf('server.json')])
+  const names = older !== null && (fresh === null || older > fresh) ? ['server.json', 'board.json'] : ['board.json', 'server.json']
+  for (const name of names) {
+    try {
+      const d = (await readJson($, common + '/chantier/' + name)) as { key?: unknown; read_key?: unknown } | null
+      const key = d === null ? null : text(d.key)
+      if (d !== null && key !== null) return { key, readKey: text(d.read_key) }
+    } catch {
+      // try the next name
+    }
+  }
+  return { key: null, readKey: null }
 }
 
-/** The Services fold's one-word states: the server, and the watcher of the session `sid`. */
-function servicesWords(s: ChantierServices, sid: string | null): { server: string; watcher: string } {
+/** The Services fold's one-word states: the Board, and the watcher of the session `sid`. */
+function servicesWords(s: ChantierServices, sid: string | null): { board: string; watcher: string } {
   const mine = sid !== null && s.watchers.includes(sid)
   return {
-    server: s.server === null ? 'off' : 'running',
+    board: (s.board ?? s.server ?? null) === null ? 'off' : 'running',
     watcher: mine ? 'running' : s.watchers.length > 0 ? 'other session' : 'off',
   }
 }
@@ -384,7 +399,7 @@ async function choose($: Engine, bases: Base[], sid: Sid | null, force: boolean)
   }
 }
 
-// `common` is the git common dir `findRoot` found (where `chantier/server.json` is), null outside a repository.
+// `common` is the git common dir `findRoot` found (where `chantier/board.json` is), null outside a repository.
 type Site = { root: string | null; common: string | null; bases: Base[]; error: string | null; unseated: string | null; sid: Sid | null }
 
 async function findRoot($: Engine): Promise<{ site: Site; kept: Base[] }> {
@@ -1057,7 +1072,7 @@ export const register: Register = on => {
   })
 
   // A skill load records a chantier role skill (the router, the Chief of Staff, a Griller) for the
-  // reload after a compaction and opens nothing: the pane opens on `/chantier-board` only. The
+  // reload after a compaction and opens nothing: the pane opens on `/chantier-pane` only. The
   // prompt is returned unchanged.
   on('skill.prompt', async ($, e, next) => {
     const result = await next(e)
@@ -1082,7 +1097,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
-      description: 'Show or hide the chantier CR board',
+      description: 'Show or hide Chantier Pane',
       immediate: true,
     })
     return next(e)
@@ -1094,14 +1109,14 @@ export const register: Register = on => {
     if (shown) {
       end()
       await $.ui.close({ id: PANE })
-      return { text: 'CR board closed.' }
+      return { text: 'Chantier Pane closed.' }
     }
     const isPlaced = await open($)
     // No detection of the view: a Remote Control view is answered as the host is.
     return {
       text: isPlaced
-        ? 'CR board opened on the machine running this session; a Remote Control view does not show it.'
-        : 'The CR board could not be placed here.',
+        ? 'Chantier Pane opened on the machine running this session; a Remote Control view does not show it.'
+        : 'The Chantier Pane could not be placed here.',
     }
   })
 
@@ -1160,7 +1175,7 @@ export const register: Register = on => {
 
     const root = where.root
     // The board's keys, read again at each drawing (a new key replaces both); only when a server runs.
-    const keys: BoardKeys | null = views.some(v => v.index?.services?.server) ? await readBoardKeys($, where.common) : null
+    const keys: BoardKeys | null = views.some(v => v.index?.services?.board ?? v.index?.services?.server) ? await readBoardKeys($, where.common) : null
     const note = f.note === null ? null : <Text italic>{f.note}</Text>
 
     // The planning folder and the fold-key prefix of the project being drawn: set before each
@@ -1332,39 +1347,40 @@ export const register: Register = on => {
       const mine = where.sid?.id ?? null
       const w = servicesWords(s, mine)
       const ago = minutesSince(s.at, now)
-      const server = s.server
-      const hub = s.hub
-      const writer = s.writer
+      // The new keys, else the ones an older CLI wrote.
+      const board = s.board ?? s.server ?? null
+      const forge = s.forge ?? s.hub ?? null
+      const plansync = s.plansync ?? s.writer ?? null
       const watcher = mine === null && s.watchers.length > 0 ? `running (this session's id cannot be read: ${s.watchers.join(', ')})` : w.watcher === 'running' ? 'running for this session' : w.watcher === 'other session' ? `running for another session (${s.watchers.join(', ')})` : 'not running'
       const links: { name: string; href: string }[] = []
-      if (server !== null) {
-        const addresses = [server.url, ...(server.local_url ? [server.local_url] : [])]
+      if (board !== null) {
+        const addresses = [board.url, ...(board.local_url ? [board.local_url] : [])]
         const withKey = (a: string, k: string | null) => (k === null ? a : `${a}?k=${k}`)
         for (const a of addresses) {
-          const here = a === server.url ? '' : ' on this machine'
+          const here = a === board.url ? '' : ' on this machine'
           links.push({ name: `Private link${here} (reads and acts)`, href: withKey(a, keys?.key ?? null) })
         }
         if (keys?.readKey) {
           for (const a of addresses) {
-            const here = a === server.url ? '' : ' on this machine'
+            const here = a === board.url ? '' : ' on this machine'
             links.push({ name: `Read-only link${here}`, href: withKey(a, keys.readKey) })
           }
         }
       }
-      return Section('services', false, `Services (server ${w.server}, watcher ${w.watcher})`, () => (
+      return Section('services', false, `Services (Board ${w.board}, watcher ${w.watcher})`, () => (
         <Box flexDirection="column" paddingLeft={2}>
           <Text dimColor>{`As of ${ago === null ? 'an unknown time' : `${span(ago)} ago`} (the CLI's snapshot when it wrote this index).`}</Text>
           <Text>
-            {server === null
-              ? 'Server: not running'
-              : `Server: running, PID ${server.pid}, chantier ${server.version}${server.build_note ? `, ${server.build_note}` : ''}, ${server.url}`}
+            {board === null
+              ? 'Board: not running'
+              : `Board: running, PID ${board.pid}, chantier ${board.version}${board.build_note ? `, ${board.build_note}` : ''}, ${board.url}`}
           </Text>
-          <Text>{hub === null ? 'Hub: not running' : `Hub: running, PID ${hub.pid}, chantier ${hub.version}${hub.idle ? ', idle' : ''}`}</Text>
+          <Text>{forge === null ? 'Forge reader: not running' : `Forge reader: running, PID ${forge.pid}, chantier ${forge.version}${forge.idle ? ', idle' : ''}`}</Text>
           <Text>
-            {writer === null ? 'Writer: not running' : `Writer: ${writer.state ?? 'running'}, PID ${writer.pid}${writer.text ? `, ${writer.text}` : ''}`}
+            {plansync === null ? 'Planning sync: not running' : `Planning sync: ${plansync.state ?? 'running'}, PID ${plansync.pid}${plansync.text ? `, ${plansync.text}` : ''}`}
           </Text>
           <Text>{`Watcher: ${watcher}`}</Text>
-          {server !== null && keys !== null && keys.key === null && <Text dimColor>No key could be read from the git folder's chantier/server.json: the links carry none.</Text>}
+          {board !== null && keys !== null && keys.key === null && <Text dimColor>No key could be read from the git folder's chantier/board.json: the links carry none.</Text>}
           {links.map(l => (
             <Box key={'link-' + l.name} flexDirection="row">
               <Text>{l.name + ': '}</Text>

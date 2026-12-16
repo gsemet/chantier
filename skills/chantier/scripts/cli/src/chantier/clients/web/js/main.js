@@ -19,9 +19,9 @@ import { bindScroll, crumbs, notice, stats, title } from './ui/header.js';
 import { show } from './ui/host.js';
 import { bindKeyNotice } from './ui/key-notice.js';
 import { menu, trigger } from './ui/picker.js';
+import { dot, pill } from './ui/plansync.js';
+import { bindPlanSync } from './ui/plansync-events.js';
 import { heard, languageButton, navigation, projectSide } from './ui/sidebar.js';
-import { dot, pill } from './ui/writer.js';
-import { bindWriter } from './ui/writer-events.js';
 import { batchMode } from './views/batch-head.js';
 import { topicIds } from './views/help-topics.js';
 import { ids, overviewIds, projectViewIds } from './views/registry.js';
@@ -33,10 +33,10 @@ function drawFrame(state) {
   paint($('#views-label'), t('nav.views'));
   paint($('#crumbs'), crumbs(state));
   paint($('#side-nav'), navigation(state));
-  paint($('#writer-side'), pill(state));
+  paint($('#plansync-side'), pill(state));
   paint($('#sync-label'), t('nav.sync'));
-  $('#sync-label').hidden = !$('#writer-side').firstElementChild;
-  paint($('#writer-phone'), dot(state));
+  $('#sync-label').hidden = !$('#plansync-side').firstElementChild;
+  paint($('#plansync-phone'), dot(state));
   paint($('#heard'), heard(state));
   paint($('#lang'), languageButton());
   paint($('#lang-phone'), languageButton());
@@ -52,10 +52,10 @@ function drawFrame(state) {
   paintTitle(state);
 }
 
-// The tab's title: "(3) chantier board" while something needs the user.
+// The tab's title: "(3) Chantier Web" while something needs the user.
 function paintTitle(state) {
   const n = inboxCount(state);
-  const text = n ? `(${n}) chantier board` : 'chantier board';
+  const text = n ? `(${n}) Chantier Web` : 'Chantier Web';
   if (document.title !== text) document.title = text;
 }
 
@@ -170,7 +170,7 @@ function listenToFrame() {
   });
   delegate(body, 'click', '[data-new]', () => openNew());
   bindPanel($('#panel'));
-  bindWriter(body);
+  bindPlanSync(body);
   bindKeyNotice(body);
   delegate(body, 'keydown', '[tabindex][data-go], [tabindex][data-project]', (event, el) => {
     if (event.key === 'Enter') el.click();

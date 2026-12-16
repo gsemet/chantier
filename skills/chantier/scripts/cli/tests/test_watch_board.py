@@ -1,4 +1,4 @@
-"""The watcher as a client of the surface server: the seat rule with and without a running board,
+"""The watcher as a client of the Chantier Board: the seat rule with and without a running board,
 the detached start and the board that does not come up, the board's lines it passes on, the link
 lost and opened again from its cursor, the refusals, and the idle end. `FakeBoard` stands for the
 server, so no test starts a process, reaches a socket or sleeps."""
@@ -23,11 +23,11 @@ from chantier.clients.tui.link import KEY, PROTOCOL_KIND, Linked, Refusal, Refus
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
-from chantier.hub import autostart, feed, journal, listening
-from chantier.hub import times as hub_times
-from chantier.hub.watch import END, IDLE, RETRY_S, SILENT_S, Watch
-from chantier.hub.watch_cmd import run
-from chantier.hub.watch_lines import (
+from chantier.forge import autostart, feed, journal, listening
+from chantier.forge import times as forge_times
+from chantier.forge.watch import END, IDLE, RETRY_S, SILENT_S, Watch
+from chantier.forge.watch_cmd import run
+from chantier.forge.watch_lines import (
     BAD_KEY,
     IDLE_END,
     NO_KEY,
@@ -39,7 +39,7 @@ from chantier.hub.watch_lines import (
     SEAT_LINE,
     UNREADABLE_SEAT,
 )
-from chantier.hub.watch_seat import START_S
+from chantier.forge.watch_seat import START_S
 from chantier.plugin_files import cli_command
 
 ME, OTHER, SESSION = "abc-1", "xyz-2", "s-seat"
@@ -122,8 +122,8 @@ def test_the_seat_rule_with_and_without_a_running_board(
     line = f"watch: {found.root.name} from cursor 0 for project"
     line += f", session:{key}" if key != "none" else ""
     if not runs:
-        assert board.spawned == [[*feed.serve_argv(found, SESSION)]]
-        assert board.spawned[0][-4:] == ["serve", "--seat", SESSION, "--stop-idle"]
+        assert board.spawned == [[*feed.board_argv(found, SESSION)]]
+        assert board.spawned[0][-4:] == ["board", "--seat", SESSION, "--stop-idle"]
         line += f"; started the board (PID {PID})"  # the entry's PID, the board's own
     assert start == [line, WATCHES]
 
@@ -178,7 +178,7 @@ def test_a_board_that_does_not_come_up_ends_the_watcher(
     }[start]
     assert (lines, code) == ([expected], 1)
     assert board.now >= START_S if start is not _other_key else board.now == 0.0
-    assert board.spawned == [feed.serve_argv(found, SESSION)] and board.feeds == []
+    assert board.spawned == [feed.board_argv(found, SESSION)] and board.feeds == []
 
 
 @pytest.mark.parametrize(
@@ -255,12 +255,12 @@ def test_a_refusal_a_silent_board_or_a_board_gone_ends_the_watcher(
         assert "(`help board`): for the Chief of Staff" in w.lines(END)[-1]
 
 
-@pytest.mark.parametrize(("times", "end"), [("1:20:100", 100.0), ("1:20", hub_times.IDLE_END_S)])
+@pytest.mark.parametrize(("times", "end"), [("1:20:100", 100.0), ("1:20", forge_times.IDLE_END_S)])
 def test_a_watcher_with_no_event_that_wakes_ends_after_the_idle_end(
     repo: Path, monkeypatch: pytest.MonkeyPatch, times: str, end: float
 ) -> None:
-    monkeypatch.setenv(hub_times.TEST_ENV, times)
-    assert hub_times.idle_end_s() == end
+    monkeypatch.setenv(forge_times.TEST_ENV, times)
+    assert forge_times.idle_end_s() == end
     found = Repo.find()
     w = Watch(found, 0, __version__, board=served(found))
     w.start()
@@ -277,7 +277,7 @@ def test_a_watcher_with_no_event_that_wakes_ends_after_the_idle_end(
 def test_a_listening_project_keeps_its_watcher_past_the_idle_end_until_off(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(hub_times.TEST_ENV, "1:20:100")
+    monkeypatch.setenv(forge_times.TEST_ENV, "1:20:100")
     found = Repo.find()
     listening.write(found, listening.Listening(True, "t", "t"))
     w = Watch(found, 0, __version__, board=served(found))
