@@ -1,5 +1,5 @@
-"""`order hold` and `order unhold`: a live CR, or a ready CR of a stack, kept out of the slots and
-the order, and put back on top."""
+"""`order hold` and `order unhold`: a live CR, a queued CR, or a ready CR of a stack, kept out of
+the slots and the order, and put back on top."""
 
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ def _refuse(cr_id: str, text: str) -> ChantierError:
 
 def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
     """The refusals of `order hold`, in order, nothing written: the release or a fix CR, a CR
-    already held, the status (a ready CR only in a stack), then a ready CR's dependents."""
+    already held, the status (a ready CR only in a stack; a queued one in every mode), then a ready
+    CR's dependents."""
     cr_id = c.id
     if c.kind == "release" or fix_apart(b.record.crs, c):
         raise _refuse(
@@ -42,8 +43,10 @@ def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
             f"is ready in a {mode} batch: a ready CR holds no slot; only a stack holds a ready "
             "CR out of its order",
         )
-    if c.status not in {"working", "ready"}:
-        raise _refuse(cr_id, f"is {c.status}; only a live CR, or a ready CR of a stack, is held")
+    if c.status not in {"working", "ready", "queued"}:
+        raise _refuse(
+            cr_id, f"is {c.status}; only a live or queued CR, or a ready CR of a stack, is held"
+        )
     if c.status == "ready":
         waiting = [x.id for x in b.record.crs if x.status not in ENDED and cr_id in x.after]
         if waiting:
@@ -54,12 +57,28 @@ def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
             )
 
 
+def _hold_queued(w: Word, c: CrEntry) -> list[str]:
+    """A queued CR held: no Driver to stop, no place in the stack to leave. It is out of the order
+    until `order unhold`; the CRs `after` it wait with it."""
+    b, cr_id = w.b, w.cr_id
+    deps = [x.id for x in dependents(b.record.crs, c, b.record.mode)]
+    b.touch(c, held=w.order_id)
+    b.log("hold", cr_id, order=w.order_id)
+    tail = f"; waiting with it: {', '.join(deps)}" if deps else ""
+    return [
+        f"{cr_id} held (order {w.order_id}): queued, out of the order until the user's "
+        f"`order unhold {cr_id}`; no Driver to stop, no `take` for it{tail}"
+    ]
+
+
 def hold(w: Word) -> list[str]:
-    """`order hold <cr>`: a live CR in any mode, or a ready CR of a stack, stays in the batch,
-    outside the slots and the order, until the user's `order unhold`."""
+    """`order hold <cr>`: a live or a queued CR in any mode, or a ready CR of a stack, stays in
+    the batch, outside the slots and the order, until the user's `order unhold`."""
     b, c, cr_id = w.b, target(w), w.cr_id
     mode = b.record.mode
     _check_holdable(b, c, mode)
+    if c.status == "queued":
+        return _hold_queued(w, c)
     live = c.status == "working"
     agent = c.agent
     if live:
@@ -96,8 +115,13 @@ def unhold(w: Word) -> list[str]:
     crs, mode = b.record.crs, b.record.mode
     deps = dependents(crs, c, mode)  # with `held` still set
     c.unset("held")
-    place_on_top(b, c, deps)
+    placed = place_on_top(b, c, deps)
     b.log("unhold", cr_id, order=w.order_id)
+    if c.status == "queued":
+        return [
+            f"{cr_id} unheld (order {w.order_id}): queued again{placed}; takeable once its "
+            "`after` is met (no stack driver to take it, no `--note`)"
+        ]
     if c.status != "blocked":
         return [
             f"{cr_id} back in the stack, on top: the Foreman takes the stack driver to place it"

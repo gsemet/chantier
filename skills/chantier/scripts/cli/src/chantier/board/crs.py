@@ -133,7 +133,7 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
     readiness = ready_word(d, c, repo)
     return {
         "phase": phase_text(c),
-        "next_to_start": c.id == next_to_start(d),
+        "next_to_start": False,  # the CR `takeable` lists first: `cr_rows`
         "held_back": None,  # the sentence on the CR `next_to_start` names: `cr_rows`
         "cr": c.id,
         "title": subject(shown_title(repo.store, c.title, folder)),
@@ -205,9 +205,11 @@ def _by_hand_back(d: BatchRecord, review: dict[str, dict[str, Any]]) -> list[str
 
 def cr_rows(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[dict[str, Any]]:
     """Every CR of the batch, merged and cancelled included, in order."""
+    first = next_to_start(d, events)
     rows = [_row(repo, d, c, events) for c in sorted(d.crs, key=lambda x: x.order)]
-    why = surface_words.take_held_back(repo, d)
+    why = surface_words.take_held_back(repo, d, events)
     for row in rows:
+        row["next_to_start"] = row["cr"] == first
         if row["next_to_start"]:
             row["held_back"] = why
     return rows

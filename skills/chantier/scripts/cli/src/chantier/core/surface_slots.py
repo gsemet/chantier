@@ -141,14 +141,18 @@ def _load(repo: Repo, name: str, d: BatchRecord, events_of: Any) -> Load:
     from chantier.core.records import read_events  # noqa: PLC0415
     from chantier.status.words import next_to_start  # noqa: PLC0415
 
-    ready = (
-        next_to_start(d) if d.status == "running" and not d.closing and rails.slot_free(d) else None
-    )
+    ready = None
     since = d.created or ""
-    if ready:
-        store, folder = events_of
-        takes = [e.t for e in read_events(store, folder) if e.kind == "take"]
-        since = takes[-1] if takes else since
+    open_slot = d.status == "running" and not d.closing and rails.slot_free(d)
+    if open_slot and any(c.status in {"queued", "blocked"} for c in d.crs):
+        store, folder = (
+            events_of  # a blocked CR's way back is in the events, as a queued one's turn
+        )
+        events = read_events(store, folder)
+        ready = next_to_start(d, events)
+        if ready:
+            takes = [e.t for e in events if e.kind == "take"]
+            since = takes[-1] if takes else since
     return Load(name, d.id, len(rails.held(d)), d.slots, ready, since)
 
 

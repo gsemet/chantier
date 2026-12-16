@@ -159,7 +159,8 @@ def handback_blocked(
     """The blocked hand-back; `applied` is the waits its `--wait` added and the lines about them."""
     cr = c.id
     added, outside = applied
-    b.log("handback", cr, result="blocked", note=note)
+    waits = {"waits": [w["id"] for w in added]} if added else {}
+    b.log("handback", cr, result="blocked", note=note, **waits)
     b.touch(c, status="blocked", blocked_reason=note)
     c.clear_phase()
     if added:

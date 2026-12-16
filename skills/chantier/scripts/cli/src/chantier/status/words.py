@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from chantier.core import ended, no_pr
-from chantier.core.records import BatchRecord, CrEntry, round_limit
+from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.releases import over_amount
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
@@ -18,6 +20,7 @@ from chantier.stack_words import (
     held_reason,
     ready_word,
 )
+from chantier.status.takeable import UNHELD, WAIT, Track, ground, tracks_of
 
 ASKING = {"question", "approval", "merge", "fix", "infra", "budget", "refused", "rounds", "waits"}
 
@@ -45,6 +48,8 @@ def _blocked_step(c: CrEntry) -> str:
 
 def step(c: CrEntry) -> str:
     status = c.status
+    if status == "queued" and is_held(c):
+        return "Held"
     if status in {"queued", "ready"}:
         return "Queued" if status == "queued" else "Notify"
     if status == "blocked":
@@ -99,14 +104,64 @@ def can_start(d: BatchRecord) -> bool:
     return slot_free(d) and not over_budget(d)
 
 
-def next_to_start(d: BatchRecord) -> str | None:
-    """The queued CR that `take` would give a slot first, by order: none when the budget is spent
-    or when every queued CR waits. A CR of a release whose own amount is spent is passed over. The
-    Foreman may take another one `take` accepts."""
-    if over_budget(d):
+class Takeable(NamedTuple):
+    """A CR `take` would accept for a free slot, and why."""
+
+    cr: str
+    why: str  # `queued`, or the ground of a cleared CR (`takeable.ROUND`, ...)
+    note: str | None  # the `--note` of its `take`; None for a queued CR
+
+
+def _cleared(d: BatchRecord, c: CrEntry, t: Track) -> Takeable | None:
+    """A blocked CR that can go on, from the record (its status, hold, waits, rounds) and the
+    events (what was granted, cleared or ended since its latest hand-back)."""
+    mine = open_counted(c)
+    last = max((w.get("cleared_at") or "" for w in c.waits), default="")
+    reason = (c.blocked_reason or "").lower()
+    g = ground(
+        t,
+        held=is_held(c),
+        open_waits=len(mine),
+        cleared=bool(last) and last > t.hb_t,
+        unheld=unheld(c),
+        rounds=(c.round, round_limit(d, c)),
+        context=reason.startswith("context:"),
+    )
+    if g is None or over_amount(d, c):
         return None
-    ready = [c for c in d.crs if c.status == "queued" and not waits(d, c) and not over_amount(d, c)]
-    return min(ready, key=lambda c: c.order).id if ready else None
+    note = g.note
+    if g.word == WAIT:
+        waited = [w for w in c.waits if w.get("cleared_at") == last]
+        note = f"wait cleared: {what(waited[-1])}" if waited else note
+    elif g.word == UNHELD:
+        note = f"unhold: {(c.blocked_reason or '').split()[-1]}"
+    return Takeable(c.id, g.word, note)
+
+
+def takeable(d: BatchRecord, events: list[EventRecord]) -> list[Takeable]:
+    """The CRs `take` would accept for a free slot, in order: the cleared blocked CRs first, then
+    the queued ones with every `after` met, each group in batch order. Nothing with the budget
+    spent. A held CR, a parked CR with a wait open and a release's CR with its amount spent are
+    left out. Every reader of "which CR is next" calls this one function."""
+    if over_budget(d):
+        return []
+    tracks = tracks_of(events) if any(c.status == "blocked" for c in d.crs) else {}
+    back: list[Takeable] = []
+    queued: list[Takeable] = []
+    for c in sorted(d.crs, key=lambda x: x.order):
+        if c.status == "queued":
+            if not is_held(c) and not waits(d, c) and not over_amount(d, c):
+                queued.append(Takeable(c.id, "queued", None))
+        elif c.status == "blocked" and (t := _cleared(d, c, tracks.get(c.id) or Track(c.id))):
+            back.append(t)
+    return back + queued
+
+
+def next_to_start(d: BatchRecord, events: list[EventRecord]) -> str | None:
+    """The first CR of `takeable`, none when there is none. The Foreman takes them all, as far as
+    the slots go, the user's priority note first."""
+    found = takeable(d, events)
+    return found[0].cr if found else None
 
 
 _PHASE_WORDS = {"conflict-resolver": "conflict resolver", "pr": "PR", "ci": "CI"}
@@ -115,6 +170,8 @@ _PHASE_WORDS = {"conflict-resolver": "conflict resolver", "pr": "PR", "ci": "CI"
 def _blocked_text(c: CrEntry) -> str | None:
     """A blocked CR's phase: parked (what it waits for), held by the user, to take back (waits
     for the Foreman), waiting for the user, or None when a thing already on its way is awaited."""
+    if c.status == "queued":
+        return f"held (order {c.held})" if is_held(c) else None
     if parked_reason(c):
         mine = open_counted(c)
         return (
@@ -132,7 +189,7 @@ def _blocked_text(c: CrEntry) -> str | None:
 def phase_text(c: CrEntry) -> str | None:
     """The step a CR shows, the text every surface copies: its Driver's recorded step while it
     works, "waits for the user" when it is blocked and nobody else is on it."""
-    if c.status == "blocked":
+    if c.status in {"blocked", "queued"}:
         return _blocked_text(c)
     if c.status != "working" or not c.phase:
         return None
@@ -157,7 +214,7 @@ def icon(c: CrEntry, waiting: list[str], free: bool, ready: str | None = None) -
     CR's icon follows its word (`ready_word`)."""
     status = c.status
     if status == "queued":
-        return "🟠" if waiting or not free else "⚪"
+        return "🔴" if is_held(c) else "🟠" if waiting or not free else "⚪"
     if status == "blocked":
         return "🟠" if waits_on(c) else "🔴"
     if status == "ready":
@@ -180,6 +237,8 @@ def label(
     if c.moved_to():
         state = f"dropped to {c.moved_to()}"
     mark = icon(c, waiting or [], free, ready)
+    if c.status == "queued" and is_held(c):
+        return f"{mark} held (order {c.held})"
     if waiting:
         return f"{mark} {state}, waits for {', '.join(waiting)}"
     if c.status in ENDED | {"queued"}:
@@ -221,6 +280,8 @@ def notify(repo: Repo, d: BatchRecord, c: CrEntry, pr: str) -> tuple[str, str]:
 def no_start(d: BatchRecord, c: CrEntry) -> str:
     """Why a queued CR with nothing to wait for does not start: the budget, the batch's or its
     release's own, else the slots."""
+    if is_held(c):
+        return f"Held by the user (order {c.held})."
     spent = over_budget(d) or over_amount(d, c)
     return "Waiting for the budget." if spent else "Waiting for a free slot."
 

@@ -34,8 +34,8 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-637 raised both by the board-restart topic's lines on an older build's watcher and the
 # restart's packages, and by the Board's names.
 # CR-642 raised both, to the exact size of the cards, by its lines on the surface slots.
-TOPICS_TOTAL = 371_800
-REFERENCES_TOTAL = 703_800
+TOPICS_TOTAL = 372_345
+REFERENCES_TOTAL = 705_814
 
 
 def _run(

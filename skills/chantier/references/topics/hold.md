@@ -1,6 +1,6 @@
 # A held CR
 
-`order hold <cr>` or `order unhold <cr>` (the user's word): a held CR is out of the slots and the order, in every mode.
+`order hold <cr>` or `order unhold <cr>` (the user's word): a held CR, live or queued, is out of the slots and the order, in every mode.
 - Held while ready (stack): `take stack --note "hold <cr>"` (or `unhold <cr>`), then `order done <O-n>`.
 - Held while working: send its Driver `[foreman→driver <cr>] stop hold: <O-n>`; it answers `stopped: held; worktree clean|dirty: <files>`. Then `agents set <cr> - --epoch <n>`, in a stack `take stack --note "hold <cr>"`, `order done <O-n>`; the slot is free only then. Worktree and branch stay.
 - Dependents (`after` it; in a series, those started on it) wait with it until `order unhold` or `order drop`.

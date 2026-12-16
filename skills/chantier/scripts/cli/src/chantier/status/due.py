@@ -29,7 +29,7 @@ from chantier.status.release_due import (
     moved_restacks,
     restacks,
 )
-from chantier.status.words import next_to_start
+from chantier.status.words import Takeable, takeable
 
 
 class Due(NamedTuple):
@@ -60,22 +60,42 @@ def restack_line(d: BatchRecord, cr_id: str, above: list[str]) -> list[str]:
     ]
 
 
+def _take_command(c: CrEntry | None, t: Takeable) -> str:
+    """The first CR's `take` in full, with the `--note` of its ground; an agent still recorded
+    on it (`rails.check_take`) is cleared first."""
+    note = f' --note "{t.note}"' if t.note else ""
+    cmd = f"`take {t.cr}{note} --epoch <n>`"
+    if c is not None and c.agent:
+        return f"first `agents set {t.cr} - --epoch <n>`, then {cmd}"
+    return cmd
+
+
+def _take_item(d: BatchRecord, found: list[Takeable]) -> Due:
+    """The one item that names every takeable CR, with the rule `foreman.md` states."""
+    first = found[0]
+    named = ", ".join(f"{t.cr} (cleared: {t.why})" if t.why != "queued" else t.cr for t in found)
+    doubt = (
+        "in doubt about a dependency, record it (`order after`) and take the next one"
+        if d.steering == "direct"
+        else "in doubt, send `chain <cr> after <cr>: <reason>` and take the next one"
+    )
+    c = next((x for x in d.crs if x.id == first.cr), None)
+    text = (
+        f"a free slot ({len(held(d))} of {d.slots} held): take now, in this order, as far as the "
+        f"slots go: {named} ({_take_command(c, first)}). The user's priority note on a CR goes "
+        f"before this order. Only an unmet `after`, a hold or a park keeps a CR back; {doubt}"
+    )
+    return Due("take", first.cr, text)
+
+
 def _takes(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
-    """A free slot and the CR `take` gives it first; the stack's step when there is one (a `take
-    stack` due, or a note to the running stack driver: `stack_upkeep.step_lines`)."""
+    """A free slot and the CRs `take` gives it, cleared ones first (`words.takeable`), as one
+    item; the stack's step when there is one (a `take stack` due, or a note to the running stack
+    driver: `stack_upkeep.step_lines`), which holds no slot and shows at 0 slots too."""
     out = []
-    first = next_to_start(d) if d.status == "running" and slot_free(d) else None
-    if first and surface_words.take_held_back(repo, d):  # `next` says why, not `take`
-        first = None
-    if first:
-        out.append(
-            Due(
-                "take",
-                first,
-                f"a free slot ({len(held(d))} of {d.slots} held): take {first} "
-                f"(`take {first} --epoch <n>`)",
-            )
-        )
+    found = takeable(d, events) if d.status == "running" and slot_free(d) else []
+    if found and not surface_words.take_held_back(repo, d, events):  # `next` says why, not `take`
+        out.append(_take_item(d, found))
     out += [Due("take", "stack", x) for x in step_lines(d, events)]
     return out
 

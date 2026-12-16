@@ -14,7 +14,7 @@ from conftest import Chantier
 from chantier.commands.orders_merged import check_merged
 from chantier.core.batch import Batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
-from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
 from chantier.stack_parts import stack_top
 from chantier.stack_words import draft_clause, draft_waited, draft_waits
@@ -27,7 +27,7 @@ from chantier.stacks import (
     start_on_for,
     top_cr,
 )
-from chantier.status.words import state_label
+from chantier.status.words import state_label, takeable
 
 PR = "https://github.com/o/r/pull/"
 REPO = cast(Repo, SimpleNamespace(config={"default_branch": "main"}))
@@ -109,6 +109,10 @@ def test_a_held_crs_waits_text_names_the_hold_and_the_way_back() -> None:
     assert WAIT in state_label(REPO, d, held, [])
 
 
+def events_of(r: Repo) -> list[Any]:
+    return read_events(r.store, r.batches)
+
+
 def shown(repo: Path) -> list[str]:
     r = Repo.find()
     d = read_batch(r, resolve_batch(r, None))
@@ -149,10 +153,6 @@ def make_blocked(c: dict[str, Any]) -> None:
     c["status"] = "blocked"
 
 
-def make_queued(c: dict[str, Any]) -> None:
-    c["status"] = "queued"
-
-
 def make_held(c: dict[str, Any]) -> None:
     c["held"] = "O-1"
 
@@ -164,8 +164,10 @@ def make_held(c: dict[str, Any]) -> None:
         (("series", None), "is ready in a series batch: a ready CR holds no slot"),
         (("stack", make_release), "the release CR"),
         (("stack", make_fix), "a fix CR"),
-        (("stack", make_blocked), "is blocked; only a live CR, or a ready CR of a stack, is held"),
-        (("stack", make_queued), "is queued; only a live CR, or a ready CR of a stack, is held"),
+        (
+            ("stack", make_blocked),
+            "is blocked; only a live or queued CR, or a ready CR of a stack, is held",
+        ),
         (("stack", make_held), "is already held (order O-1)"),
         (("stack", "after"), "depends on"),
     ],
@@ -229,6 +231,29 @@ def test_hold_leaves_the_cr_apart_and_unhold_puts_it_back_on_top(
     assert "held" not in back and back["order"] == top + 1
     d = read_batch(r, resolve_batch(r, None))
     assert [x.id for x in chain(d)] == [a, c, b]
+
+
+@pytest.mark.parametrize("mode", ["parallel", "stack"])
+def test_a_queued_cr_is_held_and_unheld_and_never_taken_while_held(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    a, b, _ = open_batch(repo, chantier, monkeypatch, "A", "B", "C", args=("--mode", mode))
+    code, out, err = chantier("order", "hold", b)
+    assert code == 0, err
+    assert any("queued, out of the order" in x and "no `take` for it" in x for x in out)
+    held = record(repo)["crs"][1]
+    assert held["status"] == "queued" and held["held"] == "O-1"
+    r = Repo.find()
+    d = read_batch(r, resolve_batch(r, None))
+    assert [t.cr for t in takeable(d, events_of(r))] == [a, d.crs[2].id]  # not the held one
+    assert state_label(r, d, d.crs[1], []).endswith("held (order O-1)")
+    assert any(x.startswith(f"held: {b} (order O-1), queued") for x in held_lines(d, r))
+    code, _, err = chantier("take", b, "--note", "x", "--epoch", "1")
+    assert code != 0 and "order unhold" in err
+    code, out, err = chantier("order", "unhold", b)
+    assert code == 0 and any("queued again" in x for x in out), err
+    d = read_batch(r, resolve_batch(r, None))
+    assert "held" not in record(repo)["crs"][1] and b in [t.cr for t in takeable(d, events_of(r))]
 
 
 def test_a_held_cr_is_refused_by_stack_out_of_draft_and_take_but_its_draft_is_recorded(

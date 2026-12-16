@@ -15,9 +15,10 @@ from chantier.commands.retro_draft import (
     Point,
     draft_block,
     draft_points,
+    idle_lines,
     window_crs,
 )
-from chantier.core import clock
+from chantier.core import clock, idle_slots, surface_inputs
 from chantier.core.batch import (
     Batch,
     check_epoch,
@@ -64,6 +65,20 @@ def _costs(repo: Repo, d: BatchRecord) -> tuple[dict[str, float] | None, list[st
     return {k: v[1] for k, v in groups.items() if k not in {"foreman", "other"}}, []
 
 
+def _idle(repo: Repo, d: BatchRecord, numbered: Numbered, start: int) -> list[str]:
+    """The `idle slots:` lines of the window: the whole batch's events replayed (the takeable CRs
+    depend on what came before), the episodes cut at the window's start."""
+    events = [e for _, e in numbered]
+    window = [e for n, e in numbered if n > start]
+    from_ = window[0].t if start and window else None
+    try:
+        given = surface_inputs.for_batch(repo, d)
+        found = idle_slots.episodes(d, events, given, clock.now(), from_)
+    except (ChantierError, OSError, ValueError) as e:
+        return [f"idle slots: not read ({e})"]
+    return idle_lines(found)
+
+
 def _has_draft(data: bytes) -> bool:
     return any(line.startswith(OPEN_MARK) for line in data.decode("utf-8", "replace").splitlines())
 
@@ -105,12 +120,16 @@ def retro(args: argparse.Namespace) -> list[str]:
     crs = window_crs(window)
     costs, cost_line = _costs(repo, d)
     points = draft_points(window, costs)
+    facts = _idle(repo, d, numbered, start)
     head = [
         f"retro draft: {batch}, events {start + 1}..{last}, CRs {', '.join(crs) or 'none'} "
         f"({len(points)} points)",
         *cost_line,
+        *facts,
     ]
-    block = draft_block(points, clock.now()[:10], crs, start + 1, last)
+    block = draft_block(
+        points, clock.now()[:10], crs, start + 1, last, facts if args.write else None
+    )
     if args.write:
         return [*head, _write(repo, batch, args.epoch, block, points)]
     return [

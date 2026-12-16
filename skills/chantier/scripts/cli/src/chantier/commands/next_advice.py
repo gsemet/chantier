@@ -48,8 +48,9 @@ def next_(args: argparse.Namespace) -> list[str]:
 def _due_lines(repo: Repo, batch: str, epoch: int) -> list[str]:
     d = read_batch(repo, batch)
     stale_epoch(d.id, d.foreman_epoch, epoch)
-    items = due(repo, d, read_events(repo.store, repo.batch_dir(batch)))
-    held_back = surface_words.take_held_back(repo, d)  # in place of the `take` line
+    events = read_events(repo.store, repo.batch_dir(batch))
+    items = due(repo, d, events)
+    held_back = surface_words.take_held_back(repo, d, events)  # in place of the `take` line
     said = [held_back] if held_back else []
     return [*said, *(f"due: {x.text}" for x in items)] or ["nothing due: wait"]
 
@@ -95,7 +96,7 @@ def chief_view(repo: Repo, batch: str | None) -> list[str]:
     unread = sum(1 for a in d.asks if a.read is None)
     out = [f"asks to carry: {unread} unread (`asks`)" if unread else "asks to carry: none"]
     out += ready_lines(repo, d, events, stopped_agents(repo, d, events)) or ["ready: none"]
-    if held_back := surface_words.take_held_back(repo, d):
+    if held_back := surface_words.take_held_back(repo, d, events):
         out.append(held_back)
     if d.steering == "direct":
         out.append(f"direct mode: you steer: `next --epoch {d.foreman_epoch}` for what is due")

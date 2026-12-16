@@ -89,6 +89,13 @@ STREAM_TOLD = (
 STACK_OVERDUE = "watch: {words}; for the Chief of Staff: {tail}"
 OVERDUE_FOREMAN = "tell the Foreman that a `take stack` is due; ask the owner nothing"
 OVERDUE_DIRECT = "take it yourself (`take stack --epoch <n>`); ask the owner nothing"
+# a slot free for 20 minutes with a CR takeable (`stack_upkeep.idle`), any batch mode
+SLOT_IDLE = "watch: {words}; for the Chief of Staff: {tail}"
+IDLE_FOREMAN = (
+    "tell the Foreman to take them now (`next --epoch`), or to record the dependency first "
+    "(`order after`; `order hold` only on the user's word); ask the owner nothing"
+)
+IDLE_DIRECT = "take it yourself (`take <cr> --epoch <n>`); ask the owner nothing"
 
 
 FOREMAN_NO_SERVER = (

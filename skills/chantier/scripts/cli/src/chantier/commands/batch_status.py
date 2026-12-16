@@ -219,7 +219,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         *(shape(d, events) if args.refresh else []),
         *plansync_lines(repo),
         *_other_batches_lines(repo),
-        *surface_words.status_lines(repo, d),
+        *surface_words.status_lines(repo, d, events),
         *delivery_line(repo, d, events),
     ]
     lines += no_cr_lines(d)

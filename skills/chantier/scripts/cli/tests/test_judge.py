@@ -331,7 +331,9 @@ ON_TOP = [{**x, "stacked": x["pr"][-1] != "3"} for x in THREE]  # CR-1, CR-2 sta
             THREE,
             ([], {}),
             f"next: take stack now: CR-1, CR-2, CR-3 ({PULL}/1, {PULL}/2, {PULL}/3) ready with a "
-            "PR, not stacked yet (`take stack --epoch 1`)",
+            "PR, not stacked yet (`take stack --epoch 1`); it holds no slot: start it now, "
+            "even with every "
+            "slot held",
         ),
         (
             ON_TOP,

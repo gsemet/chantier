@@ -3116,7 +3116,7 @@ def forge_hub(w: World) -> None:
         (fourth / "checkout.yml").write_text("repo: ../../../code2\nworktrees: ../../../wt4\n")
         (fourth / "project.md").write_text(f"# fourth\n\n- Remote: {sw.root / 'origin.git'}\n")
         sw.chantier("init", project="fourth")
-        items = [sw.prepare(f"Hub S{n}", project="fourth") for n in (1, 2)]
+        items = [sw.prepare(f"Hub S{n}", project="fourth") for n in (1, 2, 3)]  # the third stays queued
         _, out = sw.chantier("open", *items, "--mode", "stack", "--direct", "--slots", 2,
                              *FROM_AGENTS_MD, project="fourth")
         s_batch = out[0].split()[1]
@@ -3128,9 +3128,12 @@ def forge_hub(w: World) -> None:
             edit("fourth", cr, status="ready", pr=url(number), pr_draft=False)
         then = (datetime.now(timezone.utc) - timedelta(minutes=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
         with (folder("fourth") / "4-batch" / "events.jsonl").open("a", encoding="utf-8") as f:
-            for cr in s:
+            for cr in s[:2]:
                 f.write(json.dumps({"t": then, "actor": "driver", "kind": "handback", "cr": cr,
                                     "result": "ready"}) + "\n")
+        path4 = folder("fourth") / "4-batch" / "events.jsonl"  # the whole story is 31 minutes old
+        aged = [json.loads(x) for x in path4.read_text(encoding="utf-8").splitlines()]
+        path4.write_text("".join(json.dumps({**x, "t": then}) + "\n" for x in aged), encoding="utf-8")
         sw.chantier("seat", "take", "sess-s", project="fourth")
         sw.chantier("status", expect=None, project="fourth")  # tells the setup's arrivals
         base_s = len(journal("fourth", raw=True))
@@ -3145,13 +3148,21 @@ def forge_hub(w: World) -> None:
               len(late) == 1 and late[0].endswith("; for the Chief of Staff: tell the Foreman that a "
                                                   "`take stack` is due; ask the owner nothing")
               and f"{s[0]}, {s[1]} ({url(950)}, {url(951)})" in late[0] and ws4.p.poll() is None, str(got))
+        idle = [x for x in got if x.startswith("watch: slot idle since ")]
+        check("the same block tells the slot idle, once: the third CR takeable, for the Chief of Staff, "
+              "beside the stack overdue",
+              len(idle) == 1 and idle[0].endswith(f": {s[2]} takeable; for the Chief of Staff: tell the "
+                                                  "Foreman to take them now (`next --epoch`), or to record "
+                                                  "the dependency first (`order after`; `order hold` only "
+                                                  "on the user's word); ask the owner nothing"), str(got))
         again = ws4.line(12)
-        check("it tells it once per CR and run", again is None or "stack overdue" not in again, str(again))
+        check("it tells it once per CR and run",
+              again is None or "stack overdue" not in again and "slot idle" not in again, str(again))
         heard = []
         while (x := wf4.line(2)) is not None:
             heard.append(x)
-        check("the Foreman's watcher prints no stack overdue line",
-              not any("stack overdue" in x for x in heard) and wf4.p.poll() is None, str(heard))
+        check("the Foreman's watcher prints no stack overdue and no slot idle line",
+              not any("stack overdue" in x or "slot idle" in x for x in heard) and wf4.p.poll() is None, str(heard))
         _, out = sw.chantier("status", "--batch", s_batch, project="fourth", expect=None)
         words = late[0].removeprefix("watch: ").split("; for the Chief of Staff:")[0] if late else "?"
         check("`status` prints the same words", words in out, str(out))
@@ -6673,7 +6684,7 @@ def next_advice(w: World) -> None:
     out = advice("--epoch", 1)
     check("`next --epoch` just after `open`, a slot free: one line, it names the first CR's take",
           len(out) == 1 and out[0].startswith("due: a free slot (0 of 1 held)")
-          and out[0].endswith(f"(`take {one} --epoch 1`)"), str(out))
+          and f"(`take {one} --epoch 1`)" in out[0], str(out))
     fm = Foreman(w, epoch=1)
     fm.take(one)
     out = advice("--epoch", 1)
@@ -11241,6 +11252,32 @@ def hold_live(w: World) -> None:
     code, _ = w.chantier("take", a, "--note", "unhold: O-2", "--epoch", 1, expect=None)
     check("`order unhold` and a take bring the held CR back working in a parallel batch",
           code == 0 and w.cr(a)["status"] == "working" and "held" not in w.cr(a), w.last_stderr)
+
+    # 7. a queued CR: held it is out of the order and never taken, unheld it is queued again
+    for mode in ("parallel", "stack"):
+        w.reset()
+        items = [prepare_cr(w, f"Queued hold {mode} {t}")[1] for t in ("a", "b")]
+        w.start(*(str(x) for x in items), "--mode", mode, "--slots", 2, *FROM_AGENTS_MD)
+        w.env["CHANTIER_BATCH"] = w.name
+        a, b = (x["id"] for x in w.batch()["crs"])
+        w.chantier("foreman", "set", f"local_foreman_hq{mode}", "--epoch", 1)
+        code, out = w.chantier("order", "hold", a)
+        check(f"a {mode} batch: `order hold` of a queued CR keeps it queued, held, out of the order",
+              code == 0 and w.cr(a)["status"] == "queued" and w.cr(a)["held"] == "O-1"
+              and any("queued, out of the order" in x and "no `take` for it" in x for x in out), str(out))
+        _, out = w.chantier("next", "--epoch", 1)
+        check(f"a {mode} batch: `next` names the other CR's take and never the held one",
+              any(f"`take {b} " in x for x in out) and not any(f"`take {a} " in x for x in out), str(out))
+        code, _ = w.chantier("take", a, "--epoch", 1, expect=None)
+        check(f"a {mode} batch: `take` of the held queued CR is refused naming `order unhold`",
+              code != 0 and "order unhold" in w.last_stderr, w.last_stderr)
+        code, out = w.chantier("order", "unhold", a)
+        check(f"a {mode} batch: `order unhold` puts it back in the queue, takeable again",
+              code == 0 and w.cr(a)["status"] == "queued" and "held" not in w.cr(a)
+              and any("queued again" in x for x in out), str(out))
+        _, out = w.chantier("next", "--epoch", 1)
+        check(f"a {mode} batch: `next` names both CRs, the first one first",
+              any(f"{a}, {b}" in x for x in out), str(out))
     w.env.pop("CHANTIER_BATCH", None)
 
 

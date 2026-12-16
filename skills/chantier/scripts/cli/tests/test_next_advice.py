@@ -50,7 +50,8 @@ def batch(crs: list[dict[str, Any]], **fields: Any) -> BatchRecord:
     )
 
 
-TAKE = "a free slot (1 of 2 held): take CR-2 (`take CR-2 --epoch 3`)"
+NOW = "a free slot (1 of 2 held): take now, in this order, as far as the slots go: "
+TAKE = f"{NOW}CR-2 (`take CR-2 --epoch 3`)"
 STACK = f"take stack now: CR-1, CR-2 ({PR}, {PR}) ready with a PR, not stacked yet (`take stack"
 LATER_STACK = f"take stack now: CR-2, CR-3 ({PR}, {PR}) ready with a PR, not stacked yet (`take"
 JUDGE = 'CR-1 handed back pr-in-draft, no ask yet (`asks "pr-in-draft CR-1 …"`)'
@@ -354,7 +355,8 @@ def test_next_writes_nothing_and_the_commands_end_with_its_line(leased: Led) -> 
     repo, chantier, (one, two) = leased
     before = snapshot(repo)
     due_lines = chantier.bare("next", "--epoch", 1)[1]
-    assert due_lines == [f"due: a free slot (1 of 2 held): take {two} (`take {two} --epoch 1`)"]
+    assert len(due_lines) == 1
+    assert due_lines[0].startswith(f"due: {NOW}{two} (`take {two} --epoch 1`).")
     assert chantier.bare("next")[0] == chantier.bare("next", one, "--lease", 1)[0] == 0
     assert snapshot(repo) == before
     state = chantier.bare("status", "--since", 0)[1][0]
@@ -373,7 +375,7 @@ def test_order_done_ends_with_the_first_due_item(leased: Led) -> None:  # noqa: 
     out = chantier.bare("next", "--epoch", 1)[1]
     assert len(out) == 2 and out[1].startswith("due: order O-1 note")  # noqa: PLR2004
     out = chantier.bare("order", "done", "O-1", "--epoch", 1)[1]
-    assert out[-1] == f"next: a free slot (1 of 2 held): take {two} (`take {two} --epoch 1`)"
+    assert out[-1].startswith(f"next: {NOW}{two} (`take {two} --epoch 1`).")
 
 
 @pytest.mark.parametrize(

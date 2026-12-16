@@ -1,6 +1,7 @@
 """The watcher's reading of the open batch (`watch.py`): whether a batch is in flight, for its idle
 end, and, for the Chief of Staff's watcher only, whether the project listens to issues (no idle end
-then) and a stack left overdue (`stack_upkeep.overdue`), told once per CR and run. It reads the
+then) and a stack left overdue (`stack_upkeep.overdue`), told once per CR and run, and a slot
+left idle (`stack_upkeep.idle`), told once per episode and run, in any batch mode. It reads the
 record, the events and `issues.json` only: no git, no forge, no journal file, no server; it writes
 nothing and messages no agent."""
 
@@ -14,7 +15,14 @@ from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.forge import batch_prs, listening
 from chantier.forge import times as forge_times
-from chantier.forge.watch_lines import OVERDUE_DIRECT, OVERDUE_FOREMAN, STACK_OVERDUE
+from chantier.forge.watch_lines import (
+    IDLE_DIRECT,
+    IDLE_FOREMAN,
+    OVERDUE_DIRECT,
+    OVERDUE_FOREMAN,
+    SLOT_IDLE,
+    STACK_OVERDUE,
+)
 
 
 class Look:
@@ -26,6 +34,9 @@ class Look:
         self.listening = False  # at that read, the Chief of Staff's watcher of a listening project
         self.flight_at: float | None = None  # the last moment it saw either
         self.told: set[str] = set()  # the CRs this run has told as overdue
+        self.told_idle: set[str] = set()  # the episodes (their start) this run has told as idle
+        self.was_stopped = False  # at the last read, a hold-back or stop kept a slot unfilled
+        self.gone_at: str | None = None  # the moment it saw such a stop gone
         self.held: list[str] = []  # the lines waiting for the next block
 
     def read(self, repo: Repo, now: float, steering: bool) -> bool:
@@ -45,9 +56,32 @@ class Look:
                 self.listening = listening.listening(repo)
             if steering and d is not None:
                 held = self._overdue(repo, d)
+                held = self._idle(repo, d) or held
         if self.in_flight or self.listening:
             self.flight_at = now
         return held
+
+    def _idle(self, repo: Repo, d: BatchRecord) -> bool:
+        """One line for a slot left idle, once per episode; a stop (the surface's hold-back, the
+        budget or an amount) seen gone times `IDLE_MIN` again from then. Any batch mode."""
+        if d.status != "running":
+            self.was_stopped = False
+            return False
+        try:
+            events = records.read_events(repo.store, repo.batches)
+            stop = stack_upkeep.stopped(repo, d, events)
+            if self.was_stopped and not stop:
+                self.gone_at = clock.now()
+            self.was_stopped = stop
+            late = stack_upkeep.idle(repo, d, events, clock.now(), self.gone_at)
+        except (OSError, ValueError, ChantierError):
+            return False
+        if late is None or late[1] in self.told_idle:
+            return False
+        tail = IDLE_DIRECT if d.steering == "direct" else IDLE_FOREMAN
+        self.held.append(SLOT_IDLE.format(words=stack_upkeep.idle_words(*late), tail=tail))
+        self.told_idle.add(late[1])
+        return True
 
     def _overdue(self, repo: Repo, d: BatchRecord) -> bool:
         """One line for every overdue CR when one is not told yet; an unreadable record holds

@@ -221,7 +221,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   not stacked, or one beside a standing stack, with no stack driver recorded (absent with one
   recorded, absent once `stack` marks the CRs, due again for two CRs that become ready after a
   merge; a reminder only), and a `stack overdue: <crs> (<PRs>) ready since <HH:MM>` line once it
-  has been due for 30 minutes (unit: stack) (test: test_stack_due.py::test_a_stack_is_due)
+  has been due for 30 minutes, and a `slot idle since <HH:MM>: <crs> takeable` line once a slot has stood free
+  for 20 minutes with a CR takeable (unit: stack) (test: test_stack_due.py::test_a_stack_is_due)
   (test: test_stack_due.py::test_a_stack_is_overdue_thirty_minutes_after_it_fell_due); with a
   stack driver running, `next --epoch` and `judge` name the note `ready: <crs>` for the CRs it was
   not told of (test:
@@ -263,6 +264,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   and no PR above waits for it to leave draft; `take stack` lists the chain without it
   (unit: stack);
 - `order hold` of a live CR in every batch mode: the CR is blocked and held, its slot is left to the Foreman, `status` prints the `held:` line, `unhold` brings it back blocked (unit: stack) (test: test_hold_live.py::test_a_working_cr_is_held_in_every_mode_and_comes_back_blocked)
+- `order hold` of a queued CR in a parallel and in a stack batch: it stays queued and held, out of the order, `next` never names its take and `take` refuses it naming `order unhold`; `unhold` puts it back, takeable (unit: stack) (test: test_stack_hold.py::test_a_queued_cr_is_held_and_unheld_and_never_taken_while_held)
 - a stack's long-gate waiver (`order waive stack`): a lower CR handed back ready with no gate and
   no `--no-gate` while the top is refused without its own, `handoff` printing the two `gate:`
   lines, `status`, `STATUS.md` and `STATUS.json` showing `waived → CR-k (#n)` and `validates …`,
@@ -557,7 +559,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   - a stack left overdue (CR-554), on a fourth project: a stack batch with two CRs ready with a PR,
     no stack driver and their ready hand-backs 31 minutes old; the Chief of Staff's `watch --stream`
     tells one `watch: stack overdue: ...; for the Chief of Staff: tell the Foreman ...` line in one
-    block and no second, the Foreman's watcher prints none, and `status` prints the same words
+    block and no second, beside one `watch: slot idle since <HH:MM>: <cr> takeable` line for the
+    third CR, left queued with the whole story 31 minutes old; the Foreman's watcher prints neither, and `status` prints the same words
     (unit: surface-board) (test:
     test_watch_stack.py::test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing);
   - the journal is ignored by git (`git check-ignore`), the record (`batch.json`, `events.jsonl`)

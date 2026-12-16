@@ -7,10 +7,12 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass, field
 
+from chantier.core.idle_slots import Episode
 from chantier.core.records import EventRecord
 
 OUTLIER_FACTOR = 2.0  # a CR at this many times the window's median spend is drafted
 MIN_COST_CRS = 3  # fewer CRs give no median worth judging
+MINUTE = 60
 TEXT_CUT, NOTE_CUT, HEAD_CHARS = 160, 120, 7
 KINDS = ("ask", "refusal", "block", "restart", "gate", "cost")
 OPEN_MARK = "<!-- chantier retro draft:"
@@ -174,9 +176,51 @@ def draft_points(numbered: Numbered, costs: dict[str, float] | None = None) -> l
     return sorted(points, key=lambda p: (KINDS.index(p.kind), p.seqs[0] if p.seqs else 0))
 
 
-def draft_block(points: list[Point], day: str, crs: list[str], first: int, last: int) -> str:
-    """The draft block, exactly the bytes `retro draft --write` appends (LF line ends)."""
+def _long(seconds: int) -> str:
+    """`6 h 09`, or `22 min` under an hour."""
+    hours, rest = divmod((seconds + 30) // 60, 60)
+    return f"{hours} h {rest:02d}" if hours else f"{rest} min"
+
+
+def idle_lines(found: list[Episode]) -> list[str]:
+    """The `idle slots:` facts: the total, the part with every slot free, one line per episode of
+    a minute or more; those under a minute are counted in the total and given as a number."""
+    if not found:
+        return ["idle slots: none"]
+    short = sum(1 for e in found if e.seconds() < MINUTE)
+    total = sum(e.seconds() for e in found)
+    free = sum(e.all_free for e in found)
+    n = len(found) - short
+    head = (
+        f"idle slots: {_long(total)}, {_long(free)} of it with every slot free, in "
+        f"{times(n, 'episode')}"
+    )
+    if short:
+        head += f" and {short} under a minute"
+    return [
+        head,
+        *(
+            f"- {e.start[:10]} {e.start[11:16]} UTC, {_long(e.seconds())}: "
+            f"{', '.join(sorted(e.crs))}"
+            for e in found
+            if e.seconds() >= MINUTE
+        ),
+    ]
+
+
+def draft_block(  # noqa: PLR0913, PLR0917 - the facts came after the five
+    points: list[Point],
+    day: str,
+    crs: list[str],
+    first: int,
+    last: int,
+    facts: list[str] | None = None,
+) -> str:
+    """The draft block, exactly the bytes `retro draft --write` appends (LF line ends); `facts`
+    (the idle slots) go before the points, as lines of their own."""
     lines = [OPEN_LINE, f"## Draft: {day}: {', '.join(crs) or 'no CR'}", ""]
+    if facts:
+        lines += [*facts, ""]
     for p in points:
         lines += [f"- [<tag>] {p.problem()}: <long-term fix>", *FIELDS]
     if not points:

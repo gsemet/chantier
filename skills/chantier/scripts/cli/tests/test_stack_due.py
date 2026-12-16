@@ -41,9 +41,10 @@ def named(ids: list[str]) -> str:
     return f"{', '.join(ids)} ({', '.join(PR + i[3:] for i in ids)})"
 
 
+HOLDS_NO_SLOT = "; it holds no slot: start it now, even with every slot held"
 LINE = (
     f"stack: take stack now: CR-1, CR-2 ({PR}1, {PR}2) ready with a PR, not stacked yet "
-    "(`take stack --epoch <n>`)"
+    "(`take stack --epoch <n>`); it holds no slot: start it now, even with every slot held"
 )
 STACKED = {"stacked": True}
 MERGED = {"status": "merged", "stacked": True}
@@ -79,7 +80,7 @@ def test_a_stack_is_due(crs: list[CrEntry], extra: dict[str, Any], due: list[str
     assert [c.id for c in stack_due(d)] == due
     step = [x for x in status_lines(REPO, d, [], T0) if x.startswith("stack: take")]
     line = f"stack: take stack now: {named(due)} ready with a PR, not stacked yet "
-    assert step == ([line + "(`take stack --epoch <n>`)"] if due else [])
+    assert step == ([line + "(`take stack --epoch <n>`)" + HOLDS_NO_SLOT] if due else [])
     assert due != ["CR-1", "CR-2"] or step == [LINE]
 
 

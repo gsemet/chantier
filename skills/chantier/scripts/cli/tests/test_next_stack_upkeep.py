@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from batch_helpers import open_batch
+from conftest import Chantier
 
 from chantier.core.records import AskRecord, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
@@ -39,6 +41,7 @@ OUT = {"stacked": True, "pr_draft": False}
 DRIVER = {"stack_agent": "agent-s"}
 TAKE = ev("take", None, T1, lease=1)
 BESIDE = f"take stack now: CR-3 ({PR}3) ready with a PR, not stacked yet (`take stack --epoch 3`)"
+BESIDE += "; it holds no slot: start it now, even with every slot held"
 NOTE = (
     f"note to the stack driver agent-s: CR-3 ({PR}3) ready with a PR, not stacked yet; send it "
     "the note `ready: CR-3` (`help stack-joins`)"
@@ -55,6 +58,13 @@ def stack_ask(*ids: int) -> AskRecord:
 # (id, the batch's CRs, its fields, the events, the stack's due lines)
 CASES: list[Any] = [
     ("beside a standing stack", [STACKED, STACKED, {}], {}, [back(3, T0)], [BESIDE]),
+    (
+        "every slot held",
+        [STACKED, STACKED, {}, {"status": "working", "pr": None}],
+        {"slots": 1},
+        [back(3, T0)],
+        [BESIDE],
+    ),
     ("note to the driver", [STACKED, STACKED, {}], DRIVER, [TAKE, back(3, T2)], [NOTE]),
     ("held by the driver", [STACKED, STACKED, {}], DRIVER, [back(3, T0), TAKE], []),
     ("all stacked", [STACKED, STACKED, STACKED], {}, [], []),
@@ -96,3 +106,18 @@ def test_a_complete_stack_gets_one_judge_item_not_two(repo: Path) -> None:
     d = batch([OUT, OUT])
     got = [x.text for x in due(Repo.find(), d, [back(1, T0), back(2, T0)]) if x.unit == "stack"]
     assert len(got) == 1 and got[0].startswith("CR-1, CR-2 handed back stack-ready-to-merge")
+
+
+@pytest.mark.parametrize("slots", ["1", "0"])
+def test_take_stack_is_accepted_with_every_slot_held_and_with_none(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, slots: str
+) -> None:
+    one, _ = open_batch(
+        repo, chantier, monkeypatch, "A", "B", args=("--mode", "stack", "--slots", 1)
+    )
+    assert chantier("take", one, "--epoch", 1)[0] == 0  # the one slot is held
+    if slots == "0":
+        assert chantier("order", "slots", "--note", "0")[0] == 0
+    code, out, err = chantier("take", "stack", "--epoch", 1)
+    assert code == 0, err
+    assert any(x.strip().startswith("lease: stack 1 (") for x in out)
