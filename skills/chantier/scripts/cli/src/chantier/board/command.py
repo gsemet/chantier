@@ -58,7 +58,7 @@ from chantier.forge.loop import ForgeLoop, ForgeThread
 from chantier.plansync import lines as plansync_lines
 from chantier.plansync import record as plansync_record
 from chantier.plansync.loop import PlanSyncLoop, PlanSyncThread
-from chantier.playbook.layers import load_board
+from chantier.playbook.layers_key import load_board
 
 # the start lines moved to `start_lines`; what other modules and the tests read here stays here
 __all__ = [

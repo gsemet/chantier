@@ -23,6 +23,7 @@ from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE, sum_unpriced
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.plansync_line import plansync_lines
+from chantier.core import surface_words
 from chantier.core.batch import (
     Batch,
     check_epoch,
@@ -218,6 +219,7 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         *(shape(d, events) if args.refresh else []),
         *plansync_lines(repo),
         *_other_batches_lines(repo),
+        *surface_words.status_lines(repo, d),
         *delivery_line(repo, d, events),
     ]
     lines += no_cr_lines(d)

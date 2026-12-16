@@ -8,6 +8,7 @@ import { html } from '../core/dom.js';
 import { ALL } from '../core/router.js';
 import { shownRecord } from '../model/history.js';
 import { modeWords, noCrYet, STATE_ORDER, steeringWord } from '../model/semantics.js';
+import { reasonOf, surfaceFigure } from '../model/surface-slots.js';
 import { t } from '../model/words.js';
 import { stateIcon } from '../ui/parts.js';
 
@@ -17,6 +18,14 @@ const MODES = ['stack', 'series', 'parallel'];
 const modePill = (batch) => {
   const words = modeWords(batch.mode);
   return html`<span class="mpill" tabindex="0" aria-describedby="mtip">${words.name} · ${steeringWord(batch)}<span class="tip" id="mtip" role="tooltip">${words.text}</span></span>`;
+};
+
+// The surface's figure beside the slots, a pill like the mode's; the server's sentence is its tooltip.
+const surfacePill = (batch) => {
+  const figure = surfaceFigure(batch);
+  if (!figure) return '';
+  const why = reasonOf(batch);
+  return html`<span class="mpill" tabindex="0" aria-describedby="sftip">${figure}${why ? html`<span class="tip" id="sftip" role="tooltip">${why}</span>` : ''}</span>`;
 };
 
 // The three modes; the current one is `on`. It shows the mode and changes nothing. On a live batch
@@ -47,6 +56,7 @@ export function batchMode(state) {
     return html`${record.mode ? modePill(record) : ''}${legend()}${record.mode ? modeSwitch(record) : ''}`;
   const batch = state.data.batch;
   if (!batch) return '';
-  if (noCrYet(batch)) return html`${modePill(batch)}${modeSwitch(batch, true)}`;
-  return html`${modePill(batch)}${legend()}${modeSwitch(batch, true)}`;
+  if (noCrYet(batch))
+    return html`${modePill(batch)}${surfacePill(batch)}${modeSwitch(batch, true)}`;
+  return html`${modePill(batch)}${surfacePill(batch)}${legend()}${modeSwitch(batch, true)}`;
 }

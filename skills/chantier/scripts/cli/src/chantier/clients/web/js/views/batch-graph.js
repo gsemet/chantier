@@ -28,7 +28,7 @@ import { t } from '../model/words.js';
 import { card, cardMark } from '../ui/card.js';
 import { icon } from '../ui/icons.js';
 import { opener } from '../ui/open.js';
-import { nextTag, stateIcon } from '../ui/parts.js';
+import { heldBack, nextTag, stateIcon } from '../ui/parts.js';
 
 const BURST_MS = 10 * 60 * 1000;
 
@@ -81,7 +81,7 @@ const node = (c, batch, now, scope) =>
     attrs: html`data-id="${c.cr}" ${opener(crKey(c), `${scope}node-`)}`,
     top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span>${spark(c, now)}${badge(c)}`,
     title: title(c.title),
-    body: c.phase ? html`<div class="np" title="${t('step')}">${c.phase}</div>` : '',
+    body: html`${c.phase ? html`<div class="np" title="${t('step')}">${c.phase}</div>` : ''}${heldBack(c)}`,
     meta: html`<span>r${roundText(c, batch)}</span>${deps(c)}${prMark(c)}`,
     end: usd(c.cost_usd),
     foot: mergedBand(c, now),

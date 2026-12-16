@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from chantier.core import surface_words
 from chantier.core.clock import age_minutes, now
 from chantier.core.ended import ABANDONED, DONE
 from chantier.core.files import rel_in, subject, title_source
@@ -24,7 +25,6 @@ from chantier.core.records import (
     round_limit,
 )
 from chantier.core.repo import Repo
-from chantier.rails import held
 from chantier.stack_words import delivery_of, ready_word
 from chantier.status.gate import gate_view
 from chantier.status.now_next import now_next
@@ -377,7 +377,7 @@ def dashboard_view(repo: Repo, paths: dict[str, Path]) -> dict[str, Any]:
                 "heartbeat": v["heartbeat"],
                 "heartbeat_stopped": v["heartbeat_stopped"],
                 "orders_pending": v["orders_pending"],
-                "slots": {"taken": len(held(d)), "total": d.slots},
+                "slots": surface_words.slots_view(repo, d),
                 "mode": v["mode"],
                 "crs": [_row(repo, d, c, start, events) for c in active],
                 **batch_figures(repo, d, start),

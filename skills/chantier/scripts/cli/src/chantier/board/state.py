@@ -20,7 +20,7 @@ from chantier.board.forge_kind import forge_of
 from chantier.board.journal import since_rescan
 from chantier.board.needs import needs_you
 from chantier.board.times import timeline
-from chantier.core import batch_records, newer_data
+from chantier.core import batch_records, newer_data, surface_inputs, surface_words
 from chantier.core.batch import apply_batch_settings
 from chantier.core.errors import ChantierError
 from chantier.core.files import subject
@@ -37,7 +37,6 @@ from chantier.core.seat import read_seat
 from chantier.lifecycle.backlog import next_batch
 from chantier.lifecycle.stages import stage_layout
 from chantier.plugin_files import recorded_timing
-from chantier.rails import held
 from chantier.status.views import batch_view, dashboard_view
 
 if TYPE_CHECKING:
@@ -125,10 +124,10 @@ def _batch(repo: Repo, d: BatchRecord, folder: Path, events: list[EventRecord]) 
         "default_branch": repo.config["default_branch"],
         "max_rounds": (d.settings or BatchSettings()).max_rounds,
         "steering_wake_min": steering_wake_min(d),
-        "slots": {"taken": len(held(d)), "total": d.slots},
+        "slots": surface_words.slots_view(repo, d),
         "cost_at": costs[-1] if costs else None,
         "crs": rows,
-        "timeline": timeline(events, d.crs),
+        "timeline": timeline(events, d.crs, surface_inputs.for_batch(repo, d)),
         "merge_order": crs.merge_order(d, rows),
         "stack_lease": crs.lease_view(repo, "stack", d.stack_lease),
     }

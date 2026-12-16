@@ -325,6 +325,12 @@ def read_limits(repo: Repo) -> tuple[dict[str, dict[str, Any]], list[str]]:
     return found or {}, problems
 
 
+def read_surface_limits(repo: Repo) -> limits.SurfaceLimits:
+    """`surface.slots` and `surface.reservation` (see `limits.load_surface`): the surface root's
+    file and the shipped defaults; a project that plans in its own repository has none."""
+    return limits.load_surface(repo, {}, defaults_file())
+
+
 def read_wake_rules(repo: Repo) -> dict[str, Any]:
     """The watcher's wake rules (`events.wake_every`), from the user's files and the shipped
     defaults: `{text, seconds, layer, src, events_problems, other}` (see

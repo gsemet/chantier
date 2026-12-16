@@ -5,7 +5,7 @@ import { post, read } from '../core/api.js';
 // The configuration of a project: { hosts, timing, limits, others, files, problems, writable, file, sha256, batch }.
 export const readConfig = async (project) => (await read('config.get', { project })).data;
 
-// Change the `agent` or `model` of roles, or one of the two limits, in the planning surface's
+// Change the `agent` or `model` of roles, one of the project's limits, or (alone) a surface key, in the planning surface's
 // project file. `changes` is a list of { host, role, key, value } or, for a limit, { key, value }
 // (a null value goes back to the inherited one), `base` the
 // SHA-256 the page was drawn from, `dry` true to judge without writing.

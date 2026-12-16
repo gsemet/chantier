@@ -190,6 +190,8 @@ export default {
   'batch.queued': '{n} queued',
   'batch.queued_next': '{q} · next: {cr}',
   'card.next': 'next to start',
+  'surface.of': 'Surface {running} of {limit}',
+  'surface.above': '{running} running, limit {limit}',
   step: 'Step',
   'batch.blocked': '{n} blocked',
   'batch.review_merged': '{a} to review · {b} merged',

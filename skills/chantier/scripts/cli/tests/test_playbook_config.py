@@ -217,7 +217,7 @@ REFUSALS = [
         2,
         'ci: "beside_gate" is true or false, found "maybe"',
     ),
-    ("an unknown top-level key", "colour: red\n", 1, '"batch", "context", "events" and "issues"'),
+    ("an unknown top-level key", "colour: red\n", 1, '"issues" and "surface"'),
     ("an owner that is not a login", "issues:\n  owner: a b\n", 2, '"owner" is a forge login'),
     ("an interval under 5m", "issues:\n  every: 1m\n", 2, '"every" is <whole number><s|m|h>, 5m'),
     ("an unknown key under issues", "issues:\n  label: x\n", 2, 'issues: unknown key "label"'),

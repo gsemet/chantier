@@ -36,7 +36,11 @@
   external planning surface), as plain JSON and Markdown (among them the project's `issues.json`, written by `issues on|off`, its `issues` entries by `issues assign`, `claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Chief of Staff's, or the issue Griller's on the user's yes) and `sync --posted`, and its `read_at` by the forge reader, never published, every one of these writes under `chantier/issues.lock` in the git folder; and a CR's `work/issue-state.md`, written by `issues sync`), and, through the launcher's `--sync` in
   the dev mode, uv's sync of chantier's own checkout's `.venv`, and the project's `chantier.yaml` in an
   external planning surface's project folder, from the board's Configuration page and from
-  `chantier models set`, and, with no external planning surface, the code repository's root
+  `chantier models set`, and the planning surface's root `chantier.yaml`, which the board's
+  Configuration page writes for its `surface` key alone (`surface.slots`, the limit on the Drivers
+  across the surface, and `surface.reservation`, how long a freed slot waits for its project), with
+  the same reading, checks and writing as the project's file, and which the surface's planning sync
+  publishes, being a published path, and, with no external planning surface, the code repository's root
   `chantier.yaml`, from `chantier models set`, which chantier neither commits nor pushes (through a
   profile, the same file on the Board's machine), and a
   `/chantier:configure` session's own edit of the project's `chantier.yaml`, after the user's yes (an
@@ -53,6 +57,8 @@
   files), rebases and pushes with them the local commits of the surface's branch made by hand, and
   keeps `chantier/board-sync.lock` and `chantier/board-sync.wake` in the git folder,
   `issues.json`'s lock `chantier/issues.lock` there too,
+  the live surface-slot reservations (`chantier/surface-slots.json`, never published, and its lock
+  `chantier/surface-slots.lock` beside it, in the git folder),
   each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per project and session
   that ran a watcher, held while it runs, empty, never removed; a seatless watcher also holds
   `<session>.noseat` beside it, the same way),
@@ -200,10 +206,10 @@
   `forge-journal.jsonl` (planning folder, never published) one line per merge the record does not
   hold, per CI turning red on a PR ready to merge, per PR of that batch that the forge shows in
   conflict with its base (`pr-conflicting@1`) and per wait of that batch's CR that the forge
-  shows met (`wait-cleared@1`), and nothing else; and, while a project's `issues.json` says listening (`chantier issues on`, batch or not), at most once every `issues.every`, it reads that project's GitHub repository (the one `origin` names, read with `git remote get-url`), read-only, with `gh api`: the issues labelled `chantier` changed since its last read and their comments, and appends one `issue-comment@1` line per `/chantier` comment of `issues.owner` it keeps (unedited, written after the listening was turned on, without chantier's hidden marker), writing only `read_at` in `issues.json`; each session's watcher, run for the Chief of Staff's
+  shows met (`wait-cleared@1`), and nothing else (a freed surface slot gives it no duty: it reads and writes nothing for `surface-slot@1`); and, while a project's `issues.json` says listening (`chantier issues on`, batch or not), at most once every `issues.every`, it reads that project's GitHub repository (the one `origin` names, read with `git remote get-url`), read-only, with `gh api`: the issues labelled `chantier` changed since its last read and their comments, and appends one `issue-comment@1` line per `/chantier` comment of `issues.owner` it keeps (unedited, written after the listening was turned on, without chantier's hidden marker), writing only `read_at` in `issues.json`; each session's watcher, run for the Chief of Staff's
   whole session, with or without a batch, or, as the Foreman's watcher, by the session the running or
   paused batch records as its Foreman (it reads only that batch's `merged@1`, `checks-red@1`,
-  `pr-conflicting@1` and `wait-cleared@1` lines), subscribes to the Chantier Board's `events` topic for
+  `pr-conflicting@1`, `wait-cleared@1` and `surface-slot@1` lines), subscribes to the Chantier Board's `events` topic for
   its project (the forge reader's lines, the board's, the planning sync's and an outside poller's `issue@1`
   lines, and a Driver's `msg@1` lines, each addressed to the batch's steering session's own
   watcher), never reads the journal file or the forge, confirms that the process answering its link is the one `board.json` records (a link answered by another PID is no link: it links again from its cursor after a restart, and after 20 s it ends with a line naming both PIDs and the remedy), and starts the Board, detached, when none
@@ -235,7 +241,7 @@
   `sync-*@1` lines and its own lines only, starts a Board only at its launch while a seat of the
   surface names a session, never ends on the seat, and ends after 2 h with nothing to tell, or with
   no link while one does; the
-  forge reader records nothing in a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the Board runs no git but its planning sync's, that read of its forge reader and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function; an outside poller (the user's own program, never
+  forge reader records nothing in a batch, runs no git but the read of a listening project's `origin` URL and messages no agent (the Board runs no git but its planning sync's, that read of its forge reader and that of a command its `cli.run` runs, the batch's end cleanup); every journal line, the CLI commands' included in their own process, goes through the one append function, and a CLI command that frees a surface slot (a hand-back, a `hold`, a `park`, a `cancel`, the end of a CR or of a QA order) appends one `surface-slot@1` line to the `forge-journal.jsonl` of the other project of the same surface that the slot is reserved for, through that same function, and writes nothing else in that project; an outside poller (the user's own program, never
   started by chantier) writes into a project's journal only through `journal add`, only `issue@1`
   lines, and only for an issue a CR's `issue:` line names; each watcher holds a lock of
   its own in the git folder, `chantier/watch-<project>/<session>.lock` (one per project and session

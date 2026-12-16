@@ -10,12 +10,14 @@ no user layer sets has no value: the CLI holds none of its own."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from chantier.core.repo import Repo
 from chantier.playbook import layers
 from chantier.playbook.limits_check import LIMIT_KEYS
+from chantier.playbook.timing_check import parse_duration
 from chantier.playbook.yaml_subset import Node, is_reset
 
 RESET = "reset"
@@ -68,3 +70,42 @@ def load_limits(
     if problems:
         return None, problems
     return limits_from(user, defaults_tree), []
+
+
+@dataclass(frozen=True)
+class SurfaceLimits:
+    """The surface's two settings: `slots` (None: no cap) and `reservation` in seconds (None only
+    with no plugin and no surface value), and the problems found in any layer."""
+
+    slots: int | None = None
+    reservation: int | None = None
+    problems: list[str] = field(default_factory=list)
+
+
+def scalar(tree: Node | None, key: str) -> str | None:
+    """The scalar a layer holds at `surface.<key>`, None for none or a reset."""
+    found = tree.value.get("surface") if tree is not None and tree.kind == "map" else None
+    node = found[1] if found is not None and found[1].kind == "map" else None
+    held_ = node.value.get(key) if node is not None else None
+    leaf = held_[1] if held_ is not None else None
+    if leaf is None or leaf.kind != "scalar" or is_reset(leaf):
+        return None
+    return str(leaf.value)
+
+
+def load_surface(
+    repo: Repo, roles_by_host: dict[str, list[str]], defaults: Path | None
+) -> SurfaceLimits:
+    """`surface.slots` from the surface root's file alone, and `surface.reservation` from it, else
+    from the shipped defaults. A project that plans in its own repository has no surface: none."""
+    defaults_tree, problems = layers.read_defaults(defaults, roles_by_host, only="surface")
+    user, found = layers.read_user(repo, roles_by_host, only="surface")
+    problems += found
+    if problems:
+        return SurfaceLimits(problems=problems)
+    own = next((layer.tree for layer in user if layer.label == "surface"), None)
+    slots = scalar(own, "slots")
+    after = scalar(own, "reservation") or scalar(defaults_tree, "reservation")
+    return SurfaceLimits(
+        int(slots) if slots is not None else None, parse_duration(after) if after else None
+    )

@@ -12,12 +12,14 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.board import journal
+from chantier.commands import surface_told
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.records import read_batch_json
 from chantier.core.repo import Repo
 from chantier.forge import journal as forge_journal
 from chantier.playbook import edit, edit_write
+from chantier.playbook.edit_write import SURFACE_CHANGES
 from chantier.playbook.limits_check import LIMIT_KEYS
 
 APPLIES = "applies at the next batch"  # an agent
@@ -43,6 +45,8 @@ def _word(change: dict[str, Any], view: dict[str, Any]) -> str:
     value = change["value"] if change["value"] is not None else "inherited"
     if isinstance(value, list):
         value = ", ".join(value)
+    if change["key"] in SURFACE_CHANGES:
+        return f"{change['key']} = {value}"
     if "host" not in change:
         held = view["limits"][change["key"]]
         overridden = f", overridden by {held['overridden_by']}" if held["overridden_by"] else ""
@@ -75,6 +79,8 @@ def _shown(value: Any) -> str:
 def _limit_line(key: str, old: Any, new: Any, batch: tuple[str, int] | None) -> str:
     """What happens next for a limit that changed, role-free."""
     move = f"{_shown(old)} -> {_shown(new)}"
+    if key in SURFACE_CHANGES:
+        return f"{key} {move}: from the next take"
     if key == "specifying.parallel":
         return f"specifying {move}: from the next start"
     if key.startswith("context."):
@@ -95,6 +101,8 @@ def _held(view: dict[str, Any], change: dict[str, Any]) -> Any:
     """The effective value the view shows for a change's key (a role's `agent`, `model` or
     `escalation`, or a limit), printable, a list of several joined by ", "; None when nothing
     applies."""
+    if change["key"] in SURFACE_CHANGES:
+        return view["surface"][change["key"].partition(".")[2]]["effective"]
     if "host" not in change:
         return view["limits"][change["key"]]["effective"]
     row: dict[str, Any] = next(
@@ -139,6 +147,18 @@ def _event(key: str, old: Any, new: Any, batch: tuple[str, int] | None) -> dict[
     }
 
 
+def _freed(repo: Repo, moved: list[tuple[str, Any, Any]]) -> list[str]:
+    """A raised `surface.slots` frees slots: the reservations and the `surface-slot@1` line of
+    each project entitled (`surface_told`), the save already written. A failure only warns."""
+    for key, old, new in moved:
+        if key == "surface.slots" and isinstance(old, int) and isinstance(new, int) and new > old:
+            try:
+                return surface_told.freed(repo, new - old, "board (surface.slots raised)", True)
+            except (ChantierError, OSError, ValueError) as e:
+                return [f"warning: the freed slots were not told: {e}"]
+    return []
+
+
 def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
     base, dry = data.get("base_sha256"), data.get("dry_run", False)
     if base is not None and not isinstance(base, str):
@@ -156,6 +176,7 @@ def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
         "sha256": view["sha256"],
     }
     if not dry:
+        surface = data["changes"][0]["key"] in SURFACE_CHANGES  # saved alone: its own file
         words = "; ".join(_word(c, view) for c in data["changes"])
         moved = _config_changes(data["changes"], before, view)
         batch = _open_batch(repo)
@@ -164,11 +185,16 @@ def _put(repo: Repo, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
         if refused:
             body["error"] = forge_journal.skipped(refused)
         body["lines"] = [
-            f"wrote {view['file']}",
-            *(_limit_line(k, o, n, batch) for k, o, n in moved if k in LIMIT_KEYS),
+            f"wrote {view['surface']['file'] if surface else view['file']}",
+            *(
+                _limit_line(k, o, n, batch)
+                for k, o, n in moved
+                if k in LIMIT_KEYS + SURFACE_CHANGES
+            ),
             *_applies(data["changes"]),
             *view["context_warnings"],
         ]
+        body["lines"] += _freed(repo, moved)
         body["journal"] = [journal.record(repo, "config", [], words)]
     return body, 200
 

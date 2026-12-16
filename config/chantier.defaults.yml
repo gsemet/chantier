@@ -213,3 +213,8 @@ issues:
   owner: ~        # the forge login whose comments trigger; none: the listening cannot be turned on
   every: 30m      # how often the forge reader reads the labelled issues while it listens
   budget: 5       # USD: what an issue's Griller sessions may spend before the user's yes (help issues)
+
+# The cap on the Drivers running at once across a whole planning surface. Only the surface root's
+# chantier.yaml sets `slots` (not set: no cap); a project's file is refused.
+surface:
+  reservation: 3m   # how long a freed surface slot waits for the project it is reserved for

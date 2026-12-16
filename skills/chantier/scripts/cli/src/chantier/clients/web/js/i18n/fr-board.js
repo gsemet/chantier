@@ -85,6 +85,17 @@ export default {
   'config.limits.unset': 'non défini',
   'config.limits.overridden':
     "écrasé par {path} : un enregistrement ici ne change rien tant que cette ligne n'est pas retirée",
+  'config.surface.title': 'Toute la surface',
+  'config.surface.text':
+    'Ces deux limites couvrent tous les projets de la surface de planification, pas ce projet seul. Elles sont enregistrées dans le fichier propre à la surface, {file}, à part des autres changements.',
+  'config.surface.slots': 'Drivers en même temps sur la surface',
+  'config.surface.slots.text':
+    "le plus de Drivers actifs en même temps sur tous les projets de la surface ; non défini : pas de plafond. Une limite abaissée n'arrête rien ; elle joue dès la prochaine prise",
+  'config.surface.reservation': "Réservation d'une place libérée",
+  'config.surface.reservation.text':
+    'combien de temps une place libérée de la surface attend le projet pour qui elle est réservée, par exemple 3m (1 minute ou plus)',
+  'config.surface.save': 'Enregistrer la surface',
+  'config.surface.cancel': 'Annuler',
   'config.limits.unreadable':
     'Les limites sont illisibles : les valeurs par défaut livrées sont absentes.',
   'config.leg_default': 'défaut livré',

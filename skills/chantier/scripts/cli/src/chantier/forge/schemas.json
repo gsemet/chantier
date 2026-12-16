@@ -429,6 +429,41 @@
     "title": "PrConflicting1",
     "type": "object"
   },
+  "surface-slot@1": {
+    "additionalProperties": false,
+    "properties": {
+      "batch": {
+        "title": "Batch",
+        "type": "string"
+      },
+      "cr": {
+        "pattern": "^CR-[0-9]+$",
+        "title": "Cr",
+        "type": "string"
+      },
+      "from": {
+        "title": "From",
+        "type": "string"
+      },
+      "project": {
+        "title": "Project",
+        "type": "string"
+      },
+      "until": {
+        "title": "Until",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project",
+      "batch",
+      "cr",
+      "until",
+      "from"
+    ],
+    "title": "SurfaceSlot1",
+    "type": "object"
+  },
   "sync-blocked@1": {
     "additionalProperties": false,
     "properties": {

@@ -13,7 +13,7 @@ from chantier.core.files import write_bytes
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import changes_lock
 from chantier.playbook import config, edit, edit_text, layers
-from chantier.playbook.edit import KEYS, LABELS, PROJECT_LABEL, Target
+from chantier.playbook.edit import KEYS, LABELS, PROJECT_LABEL, SURFACE_LABEL, Target
 from chantier.playbook.limits_check import LIMIT_KEYS
 from chantier.playbook.yaml_subset import Node
 from chantier.plugin_files import HOSTS, _by_host
@@ -24,6 +24,11 @@ DEFAULT_TEXT = (
     "(the key is removed from the file)"
 )
 LISTED = ("model", "escalation")  # the keys whose value may be a list
+SURFACE_CHANGES = ("surface.slots", "surface.reservation")  # the keys of the surface group
+SURFACE_ALONE = (
+    "surface.slots and surface.reservation are written in the surface root's file: "
+    "save them alone, apart from the other changes"
+)
 
 
 @dataclass
@@ -57,7 +62,11 @@ def _value_shape(one: dict[str, Any]) -> None:
 def _one(one: object) -> None:
     if not isinstance(one, dict):
         raise ChantierError("each change is {host, role, key, value} or {key, value}", EXIT_USAGE)
-    if "host" not in one and "role" not in one and one.get("key") in LIMIT_KEYS:
+    if (
+        "host" not in one
+        and "role" not in one
+        and one.get("key") in (*LIMIT_KEYS, *SURFACE_CHANGES)
+    ):
         _limit_one(one)
         return
     if one.get("host") not in HOSTS:
@@ -81,6 +90,10 @@ def _shape(changes: object) -> list[dict[str, Any]]:
         )
     for one in changes:
         _one(one)
+    if any(one.get("key") in SURFACE_CHANGES for one in changes) and not all(
+        one.get("key") in SURFACE_CHANGES for one in changes
+    ):
+        raise ChantierError(SURFACE_ALONE, EXIT_USAGE)
     values = [v for one in changes for v in _entries(one.get("value"))]
     if "default" in values:
         raise ChantierError(DEFAULT_TEXT, EXIT_PRECONDITION)
@@ -171,11 +184,15 @@ def edit_surface_file(
 ) -> dict[str, Any]:
     """Set (a text, or a model list) or remove (None) each role's `agent`, `model` or
     `escalation` for a host, or a limit (`LIMIT_KEYS`: a whole number), in the surface's project
-    file, and return the view it then gives. Refuses, writing nothing, with a reason: no surface,
+    file (a surface key, `SURFACE_CHANGES`, in the surface root's file instead, by itself), and
+    return the view it then gives. Refuses, writing nothing, with a reason: no surface,
     a file changed since read, both file names, a value the checks refuse (the problem lines, the
     file, the new text's line numbers). With `dry_run` it writes nothing."""
     wanted = _shape(changes)
-    target = _refuse_early(edit._writable(repo))
+    surface = wanted[0]["key"] in SURFACE_CHANGES
+    target = _refuse_early(edit.surface_target(repo) if surface else edit._writable(repo))
+    if surface and target.label != SURFACE_LABEL:
+        raise ChantierError(READ_ONLY, EXIT_PRECONDITION)
     if not dry_run:
         repo.check_publish([], config=True)
     return _edit(repo, target, wanted, (True, base_sha256), dry_run).view

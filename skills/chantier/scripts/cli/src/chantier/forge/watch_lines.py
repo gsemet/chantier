@@ -163,8 +163,15 @@ SEATLESS_TYPES = ("sync-conflict@1", "sync-blocked@1", "sync-late@1", "sync-resu
 
 
 # the lines the Foreman acts on: the forge's merges, red CI, conflicts and waits met, and its
-# Drivers' messages
-FOREMAN_TYPES = ("merged@1", "checks-red@1", "pr-conflicting@1", "wait-cleared@1", "msg@1")
+# Drivers' messages, and a surface slot reserved for the project
+FOREMAN_TYPES = (
+    "merged@1",
+    "checks-red@1",
+    "pr-conflicting@1",
+    "wait-cleared@1",
+    "msg@1",
+    "surface-slot@1",
+)
 
 
 class Ended(Exception):

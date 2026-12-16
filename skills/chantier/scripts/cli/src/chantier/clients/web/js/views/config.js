@@ -12,6 +12,7 @@ import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
 import { limitChange, limitsTab, mineOf } from './config-limits.js';
 import { clearAdders, listCell, listChange, mine, modelLabel } from './config-models.js';
+import { surfaceChange, surfaceGroup } from './config-surface.js';
 import { tabAddress, tabOf, tabs, timingTab } from './config-timing.js';
 
 const local = {
@@ -21,6 +22,7 @@ const local = {
   lines: [],
   saved: [],
   failed: false,
+  surface: null, // the surface change judged and not yet saved
   tab: 'models',
 };
 
@@ -134,11 +136,31 @@ export function render(state = snapshot()) {
   if (local.tab === 'timing')
     return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${timingTab(view)}</div>`;
   if (local.tab === 'limits')
-    return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions(readOnly)}${limitsTab(editable)}</div>`;
+    return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions(readOnly)}${limitsTab(editable)}${surfaceGroup(editable, local.surface)}</div>`;
   const blocks = Object.entries(view.hosts).map(([id, host]) =>
     hostBlock(id, host, editable.writable),
   );
   return html`<div class="config" data-key="config">${tabs(local.tab)}${banner(view)}${actions(readOnly)}${blocks}${others(view)}</div>`;
+}
+
+// The surface group is judged and saved alone, against the surface root file's own hash.
+async function judgeSurface(root, change) {
+  const res = await changeConfig(local.project, [change], local.view.surface.sha256, true);
+  local.saved = [];
+  local.surface = res.ok && res.data?.ok ? change : null;
+  local.lines = local.surface ? [] : refusal(res);
+  if (isStale(res)) local.view = await readConfig(local.project);
+  redraw(root);
+}
+
+async function saveSurface(root) {
+  const res = await changeConfig(local.project, [local.surface], local.view.surface.sha256, false);
+  const done = res.ok && res.data?.ok;
+  if (done || isStale(res)) local.surface = null;
+  local.lines = done ? [] : refusal(res);
+  local.saved = done ? res.data.lines : [];
+  if (done || isStale(res)) local.view = await readConfig(local.project);
+  redraw(root);
 }
 
 // The answer of a refused write: the board's text, or its status when it said nothing.
@@ -215,6 +237,7 @@ function change(root, el) {
 
 export function mount(root, state) {
   local.pending = [];
+  local.surface = null;
   local.lines = [];
   local.saved = [];
   local.view = null;
@@ -235,6 +258,16 @@ export function mount(root, state) {
     delegate(root, 'click', '[data-inherit]', (_, el) =>
       judge(root, limitChange(el.dataset.inherit, '')),
     ),
+    delegate(root, 'change', '[data-surface]', (_, el) =>
+      judgeSurface(root, surfaceChange(el.dataset.surface, el.value)),
+    ),
+    delegate(root, 'click', '[data-surface-save]', () => saveSurface(root)),
+    delegate(root, 'click', '[data-surface-cancel]', async () => {
+      local.surface = null;
+      local.lines = [];
+      local.view = await readConfig(local.project);
+      redraw(root);
+    }),
     delegate(root, 'click', '[data-tab]', (_, el) => {
       local.tab = el.dataset.tab;
       history.replaceState(null, '', tabAddress(local.tab));

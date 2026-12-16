@@ -329,7 +329,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
             brief = b.dir / "brief.md"
             told = _open_crs(b, args, release)
             brief.write_text(_brief_text(b, args, host, release), encoding="utf-8")
-            b.log("open", None, crs=[c.id for c in b.record.crs])
+            b.log("open", None, crs=[c.id for c in b.record.crs], slots=b.record.slots)
             if not b.record.crs:
                 record_born_paused(b)
     warned = context_warnings(limits, host, team)  # never blocking: after the `next:` line

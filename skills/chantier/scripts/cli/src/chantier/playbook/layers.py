@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.core.repo import Repo
-from chantier.playbook import config, defaults_check, effort, escalation
+from chantier.playbook import config, defaults_check, effort, escalation, surface_check
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
 from chantier.skill_roles import sessions_of
@@ -91,17 +91,26 @@ def read_text(
 
 
 def read_defaults(
-    defaults: Path | None, roles_by_host: dict[str, list[str]]
+    defaults: Path | None, roles_by_host: dict[str, list[str]], only: str | None = None
 ) -> tuple[Node | None, list[str]]:
-    """The plugin's shipped defaults (None with no plugin), and the problems found in them."""
+    """The plugin's shipped defaults (None with no plugin), and the problems found in them. With
+    `only`, that key alone is checked, and only its own lacks count."""
     if defaults is None:
         return None, []
     if not defaults.is_file():
         return None, [f"{DEFAULTS_DISPLAY}: the plugin's defaults file is missing"]
     read = config.read_tree(defaults, DEFAULTS_DISPLAY)
-    tree, problems = _checked(read, DEFAULTS_DISPLAY, "defaults", roles_by_host, None)
-    if tree is not None and (lacking := defaults_check.lacking(tree)):
-        return None, [f"{DEFAULTS_DISPLAY}:1: {m}" for m in lacking]
+    tree, problems = _checked(read, DEFAULTS_DISPLAY, "defaults", roles_by_host, only)
+    if tree is not None:
+        lacking = (
+            defaults_check.lacking(tree)
+            if only is None
+            else surface_check.missing(tree)
+            if only == "surface"
+            else []
+        )
+        if lacking:
+            return None, [f"{DEFAULTS_DISPLAY}:1: {m}" for m in lacking]
     return tree, problems
 
 
@@ -149,7 +158,14 @@ def read_user(
         if not found:
             continue
         shown = display(repo, found[0])
-        tree, bad = _checked(config.read_tree(found[0], shown), shown, label, roles_by_host, only)
+        read = config.read_tree(found[0], shown)
+        if label != "surface" and only in (None, "surface"):  # the key is the surface root's own
+            root = display(repo, repo.surface_root / config.FILE) if repo.external else None
+            refused = surface_check.misplaced(read[0], shown, Path(root) if root else None)
+            if refused:
+                problems += refused
+                continue
+        tree, bad = _checked(read, shown, label, roles_by_host, only)
         problems += bad
         if tree is not None:
             layers.append(Layer(label, found[0], shown, tree))
@@ -378,19 +394,3 @@ def _labels(
     if out.get("ci"):
         labels["ci"] = merged.tree.value["ci"][1].value["beside_gate"][1].layer
     return labels
-
-
-def read_key(repo: Repo, key: str) -> tuple[dict[str, Any], list[str]]:
-    """One key of the merged user layers (`board`, `long_gate`), for the commands that need no
-    plugin: the other keys, the roles among them, are `playbook`'s to judge."""
-    layers, problems = read_user(repo, {}, only=key)
-    if problems or not layers:
-        return {}, problems
-    found = config.typed(merge(layers).tree, _sink(problems, "the merged configuration"), only=key)
-    return found, problems
-
-
-def load_board(repo: Repo) -> tuple[dict[str, Any], list[str]]:
-    """The `board` key alone, for `chantier board`: `({}, [])` when there is none."""
-    found, problems = read_key(repo, "board")
-    return found.get("board", {}), problems
