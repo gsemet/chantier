@@ -103,6 +103,39 @@
   overflow-y: auto;
 }
 
+/* The scroll shadow, the Batch Kanban only: ui/shade.js sets `data-shade` on a body ("off", "top",
+   "end" or "top end"), and nothing is drawn without it (Triage's columns have none). Two sticky
+   pseudo-elements stay at the scrolling part's edges, over the cards; their negative margins take
+   back their height and the gap, so they add nothing to the scroll length and move no card. They
+   take no pointer event and say nothing to a screen reader (generated, empty). */
+.column-body[data-shade]::before,
+.column-body[data-shade]::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  height: var(--shade-size);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.column-body[data-shade]::before {
+  top: 0;
+  margin-bottom: calc(-1 * (var(--shade-size) + var(--space-2)));
+  background: linear-gradient(to bottom, var(--shadow-scroll), transparent);
+}
+
+.column-body[data-shade]::after {
+  bottom: 0;
+  margin-top: calc(-1 * (var(--shade-size) + var(--space-2)));
+  background: linear-gradient(to top, var(--shadow-scroll), transparent);
+}
+
+.column-body[data-shade~="top"]::before,
+.column-body[data-shade~="end"]::after {
+  opacity: 1;
+}
+
 /* the body scrolls; its cards keep their full height rather than shrink to fit it */
 .column-body > * {
   flex: none;
