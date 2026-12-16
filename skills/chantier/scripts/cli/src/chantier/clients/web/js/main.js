@@ -61,7 +61,6 @@ function drawSide(state, folded) {
   paint(fold, foldButton());
   fold.title = foldLabel(folded);
   fold.setAttribute('aria-label', foldLabel(folded));
-  fold.setAttribute('aria-pressed', String(folded));
 }
 
 function drawFrame(state) {
