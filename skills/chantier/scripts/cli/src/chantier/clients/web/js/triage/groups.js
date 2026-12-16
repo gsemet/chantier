@@ -2,7 +2,7 @@
 // moves the members to the first item's column, then names them. Each call goes through `run`.
 import { groupItems, moveGroup, ungroup } from '../api/backlog.js';
 import { snapshot } from '../core/store.js';
-import { columnOf, findItem, groupNames, membersOf } from '../model/triage.js';
+import { dropWrites, findItem, groupNames, membersOf } from '../model/triage.js';
 import { t } from '../model/words.js';
 import { showDialog } from '../ui/dialog.js';
 import { clearSelection, run } from './actions.js';
@@ -41,7 +41,7 @@ export function joinGroup(slug, name) {
 
 export function moveWhole(name, to) {
   const [first] = slugsOf(name);
-  if (!first || columnOf(backlog(), first) === to) return null;
+  if (!first || !dropWrites(backlog(), first, to)) return null;
   return run(slugsOf(name), () => moveGroup(project(), name, to));
 }
 

@@ -22,7 +22,6 @@ from chantier.hub.board_text import board_text
 from chantier.store import FolderStore
 
 OK = HTTPStatus.OK
-CONFLICT = HTTPStatus.CONFLICT
 MARK = Path("work") / "running-batch"
 WEB = PLUGIN_ROOT / "skills/chantier/scripts/cli/src/chantier/clients/web"
 
@@ -40,22 +39,26 @@ def where(repo: Path, slug: str) -> Path:
     return next(p for p in changes(repo).rglob(slug) if p.is_dir() and "4-batch" not in str(p))
 
 
-def grilled(repo: Path, chantier: Chantier, title: str, spec: bool = True) -> Path:
-    """A CR in the inbox: with `work/specifying` (spec False) or a specification (spec True)."""
+def grilled(repo: Path, chantier: Chantier, title: str, stage: str = "spec") -> Path:
+    """A CR in the inbox at a stage of its grill: a specification (`spec`), `work/specifying`
+    (`specifying`), answers only (`answers`) or nothing at all (`raw`)."""
     folder = prepared(repo, chantier, title)
-    if not spec:
+    if stage != "spec":
         (folder / "03-change-spec.md").unlink()
+    if stage == "specifying":
         (folder / "work").mkdir(exist_ok=True)
         (folder / "work" / "specifying").write_text("", encoding="utf-8")
+    if stage == "answers":
+        (folder / "02-answers.md").write_text("# Answers\n", encoding="utf-8")
     return folder
 
 
-@pytest.mark.parametrize("case", ["marked", "again", "paused", "group-one"])
+@pytest.mark.parametrize("case", ["marked", "again", "paused", "group-one", "raw", "answers"])
 def test_a_drop_with_an_open_batch_writes_the_mark(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     batch = open_bare(repo, chantier, monkeypatch)
-    folder = grilled(repo, chantier, "Lane")
+    folder = grilled(repo, chantier, "Lane", case if case in ("raw", "answers") else "spec")
     slug = folder.name
     if case == "group-one":
         write_api._group(Repo.find(), {"items": [slug], "name": "g"})
@@ -71,9 +74,7 @@ def test_a_drop_with_an_open_batch_writes_the_mark(
         assert json.loads((folder / "summary.json").read_text("utf-8")).get("group") is None
 
 
-@pytest.mark.parametrize(
-    "case", ["not-grilled", "ready", "group-ready", "no-batch", "closed-batch"]
-)
+@pytest.mark.parametrize("case", ["ready", "group-ready", "no-batch", "closed-batch"])
 def test_a_drop_that_marks_nothing(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
@@ -82,10 +83,7 @@ def test_a_drop_that_marks_nothing(
     if case == "closed-batch":  # the batch's folder is gone once it is closed: no open batch
         open_bare(repo, chantier, monkeypatch)
         (changes(repo) / "4-batch" / "batch.json").unlink()
-    folder = grilled(repo, chantier, "Lane", spec=case != "not-grilled")
-    if case == "not-grilled":
-        (folder / "work" / "specifying").unlink()
-        (folder / "02-answers.md").write_text("# Answers\n", encoding="utf-8")
+    folder = grilled(repo, chantier, "Lane")
     slug = folder.name
     if case in ("ready", "group-ready"):
         chantier("triage", str(folder), "--ready")
@@ -95,10 +93,7 @@ def test_a_drop_that_marks_nothing(
     after = where(repo, slug)
     written = [e for e in lines(repo) if e["action"] != "group"]
     assert not (after / MARK).exists()
-    if case == "not-grilled":
-        assert status == CONFLICT and "the grill is not finished" in body["error"]
-        assert written == []
-    elif case in ("no-batch", "closed-batch"):
+    if case in ("no-batch", "closed-batch"):
         assert status == OK and after.parent.name == "3-ready"
         assert body["lines"] == [f"{slug} → 3-ready (no running batch)"]
         assert written[-1]["action"] == "move"
@@ -220,8 +215,9 @@ def test_the_shipped_files_name_the_lane() -> None:
     )
     assert "TARGETS.map" in web["triage/selection.js"] and "RUNNING = 'running-batch'" in model
     for name in ("i18n/en-write.js", "i18n/fr-write.js"):
-        keys = ("running_lane", "no_running", "state_specifying", "state_written", "state_queued")
+        keys = ("running_lane", "no_running", "running_marked", "state_queued")
         assert all(f"'triage.{k}'" in web[name] for k in keys)
+        assert "state_specifying" not in web[name] and "state_written" not in web[name]
         assert "'triage.running'" not in web[name] and "'triage.idle'" not in web[name]
     agents = (PLUGIN_ROOT / "AGENTS.md").read_text("utf-8")
     assert "action `running-batch`" in agents and "writes no file in the CR's folder" in agents

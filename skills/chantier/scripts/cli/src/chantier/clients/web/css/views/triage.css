@@ -46,48 +46,29 @@
   gap: var(--space-off-5);
 }
 
-/* the grill mark: a dashed circle, a part-filled one, a green tick, a violet bolt */
+/* the grill dot: grey raw, amber in grill, green specified, violet automatable (blue means "working") */
 .gs {
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
   border-radius: var(--radius-round);
-  font-size: var(--text-badge);
-  line-height: 1;
   flex: none;
 }
 
 .gs.raw {
-  border: 1.5px dashed var(--grey);
+  background: var(--grey);
 }
 
 .gs.grill {
-  border: 1.5px solid var(--amber);
-  background: conic-gradient(var(--amber) 0 50%, var(--gs-grill-rest) 50% 100%);
+  background: var(--amber);
 }
 
-.gs.specifying {
-  border: 1.5px solid var(--amber);
-  background: conic-gradient(var(--amber) 0 75%, var(--gs-grill-rest) 75% 100%);
-}
-
-.gs.specified {
+.gs.spec {
   background: var(--green);
-  color: var(--white);
 }
 
-.gs.specified::after {
-  content: "\2713";
-}
-
-.gs.automatable {
+.gs.auto {
   background: var(--violet);
-  color: var(--white);
-}
-
-.gs.automatable::after {
-  content: "\26A1";
 }
 
 .tri {
@@ -168,4 +149,11 @@
     flex: 0 0 86%;
     scroll-snap-align: center;
   }
+}
+
+/* the Current batch lane: its statistics line, below the cards */
+.runstats {
+  color: var(--ink3);
+  font-size: var(--text-badge);
+  overflow-wrap: anywhere;
 }

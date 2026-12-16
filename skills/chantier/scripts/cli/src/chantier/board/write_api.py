@@ -163,8 +163,9 @@ def _to_running(
     repo: Repo, slug: str, folder: Path, batch: str | None, alone: bool
 ) -> tuple[list[str], str]:
     """A drop on the running batch: the mark for the open batch (a CR of the inbox or a priority
-    row), a journal line only for a `3-ready` CR (the Chief of Staff's `order add` joins it), the
-    move to `3-ready` with no open batch. A single post-it leaves its group when a file changed."""
+    row, at any stage of its grill), a journal line only for a `3-ready` CR (the Chief of Staff's
+    `order add` joins it), the move to `3-ready` with no open batch. A single post-it leaves its
+    group when a file changed."""
     before = backlog.column_of(repo, folder)
     if batch is None:
         if before == "3-ready":
@@ -178,11 +179,6 @@ def _to_running(
     else:
         if running_batch.marked_for(repo.store, folder) == batch:
             return [], ""
-        if not running_batch.grilled(repo.store, folder):
-            raise ChantierError(
-                f"{slug}: the grill is not finished: finish it, then drop it here again",
-                EXIT_PRECONDITION,
-            )
         lines = running_batch.mark_running_batch(repo, _rel(repo, folder))
         said = f"{slug} → running batch {batch} (marked)"
     target = backlog.backlog_folder(repo, slug)

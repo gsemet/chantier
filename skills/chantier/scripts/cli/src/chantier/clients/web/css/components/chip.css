@@ -26,7 +26,8 @@
   color: var(--accent);
 }
 
-.tag.pri-3-ready {
+.tag.pri-3-ready,
+.tag.dest {
   background: var(--accent-tint);
   --edge: var(--accent-tint);
   color: var(--accent);

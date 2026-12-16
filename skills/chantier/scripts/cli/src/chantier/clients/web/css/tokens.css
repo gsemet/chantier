@@ -86,7 +86,6 @@
   --row-hover: #f6f7f8;
 
   /* Triage: the post-its by grill state, the next-batch indicator, the column over a drag */
-  --gs-grill-rest: #f3e2c4;
   --drop-fill: var(--accent-tint);
   --drop-edge: var(--accent-light);
 

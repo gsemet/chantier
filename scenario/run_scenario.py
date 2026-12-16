@@ -2295,7 +2295,8 @@ def board_writes(w: World, port: int, link: Link, project: str) -> None:
 
 def board_running_lane(w: World, call, project: str, port: int, link: Link) -> None:
     """The running batch's lane (CR-427): a drop writes only the mark (the batch is open here), a CR
-    whose grill has not started is refused, and a move back to a row clears the mark."""
+    whose grill has not started is marked too (the mark joins nothing), and a move back to a row
+    clears the mark."""
     slug = "board-inbox-item"
     folder = next(w.state.glob(f"[12]-*/**/{slug}"))
     mark = folder / "work" / "running-batch"
@@ -2337,17 +2338,20 @@ def board_running_lane(w: World, call, project: str, port: int, link: Link) -> N
     )
     other = w.state / "1-inbox" / "board-filed-idea"
     (other / "02-answers.md").write_text("# Answers\n", encoding="utf-8")
-    before = folder_state(w.state)
     code, body = call(
         "POST", "backlog/move", {"items": ["board-filed-idea"], "to": "running-batch"}
     )
     check(
-        "a grilled CR whose spec-writer has not started is refused, 409, and writes nothing",
-        code == 409
-        and "the grill is not finished" in body.get("error", "")
-        and not (other / "work" / "running-batch").exists()
-        and folder_state(w.state) == before,
+        "a CR whose grill has only answers is marked too, 200, and no folder moves",
+        code == 200
+        and (other / "work" / "running-batch").read_text().split()[-1] == batch
+        and other.is_dir(),
         f"{code} {body}",
+    )
+    call("POST", "backlog/move", {"items": ["board-filed-idea"], "to": "inbox"})
+    check(
+        "a drop of it on its own column clears the mark",
+        other.is_dir() and not (other / "work" / "running-batch").exists(),
     )
     call("POST", "backlog/move", {"items": [slug], "to": "P2"})
     back = w.state / "2-backlog" / "P2" / slug

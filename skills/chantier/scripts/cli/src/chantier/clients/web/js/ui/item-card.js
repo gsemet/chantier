@@ -1,7 +1,7 @@
 // The card of an item of the backlog, drawn by Triage: the bucket's
 // priority chip, the slug, the title, the labels, the description, the files and the stage word.
 // A view adds what is its own through `extra`: `classes`, `variants` and `attrs` on the card,
-// `picked` (the check mark), `badges` in the top row, `foot` after the stage word, `note` in the meta line. Pure.
+// `picked` (the check mark), `lead` (before the slug, right after the priority chip), `badges` in the top row, `foot` after the stage word, `note` in the meta line. Pure.
 import { html } from '../core/dom.js';
 import { title } from '../core/format.js';
 import { labelTags } from '../labels/tags.js';
@@ -27,6 +27,7 @@ export function itemCard(item, bucket, labels, extra = {}) {
     variants = [],
     attrs = '',
     picked = false,
+    lead = '',
     badges = '',
     foot = '',
     note = '',
@@ -37,7 +38,7 @@ export function itemCard(item, bucket, labels, extra = {}) {
     attrs,
     priority: bucket,
     picked,
-    top: html`<span class="lbl">${item.item}</span>${badges}`,
+    top: html`${lead}<span class="lbl">${item.item}</span>${badges}`,
     title: title(item.title),
     labels: html`<span class="place">${labelTags(item, labels)}</span>`,
     desc: item.description ?? '',

@@ -181,7 +181,8 @@ its spec-writer:
 - **The next batch** (`3-ready`), the default: the CR waits there for the next batch's plan.
   `3-ready` always means the next batch.
 - **The running batch** (`4-batch/1-pending/`), offered only while a batch is open: the CR is
-  marked (`triage <folder> --running-batch`) while its specification is written, then joins by
+  marked (`triage <folder> --running-batch`) at any stage of its grill, even before its specification
+  is started, then joins by
   `order add` once the specification is final. Placing a CR in `1-pending` is the go, in every mode
   (parallel, series, stack): the steering session takes it when a slot frees.
 
@@ -189,7 +190,7 @@ There is no special mode: a batch's last CR leads to the ordinary pause, then th
 close offer. Until your `close`, the paused batch is still the running batch, and a CR placed in
 `1-pending` starts it again at the next `take`. A batch opened with no CR is an ordinary paused
 batch that waits for its CRs in `1-pending`. On the board, the backlog page's last column holds the
-same choice: "Running batch" over "Next batch".
+same choice: "Current batch" over "Next batch".
 
 ## What a batch costs
 

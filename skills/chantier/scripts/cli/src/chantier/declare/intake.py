@@ -41,8 +41,8 @@ def register(sub: Subparsers) -> None:
         "triage",
         "chantier.commands.intake:triage",
         "move an inbox, backlog or 3-ready CR to a priority of the backlog, to 3-ready, or back "
-        "to the inbox; or mark a grilled CR for the running batch; or archive one the grill "
-        "answered (--done --note); --abandon and --restore run abandon and restore",
+        "to the inbox; or mark a CR, at any stage of its grill, for the running batch; or archive "
+        "one the grill answered (--done --note); --abandon and --restore run abandon and restore",
         NO_BATCH,
         PATH_FORMS,
     )
@@ -71,8 +71,8 @@ def _register_triage_choices(s: argparse.ArgumentParser) -> None:
     g.add_argument(
         "--running-batch",
         action="store_true",
-        help="mark a grilled inbox or backlog CR for the open batch (work/running-batch); it "
-        "moves nothing, and joins by `order add` once its specification is final",
+        help="mark an inbox or backlog CR, at any stage of its grill, for the open batch "
+        "(work/running-batch); it moves nothing, and joins by `order add` once specified",
     )
     g.add_argument(
         "--done",

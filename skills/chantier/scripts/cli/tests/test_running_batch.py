@@ -42,14 +42,27 @@ def test_a_grilled_cr_is_marked_for_the_running_batch_and_nothing_moves(
     assert line.endswith("once no critic runs and no open question remains")
 
 
-@pytest.mark.parametrize("case", ["ungrilled", "ready", "no-batch"])
+def test_a_cr_with_no_specification_is_marked_and_order_add_still_refuses_it(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_bare(repo, chantier, monkeypatch)
+    folder = prepared(repo, chantier, "Raw")
+    (folder / "03-change-spec.md").unlink()
+    code, out, err = chantier("triage", str(folder), "--running-batch")
+    assert code == 0, err
+    assert "marked for the running batch" in out[0] and (folder / MARK).is_file()
+    line = next(x for x in chantier("status")[1] if x.startswith("running batch: 1 CRs marked"))
+    assert f"{folder.name} (no specification)" in line
+    assert chantier("order", "add", "--note", str(folder))[0] != 0
+    assert (folder / MARK).is_file() and folder.is_dir()
+
+
+@pytest.mark.parametrize("case", ["ready", "no-batch"])
 def test_the_mark_is_refused_where_it_cannot_hold(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     host(monkeypatch)
     folder = prepared(repo, chantier, "Refused")
-    if case == "ungrilled":
-        (folder / "03-change-spec.md").unlink()
     if case == "ready":
         out = chantier("triage", str(folder), "--ready")[1]
         folder = repo / out[0].removeprefix("triaged ")
@@ -58,7 +71,6 @@ def test_the_mark_is_refused_where_it_cannot_hold(
     code, _, err = chantier("triage", str(folder), "--running-batch")
     assert code == EXIT_PRECONDITION
     expected = {
-        "ungrilled": "is not grilled: grill it first",
         "ready": "is in 3-ready: `order add --note",
         "no-batch": f"no open batch: {folder.name} goes to the next batch",
     }[case]

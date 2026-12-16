@@ -23,6 +23,10 @@
   flex: none;
 }
 
+.batch.fill > .pbanner {
+  flex: none;
+}
+
 .batch.fill > .bwrap {
   flex: 1;
   grid-template-rows: minmax(0, 1fr);

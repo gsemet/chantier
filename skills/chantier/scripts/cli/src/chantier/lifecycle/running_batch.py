@@ -43,15 +43,9 @@ def marked_for(store: PlanStore, folder: Path) -> str | None:
     return words[-1] if words else ""
 
 
-def grilled(store: PlanStore, folder: Path) -> bool:
-    return store.exists(_rel(store, folder / "work" / SPECIFYING)) or store.is_file(
-        _rel(store, folder / SPECIFICATION)
-    )
-
-
 def mark_running_batch(repo: Repo, item: str) -> list[str]:
-    """`triage <folder> --running-batch`: a grilled inbox or backlog CR is marked for the open
-    batch; it joins once its specification is final, by `order add`."""
+    """`triage <folder> --running-batch`: an inbox or backlog CR, at any stage of its grill, is
+    marked for the open batch; it joins once its specification is final, by `order add`."""
     paths = stage_layout(repo)
     source = cr_folder_arg(repo, item)
     slug, folder = source.name, repo.rel(source)
@@ -74,8 +68,6 @@ def mark_running_batch(repo: Repo, item: str) -> list[str]:
             f"no open batch: {slug} goes to the next batch (`triage {folder} --ready`)",
             EXIT_PRECONDITION,
         )
-    if not grilled(repo.store, source):
-        raise ChantierError(f"{slug} is not grilled: grill it first", EXIT_PRECONDITION)
     mark = mark_path(source)
     repo.check_publish([mark])
     with changes_lock(repo):
