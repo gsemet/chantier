@@ -1392,6 +1392,7 @@ def scenario(w: World) -> None:
     code, _ = w.chantier("gate", "CR-101", "just scenario", named=False, expect=1)
     check("a free command is no name: `gate CR-101 \"just scenario\"` exits 1, listing the names, nothing logged",
           code == 1 and f"named: {GATE_NAME}" in w.last_stderr and gates() == before, w.last_stderr)
+    w.chantier("phase", "CR-101", "rebase")  # the Driver records its state after the commit, before the rebase
     ship(w, "CR-101", "feat: login")
     check("`ship` records the Driver's PR with its head, and nothing off",
           w.cr("CR-101")["pr"].startswith(PR_LINK[ARGS.forge]) and w.cr("CR-101")["head"]
