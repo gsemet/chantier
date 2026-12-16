@@ -585,13 +585,24 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   Gantt's element and style) that names the task: the CR's title, or a lane's full name; a mouse's
   hover shows it, a touch follows the two-tap rule of "The Batch views".
 - On a phone the tab bar scrolls sideways (five tabs) and the selected tab is brought into view; the
-  Graph stays the default tab there. A closed batch keeps no events: its Timeline tab shows the same
-  note as the Gantt.
+  Graph stays the default tab there.
+- **A closed batch** (`model/batch-draw.js`, `views/batch-times.js`): the Timeline, the Gantt and the
+  time cards read one description, built from the live batch (drawn as before) or from the record
+  and `batch.times`. The scale ends on the record's `closed`, on a dashed line labelled "closed"
+  with its time (`.now.closed`, `.tk.nowp.closed`, in `--ink3`): no "now" line or pill, no jump
+  button, no hatching or pulse, no lead lane, count chip or curve, no slots line. The record's
+  lanes keep the live drawing; an older CR is one dashed bar (`.blk.spn`) with a dot per dated
+  step (`.mk`, a ring; solid for the end; a number when close dots are one, 12px apart), or the end
+  dot alone; a CR with no time has its name and "No time in this batch's record" (`.tlnone`); a CR
+  that never started has no lane. A CR's head is not a link (no opening, no pointer cursor), a tab
+  stop all the same. A paragraph above the view says where the times come from and what is missing
+  (`.note`).
 
 ## The Batch Gantt
 
 The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
-`css/views/batch-gantt.css`): one line per CR on a real time scale, from the batch's start to "now".
+`css/views/batch-gantt.css`): one line per CR on a real time scale, from the batch's start to "now" (a closed batch's: to its
+close).
 
 - **Rows.** The left cell is a two-line row, not a card, rows separated by hairlines. Line 1: the CR
   chip, the state badge, and the PR number, a link to the PR (not linked when its address is not a
@@ -612,6 +623,13 @@ The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
   the end state and its time; the cross the CR and "Not started". It stays inside the Gantt's box
   and the window, placed through custom properties (`--tip-x`, `--tip-y`). The parts take no keyboard
   focus: the SVG is hidden from assistive tools and the row is the keyboard's reading of a CR.
+- **A closed batch.** The same rows with no state badge on the batch's own bar, no link and no
+  arrow. A CR of the record has its segments and the end mark; an older one a single bar (its
+  tooltip says "First recorded step to end" or "PR opened to end") with a dot per dated step
+  (`.gt-mk`, in the bar's colour, grouped when closer than 12px) or the end mark alone with "Start
+  not recorded" in its tooltip, or the line "No time in this batch's record"; a CR that never started
+  keeps the cross. The "closed" line and label (`.gt-now.closed`) stand in for "now". The colour is
+  the Timeline's, by the same place in `draw.lanes`.
 - **Collapsed.** The "CR column" button ("The Batch views") narrows the left column to the chip's
   width (`--col`, 92px instead of 240px, 220px at 700px or less): a row is the CR chip alone, with no
   state badge, no PR number and no title line, and keeps its `data-id`, its opening and its light.
@@ -621,8 +639,10 @@ The Gantt is the Batch page's fourth tab (`js/views/batch-gantt.js`, its sheet
 ## The Batch views: height, navigation and zoom
 
 The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;
-sheet `css/views/batch-views.css`). The Graph and the time cards scroll with the page, and a closed
-batch's record too.
+sheet `css/views/batch-views.css`); a closed batch's Timeline and Gantt fill the height the same way,
+its Kanban is a note. The Graph and the time cards scroll with the page. A closed batch's Timeline,
+Gantt and time cards are loaded with their `batch.times` answer; until it comes, or when it fails,
+the loading or failure line stands in (the next opening asks again).
 
 **Height.** Outside the narrow touch screen (below), the view takes what is left under the title, the
 figures and the tabs, and the page does not scroll: the view ends at the window's end, or at the top of the phone's bar. The shell stays

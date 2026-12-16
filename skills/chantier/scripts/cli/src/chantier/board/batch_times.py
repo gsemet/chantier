@@ -73,7 +73,9 @@ def _record_times(times: dict[str, Any]) -> dict[str, Any]:
     return {
         "segments": [_pick(s, _SEGMENT) for s in listed("segments")],
         "rounds": [_pick(r, _ROUNDS) for r in listed("rounds")],
-        **{k: times.get(k) for k in ("verifier_at", "verdict", "verdict_at")},
+        "verifier_at": _dated(times.get("verifier_at")),
+        "verdict": result_word(times.get("verdict")),
+        "verdict_at": _dated(times.get("verdict_at")),
         "runs": [
             {
                 **_pick(r, _RUN),

@@ -1,6 +1,8 @@
 // The Timeline's lanes: a lane's head, its blocks, the waits between its runs, and the curves and
-// points it adds to the SVG. Pure functions of the batch's `timeline` and its scale; the words are
-// fitted to the width a block has (measured at the board's own font).
+// points it adds to the SVG. Pure functions of the description's lanes (`model/batch-draw.js`) and
+// its scale; the words are fitted to the width a block has (measured at the board's own font). A
+// closed batch has no lead's line, so no curve, and its CRs' names are no links; an old batch's lane
+// is one bar with a dot per dated step (`spanParts`).
 
 import { html, vars } from '../core/dom.js';
 import { hhmm, title } from '../core/format.js';
@@ -120,7 +122,7 @@ const endedBadge = (row) => [t(`state.${row.state}`), row.state === 'merged' ? '
 // Where a CR's wait ends: the next start, the CR's end, or "now"; `over` when it is over.
 function waitEnd(lane, next, scale) {
   const stop = next?.start ?? lane.ended;
-  if (!stop) return { until: scale.now, xe: scale.xNow, over: false };
+  if (!stop) return { until: scale.now, xe: scale.xNow, over: scale.closed };
   const until = Date.parse(stop);
   return { until, xe: scale.x(until) - (next ? FORK : 0), over: true };
 }
@@ -156,7 +158,7 @@ function waitLine(run, end, scale) {
 }
 
 // After a CR's return: the wait, and at the CR's end the badge of how it ended.
-function wait({ run, lane, next, scale, row }) {
+export function wait({ run, lane, next, scale, row }) {
   const end = waitEnd(lane, next, scale);
   const out = ['ready', 'blocked'].includes(run.result) ? waitLine(run, end, scale) : [];
   if (!next && lane.ended && row) {
@@ -183,26 +185,36 @@ function idle(run, next, scale) {
 
 // ----- the head and the lane -----
 
-// The head of a lane: a square in its colour, then the CR's chip, title and badge (it opens the CR's
-// folder), or the agent's name.
-function head({ lane, row, scale, key, tab, index, slim }) {
-  const first = scale.x(Date.parse(lane.runs[0].start));
+// A CR's head: its chip, title and badge; it opens the CR's folder, but in a closed batch it opens
+// nothing (the name is no link, only a tab stop). Collapsed, the chip alone.
+function crHead({ row, key, tab, slim, closed }, sw) {
+  const name = title(row.title);
+  const link = closed
+    ? html`aria-label="${row.cr} ${name}"`
+    : html`role="link" data-open="${crKey(row)}" aria-label="${t('batch.tl_head_open', { cr: row.cr })}"`;
+  const stop = html`data-key="${key}" data-nav tabindex="${tab(key)}"`;
+  if (slim)
+    return html`<span class="lhead slim" ${link} data-head="${key}" data-cr="${row.cr}" data-tip="${name}" ${stop}>${sw}${tag('cr', row.cr)}</span>`;
+  return html`<span class="lhead" ${link} ${stop}>${sw}${tag('cr', row.cr)}<span class="nm" title="${name}">${name}</span>${badge(row)}</span>`;
+}
+
+// The head of an agent's lane (the stack driver, a QA driver) or of the whole-batch bar.
+function plainHead({ lane, index, slim }, sw) {
+  if (slim)
+    return html`<span class="lhead plain slim" data-head="tlh-${index}" data-tip="${laneName(lane.unit)}" data-key="tlh-${index}">${sw}</span>`;
+  if (lane.whole)
+    return html`<span class="lhead plain" data-key="tlh-${index}">${sw}<span class="nm">${lane.unit}</span><span class="sub">${t('batch.tl_whole_sub')}</span></span>`;
+  const sub = lane.unit === 'stack' ? '' : html`<span class="sub">${lane.unit}</span>`;
+  const name = lane.unit === 'stack' ? t('batch.tl_stack') : t('batch.tl_qa');
+  return html`<span class="lhead plain" data-key="tlh-${index}">${sw}<span class="nm">${name}</span>${sub}</span>`;
+}
+
+// The head of a lane: a square in its colour, then the CR's chip, title and badge, or the agent's name.
+export function head(args) {
+  const { lane, row, scale, slim } = args;
+  const first = scale.x(lane.runs[0] ? Date.parse(lane.runs[0].start) : scale.start);
   const sw = html`<i class="sw"></i>`;
-  let body;
-  if (row && slim) {
-    const label = t('batch.tl_head_open', { cr: row.cr });
-    body = html`<span class="lhead slim" role="link" data-open="${crKey(row)}" data-head="${key}" data-cr="${row.cr}" data-tip="${title(row.title)}" data-key="${key}" data-nav tabindex="${tab(key)}" aria-label="${label}">${sw}${tag('cr', row.cr)}</span>`;
-  } else if (row) {
-    const name = title(row.title);
-    const label = t('batch.tl_head_open', { cr: row.cr });
-    body = html`<span class="lhead" role="link" data-open="${crKey(row)}" data-key="${key}" data-nav tabindex="${tab(key)}" aria-label="${label}">${sw}${tag('cr', row.cr)}<span class="nm" title="${name}">${name}</span>${badge(row)}</span>`;
-  } else if (slim) {
-    body = html`<span class="lhead plain slim" data-head="tlh-${index}" data-tip="${laneName(lane.unit)}" data-key="tlh-${index}">${sw}</span>`;
-  } else {
-    const sub = lane.unit === 'stack' ? '' : html`<span class="sub">${lane.unit}</span>`;
-    const name = lane.unit === 'stack' ? t('batch.tl_stack') : t('batch.tl_qa');
-    body = html`<span class="lhead plain" data-key="tlh-${index}">${sw}<span class="nm">${name}</span>${sub}</span>`;
-  }
+  const body = row && !lane.whole ? crHead(args, sw) : plainHead(args, sw);
   // A head never ends past the canvas: a lane that starts near "now" has its head set back, so it
   // can stay at the left edge to the end of the scroll.
   const left = Math.min(first - 4, scale.width - (slim ? HEAD_SLIM : HEAD_MAX) - 4);
@@ -234,14 +246,16 @@ function curves(run, { yc, rail }, color, i, scale) {
 }
 
 // The parts of one run of a lane: its blocks, then the wait or the idle line after it.
-function runParts(lane, n, i, ctx) {
+export function runParts(lane, n, i, ctx) {
   const { scale, rows, tab } = ctx;
   const run = lane.runs[n];
   const next = lane.runs[n + 1];
-  const yc = AXIS + ctx.offset + LEAD_H + i * LANE_H + TRACK_Y;
-  const found = curves(run, { yc, rail: RAIL_Y + ctx.offset }, laneClass(i), i, scale);
-  ctx.curves.push(...found.paths);
-  ctx.points.push(...found.points);
+  const yc = AXIS + ctx.offset + (ctx.closed ? 0 : LEAD_H) + i * LANE_H + TRACK_Y;
+  if (!ctx.closed) {
+    const found = curves(run, { yc, rail: RAIL_Y + ctx.offset }, laneClass(i), i, scale);
+    ctx.curves.push(...found.paths);
+    ctx.points.push(...found.points);
+  }
   const who = laneName(lane.unit);
   const parts = blocksOf(stepsOf(lane.unit, run, scale.now), scale).map((g, b) =>
     block(g, who, `tlb-${i}-${n}-${b}`, tab),
@@ -253,14 +267,4 @@ function runParts(lane, n, i, ctx) {
   if (!run.end) return parts;
   if (isAgentLane(lane.unit)) return [...parts, next ? idle(run, next, scale) : ''];
   return [...parts, ...wait({ run, lane, next, scale, row: rows.get(lane.unit) })];
-}
-
-// One lane, and (in `ctx`) the curves and points it adds to the SVG.
-export function laneOf(lane, i, ctx) {
-  const { scale, rows, tab, slim } = ctx;
-  const parts = [
-    head({ lane, row: rows.get(lane.unit), scale, key: `tlh-${i}`, tab, index: i, slim }),
-  ];
-  for (let n = 0; n < lane.runs.length; n++) parts.push(...runParts(lane, n, i, ctx));
-  return html`<div class="lane ${laneClass(i)}" data-lane="${i}">${parts}</div>`;
 }

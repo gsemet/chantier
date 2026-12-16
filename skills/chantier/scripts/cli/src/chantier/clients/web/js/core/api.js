@@ -30,6 +30,10 @@ export const prs = (project, batch) => read('prs.get', { project, ...(batch ? { 
 // The Dashboard's figures over the project's closed batches (`range`: '10', '20' or 'all').
 export const dashboard = (project, range) => read('dashboard.get', { project, range });
 
+// The times of a closed batch's CRs, each from the first source it has (`record`, `archive`,
+// `record_dates`, `none`): read when one of the batch's time tabs opens (board/batch_times.py).
+export const batchTimes = (project, batch) => read('batch.times', { project, batch });
+
 export const tree = (project, path) => read('project.tree', { project, path });
 
 // A text file: its text, whether the server cut it, and the SHA-256 of its bytes (an editor sends

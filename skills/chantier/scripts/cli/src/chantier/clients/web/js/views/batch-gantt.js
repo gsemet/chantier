@@ -1,4 +1,6 @@
-// The Batch Gantt: one line per CR on a real time scale, from the batch's start to now. On the left
+// The Batch Gantt: one line per CR on a real time scale, from the batch's start to now (a closed
+// batch's: to its close, from its record and `batch.times`, see `model/batch-draw.js`: a bar of one
+// segment with marks where the record has steps, an end mark alone, a note where it has no time). On the left
 // a two-line row per CR (its chip, state badge and PR; its title). A CR's bar is split into
 // segments, one per period in a state, in the colour of the CR's lane on the Timeline; the open
 // segment runs to the "now" line, hatched. A CR that has not started is a cross at the right edge.
@@ -8,8 +10,9 @@
 // zoom (`--z`) widens the time area, from the box's width up to four times, and is kept for the page
 // load.
 import { $, html, setHtml, vars } from '../core/dom.js';
-import { hhmm, prNumber, safeUrl, shortDate, title } from '../core/format.js';
+import { hhmm, prNumber, safeUrl, title } from '../core/format.js';
 import { snapshot, update } from '../core/store.js';
+import { groupMarks, markWords } from '../model/batch-marks.js';
 import { edges, vstate } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
 import { laneClass } from '../model/timeline.js';
@@ -17,58 +20,23 @@ import { t } from '../model/words.js';
 import { bindCrColumn, crCollapsed, keepColumnTip } from '../ui/cr-column.js';
 import { opener } from '../ui/open.js';
 import { bindPan, panControls } from '../ui/pan.js';
+import { scaleOf, ticksOf } from './batch-gantt-scale.js';
 import { bindTips, forget, keepTip, say } from './batch-gantt-tip.js';
 import { badge, bindLight, marker, relight } from './batch-graph.js';
 import { dur } from './batch-timeline-lanes.js';
+import { drawNow } from './batch-times.js';
 import { leaveBar } from './batch-touch.js';
 
 const BAR = 16; // the height of a bar, in pixels
 const END = 5; // the radius of the end mark and the half size of the cross
 const GAP = 3; // the room between two segments of a bar
 const HEAD = 22; // the height of the axis labels' band
-const LABEL_PX = 56; // the room an axis label needs
-const MINUTE = 60000;
-const HOUR = 3600000;
-const DAY = 24 * HOUR;
 const MAX_ZOOM = 4;
 
 let zoom = 1; // 1: the time area fits the box
 let pan = null; // the binding of `ui/pan.js`, while mounted
 
-const rowsNow = () => snapshot().data?.batch?.crs ?? [];
-
-// The axis: from the batch's start (its `created`, else its first event; never after a CR's start)
-// to the server's instant. `pct(iso)` is an instant's place on it, in [0, 100].
-function scaleOf(state) {
-  const { batch, events } = state.data;
-  const now = Date.parse(state.now);
-  const starts = [batch.created ?? events?.[0]?.t, ...batch.crs.map((c) => c.times.started_at)];
-  const start = Math.min(now, ...starts.filter(Boolean).map((iso) => Date.parse(iso)));
-  const span = Math.max(now - start, MINUTE);
-  const pct = (iso) => Math.min(100, Math.max(0, ((Date.parse(iso) - start) / span) * 100));
-  return { start, now, pct };
-}
-
-// The whole hours of the axis (whole days when it spans more than 48 h), labelled in local time;
-// only every few of them when the area is narrow.
-function ticksOf({ start, now, pct }, width) {
-  const days = now - start > 2 * DAY;
-  const at = new Date(start);
-  at.setMinutes(0, 0, 0);
-  if (days) at.setHours(0);
-  const all = [];
-  for (;;) {
-    if (days) at.setDate(at.getDate() + 1);
-    else at.setHours(at.getHours() + 1);
-    if (at.getTime() > now) break;
-    all.push(at.getTime());
-  }
-  const every = Math.max(1, Math.ceil(all.length / Math.max(1, Math.floor(width / LABEL_PX))));
-  return all.map((ms, i) => ({
-    x: pct(new Date(ms).toISOString()),
-    label: i % every ? '' : (days ? shortDate : hhmm)(new Date(ms).toISOString()),
-  }));
-}
+const rowsNow = () => drawNow(snapshot())?.rows ?? [];
 
 // The CR's PR: its number, a link when its address is a web one.
 function pr(c) {
@@ -81,20 +49,28 @@ function pr(c) {
 
 // The left cell, two lines: the CR chip, state badge and PR, then the title; collapsed (`ui/cr-column.js`),
 // the chip alone and the title in a tooltip. It opens the CR's folder.
-function row(c, slim) {
+// A closed batch's row opens nothing: it is a tab stop (the keyboard reads it) and no link.
+function row(c, slim, closed) {
   const name = title(c.title);
+  const open = closed
+    ? html`data-key="gantt-open-${c.cr}" tabindex="0"`
+    : opener(crKey(c), 'gantt-');
+  const state = c.whole ? '' : badge(c);
   if (slim)
-    return html`<div class="gt-row" data-id="${c.cr}" data-head="${c.cr}" data-cr="${c.cr}" data-tip="${name}" ${opener(crKey(c), 'gantt-')}><span class="tag cr">${c.cr}</span></div>`;
-  return html`<div class="gt-row" data-id="${c.cr}" ${opener(crKey(c), 'gantt-')}><div class="gt-head"><span class="tag cr">${c.cr}</span>${badge(c)}${pr(c)}</div><div class="gt-name" title="${name}">${name}</div></div>`;
+    return html`<div class="gt-row" data-id="${c.cr}" data-head="${c.cr}" data-cr="${c.cr}" data-tip="${name}" ${open}><span class="tag cr">${c.cr}</span></div>`;
+  return html`<div class="gt-row" data-id="${c.cr}" ${open}><div class="gt-head"><span class="tag cr">${c.cr}</span>${state}${pr(c)}</div><div class="gt-name" title="${name}">${name}</div></div>`;
 }
 
 export function render(state) {
-  const rows = state.data.batch.crs;
+  const draw = drawNow(state);
+  if (!draw) return '';
+  const rows = draw.ganttRows;
+  const note = draw.closed && draw.notes.all ? html`<p class="note">${draw.notes.all}</p>` : '';
   const hint = t('batch.gantt_hint');
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
   const width = vars({ '--z': String(zoom) });
   const slim = crCollapsed();
-  return html`<div class="vframe gt-frame" data-key="gantt-frame">${leaveBar()}<div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
+  return html`${note}<div class="vframe gt-frame" data-key="gantt-frame">${leaveBar()}<div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim, draw.closed))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
 }
 
 // The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of
@@ -124,8 +100,8 @@ function zooming(root) {
 }
 
 // The class of a CR's bar: its lane's on the Timeline; with no lane, the neutral ink.
-function colourOf(batch, cr) {
-  const i = (batch.timeline?.lanes ?? []).findIndex((lane) => lane.unit === cr);
+function colourOf(draw, cr) {
+  const i = (draw.lanes ?? []).findIndex((lane) => lane.unit === cr);
   return i < 0 ? 'nolane' : laneClass(i);
 }
 
@@ -135,7 +111,7 @@ const defs = (colours) =>
 
 // One segment: its CR's colour, tinted, or hatched when it is the open one (then said in the row's
 // visible state, so it matches the badge). A gap sets it apart from the next.
-function segment(c, i, { scale, cy, width, colour }) {
+function segment(c, i, { scale, cy, width, colour, item }) {
   const s = c.times.segments[i];
   const open = s.to === null;
   const x = (scale.pct(s.from) * width) / 100;
@@ -147,8 +123,10 @@ function segment(c, i, { scale, cy, width, colour }) {
     to: open ? t('batch.gantt_now') : hhmm(s.to),
   });
   const length = dur((open ? scale.now : Date.parse(s.to)) - Date.parse(s.from));
-  const word = t(`state.${open ? vstate(c) : s.state}`);
-  say(part, c.cr, word, span, t('batch.gantt_lasted', { d: length }));
+  const word = s.span ? t(s.span) : t(`state.${open ? vstate(c) : s.state}`);
+  const lines = [span, t('batch.gantt_lasted', { d: length })];
+  if (item?.endNote) lines.push(t('batch.end_unknown'));
+  say(part, c.cr, word, ...lines);
   const hatch = open ? html` fill="url(#hatch-${colour})"` : '';
   return html`<rect class="seg ${colour}${open ? ' open' : ''}" data-part="${part}" x="${x}" y="${cy - BAR / 2}" width="${Math.max(end - x - gap, 1)}" height="${BAR}" rx="3"${hatch}></rect>`;
 }
@@ -162,21 +140,55 @@ function cross(c, width, cy) {
 
 // The round mark of a finished CR (merged or done green, cancelled or abandoned grey) and its end
 // time.
-function endMark(c, scale, cy, top) {
+function endMark(c, scale, cy, top, item) {
   const { ended_at: to } = c.times;
   const part = `${c.cr}:end`;
-  say(part, c.cr, t(`state.${c.state}`), t('batch.gantt_ended', { time: hhmm(to) }));
+  const lines = [t('batch.gantt_ended', { time: hhmm(to) })];
+  if (item?.startUnknown) lines.push(t('batch.start_unknown'));
+  say(part, c.cr, c.whole ? t('batch.whole_title') : t(`state.${c.state}`), ...lines);
   const kind = ['merged', 'done'].includes(c.state) ? c.state : 'queued';
   return html`<circle class="mark ${kind}" data-part="${part}" cx="${scale.pct(to)}%" cy="${cy}" r="${END}" fill="currentColor"></circle><text class="gt-t" x="${scale.pct(to)}%" y="${top}" text-anchor="end">${hhmm(to)}</text>`;
 }
 
 // A started CR's bar: its segments, its start time at the left end and, once finished, its end.
 function bar(c, at) {
-  const { scale, cy } = at;
+  const { scale, cy, item } = at;
   const { started_at: from, ended_at: to, segments } = c.times;
   const top = cy - BAR / 2 - 4;
   const parts = segments.map((_, i) => segment(c, i, at));
-  return html`${parts}<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>${to ? endMark(c, scale, cy, top) : ''}`;
+  const start = from
+    ? html`<text class="gt-t" x="${scale.pct(from)}%" y="${top}">${hhmm(from)}</text>`
+    : '';
+  return html`${parts}${marks(c, at)}${start}${to ? endMark(c, scale, cy, top, item) : ''}`;
+}
+
+// The marks of a closed CR's bar (the steps its archive keeps): one dot per place, close ones one.
+function marks(c, { scale, cy, width, item, colour }) {
+  if (!item?.marks?.length) return '';
+  const groups = groupMarks(item.marks, (iso) => (scale.pct(iso) * width) / 100);
+  return groups.map((g, i) => {
+    const part = `${c.cr}:m${i}`;
+    const words = markWords(g);
+    say(part, c.cr, words.head, ...words.lines);
+    const many = g.items.length > 1 ? ' many' : '';
+    return html`<circle class="gt-mk ${colour}${many}" data-part="${part}" cx="${g.x}" cy="${cy}" r="${END - 1}"></circle>`;
+  });
+}
+
+// A closed CR with no time of its own: its row says so.
+function none(cy) {
+  return html`<text class="gt-t gt-none" x="6" y="${cy + 4}">${t('batch.tl_no_time')}</text>`;
+}
+
+// What a row draws: by how its CR's times are known (a live CR's: its bar, else the cross).
+function drawn1(c, at, items) {
+  const item = items?.get(c.cr);
+  if (!item) return c.times.started_at ? bar(c, at) : cross(c, at.width, at.cy);
+  const here = { ...at, item };
+  if (item.draw === 'bar') return bar(c, here);
+  if (item.draw === 'end') return endMark(c, at.scale, at.cy, at.cy - BAR / 2 - 4, item);
+  if (item.draw === 'none') return none(at.cy);
+  return cross(c, at.width, at.cy);
 }
 
 // The arrow of one dependency: vertical, at the waiting CR's start (the right edge when it has not
@@ -192,7 +204,8 @@ function arrow([from, to], rows, ys, scale, width) {
 }
 
 function drawn(root, state) {
-  const rows = state.data.batch.crs;
+  const draw = drawNow(state);
+  const rows = draw.ganttRows;
   const area = $('.gt-area', root).getBoundingClientRect();
   const ys = new Map(
     rows.map((c) => {
@@ -200,7 +213,7 @@ function drawn(root, state) {
       return [c.cr, box.top - area.top + box.height / 2];
     }),
   );
-  const scale = scaleOf(state);
+  const scale = scaleOf(draw);
   const ticks = ticksOf(scale, area.width);
   const lines = ticks.map(
     (k) =>
@@ -210,15 +223,20 @@ function drawn(root, state) {
     (c) =>
       html`<line class="gt-tick" x1="0" y1="${ys.get(c.cr)}" x2="100%" y2="${ys.get(c.cr)}"></line>`,
   );
-  const colours = new Map(rows.map((c) => [c.cr, colourOf(state.data.batch, c.cr)]));
+  const colours = new Map(rows.map((c) => [c.cr, colourOf(draw, c.cr)]));
   forget();
   const bars = rows.map((c) =>
-    c.times.started_at
-      ? bar(c, { scale, cy: ys.get(c.cr), width: area.width, colour: colours.get(c.cr) })
-      : cross(c, area.width, ys.get(c.cr)),
+    drawn1(
+      c,
+      { scale, cy: ys.get(c.cr), width: area.width, colour: colours.get(c.cr) },
+      draw.items,
+    ),
   );
-  const now = html`<line class="gt-now" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" y="${HEAD - 8}" text-anchor="end">${t('batch.gantt_now')}</text>`;
-  const arrows = edges(rows).map((pair) => arrow(pair, rows, ys, scale, area.width));
+  const word = t(draw.closed ? 'batch.gantt_closed' : 'batch.gantt_now');
+  const now = html`<line class="gt-now${draw.closed ? ' closed' : ''}" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" y="${HEAD - 8}" text-anchor="end">${word}</text>`;
+  const arrows = (draw.closed ? [] : edges(rows)).map((pair) =>
+    arrow(pair, rows, ys, scale, area.width),
+  );
   const patterns = defs([...new Set(colours.values())]);
   return { area, markup: html`${patterns}${guides}${lines}${now}${bars}${arrows}` };
 }
@@ -238,7 +256,7 @@ function bindPrLinks(root) {
   };
 }
 
-// Draw the time area for the live batch's rows; the light in force and the tooltip are put back.
+// Draw the time area for the batch's rows; the light in force and the tooltip are put back.
 export function after(root, state) {
   const svg = $('svg.gt-svg', root);
   if (!svg) return;
@@ -246,7 +264,7 @@ export function after(root, state) {
   svg.setAttribute('width', area.width);
   svg.setAttribute('height', area.height);
   setHtml(svg, markup);
-  relight(root, state.data.batch.crs);
+  relight(root, drawNow(state).rows);
   pan?.sync();
   keepTip(root);
   keepColumnTip(root);

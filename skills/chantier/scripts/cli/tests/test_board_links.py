@@ -48,7 +48,7 @@ def test_links_take_the_link_colour_and_numbers_stay_whole() -> None:
         "js/views/home-backlog.js",
         "js/views/home-prs.js",
         "js/views/prs-row.js",
-        "js/views/batch.js",
+        "js/views/batch-figures.js",
         "js/views/batch-pr-card.js",
         "js/views/batch-graph.js",
     ],

@@ -195,7 +195,7 @@ def driver_runs(
 # The units whose lane comes from `agent` events: the stack driver and the QA orders. A CR's lane
 # comes from its Driver runs alone (the web client's `isAgentLane` keeps the same rule).
 def is_agent_lane(unit: str) -> bool:
-    return unit == "stack" or re.match(r"O-\d+", unit) is not None
+    return unit == "stack" or re.fullmatch(r"O-\d+", unit) is not None
 
 
 def record_times(events: list[EventRecord], c: CrEntry) -> dict[str, Any]:

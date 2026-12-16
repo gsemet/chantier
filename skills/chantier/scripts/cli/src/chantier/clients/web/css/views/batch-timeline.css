@@ -246,3 +246,13 @@
   border-radius: var(--radius-off-2);
   background: var(--lane-c);
 }
+
+/* a closed batch ends on its close, not on "now": the line and its pill stay quiet */
+.batch .tl-svg .now.closed {
+  stroke: var(--ink3);
+  stroke-dasharray: 4 3;
+}
+
+.batch .tl .tk.nowp.closed {
+  background: var(--ink3);
+}
