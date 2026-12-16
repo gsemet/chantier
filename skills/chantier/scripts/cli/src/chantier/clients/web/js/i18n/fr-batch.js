@@ -128,4 +128,13 @@ export default {
   'batch.tl_run_note':
     "La fin est le moment où la session de pilotage a retiré l'agent, ce qui peut être plus tard que sa fin réelle.",
   'batch.tl_head_open': 'Ouvrir le dossier de {cr}',
+  'batch.tl_slots_project': 'Slots du projet',
+  'batch.tl_slots_surface': 'Slots de la surface',
+  'batch.tl_slot_held': 'retenu',
+  'batch.tl_slot_others': "plein : {n} dans d'autres projets",
+  'batch.tl_slot_unknown': "le total n'a pas été enregistré",
+  'batch.tl_leg_idle': 'aucun en cours',
+  'batch.tl_leg_some': 'il en reste',
+  'batch.tl_leg_full': 'plein',
+  'batch.tl_leg_cap': 'limite de la surface atteinte',
 };

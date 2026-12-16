@@ -13,7 +13,7 @@ import { badge } from './batch-graph.js';
 export const AXIS = 30; // the axis band's height
 export const LEAD_H = 52;
 export const LANE_H = 62;
-export const RAIL_Y = AXIS + 38; // the lead's line, from the canvas top
+export const RAIL_Y = AXIS + 38; // the lead's line, from the canvas top, with no slot line above it
 const TRACK_Y = 43; // the middle of a lane's track, from the lane's top
 export const HEAD_MAX = 380; // a lane head's widest (the sheet's `max-width`)
 export const HEAD_SLIM = 100; // a collapsed head's widest: the square and the chip (`.lhead.slim`)
@@ -211,27 +211,25 @@ function head({ lane, row, scale, key, tab, index, slim }) {
 }
 
 // The curves that leave the lead's line at a start and come back at a return, and their points.
-function curves(run, yc, color, i, scale) {
+function curves(run, { yc, rail }, color, i, scale) {
   const xs = scale.x(Date.parse(run.start)) - FORK;
   const d = (path) => html`<path class="curve ${color}" data-lane="${i}" d="${path}"></path>`;
   const out = {
     paths: [
       d(
-        `M${num(xs)},${RAIL_Y} L${num(xs)},${yc - CURVE_R} Q${num(xs)},${yc} ${num(xs + FORK - 2)},${yc} L${num(xs + FORK)},${yc}`,
+        `M${num(xs)},${rail} L${num(xs)},${yc - CURVE_R} Q${num(xs)},${yc} ${num(xs + FORK - 2)},${yc} L${num(xs + FORK)},${yc}`,
       ),
     ],
-    points: [html`<circle class="fork" cx="${num(xs)}" cy="${RAIL_Y}" r="4"></circle>`],
+    points: [html`<circle class="fork" cx="${num(xs)}" cy="${rail}" r="4"></circle>`],
   };
   if (!run.end) return out;
   const xr = scale.x(Date.parse(run.end)) + FORK;
   out.paths.push(
     d(
-      `M${num(xr - FORK - 2)},${yc} Q${num(xr)},${yc} ${num(xr)},${yc - CURVE_R} L${num(xr)},${RAIL_Y}`,
+      `M${num(xr - FORK - 2)},${yc} Q${num(xr)},${yc} ${num(xr)},${yc - CURVE_R} L${num(xr)},${rail}`,
     ),
   );
-  out.points.push(
-    html`<circle class="join ${color}" cx="${num(xr)}" cy="${RAIL_Y}" r="4"></circle>`,
-  );
+  out.points.push(html`<circle class="join ${color}" cx="${num(xr)}" cy="${rail}" r="4"></circle>`);
   return out;
 }
 
@@ -240,8 +238,8 @@ function runParts(lane, n, i, ctx) {
   const { scale, rows, tab } = ctx;
   const run = lane.runs[n];
   const next = lane.runs[n + 1];
-  const yc = AXIS + LEAD_H + i * LANE_H + TRACK_Y;
-  const found = curves(run, yc, laneClass(i), i, scale);
+  const yc = AXIS + ctx.offset + LEAD_H + i * LANE_H + TRACK_Y;
+  const found = curves(run, { yc, rail: RAIL_Y + ctx.offset }, laneClass(i), i, scale);
   ctx.curves.push(...found.paths);
   ctx.points.push(...found.points);
   const who = laneName(lane.unit);
