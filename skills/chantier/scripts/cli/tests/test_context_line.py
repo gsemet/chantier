@@ -122,6 +122,25 @@ def test_a_line_not_measured_carries_the_limits_too(
     assert line == f"context: {head}; {tail}"
 
 
+@pytest.mark.parametrize("host", ["copilot", "t3code"])
+@pytest.mark.parametrize("agent", ["a1", None])
+def test_a_driver_line_on_a_host_that_measures_nothing_is_short(
+    monkeypatch: pytest.MonkeyPatch, host: str, agent: str | None
+) -> None:
+    """`round`, `note` and `phase` print `context: not measured` alone there (the limits stay in
+    `playbook --context`); `context_line`, used by `stack`, `next stack` and `lease renew`, stays
+    whole; Claude Code keeps the whole line."""
+    monkeypatch.setattr(context_size, "current_limits", lambda _repo: dict(SHIPPED))
+    repo = cast(Repo, SimpleNamespace(session_root=Path()))
+    d = _record(host, "cr", SHIPPED)
+    assert context_size.driver_context_line(repo, d, agent) == "context: not measured"
+    assert "maximum 400000" in context_size.context_line(repo, d, agent)
+    claude = _record("claude", "cr", SHIPPED)
+    assert context_size.driver_context_line(repo, claude, None) == context_size.context_line(
+        repo, claude, None
+    )
+
+
 def test_a_host_that_cannot_compact_says_so_and_unreadable_limits_are_named(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -187,3 +206,22 @@ def test_take_stack_and_a_qa_driver_record_the_limits_and_lease_renew_prints_the
     assert out[1:] == [f"context: not measured (no steering transcript recorded); {LIMITS}"]
     _, out, _ = chantier("lease", "stack", "renew", "--lease", 1)
     assert len(out) == 1 and out[0].startswith("lease 1 of stack: live until")
+
+
+@pytest.mark.parametrize("on", ["t3code", "copilot"])
+def test_round_note_and_phase_print_the_short_line_through_the_commands(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, on: str
+) -> None:
+    """The commands themselves, not `driver_context_line`: a caller wired back to the whole line
+    fails here."""
+    (one,) = open_batch(repo, chantier, monkeypatch, "Ctx short", args=("--slots", 1), on=on)
+    assert chantier("take", one, "--epoch", 1)[0] == 0
+    assert chantier("agents", "set", one, "a-one", "--epoch", 1)[0] == 0
+    outputs = [
+        chantier("round", one)[1],
+        chantier("note", one, "measured")[1],
+        chantier("phase", one, "inspector", "--note", "judged")[1],
+    ]
+    for out in outputs:
+        assert "context: not measured" in out, out
+        assert not any("maximum" in ln or "autocompact" in ln for ln in out), out

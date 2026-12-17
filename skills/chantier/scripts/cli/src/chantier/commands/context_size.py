@@ -120,3 +120,12 @@ def context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
     the limits recorded at its take."""
     head, n = _measure(repo, d, agent)
     return f"{head}; {limits_text(repo, d, agent, n)}"
+
+
+def driver_context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
+    """The line of a Driver's `round`, `note` and `phase`: on a host that gives no per-agent
+    record nothing is measured, so no limit could apply and the line is `context: not measured`
+    alone (`playbook --context` reads the limits); elsewhere `context_line`."""
+    if d.host in ("copilot", "t3code"):
+        return "context: not measured"
+    return context_line(repo, d, agent)

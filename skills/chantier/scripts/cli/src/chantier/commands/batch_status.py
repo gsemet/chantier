@@ -34,12 +34,14 @@ from chantier.core.batch import (
 from chantier.core.batch_records import last_closed
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_USAGE, ChantierError
+from chantier.core.ids import normalize_cr
 from chantier.core.records import (
     BatchRecord,
+    CrEntry,
     numbered_events,
     read_events,
 )
-from chantier.core.releases import has_amount
+from chantier.core.releases import fix_apart, has_amount, ranked
 from chantier.core.repo import Repo
 from chantier.core.surface_batches import other_batches
 from chantier.forge.autostart import records_foreman
@@ -62,7 +64,7 @@ from chantier.stack_upkeep import status_lines
 from chantier.stacks import held_lines
 from chantier.status.due import stack_judges
 from chantier.status.figures import status_block
-from chantier.status.ready_line import batch_line, ready_lines
+from chantier.status.ready_line import batch_line, ready_line, ready_lines
 
 
 def _stop_heartbeat(repo: Repo, batch: str, epoch: int | None) -> list[str]:
@@ -197,9 +199,51 @@ def _flags(repo: Repo, batch: str, args: argparse.Namespace) -> tuple[list[str],
     return [], 0, None
 
 
+def _neighbours(d: BatchRecord, c: CrEntry) -> list[CrEntry]:
+    """The CRs directly stacked on `c` or under it, merged ones included: in a stack or a series
+    batch the CRs next to it in the order, in any batch the CRs it waits for and those waiting
+    for it."""
+    order = [x for x in ranked(d.crs) if not fix_apart(d.crs, x)]
+    near: set[str] = {*c.after, *(x.id for x in d.crs if c.id in x.after)}
+    if d.mode in ("stack", "series") and c in order:
+        at = order.index(c)
+        near |= {x.id for x in order[max(at - 1, 0) : at + 2]}
+    near.discard(c.id)
+    return [x for x in sorted(d.crs, key=lambda x: x.order) if x.id in near]
+
+
+def _status_cr(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:
+    """`status <cr>`, read-only: the batch's first line, the CR's row and its `handed back:`
+    line, the rows of the CRs directly under and above it, and the pointer to the plain form."""
+    if args.refresh or args.stop_heartbeat or args.since is not None or args.epoch is not None:
+        raise ChantierError(
+            "status <cr> takes no --refresh, --since, --epoch or --stop-heartbeat: "
+            "use `status` with no CR",
+            EXIT_USAGE,
+        )
+    d = read_batch(repo, batch)
+    cr_id = normalize_cr(args.cr)
+    c = next((x for x in d.crs if x.id == cr_id), None)
+    if c is None:
+        raise ChantierError(f"unknown CR {cr_id} in batch {batch}", EXIT_USAGE)
+    events = read_events(repo.store, repo.batch_dir(batch))
+    stopped = stopped_agents(repo, d, events)
+    seen = (events, stopped)
+    rows = [c, *_neighbours(d, c)]
+    return [
+        _batch_line(d, _heartbeat_text(d, None)),
+        *(_cr_row(repo, d, x, args.notes, seen) for x in rows[:1]),
+        *([ready_line(repo, d, c, events, stopped)] if c.status == "ready" else []),
+        *(_cr_row(repo, d, x, args.notes, seen) for x in rows[1:]),
+        "full: status",
+    ]
+
+
 def status(args: argparse.Namespace) -> tuple[list[str], int]:
     repo = Repo.find()
     batch = _resolve(repo, args)
+    if getattr(args, "cr", None):
+        return _status_cr(repo, batch, args), 0
     since = getattr(args, "since", None)
     if since is not None:  # refused before anything is printed or recorded
         check_since(since, batch, numbered_events(repo.store, repo.batch_dir(batch))[1])

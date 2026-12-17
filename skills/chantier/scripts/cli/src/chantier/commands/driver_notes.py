@@ -8,7 +8,7 @@ from pathlib import Path
 
 from chantier.commands.carry import move_state
 from chantier.commands.chain_check import chain_base_lines, off_chain_lines
-from chantier.commands.context_size import context_line
+from chantier.commands.context_size import driver_context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
 from chantier.core import leases
 from chantier.core.batch import Batch, check_epoch, find_cr_batch
@@ -42,7 +42,7 @@ def note(args: argparse.Namespace) -> list[str]:
                 c.append("drafts", draft)
             text = text or f"draft: {draft}"
         _record_note(b, c, args.cr, text)
-        context = context_line(repo, b.record, c.agent)
+        context = driver_context_line(repo, b.record, c.agent)
     return ["ok", *off_chain_lines(repo, b.record, c), context]
 
 
@@ -117,6 +117,6 @@ def phase(args: argparse.Namespace) -> list[str]:
         hold_claimed(b, c.id, claimed, args.hold)
         # the release Driver, which writes few notes, is measured at its phase too
         measured = args.phase == "release" or note_text is not None
-        context = [context_line(repo, b.record, c.agent)] if measured else []
+        context = [driver_context_line(repo, b.record, c.agent)] if measured else []
     base = chain_base_lines(repo, b.record, c) if args.phase == "rebase" else []
     return ["ok", *base, *off_chain_lines(repo, b.record, c), *context]

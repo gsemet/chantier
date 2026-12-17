@@ -18,6 +18,7 @@ CASES = [
     ("short sha", "Head: {head7}\n", EXIT_PRECONDITION, "its Head: line names"),
     ("another commit", f"Head: {STALE}\n", EXIT_PRECONDITION, "its Head: line names"),
     ("full, indented, in backticks, trailing text", "  Head: `{head}` (worktree HEAD)\n", 0, ""),
+    ("inside a head block", "# Verify\n\nVERIFIED\nHead: {head}\nopen: none\n\n## Claims\n", 0, ""),
 ]
 
 
