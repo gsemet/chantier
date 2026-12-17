@@ -717,7 +717,10 @@ close).
   box's view while part of the arrow is in it, the pill moves along the arrow to the visible end on the
   origin's side, inside the box, and is placed again at each scroll, zoom and redraw through
   custom properties (`--pill-x`, `--pill-y`). When the arrow's x is off screen or under the CR column,
-  neither is its pill. A closed batch has no arrow, so no dot or pill.
+  neither is its pill. Pills that would meet (arrows that share an x, with their origins off screen)
+  are stacked one below the other, or one above the other when that fits the box, in the order of
+  their origin rows, with no overlap and inside the box, and a pill never lands on a bar's time label
+  (`spread`, same file). A closed batch has no arrow, so no dot or pill.
 - **A closed batch.** The same rows with no state badge on the batch's own bar, no link and no
   arrow. A CR of the record has its segments and the end mark; an older one a single bar (its
   tooltip says "First recorded step to end" or "PR opened to end") with a dot per dated step

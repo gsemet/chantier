@@ -83,6 +83,16 @@ def test_an_arrow_s_pill_stays_in_view_on_the_origin_s_side(out: dict[str, Any])
     assert (pills["rightEdge"]["x"],) == (434,)  # no room on the right: on the dot's left
 
 
+def test_pills_that_meet_are_stacked_apart_inside_the_view_and_clear_of_a_label(
+    out: dict[str, Any],
+) -> None:
+    sp = out["spread"]
+    assert sp["crash"] == [False, False] and sp["inside"] is True
+    assert list(sp["top"].values()) == sorted(sp["top"].values())  # origin order, one under another
+    assert sp["apart"] == {"0": 150, "1": 150}  # pills that do not meet stay
+    assert sp["label"]["0"] >= 150 + 7 + 10  # moved below the label
+
+
 def test_the_browser_s_full_screen_button_shows_only_in_the_full_page_where_offered(
     out: dict[str, Any],
 ) -> None:
