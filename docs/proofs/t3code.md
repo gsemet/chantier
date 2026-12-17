@@ -365,6 +365,22 @@ Proved (2026-11-29, macOS, T3 Code):
 - `ask_question` presented a 5-question multiple-choice card and returned both selected options
   and a free-text "Other" answer cleanly, as well as a single-question card.
 
+`AskUserQuestion` asked one question in a Claude session on T3 Code (2026-12-16) and the user answered it. Several questions in one call of that tool were not tried.
+
+## show-visual
+
+Proved (2026-12-16, T3 Code, a Claude session):
+
+- `trial-html-render.html`, a card in three states built with Chantier Web's real tokens: checked with `html_preview`, shown with `html_render`. The user confirmed the page is visible while a question is open and that its A/B/C buttons work.
+- On T3 Code's dark theme, the product's white look holds in a box with its own background.
+- `trial-wide.html`, a 1400 px page: it scrolls sideways in the chat's 728 px, as the user confirmed.
+- The real Board opened in the T3 browser tab with `preview_open`, and `preview_snapshot` captured it (seen by the agent).
+
+Not proved:
+
+- The recap staying visible while a question is open was not tested separately.
+- "Reads as the real page" was judged by the user on the trial card only, not on a mock of a whole page.
+
 ## run-board
 
 Untested in a live T3 Code session.

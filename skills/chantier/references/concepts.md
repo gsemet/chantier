@@ -31,7 +31,7 @@ One change, from the request as it arrived to one pull request: a folder (number
   summary.json            title, summary, origin, labels, group; through `$CHANTIER summary`, never by hand
   STATUS.md, STATUS.json  where the CR stands; the CLI writes them, never by hand
   formerly.json           where a CR taken out of a batch came from; written by `order drop` to the backlog or `3-ready`
-  prototypes/NN-<idea>/   each version, with a README.md that says how to run it
+  prototypes/NN-<idea>/   each version (a mock is a prototype), with a README.md that says how to run it
   experiments/            scripts, tests, benchmarks, studies and research notes made for the CR
   evidence/               proof kept with the CR (screenshots kept on purpose, the Verifier's)
   work/                   written while it runs: notes, gate logs, the PR body

@@ -64,7 +64,7 @@ What is published and what stays local: the batch's own files (`batch.json`, `ev
 folder. A running CR's documents, reports and evidence are pushed with the surface, by the Chantier Board's planning sync, within 5 minutes; with no planning sync running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, kept on this machine unpublished). A path too
 long for git blocks the planning sync with the reason `path-too-long`; its line names the file and the
 way out. A CR's folder
-may also hold `prototypes/NN-<idea>/` and `experiments/`, created only when used and published
+may also hold `prototypes/NN-<idea>/` (prototypes and mocks) and `experiments/`, created only when used and published
 with the CR like its documents. A backlog CR may hold a `waits.json` (`wait <folder> add`): its typed waits, published and moved
 with the folder; `open` or `order add` carries its open waits into the batch's record and removes
 the file, and `order drop` writes a dropped CR's open waits back into one. The archive

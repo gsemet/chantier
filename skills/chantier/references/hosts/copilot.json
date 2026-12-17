@@ -495,6 +495,19 @@
       "mark": "untested"
     },
     {
+      "capability": "show-visual",
+      "name": "Show a visual in the chat",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "No means to show a page in the chat is recorded on this host.",
+        "Offer an HTML file in the CR's `prototypes/NN-<idea>/`, with its path, or text; do what the user picks."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "run-board",
       "name": "Run the board",
       "roles": [

@@ -208,6 +208,12 @@ Mark: untested (card: the figures: the user's statements (2026-11-14, CR-250 ans
 
 Card row: Ask the user a series of questions (grill, specification).
 
+## show-visual
+
+Mark: untested (nothing was tried on this host)
+
+Card row: Show a visual in the chat: no means is recorded; the card offers an HTML file in the CR's `prototypes/NN-<idea>/`, with its path, or text.
+
 ## run-board
 
 Mark: untested (card: unproved; trial: a Chief of Staff starts it, `GET /api/board` with the key answers from the machine, and the output shows the start line)

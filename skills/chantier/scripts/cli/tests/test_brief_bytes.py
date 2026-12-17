@@ -41,6 +41,8 @@ CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both
 lines on a study that ends with a PR.
 CR-640 raised the Verifier's by the line that names the checks that are not its own, their proof and
 the way out.
+CR-652 raised the Griller's, the Board Griller's, the Chief of Staff's and the specification
+writer's by the `grill-visuals` topic's pointers, the question tool rule and the closing message.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -70,16 +72,16 @@ BRIEF_BYTES: dict[str, int] = {
     "inspector": 5_700,
     "investigator": 4_200,
     "verifier": 9_200,
-    "spec-writer": 3_300,
+    "spec-writer": 3_400,
     "spec-critic": 3_000,
-    "board-griller": 3_266,
+    "board-griller": 3_579,
     "retro-critic": 3_000,
     "study-reviewer": 2_400,
     "demo-explorer": 3_000,
     "issue-griller": 5_700,
-    "chief-of-staff": 11_908,
-    "griller": 7_304,
-    "foreman": 8_159,
+    "chief-of-staff": 11_938,
+    "griller": 8_304,
+    "foreman": 8_172,
 }
 
 

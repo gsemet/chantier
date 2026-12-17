@@ -87,7 +87,7 @@ running, chantier writes nothing to the surface.
 - In the CR's PR, in external mode, when `project.md` says `yes`: the Driver
   commits, before each hand-back `ready`, a cleaned archive at `.agents/changes/5-archives/…/`
   with `intake/`, `evidence/`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`,
-  `delivery.md` and `STATUS.md`, and the retained prototype (`prototypes/NN-<idea>/`, zipped if
+  `delivery.md` and `STATUS.md`, and the retained prototype or mock (`prototypes/NN-<idea>/`, zipped if
   it is big); no `work/`, no logs. A project that ignores `.agents/changes/`
   gets the PR as it is and the Chief of Staff asks you.
 

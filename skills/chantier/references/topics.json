@@ -1106,6 +1106,16 @@
       ],
       "trigger": "a series of questions to the user, a CR's answers"
     },
+    "grill-visuals": {
+      "readings": [
+        "topics/grill-visuals.md"
+      ],
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "trigger": "a visual question in a grill, a mock, the recap before a round"
+    },
     "grill-options": {
       "readings": [
         "topics/grill-options.md"
