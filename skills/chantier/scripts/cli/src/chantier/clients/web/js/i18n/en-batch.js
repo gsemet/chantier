@@ -30,6 +30,7 @@ export default {
   'batch.kanban_closed':
     'This batch is closed: its CRs are in 5-archives. The Graph tab shows them.',
   'batch.tab_graph': 'Graph',
+  'batch.tab_dag': 'DAG',
   'batch.tab_gantt': 'Gantt',
   'batch.tab_cards': 'Time cards',
   'batch.tabs': 'Views of the batch',

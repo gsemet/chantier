@@ -18,7 +18,9 @@ def read(name: str) -> str:
 
 
 def test_the_tab_sits_between_the_graph_and_the_gantt() -> None:
-    assert "TABS = ['kanban', 'graph', 'timeline', 'gantt', 'cards']" in read("js/core/router.js")
+    assert "TABS = ['kanban', 'graph', 'dag', 'timeline', 'gantt', 'cards']" in read(
+        "js/core/router.js"
+    )
     assert "'graph' : 'kanban'" in read("js/core/store.js")  # the phone still opens on the Graph
     assert "timeline: () => import('./batch-timeline.js')" in read("js/views/batch.js")
     assert "batch.times_none" not in read("js/views/batch.js")  # a closed batch draws its times

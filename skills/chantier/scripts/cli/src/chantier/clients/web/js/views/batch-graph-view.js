@@ -46,7 +46,7 @@ export function legendStates(rows) {
 
 const word = (key) => t(`batch.graph_${key}`);
 
-function legend(rows) {
+export function legend(rows) {
   const arrow = (met) =>
     html`<svg class="lgarr${met ? ' met' : ''}" viewBox="0 0 32 10" aria-hidden="true"><circle cx="3.5" cy="5" r="3" /><path d="M3.5,5 H25"></path><path class="head" d="M24,1 L32,5 L24,9 z"></path></svg>`;
   const states = legendStates(rows);

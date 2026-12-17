@@ -1,0 +1,56 @@
+/* The Batch DAG's small card (variant `dag` of js/ui/card.js, with `lines`; DESIGN.md "The Batch DAG"):
+   144px by 78px at the default zoom, placed by the view's `--x` and `--y` inside the stage. A top row
+   (the CR number and the state badge), the slug on one monospaced line, the title on two at most. No
+   band, no chip, no burst. The hover and focus edge is the accent, as a Graph node's. */
+.card-dag {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  z-index: 1;
+  width: 144px;
+  height: 78px;
+  padding: var(--space-off-7) var(--space-off-9) var(--space-2);
+  font-size: var(--text-small);
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.card-dag[data-id]:hover,
+.card-dag[data-id]:focus-visible {
+  border-color: var(--accent);
+}
+
+.card-dag .card-top {
+  flex-wrap: wrap;
+}
+
+.card-dag .card-title {
+  margin-top: var(--space-off-3);
+}
+
+/* the badge gives up its word's end before it pushes the number off the card */
+.card-dag .sb {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.card-dag .sbw {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-dag .dagslug {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin-top: var(--space-off-3);
+  overflow: hidden;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--text-badge);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

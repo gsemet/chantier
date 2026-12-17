@@ -214,21 +214,21 @@ const mark = (e, id, on) => {
   e.classList.toggle('hl', on);
   e.classList.toggle('dim', Boolean(id) && !on);
 };
+const touches = (e, id) => Boolean(id) && (e.dataset.from === id || e.dataset.to === id);
+// A head is lit when a lit arrow ends at it (the DAG's heads, one per arrow, follow their own).
+const headLit = (h, id, ends) =>
+  h.dataset.from === undefined ? Boolean(id) && ends.has(h.dataset.to) : touches(h, id);
 
 // The arrows and heads of the base layer take the light; the lit ones are copied into the top layer.
 function lightEdges(root, id) {
-  const arrows = $$('svg.edges:not(.top) path[data-from]', root);
-  for (const e of $$('svg.edges:not(.top) circle[data-from]', root))
-    mark(e, id, Boolean(id) && (e.dataset.from === id || e.dataset.to === id));
-  for (const e of arrows)
-    mark(e, id, Boolean(id) && (e.dataset.from === id || e.dataset.to === id));
-  // a head is lit when a lit arrow ends at it
+  const base = 'svg.edges:not(.top)';
+  const arrows = $$(`${base} path[data-from]:not(.head)`, root);
+  for (const e of $$(`${base} circle[data-from]`, root).concat(arrows)) mark(e, id, touches(e, id));
   const ends = new Set(arrows.filter((e) => e.classList.contains('hl')).map((e) => e.dataset.to));
-  for (const h of $$('svg.edges:not(.top) path.head[data-to]', root))
-    mark(h, id, Boolean(id) && ends.has(h.dataset.to));
+  for (const h of $$(`${base} path.head[data-to]`, root)) mark(h, id, headLit(h, id, ends));
   const top = $('svg.edges.top', root);
   if (!top) return;
-  const on = $$('svg.edges:not(.top) .hl[data-from], svg.edges:not(.top) path.head.hl', root);
+  const on = $$(`${base} .hl[data-from], ${base} path.head.hl`, root);
   top.replaceChildren(...on.map((e) => e.cloneNode(true)));
 }
 

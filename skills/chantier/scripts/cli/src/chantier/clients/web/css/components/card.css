@@ -1,6 +1,6 @@
 /* The card, the one every page builds with js/ui/card.js: a white body with a hairline all around, no
-   side accent, then a grey band at the bottom for the metadata. The state shows in an icon, a badge
-   or a variant below, never in a tint; the priority shows in its chip at the top left. */
+   side accent, a grey band at the bottom for the metadata; the state shows in an icon, a badge or a
+   variant, never in a tint, and the priority in its chip at the top left. */
 .card {
   position: relative;
   display: block;
@@ -53,15 +53,20 @@ a.card {
   white-space: nowrap;
 }
 
-.card-desc {
+.card-desc,
+.card-lines .card-title {
   display: -webkit-box;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card-desc {
   margin-top: var(--space-1);
   overflow: hidden;
   color: var(--ink2);
   font-size: var(--text-small);
   line-height: 1.4;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
 /* the band: the card's metadata, flush with the card's edges and bottom */
@@ -95,9 +100,7 @@ a.card {
   margin-left: auto;
 }
 
-/* the variants, picked by the builder's options */
-
-/* the open card: an accent hairline all around and the tint ring */
+/* the variants, picked by the builder's options. The open card: an accent hairline and the tint ring */
 .card-sel {
   border-color: var(--accent);
   box-shadow:
@@ -267,10 +270,6 @@ a.card {
 @container gin (width < 240px) {
   .card-compact .card-meta {
     display: none;
-  }
-
-  .card-compact .card-top {
-    flex-wrap: wrap;
   }
 
   .card-compact .card-top > .card-drop {

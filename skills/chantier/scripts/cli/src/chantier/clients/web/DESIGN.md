@@ -445,6 +445,7 @@ The classes in backticks; a trailing `-*` is a prefix.
 | Component | Sheet                           | Builder           | Classes                         |
 | --------- | ------------------------------- | ----------------- | ------------------------------- |
 | tinycard  | `css/components/card-tiny.css`  | `js/ui/card.js`   | `card-tiny`                     |
+| dagcard   | `css/components/card-dag.css`   | `js/ui/card.js`   | `card-dag`                      |
 | stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`    |
 | card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                |
 | column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`            |
@@ -583,6 +584,36 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
 - The state badge shows its word.
 - No new colour.
 
+## The Batch DAG
+
+The Batch page's `dag` tab, after the Graph (`js/views/batch-dag.js`, `batch-dag-zoom.js`, the layout
+in `js/model/dag-layout.js`, pure; sheets `css/views/batch-dag.css`, `css/components/card-dag.css`).
+It draws every wait of the batch, one arrow each, over small cards, top to bottom. A closed batch
+draws the same view from its record (`closed`), with no link to the CRs' folders.
+
+- **The strip.** The CRs that wait for none and that none waits for sit on a free strip at the top,
+  wrapped in rows, ordered finished, then in progress, then coming (record order inside each group,
+  never a time), a dashed line under it. With no wait in the batch the strip is all there is.
+- **The layers.** The other CRs are in layers by their dependency level over the whole batch
+  (`levels`), an empty level closed up, one layer a row. A wait that spans layers runs through a
+  slot in each layer it crosses, so no route crosses a card. A cycle or a wait for a CR outside the
+  batch gives no error and no edge to the missing row.
+- **Order and placement.** Barycentre sweeps keep the order with the fewest crossings; the cards
+  are then packed with at least 20px between two (a slot is 14px wide). The ports of a card's side
+  are spread along it, ordered by the next stop of each route, so siblings do not cross.
+- **The card** (`card-dag`, variants `dag` and `lines`, 144px by 78px at zoom 1): the number, the
+  state's badge and the slug on the top line, the title on two lines at most. A live card opens its
+  folder like the others; a closed one does not. No new colour.
+- **The arrows** are the Graph's (`svg.edges`: a ring at the waited CR, a head on the waiting one,
+  `met` for a wait that is over), one head per wait.
+- **The light.** A hover or a focus on a card lights it, the CRs it waits for and those that wait
+  for it, and the arrows between them (`light` of `batch-graph.js`); the others dim.
+- **Zoom.** CSS `zoom` on the stage through `--dz`, from 0.5 to 1.5, the buttons, Ctrl and the wheel
+  (`panControls` with `zoom`); kept as `dagZoom`; in the address `z=` is the percentage (50 to 150).
+- **The full page** and the box: as the Graph. One box scrolls (`.dagbox`, `data-scroll="dag-box"`),
+  both ways, with the shades at its top and end; on a narrow window or a narrow touch screen the
+  view is paged and the page scrolls.
+
 ## The Batch Timeline
 
 The Timeline is the Batch page's third tab, between the Graph and the Gantt (`js/views/batch-timeline.js`,
@@ -671,7 +702,7 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   opens its folder. A collapsed head has the board's tooltip (`.gt-tip`, `role="tooltip"`, the
   Gantt's element and style) that names the task: the CR's title, or a lane's full name; a mouse's
   hover shows it, a touch follows the two-tap rule of "The Batch views".
-- On a phone the tab bar scrolls sideways (five tabs) and the selected tab is brought into view; the
+- On a phone the tab bar scrolls sideways (six tabs) and the selected tab is brought into view; the
   Graph stays the default tab there.
 - **A closed batch** (`model/batch-draw.js`, `views/batch-times.js`): the Timeline, the Gantt and the
   time cards read one description, built from the live batch (drawn as before) or from the record
@@ -739,7 +770,7 @@ close).
 The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;
 sheet `css/views/batch-views.css`); a closed batch's Timeline and Gantt fill the height the same way,
 its Kanban is a note. The Graph tab fills the same way when the window is wide and not a narrow
-touch screen (its box is the one box, "The Batch graph's layout"); otherwise it, the time cards and
+touch screen (its box is the one box, "The Batch graph's layout"), and so does the DAG tab ("The Batch DAG"); otherwise they, the time cards and
 a closed batch's record scroll with the page. A closed batch's Timeline, Gantt and time cards are
 loaded with their `batch.times` answer; until it comes, or when it fails, the loading or failure
 line stands in (the next opening asks again).
@@ -840,13 +871,13 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 that of zoom 1, with the two buttons, Ctrl and the wheel (a trackpad's pinch) and, where there is no
 touch screen, Safari's gestures; on a narrow touch screen, two fingers. The instant under the pointer stays in place; with the buttons, the
 instant at the box's middle. The level is kept for the page load, and every view that zooms (the
-Kanban and the Batch graph too) writes it in the address, `z=` (below). The Timeline scales the time only:
+Kanban, the Batch graph and the DAG too) writes it in the address, `z=` (below). The Timeline scales the time only:
 folds, pips and lanes keep their size, and the ticks thin so their labels stay apart. The Gantt
 widens its time area; its CR labels keep their width and stick to the left.
 
 **The zoom in the address** (`js/core/router.js`, `js/model/zoom-address.js`). `z=` is the shown view's
-zoom, written only when it is not the view's default, for the Batch page's Timeline, Gantt, Kanban and
-Graph tabs and for the Batches page: the Timeline's and the Gantt's factor, the Kanban's percentage
+zoom, written only when it is not the view's default, for the Batch page's Timeline, Gantt, Kanban,
+Graph and DAG tabs and for the Batches page: the Timeline's and the Gantt's factor, the Kanban's and the DAG's percentage
 (50 to 150), the Graph's column width in pixels, as short decimals. A zoom change (button, Ctrl and
 wheel, pinch, gestures) replaces the address (`history.replaceState`), never adds an entry: Back does
 not step through zoom levels, and a copied link carries the zoom. On load and on Back or Forward a
