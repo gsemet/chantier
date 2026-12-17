@@ -71,6 +71,7 @@ from chantier.board import griller_host  # noqa: E402
 from chantier.costs.transcripts import LONG_CONTEXT_TOKENS, PRICE  # noqa: E402
 from chantier.commands.brief_start import MARK as START_MARK  # noqa: E402
 from chantier.playbook import layers  # noqa: E402
+from chantier.roles_data import load_roles  # noqa: E402
 
 OK, FAILED, USAGE, EXTERNAL = 0, 1, 2, 4
 CASES_DIR = ROOT / "evals" / "quiz"
@@ -397,10 +398,25 @@ def short_prompt(printed: str) -> str:
     return printed.partition(f"\n{START_MARK}")[0].strip()
 
 
+def scratch_project(folder: Path) -> Path:
+    """A git folder holding one CR folder and one commit: the project a role whose `brief` takes
+    facts (its `brief_options`) is briefed in, `brief` refusing a CR or a commit it cannot find."""
+    (folder / ".agents" / "changes" / "4-batch" / "2-actives" / "1-quiz-cr").mkdir(parents=True)
+    for args in (["init", "-q"], ["-c", "user.name=quiz", "-c", "user.email=quiz@example.invalid",
+                                  "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "quiz"]):
+        subprocess.run(["git", *args], cwd=folder, capture_output=True, check=True)
+    return folder
+
+
 def brief_boot(role: str, source: Source) -> Boot:
     """`chantier brief <role> [--cards <folder>]`: the short prompt, then the brief file it names.
     A role-only brief on Claude: the caller's `CHANTIER_BATCH` is not passed on."""
     argv = [sys.executable, "-m", "chantier", "--project", str(ROOT), "brief", role]
+    options = next((r.brief_options for r in load_roles() if r.name == role), ())
+    if options:  # the roles data names the facts the role's `brief` requires: any value `brief` accepts
+        argv = [sys.executable, "-m", "chantier", "brief", role]
+        for name in options:
+            argv += [f"--{name}", {"kind": "stack", "commit": "HEAD"}.get(name, "CR-1")]
     if source.folder is not None:
         argv += ["--cards", str(source.folder)]
     env = {k: v for k, v in os.environ.items() if k != "CHANTIER_BATCH"} | {"CHANTIER_HOST": "claude"}
@@ -409,19 +425,21 @@ def brief_boot(role: str, source: Source) -> Boot:
             points = Path(folder) / "retro-points.md"
             points.write_text("- [chantier] a staged point\n", encoding="utf-8")
             argv += ["--points", str(points)]
-        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
-    said = (done.stderr or done.stdout).strip()
-    if done.returncode != 0:
-        print(said, file=sys.stderr)
-        if "invalid choice: 'brief'" in said:
-            raise Stop("`--cards <folder>` needs `chantier brief`, which this head does not have")
-        raise Stop(f"`chantier brief {role}` exited {done.returncode}")
-    prompt = short_prompt(done.stdout)
-    last = prompt.splitlines()[-1] if prompt else ""
-    match = re.fullmatch(r"Read (.+) whole, first\.", last)
-    if not match or not Path(match.group(1)).is_file():
-        raise Stop(f"`chantier brief {role}` ended with {last!r}, not `Read <file> whole, first.`")
-    body = lf(Path(match.group(1))).decode("utf-8")
+        cwd = scratch_project(Path(folder) / "project") if options else None
+        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              env=env, cwd=cwd)
+        said = (done.stderr or done.stdout).strip()
+        if done.returncode != 0:
+            print(said, file=sys.stderr)
+            if "invalid choice: 'brief'" in said:
+                raise Stop("`--cards <folder>` needs `chantier brief`, which this head does not have")
+            raise Stop(f"`chantier brief {role}` exited {done.returncode}")
+        prompt = short_prompt(done.stdout)
+        last = prompt.splitlines()[-1] if prompt else ""
+        match = re.fullmatch(r"Read (.+) whole, first\.", last)
+        if not match or not Path(match.group(1)).is_file():
+            raise Stop(f"`chantier brief {role}` ended with {last!r}, not `Read <file> whole, first.`")
+        body = lf(Path(match.group(1))).decode("utf-8")  # read before the scratch project goes
     text = f"{prompt}\n=== {Path(match.group(1)).name}\n{body}"
     return Boot(text, [{"file": match.group(1), "heading": "whole", "bytes": len(body.encode())}],
                 len(text.encode()), len(text.encode()) - len(body.encode()),
