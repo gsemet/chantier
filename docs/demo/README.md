@@ -42,7 +42,7 @@ without touching it. The owner's planning surface, board, planning sync and keys
    made up.
 3. Start the board from `<data>/surface`, as a host background task, with its own environment
    (`CHANTIER_ROOT=<data>/surface`, `CHANTIER_CONFIG_HOME=<data>/config`,
-   `CHANTIER_CLAUDE_PROJECTS=<data>/no-transcripts`) and a free port: `uv run --locked --project <worktree> chantier board --host 127.0.0.1 --port 0 --clock 2026-06-18T10:30:00Z`.
+   `CHANTIER_CLAUDE_PROJECTS=<data>/no-transcripts`) and a free port: `uv run --locked --project <worktree> chantier board --host 127.0.0.1 --port 0`.
    It prints `board on <address> over ...`. Write down the task's id, the port and the process
    id of the process that listens on it (`lsof -nP -iTCP:<port> -sTCP:LISTEN`; on Windows
    `Get-NetTCPConnection -LocalPort <port> -State Listen`), not the launcher's.
