@@ -71,7 +71,7 @@ const idOf = (unit, minute) => `p/batch-1|${unit}|${at(minute)}`;
 const block = (unit, minute) => target(['.blk'], idOf(unit, minute));
 const ground = () => target([]);
 
-const out = { band: {}, picks: [], redraw: {} };
+const out = { band: {}, picks: [], redraw: {}, prevented: 0 };
 for (const lines of [0, 1, 2]) out.band[lines] = textOf(view.render(state(LANES, { lines })));
 
 // the gestures of the table, one after the other on one selection
@@ -94,6 +94,18 @@ step('a slot leaves it', () => click(target(['.slot'])));
 step('a dot with no run leaves it', () => click(target(['.mk'])));
 step('background clears', () => click(ground()));
 step('ctrl click (Ctrl+Enter)', () => click(block('CR-2', 10), { ctrlKey: true }));
+// the keyboard path: a keydown on a focused block, with a stand-in event that records preventDefault
+const keys = [];
+const press = (el, key, mods = {}) => {
+  const event = { target: el, key, ctrlKey: false, metaKey: false, ...mods, preventDefault: () => keys.push(key) };
+  view.press(event);
+};
+step('Ctrl+Enter keydown adds', () => press(block('CR-1', 5), 'Enter', { ctrlKey: true }));
+step('Cmd+Enter keydown removes', () => press(block('CR-1', 5), 'Enter', { metaKey: true }));
+step('plain Enter keydown leaves it to the click', () => press(block('CR-1', 5), 'Enter'));
+step('Space keydown leaves it to the click', () => press(block('CR-1', 5), ' ', { ctrlKey: true }));
+step('Ctrl+Enter on a dot with no run leaves it', () => press(target(['.mk']), 'Enter', { ctrlKey: true }));
+out.prevented = keys.length;
 step('escape clears', () => pick.hasPicked() && pick.clearPicked());
 
 // a redraw keeps the selection, also when a new lane shifts the lanes' numbers; another batch drops it
