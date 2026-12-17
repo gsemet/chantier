@@ -255,8 +255,8 @@ agent (its `agent:` key), whose file you set.
 | --- | --- | --- | --- | --- |
 | Claude Code, plugin's Drivers | The host | The agent files, 300000 shipped; your value does not reach them | Measured | Yes |
 | Claude Code, your own Driver agent | The host | Your agent file, which carries the value | Measured | Yes |
-| Copilot | The host's own, unproved | Not set by chantier | `not measured`, with the limits | No (not measured) |
-| T3 Code | The host's own, unproved | Not set by chantier | `not measured`, with the limits | No (not measured) |
+| Copilot | The host's own, unproved | Not set by chantier | `not measured` alone for a Driver's round, note and phase; `playbook --context` gives the limits | No (not measured) |
+| T3 Code | The host's own, unproved | Not set by chantier | `not measured` alone for a Driver's round, note and phase; `playbook --context` gives the limits | No (not measured) |
 | A host that measures but cannot compact (none today) | Nobody | - | `does not compact` | Yes, and the autocompact acts as the hand-back point |
 
 A setting that looks wrong is warned about, never refused, by `playbook --context`, plain

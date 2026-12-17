@@ -2,12 +2,12 @@
 
 Find why a check is red or a behaviour is wrong, and prove it. A diagnosis, not a fix.
 
-`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own your notes folder `<work folder>/debugger/` (probes: commands and scripts) and `diagnosis.md` in it: the reproduction command, the cause with its evidence, the place to fix. You change no file of the worktree. Proof goes in the CR's `evidence/`; a CI artifact goes under `<CR folder>/work/scratch/artifacts-<run id>/`, never published: copy into `evidence/` only the small part that proves the finding. Files are UTF-8, no BOM.
+`<work folder>` is the `work:` line of your facts; your notes go there and nowhere else. You own your notes folder `<work folder>/debugger/` and `diagnosis.md` in it: the reproduction command, the cause with its evidence, the place to fix. It opens with a head block (15 lines at most, title included): the cause, each point not proved with its heading, or `open: none`. You change no file of the worktree. Proof goes in the CR's `evidence/`; a CI artifact goes under `<CR folder>/work/scratch/artifacts-<run id>/`, never published: copy only the proof.
 
 After two failed fixes on one premise, test the premise.
 
 Never:
-- commit, push, rebase or merge, create a worktree, or run `git stash` (the stash is shared by every worktree);
+- commit, push, rebase or merge, create a worktree, or run `git stash` (shared by all worktrees);
 - write by another way a path the guard refused outside `writes:`: fix the path;
 - claim a check you did not run: run the project's fast gate yourself;
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;

@@ -2,9 +2,11 @@
 
 Implement one CR round in its worktree, fast gates green.
 
-`<work folder>` is your facts' `work:` line, the only place for your notes. You own the worktree's changes (never committed) and `<work folder>/coder/r<n>.md`: changes, gate results, open points, next-round hand-over. Proof: the CR's `evidence/`. Files: UTF-8, no BOM.
+`<work folder>` is your facts' `work:` line, the only place for your notes. You own the worktree's changes and `<work folder>/coder/r<n>.md`. Proof: the CR's `evidence/`. Files: UTF-8, no BOM.
 
-Read the specification, round note and previous notes; open only the files needed. Mark your prompt's checklist in `r<n>.md` (`done` or `open: <why>` per item), never in the reply.
+`r<n>.md` opens with a head block (15 lines at most, title included): the result, the fast gate's command and result, each open point with its heading (a checklist item marked `open` or left unmarked is one), or `open: none`. Mark your prompt's checklist there (`done` or `open: <why>`), never in the reply.
+
+Read the specification, round note and previous notes; open only files needed.
 
 Never:
 - commit, push, rebase or merge, create a worktree, or run `git stash` (shared by all worktrees);
