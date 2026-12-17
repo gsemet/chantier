@@ -81,7 +81,9 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
             assert items(node.value["model"][1])[0].value == declared, role
 
 
-def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_two_critics() -> None:
+def test_the_shipped_effort_is_medium_for_the_foreman_drivers_two_critics_and_the_demo_driver() -> (
+    None
+):
     tree, problems = config.read_tree(DEFAULTS, "config/chantier.defaults.yml")
     assert tree is not None and not problems
     held = {
@@ -92,7 +94,9 @@ def test_the_shipped_effort_is_medium_for_the_foreman_drivers_and_two_critics() 
         }
         for host_name, (_, block) in tree.value["hosts"][1].value.items()
     }
-    medium = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer"], "medium")
+    medium = dict.fromkeys(
+        [*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer", "demo-driver"], "medium"
+    )
     assert held == {"claude": medium, "copilot": {}, "t3code": medium}
     for host_name in ("claude", "copilot"):
         assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
@@ -141,7 +145,9 @@ def test_playbook_and_a_batch_read_each_effort_now_and_no_team_line_carries_it(
     surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch)
-    shipped = dict.fromkeys([*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer"], "medium")
+    shipped = dict.fromkeys(
+        [*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer", "demo-driver"], "medium"
+    )
     assert _efforts(plain(chantier("playbook"))[1]) == shipped
     own = surface.project / "chantier.yaml"
     put(own, "effort: low")

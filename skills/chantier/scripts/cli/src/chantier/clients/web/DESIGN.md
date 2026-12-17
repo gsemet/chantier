@@ -1193,3 +1193,12 @@ draws what the page still holds. At phone width the add controls stack in one co
 normal control height. The editor adds no component and no token. A new setting of the Models tab
 goes under the host's role table, its words through `t()`, its change sent through the view's
 `judge`.
+
+## The Configuration page, banner
+
+The banner at the top of the page (`banner()` in `js/views/config.js`) is a stack of `.note` lines,
+then the `details.files` list of the layered files. Its `.note.bad` lines are the view's `problems`;
+its plain `.note` lines are the next batch's word and the view's `gone_warnings`: one line per role
+a `chantier.yaml` still names that the plugin no longer has (the role is ignored, and the line says
+so). The warning uses the same `.note`, no new component, token or colour, and the server's own
+text goes through unchanged; it carries no button and is not dismissible.

@@ -31,7 +31,8 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of", "study_pr", "orchestration")
+OPTIONAL = ("session_model", "models_of", "study_pr", "orchestration", "brief_options")
+BRIEF_OPTIONS = ("kind", "crs", "commit", "record-cr")  # the facts `brief` may take for a role
 OUT_OF_STEP = "the plugin files are out of step"
 
 
@@ -53,7 +54,8 @@ class Role:
     session, not an agent, whose model and effort a `chantier.yaml` sets; `models_of` the role
     whose model and escalation lists (and effort) this one reads, having none of its own;
     `study_pr` a Driver's role that a study with a PR starts too; `orchestration` a Driver whose
-    own spend counts in the batch's orchestration share."""
+    own spend counts in the batch's orchestration share; `brief_options` the facts `brief` takes
+    for this role alone (each one of `BRIEF_OPTIONS`), all of them required."""
 
     name: str
     kind: str
@@ -71,6 +73,7 @@ class Role:
     models_of: str | None = None
     study_pr: bool = False
     orchestration: bool = False
+    brief_options: tuple[str, ...] = ()
 
 
 def roles_file() -> Path:
@@ -125,6 +128,17 @@ def _orchestration(where: str, raw: dict[str, Any]) -> bool:
     return flag
 
 
+def _brief_options(where: str, raw: dict[str, Any]) -> tuple[str, ...]:
+    """The optional `brief_options`: names among `BRIEF_OPTIONS`, none twice; empty when absent."""
+    if "brief_options" not in raw:
+        return ()
+    found = _strings(where, "brief_options", raw["brief_options"])
+    for name in found:
+        if name not in BRIEF_OPTIONS or found.count(name) > 1:
+            raise _bad(where, f"brief_options: {name!r} is not one of {', '.join(BRIEF_OPTIONS)}")
+    return found
+
+
 def _role(index: int, raw: Any) -> Role:
     where = f"role {index + 1}"
     if not isinstance(raw, dict):
@@ -165,6 +179,7 @@ def _role(index: int, raw: Any) -> Role:
         models_of=models_of,
         study_pr=_flag(where, raw, "study_pr"),
         orchestration=_orchestration(where, raw),
+        brief_options=_brief_options(where, raw),
     )
 
 
@@ -195,8 +210,24 @@ def _check_models_of(role: Role, found: tuple[Role, ...]) -> None:
         )
 
 
+def _gone(data: dict[str, Any], names: list[str]) -> dict[str, str]:
+    """The roles the plugin no longer has, each with the role that replaces it: `gone` of the
+    file (a mapping of names), the old name never one of the current roles."""
+    raw = data.get("gone", {})
+    if not isinstance(raw, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) and k and v for k, v in raw.items()
+    ):
+        raise _bad("gone", "a mapping from a role's old name to its new one expected")
+    for old, new in raw.items():
+        if old in names:
+            raise _bad("gone", f"{old!r} is a current role")
+        if new not in names:
+            raise _bad("gone", f"{old!r}: {new!r} is not a role")
+    return dict(raw)
+
+
 @cache
-def _load(path: Path) -> tuple[Role, ...]:
+def _load_file(path: Path) -> tuple[tuple[Role, ...], dict[str, str]]:
     from ruamel.yaml import YAML
     from ruamel.yaml.error import YAMLError
 
@@ -213,13 +244,22 @@ def _load(path: Path) -> tuple[Role, ...]:
         raise _bad("roles", "a non-empty list expected")
     found = tuple(_role(i, r) for i, r in enumerate(raw))
     _check(found)
-    return found
+    return found, _gone(data, [r.name for r in found])
+
+
+def _load(path: Path) -> tuple[Role, ...]:
+    return _load_file(path)[0]
 
 
 def load_roles(path: Path | None = None) -> tuple[Role, ...]:
     """The roles of `roles.yaml` (the plugin's, or `path`'s), in the file's order, checked; a
     problem raises `ChantierError` naming the role and the field. Cached per path."""
     return _load((path or roles_file()).resolve())
+
+
+def gone_roles(path: Path | None = None) -> dict[str, str]:
+    """Each role the plugin no longer has, with the role that replaces it (`gone` of the file)."""
+    return _load_file((path or roles_file()).resolve())[1]
 
 
 def models_of(name: str) -> str | None:

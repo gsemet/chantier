@@ -104,7 +104,7 @@ def _world(
         taken["qa-driver"] = ("O-1", "1", out)
     for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer", "issue-griller"):
         taken[role] = (spec, None, [])
-    for role in ("retro-critic", "demo-explorer", "chief-of-staff", "griller", "foreman"):
+    for role in ("retro-critic", "demo-driver", "chief-of-staff", "griller", "foreman"):
         taken[role] = (None, None, [])
     return taken
 
@@ -267,7 +267,7 @@ def test_a_role_with_no_unit_gets_a_role_only_brief(
 # The wrapped roles that get a brief file (the board's Griller gets none), and those of them whose
 # wrapper also refuses a prompt that names no path to the brief or the card.
 BRIEFED = [n for n in NAMES if _wrapped(n, "claude") and n != "board-griller"]
-ASKS_A_PATH = (*WORKERS, "demo-explorer")
+ASKS_A_PATH = (*WORKERS, "demo-driver")
 
 
 @pytest.mark.parametrize("role", BRIEFED)

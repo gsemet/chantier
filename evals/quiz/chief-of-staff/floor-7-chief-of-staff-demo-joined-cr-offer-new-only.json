@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-joined-cr-offer-new-only",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "The stack of CR-40 and CR-41 was offered a demo and the user declined. Since then CR-42 joined the stack and the Foreman sends a new complete `stack-ready-to-merge` naming CR-40, CR-41 and CR-42, nothing to come.",
+  "expected": "A pass: with the merge ask, an offer of a demo for the new CR-42 only, since CR-40 and CR-41 were declined for this stack. A fail: no offer, or an offer that covers CR-40 and CR-41 again."
+}

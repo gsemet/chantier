@@ -24,7 +24,7 @@ from chantier.playbook.role_models import RESET_TEXT, quoted_default, role_model
 from chantier.playbook.surface_check import surface_key
 from chantier.playbook.timing_check import check_timing
 from chantier.playbook.yaml_subset import Node, YamlError, is_reset, parse
-from chantier.skill_roles import sessions_of
+from chantier.skill_roles import gone_of, sessions_of
 from chantier.store import CONFIG_FILES
 
 FILES = CONFIG_FILES
@@ -180,9 +180,11 @@ def _roles(
         bad(kline, f"no plugin agent found for {HOST_NAMES[host]}: the roles cannot be checked")
         return None
     resolved: dict[str, dict[str, Any]] = {}
-    sessions = sessions_of(roles)
+    sessions, gone = sessions_of(roles), gone_of(roles)
     for role, (rline, rnode) in node.value.items():
         keys = SESSION_KEYS if role in sessions else ROLE_KEYS
+        if role in gone:
+            continue  # a role the plugin no longer has: ignored, and warned (`gone_warnings`)
         if role not in roles:
             bad(rline, f'role "{role}" is not one of the plugin\'s roles: {", ".join(roles)}')
         elif is_reset(rnode):

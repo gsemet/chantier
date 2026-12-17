@@ -302,8 +302,9 @@ under the table:
 | QA driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | Study driver | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | Pruning driver (mutation testing) | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
+| Demo driver | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
 | Coder | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
-| Investigator, Demo explorer | Sonnet 5.5 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
+| Investigator | Sonnet 5.5 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
 | Inspector | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
 | Verifier, Debugger, Conflict resolver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | GPT-6.1 Terra |
 | Spec-writer | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |

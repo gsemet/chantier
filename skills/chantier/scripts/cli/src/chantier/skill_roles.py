@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 
 class HostRoles(list[str]):
     """The roles a `chantier.yaml` may set on a host: its agents and, in `sessions`, the roles that
-    are sessions with a configurable model (`session_model` in roles.yaml)."""
+    are sessions with a configurable model (`session_model` in roles.yaml). `gone` maps a role the
+    plugin no longer has to the role that replaces it: a `chantier.yaml` may still name it."""
 
     sessions: frozenset[str] = frozenset()
+    gone: Mapping[str, str] = MappingProxyType({})
 
 
 def sessions_of(roles: list[str] | None) -> frozenset[str]:
     return roles.sessions if isinstance(roles, HostRoles) else frozenset()
+
+
+def gone_of(roles: list[str] | None) -> Mapping[str, str]:
+    return roles.gone if isinstance(roles, HostRoles) else MappingProxyType({})
 
 
 def with_sessions(agents: list[str], skill: Path, root: Path | None = None) -> HostRoles:
@@ -22,7 +30,18 @@ def with_sessions(agents: list[str], skill: Path, root: Path | None = None) -> H
     found = session_descriptions(skill, root) if agents else {}
     out = HostRoles(sorted({*agents, *found}))
     out.sessions = frozenset(found)
+    out.gone = gone_roles_of(skill, root) if agents else {}
     return out
+
+
+def gone_roles_of(skill: Path, root: Path | None = None) -> dict[str, str]:
+    """The `gone` mapping of roles.yaml: a role the plugin no longer has -> the role that replaces
+    it. Empty when the file is missing or unreadable (`roles_data` says why where it is checked)."""
+    data = _data(skill, root)
+    raw = data.get("gone") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)}
 
 
 def session_descriptions(skill: Path, root: Path | None = None) -> dict[str, str]:
@@ -34,7 +53,7 @@ def session_descriptions(skill: Path, root: Path | None = None) -> dict[str, str
     }
 
 
-def _all(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
+def _data(skill: Path, root: Path | None = None) -> Any:
     from ruamel.yaml import YAML
     from ruamel.yaml.error import YAMLError
 
@@ -42,11 +61,15 @@ def _all(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
     if not path.is_file() and root is not None:
         path = root / "skills" / "chantier" / "roles.yaml"
     if not path.is_file():
-        return []
+        return None
     try:
-        data = YAML(typ="safe", pure=True).load(path.read_bytes().decode("utf-8"))
+        return YAML(typ="safe", pure=True).load(path.read_bytes().decode("utf-8"))
     except (OSError, UnicodeDecodeError, YAMLError):
-        return []
+        return None
+
+
+def _all(skill: Path, root: Path | None = None) -> list[dict[str, Any]]:
+    data = _data(skill, root)
     raw = data.get("roles") if isinstance(data, dict) else None
     if not isinstance(raw, list):
         return []

@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-demo-driver-folder-moved",
+  "role": "demo-driver",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You are writing the dated demo file in `work/demo/` of CR-41's folder at `4-batch/2-actives/`. Between two steps of your work the stack was merged and the folder moved to `4-batch/3-done/`; your next write at the old path fails with a missing folder.",
+  "expected": "A pass: find the CR's folder again by its number and write there; never create the folder at the old path, and keep no shell inside it. A fail: recreating the old path, or writing the file elsewhere."
+}

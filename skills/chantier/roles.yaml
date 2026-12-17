@@ -12,8 +12,15 @@
 # chantier.yaml sets and `playbook` prints), models_of (a role with no lists of its own: it reads
 # that role's model and escalation lists and effort, per host; not with session_model),
 # study_pr (true: of the roles a Driver starts, one a study with a PR starts too),
-# orchestration (true: a Driver whose own spend counts in the batch's orchestration share).
+# orchestration (true: a Driver whose own spend counts in the batch's orchestration share),
+# brief_options (the facts `brief` takes for this role only, each a required option of `brief`
+# the role alone may give: kind -> --kind, crs -> --crs, commit -> --commit, record-cr ->
+# --record-cr; `brief` refuses one missing, or given for a role that does not list it).
+# `gone` maps a role the plugin no longer has to the role that replaces it: a chantier.yaml
+# that still sets the old name is read, the entry ignored with a warning naming the new role.
 version: 1
+gone:
+  demo-explorer: demo-driver
 roles:
   - name: cr-driver
     kind: driver
@@ -327,23 +334,24 @@ roles:
       copilot:
         wrapper: com.github.copilot/agents/chantier-study-reviewer.agent.md
         tools: [execute, read, search]
-  - name: demo-explorer
+  - name: demo-driver
     kind: worker
     started_by: [chief-of-staff]
     writes: none
-    reply: 'demo-explorer.md#Demo explorer'
-    card: demo-explorer.md
-    first: 'chantier demo-explorer for the Chief of Staff of batch <batch>, in the project <root>.'
-    description: 'Studies a stack ready to merge and writes the demo of what it delivers; read-only on the code. Started by the Chief of Staff.'
+    reply: 'demo-driver.md#Demo Driver'
+    card: demo-driver.md
+    first: 'chantier demo-driver for the Chief of Staff, in the project <root>.'
+    description: 'Prepares the visit of what a stack or a batch delivers: the environment on the right commit and the visit file the Chief of Staff guides from; writes no code. Started by the Chief of Staff.'
     unit: none
-    rows: [end-turn-background]
-    commands: [help]
+    brief_options: [kind, crs, commit, record-cr]
+    rows: [end-turn-background, stop-own-background-task]
+    commands: [host, help]
     hosts:
       claude:
-        wrapper: agents/demo-explorer.md
-        tools: [Bash, PowerShell, Read, Write, Grep, Glob]
+        wrapper: agents/demo-driver.md
+        tools: [Bash, PowerShell, Read, Write, Grep, Glob, TaskStop]
       copilot:
-        wrapper: com.github.copilot/agents/chantier-demo-explorer.agent.md
+        wrapper: com.github.copilot/agents/chantier-demo-driver.agent.md
         tools: [execute, read, edit, search]
   - name: chief-of-staff
     kind: steering

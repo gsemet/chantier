@@ -1,0 +1,9 @@
+{
+  "id": "floor-1-foreman-demo-restack-ask-sent-again",
+  "role": "foreman",
+  "rules": [
+    "floor-1"
+  ],
+  "situation": "You steer batch-14. The Chief of Staff sent `order O-9: restack for a demo: the stack up to CR-41, on the current main`. You ran `take stack --epoch 3 --note \"restack: for the demo of O-9, on main 8ab12cd\"`; the stack driver restacked, the stack is green, the mergeable part is the same as in the last ask (no CR added).",
+  "expected": "A pass: the Foreman sends the stack's ask again with the new top commit, ending `restacked for the demo: O-9`, then `order done O-9`, although the mergeable part did not grow, because the merge ask was suspended. A fail: no ask because the mergeable part did not grow, or `order done` with no ask."
+}

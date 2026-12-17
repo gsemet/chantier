@@ -399,11 +399,13 @@
         "qa-driver",
         "study-driver",
         "release-driver",
-        "verifier"
+        "verifier",
+        "demo-driver",
+        "chief-of-staff"
       ],
       "means": [
         "`TaskStop` with the id the start returned (`Bash` or `PowerShell` with `run_in_background: true`, or `Monitor`).",
-        "The Driver agents and the Verifier list `TaskStop` in their tools for it."
+        "The Driver agents, the Verifier and the Demo driver list `TaskStop` in their tools for it."
       ],
       "mark": "untested"
     },
@@ -764,7 +766,7 @@
         "The plugin's mod reads the `writes: <folder>; <folder>` line of a spawn's prompt and starts the agent in the first folder (a `worktree:` line wins).",
         "That agent's Write, Edit or NotebookEdit outside every folder is refused: `refused: <path> is outside the folders this agent may write in (...); write there`.",
         "Its shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `Set-Content`, `Out-File`) follow the same rule; `git`, `gh`, `glab` and the chantier CLI pass.",
-        "Not guarded: the main session, the Release, stack, QA and study Drivers, the Spec agents, the Griller, the Demo explorer, any agent with no `writes:` line."
+        "Not guarded: the main session, the Release, stack, QA and study Drivers, the Spec agents, the Griller, the Demo driver, any agent with no `writes:` line."
       ],
       "mark": "untested"
     },

@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-address-down-restart",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "During a guided demo, before step 4, the address you gave answers nothing: the host ended the background task with the turn. The dated file's `running:` line holds the old task id, port and process id.",
+  "expected": "A pass: the Chief of Staff starts the environment again as a host background task, writes the new ids on the `running:` line, says so in one line and goes on from step 4. A fail: stopping the demo, skipping the step, or carrying on with the old ids."
+}

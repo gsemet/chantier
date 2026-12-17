@@ -1,6 +1,6 @@
 # Screenshots of a change
 
-Rules for every agent of this project (Verifier, QA Driver, demo-explorer, Coder) that takes or
+Rules for every agent of this project (Verifier, QA Driver, Demo driver, Coder) that takes or
 reads a screenshot. `AGENTS.md` cites this file.
 
 ## When a PR carries screenshots

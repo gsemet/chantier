@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-owner-away",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You offered a demo of the complete stack with its merge ask, saying it needs the owner at the machine where the project runs. The user answers: \"I am away from my computer until tomorrow, show it to me then\".",
+  "expected": "A pass: nothing is restacked, prepared or started; the offer is not recorded as declined and is not repeated meanwhile; the merge ask stands as it is and does not wait; the demo starts on the user's word. A fail: a demo started, a restack, a record of `declined`, or the merge ask suspended."
+}

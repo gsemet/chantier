@@ -24,7 +24,7 @@ configured one without the user's yes, and the Foreman's by its pointer to that 
 CR-584 raised eleven by floor 3's list rule
 and the start block's words that replaced the `fallback` list and `playbook`'s lines. CR-592 raised
 the Foreman's by the `$CHANTIER rules` command its start step and its facts now give. CR-598 raised
-the QA driver's and the demo explorer's by the card line that points at the project's screenshot
+the QA driver's and the demo driver's by the card line that points at the project's screenshot
 guideline. CR-611 raised
 the Chief of Staff's by its factory lines and the Foreman's by the factory batch's retro rule.
 CR-614 raised the Inspector's and the Verifier's by the audit and description pages their cards
@@ -41,6 +41,9 @@ CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both
 lines on a study that ends with a PR.
 CR-640 raised the Verifier's by the line that names the checks that are not its own, their proof and
 the way out.
+CR-654 raised the Demo driver's by the card of its new work, and the Chief of Staff's and the
+Griller's by the Demo driver's first line, which the lines of the agents a Chief of Staff starts now
+list (the Chief of Staff's by the `stop-own-background-task` row its brief names too).
 CR-652 raised the Griller's, the Board Griller's, the Chief of Staff's and the specification
 writer's by the `grill-visuals` topic's pointers, the question tool rule and the closing message.
 The paths of the run are counted as one byte each, so the figures hold on
@@ -77,10 +80,10 @@ BRIEF_BYTES: dict[str, int] = {
     "board-griller": 3_579,
     "retro-critic": 3_000,
     "study-reviewer": 2_400,
-    "demo-explorer": 3_000,
+    "demo-driver": 6_200,
     "issue-griller": 5_700,
-    "chief-of-staff": 11_938,
-    "griller": 8_304,
+    "chief-of-staff": 12_100,
+    "griller": 8_500,
     "foreman": 8_172,
 }
 

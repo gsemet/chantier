@@ -114,6 +114,7 @@ function banner(view) {
   if (view.batch)
     lines.push(html`<div class="note">${t('config.next_batch', { batch: view.batch })}</div>`);
   for (const p of view.problems) lines.push(html`<div class="note bad">${p}</div>`);
+  for (const w of view.gone_warnings ?? []) lines.push(html`<div class="note">${w}</div>`);
   const files = view.files.map((f) => html`<li>${f.label}: ${f.path}</li>`);
   return html`${lines}<details class="files"><summary>${t('config.files')}</summary><ul>${files}</ul></details>`;
 }

@@ -21,6 +21,7 @@ from chantier.playbook import (
     config,
     edit_views,
     escalation,
+    gone_warn,
     layers,
     lists,
     models,
@@ -291,6 +292,7 @@ def _view(
         "timing": edit_views.timing_view(user, defaults),
         "limits": (limits := edit_views.limits_view(user, defaults)),
         "context_warnings": edit_views.context_warnings(hosts, limits),
+        "gone_warnings": gone_warn.gone_warnings(repo, roles_by_host),
         "surface": _surface(user, defaults, surface),
         "others": _flat(last.merged.tree, ()),
         "files": [

@@ -18,7 +18,7 @@ from chantier.launch import (
     sync_check_line,
     sync_line,
 )
-from chantier.playbook import events, issues, layers, limits, timing
+from chantier.playbook import events, gone_warn, issues, layers, limits, timing
 from chantier.playbook.lists import Starts
 from chantier.skill_roles import chief_lines, role_descriptions, role_names, with_sessions
 
@@ -35,7 +35,7 @@ AGENT_VERSION = re.compile(r"^# chantier-agent: (\S+)$", re.M)
 INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md")
 CHANTIER_SECTION = re.compile(r"^## chantier[ \t]*$(.*?)(?=^##? |\Z)", re.M | re.S)
 SECTION_ENTRY = re.compile(r"^[-*] +`?([\w.-]+)`?[ \t]*:(.*)$")
-SECTION_POINTERS = ("planning", "release")
+SECTION_POINTERS = ("planning", "release", "demo")
 SKILL: str | None = None  # `--skill`, set by the CLI before the command runs
 
 
@@ -148,7 +148,7 @@ def project_instructions(repo: Repo) -> Path | None:
 def review_steps(repo: Repo, host: str) -> list[str]:
     """The extra review steps of the `chantier` section of the project's instructions, in their
     order, each as `<name>: <what the section says>`, wrapped lines joined: every `- name: …`
-    entry there but `planning:`, `release:` and one named like a role of the plugin."""
+    entry there but `planning:`, `release:`, `demo:` and one named like a role of the plugin."""
     found = project_instructions(repo)
     if found is None:
         return []
@@ -307,6 +307,13 @@ def read_playbook(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[st
     files), resolved for this host: `(None, [])` when no user file is present, else the playbook,
     or the problems found."""
     return layers.load(repo, host, _by_host(), defaults_file())
+
+
+def config_warnings(repo: Repo) -> list[str]:
+    """The warnings of the user's files that are no problem: an entry of a role the plugin no
+    longer has (`gone` in roles.yaml) is ignored, with a line naming the file, the line and the
+    role that replaces it."""
+    return gone_warn.gone_warnings(repo, _by_host())
 
 
 def read_timing(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:

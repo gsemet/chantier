@@ -20,6 +20,7 @@ from pathlib import Path
 
 from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
+from chantier.commands.brief_facts import check_words, option_lines
 from chantier.commands.brief_folder import cr_folder
 from chantier.commands.brief_issue import issue_facts, session_title
 from chantier.commands.brief_once import check_pass_args, inspector_lines, verifier_lines
@@ -311,6 +312,7 @@ def _facts(
         return Facts(lines, fill), batch, host, None
     lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
     lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
+    lines += option_lines(repo, role, args)
     return Facts(lines, fill), batch, host, None
 
 
@@ -318,6 +320,7 @@ def brief(args: argparse.Namespace) -> list[str]:
     role = _role(args.role)
     _check_words(role, args)
     check_points_word(role.name, args.points)
+    check_words(role, args)
     check_pass_args(role.name, args)
     repo = Repo.find(readonly=True)
     card, floor = card_files(role, args.cards)

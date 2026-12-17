@@ -30,7 +30,7 @@
         "investigator",
         "inspector",
         "verifier",
-        "demo-explorer",
+        "demo-driver",
         "spec-writer",
         "spec-critic",
         "retro-critic",
@@ -1849,7 +1849,7 @@
       "roles": [
         "chief-of-staff"
       ],
-      "trigger": "the last PR of a stack ready to merge, 'demo'"
+      "trigger": "a `stack-ready-to-merge` with nothing to come but releases, the end of the CRs of a batch, 'demo'"
     },
     "host-allow-broad": {
       "readings": [

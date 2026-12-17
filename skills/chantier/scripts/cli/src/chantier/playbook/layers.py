@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.core.repo import Repo
-from chantier.playbook import config, defaults_check, effort, escalation, surface_check
+from chantier.playbook import config, defaults_check, effort, escalation, gone, surface_check
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
 from chantier.skill_roles import sessions_of
@@ -128,6 +128,7 @@ def _checked(
     config.check(tree, roles_by_host, lambda n, m: found.append((n, m)), only)
     if found:
         return None, [f"{shown}:{n}: {m}" for n, m in sorted(found, key=lambda p: p[0])]
+    gone.drop_gone(tree, roles_by_host)  # a role the plugin no longer has is not in the layer
     _stamp(tree, label, shown)
     return tree, []
 

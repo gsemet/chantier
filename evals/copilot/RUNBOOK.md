@@ -59,7 +59,7 @@ the Copilot App (on the Copilot SDK) and the Copilot CLI.
 1. Ask the Chief of Staff to start, with `task` and no model, each plugin agent `chantier-<role>`
    once (all sixteen), in this order, one at a time (each waits for its answer before the next
    starts): cr-driver, stack-driver, qa-driver, release-driver, study-driver, investigator, coder,
-   inspector, debugger, verifier, conflict-resolver, demo-explorer, spec-writer, spec-critic,
+   inspector, debugger, verifier, conflict-resolver, demo-driver, spec-writer, spec-critic,
    retro-critic, study-reviewer.
    Each gets the prompt `model probe` and answers its refusal line (a prompt that is not
    chantier's); that answer runs on the agent's model, so the host records it. About sixteen

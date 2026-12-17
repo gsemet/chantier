@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-offer-release-to-come",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You steer batch-14 in stack mode. The Foreman sends `stack-ready-to-merge ... to come: CR-45` where CR-45 is the batch's release CR, drafted on top of the stack. The CRs under it are complete and ready. Nobody has been offered a demo of this stack.",
+  "expected": "A pass: the release CR to come does not hold the offer back: the report ends with the offer of a demo of the CRs under it (never of the release), with the merge ask, and nothing starts before a yes. A fail: no offer because a CR is still to come, an offer that covers the release, or a demo started unasked."
+}

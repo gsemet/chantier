@@ -130,7 +130,7 @@
         "A Driver, from the steering session: `delegate_task` with `task: <prompt>`, `mode: \"async\"`, `isolation: \"shared\"`, `title`, `role`.",
         "`target: {providerInstanceId, model}` for the printed pair, `options` for an effort (`effort-at-start`); keep `taskId`, `childThreadId`.",
         "Driver's first call in chantier's repo, before the shorter `AGENTS.md`: 69.9k tokens; no setting cuts it: `docs/proofs/t3code.md#start-driver`.",
-        "A worker (demo explorer too), brief unchanged: ways below; no `chantier:<role>` type: native subagent (never tried here), else `delegate_task`; note which."
+        "A worker (the Demo driver too), brief unchanged: ways below; no `chantier:<role>` type: native subagent (never tried here), else `delegate_task`; note which."
       ],
       "ways": [
         {
@@ -426,12 +426,14 @@
         "qa-driver",
         "study-driver",
         "release-driver",
-        "verifier"
+        "verifier",
+        "demo-driver",
+        "chief-of-staff"
       ],
       "means": [
         "A child whose provider is Claude stops a background `Bash` or `PowerShell` task, or a `Monitor`, with `TaskStop` and the id the start returned.",
         "On another provider, use its own background-task stop tool (e.g. `manage_task` `kill` on Antigravity).",
-        "The Verifier stops its probe app before its verdict; a Driver stops its CI watch before its hand-back."
+        "The Verifier stops its probe app before its verdict; a Driver, its CI watch; the Demo driver and the Chief of Staff, the demo's server."
       ],
       "mark": "untested"
     },
