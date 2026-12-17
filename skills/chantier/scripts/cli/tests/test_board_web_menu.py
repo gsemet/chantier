@@ -192,6 +192,9 @@ def test_arrows_are_met_from_finished_crs_only_and_implied_ones_stay(probe: dict
     assert probe["met"] == [True, True, False, False, False, False]
     assert probe["edges"] == [["A", "B"], ["B", "C"], ["A", "C"]]  # A->C is drawn though A->B->C
     assert probe["metEdges"] == [["A", "B", True], ["B", "C", False], ["A", "C", True]]
+    # the drawn arrows carry the class `met` itself (`path.met` dashes them), the open one none
+    assert probe["arrows"] == [["A", "B", "met"], ["B", "C", ""], ["A", "C", "met"]]
+    assert probe["arrowPaths"] == 3 + 2  # three arrows and the heads of B and C
 
 
 def test_a_sideways_drag_that_drifts_does_not_stop_the_following(probe: dict[str, Any]) -> None:

@@ -121,6 +121,30 @@ out.met = ['merged', 'done', 'cancelled', 'abandoned', 'working', 'queued'].map(
 const chain = [row('A', 'merged'), row('B', 'working', { after: ['A'] }), row('C', 'queued', { after: ['B', 'A'] })];
 out.edges = edges(chain);
 out.metEdges = metEdges(chain);
+// the arrows drawn: the markup `drawEdges` writes into the layer, read as a browser would read each
+// path's class (the value between its quotes)
+stub('CSS', { escape: (s) => s });
+const rect = (top) => ({ top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40 });
+const cards = chain.map((r, i) => ({ dataset: { id: r.cr }, getBoundingClientRect: () => rect(i * 60) }));
+const layer = { innerHTML: '', setAttribute() {} };
+const plane = {
+  scrollWidth: 300,
+  scrollHeight: 200,
+  clientWidth: 300,
+  getBoundingClientRect: () => ({ top: 0, left: 0, right: 300, bottom: 200, width: 300, height: 200 }),
+  querySelector: (sel) => cards.find((n) => sel.includes(`"${n.dataset.id}"`)) ?? null,
+  querySelectorAll: (sel) => (sel === '.node' ? cards : []),
+};
+const drawn = {
+  dataset: { col: 'arrows' },
+  querySelector: (sel) => ({ '.graph': plane, 'svg.edges:not(.top)': layer })[sel] ?? null,
+  querySelectorAll: (sel) => (sel === 'svg.edges' ? [layer] : []),
+};
+graph.drawEdges(drawn, chain);
+out.arrows = [...layer.innerHTML.matchAll(/<path class="([^"]*)" data-from="([^"]+)" data-to="([^"]+)"/g)].map(
+  (m) => [m[2], m[3], m[1]],
+);
+out.arrowPaths = (layer.innerHTML.match(/<path /g) ?? []).length;
 // the following: a sideways drag that drifts a few pixels stops nothing
 const base = { theirs: true, following: true, closed: false };
 out.stops = [

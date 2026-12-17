@@ -147,8 +147,8 @@ function path(from, to, { x1, y1, x2, y2 }, x, met) {
   const s = Math.sign(y2 - y1) || 1;
   const r = Math.max(0, Math.min(CORNER, Math.abs(y2 - y1) / 2, x - Math.max(x1, x2)));
   const d = `M${x1},${y1} H${x - r} Q${x},${y1} ${x},${y1 + s * r} V${y2 - s * r} Q${x},${y2} ${x - r},${y2} H${x2}`;
-  const klass = met ? ' class="met"' : '';
-  return html`<path${klass} data-from="${from.dataset.id}" data-to="${to.dataset.id}" d="${d}"></path>`;
+  // the class is a value inside its quotes: `html` escapes a whole attribute passed as a value
+  return html`<path class="${met ? 'met' : ''}" data-from="${from.dataset.id}" data-to="${to.dataset.id}" d="${d}"></path>`;
 }
 
 // The ring where an arrow starts, so its end is told from a line that crosses.

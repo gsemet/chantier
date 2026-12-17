@@ -241,9 +241,9 @@ a.card {
   color: var(--ok-ink);
 }
 
-/* the graph's card in a narrow column (`.gin` of `views/batch-graph.css` is the container): under
-   300px the folder's name and the cost leave and the title wraps; under 240px the metadata band
-   leaves too */
+/* the graph's card in a narrow column (`.gin` of `views/batch-graph.css`): under 300px the folder's
+   name and the cost leave, the title wraps; under 240px the band leaves, the top row wraps (the chip
+   cut with an ellipsis), the title takes two lines at most; under 160px the card's sides narrow */
 @container gin (width < 300px) {
   .card-compact .card-end {
     display: none;
@@ -252,11 +252,13 @@ a.card {
   .card-compact .lbl {
     flex: none;
     max-width: 0;
-    margin: 0;
+    max-height: 0;
+    margin: 0 calc(-3 * var(--space-off-6)) 0 0;
     overflow: hidden;
   }
 
   .card-compact .card-title {
+    hyphens: auto;
     overflow-wrap: anywhere;
     white-space: normal;
   }
@@ -265,6 +267,29 @@ a.card {
 @container gin (width < 240px) {
   .card-compact .card-meta {
     display: none;
+  }
+
+  .card-compact .card-top {
+    flex-wrap: wrap;
+  }
+
+  .card-compact .card-top > .card-drop {
+    display: block;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-compact .card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
+@container gin (width < 160px) {
+  .card-compact {
+    padding-inline: var(--space-2);
   }
 }
 
