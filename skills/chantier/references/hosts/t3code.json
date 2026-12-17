@@ -529,7 +529,23 @@
       ],
       "means": [
         "Send the full question text first with `send_to_user` (4,000-character limit per call), then call `ask_question` with up to 5 questions and 4 options each.",
-        "The UI adds numbering and an \"Other\" free-text option automatically; prefix the recommended option with `(Recommended)`."
+        "The UI adds numbering and an \"Other\" free-text option automatically; prefix the recommended option with `(Recommended)`.",
+        "In a Claude session on this host the tool is `AskUserQuestion`: at most 4 questions per call."
+      ],
+      "mark": "proved"
+    },
+    {
+      "capability": "show-visual",
+      "name": "Show a visual in the chat",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "Write the page in `prototypes/NN-<idea>/`; `html_preview` (`path`) checks it, `html_render` (`path`, `title`, `contentHeight` as `height`, max 2000) shows it.",
+        "Variants: one interactive page with an A/B/C switch, not one page each.",
+        "The product's own colours and background go in a box inside the page: `html_render` wants none on `html` and `body`.",
+        "The chat is 728 px wide: a wider page scrolls sideways, or give its path; no local server. `preview_open`, `preview_snapshot`: only a page with an address."
       ],
       "mark": "proved"
     },

@@ -207,6 +207,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: Ask the user a series of questions (grill, specification): the host's question tool, at most 5 questions per call, at most 4 options per question (the general rule), the reference opening each question's text. The tool's exact name and whether it has its own free answer are not recorded here. Mark: the user's statement (2026-11-14, CR-250 answer 10), unproved; trial: one call with 5 questions on Copilot, all 5 shown, the tool's name and its free answer recorded
 
+## show-visual
+
+Mark: untested (nothing was tried on this host)
+
+Card row: Show a visual in the chat: no means is recorded; the card offers an HTML file in the CR's `prototypes/NN-<idea>/`, with its path, or text.
+
 ## run-board
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

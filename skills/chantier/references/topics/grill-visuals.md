@@ -1,0 +1,10 @@
+# Grill visuals: show, recap, final mock
+
+- Show: as soon as a question is visual, show a rendering in the chat, unasked. Favour the visual support that helps the human understand most; you choose it. The means are the host's: `$CHANTIER host show-visual`.
+- A mock and a prototype are the same: a static or reduced dynamic HTML page showing one or several states of the app. Explain it: what each state is, how to switch, what is not real.
+- Current look by default: a mock of a change to an existing interface starts from the real page. Read the client's styles and components (its `DESIGN.md`, classes, colours), reuse them as they are, change only what the CR changes. Never propose a different look; the one exception is the user explicitly asking for a new look. Variants differ in the change, not in the style.
+- No way to show it in the chat: offer the options the host has, an HTML file in the CR's `prototypes/NN-<idea>/` given by its path and opened by the user's own means, or text. Do what the user picks; decide neither; invent no host means.
+- Keep every mock in `prototypes/NN-<idea>/` (one folder per version, with a `README.md`); `intake/` holds only a mock that came with the request, never edited. `02-answers.md` names the retained mock by its path relative to the CR's folder, with the chosen variant.
+- A page too wide for the chat: fit its width with horizontal scrolling, or give the file's path. Start no local server.
+- Recap: before each round of questions, the first included, write in the chat what is decided, what is open and what the next question settles; add a small, current visual when the subject is visual. It comes before the questions' text, sent by the same means (`$CHANTIER host ask-questions`). The full restatement before "grilled enough?" stays; the recap does not replace it.
+- The final question ("grilled enough?" and the destination) follows, in the chat, the summary of what will be done (the full restatement), then the final mock when the CR has one: the retained one the specification cites, not an earlier version. With no way to show it, offer as above.
