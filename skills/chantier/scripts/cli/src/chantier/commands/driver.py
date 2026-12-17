@@ -11,7 +11,7 @@ from chantier.commands.brief_once import body_drift
 from chantier.commands.carry import handback_words
 from chantier.commands.chain_check import off_chain_lines
 from chantier.commands.context_size import context_line as context_line  # noqa: PLC0414 - `stack`'s
-from chantier.commands.context_size import record_limits
+from chantier.commands.context_size import driver_context_line, record_limits
 from chantier.commands.crs import (
     cr_events,
     work,
@@ -257,7 +257,7 @@ def round_(args: argparse.Namespace) -> list[str]:
         b.log("round", c.id, round=c.round, note=args.note, **seen)
         repo.store.make_folder(repo.rel(work(repo, c)), True)
         facts = cr_facts(repo, batch, b.record, c)
-        context = context_line(repo, b.record, c.agent)
+        context = driver_context_line(repo, b.record, c.agent)
     off = off_chain_lines(repo, b.record, c)  # a CR placed in the stack while it works hears it
     return [f"round {c.round} of {limit} for {c.id}", *facts, *off, context, *fresh]
 

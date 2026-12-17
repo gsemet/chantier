@@ -40,6 +40,13 @@ def _register_status(sub: Subparsers) -> None:
         "`--refresh --epoch`), `never` or `stopped`",
         BATCH_EPOCH,
     )
+    s.add_argument(
+        "cr",
+        nargs="?",
+        help="one CR's view, read-only: the first line, its row, waits and `handed back:` line, "
+        "the rows of the CRs directly stacked on it and under it (merged ones too), "
+        "`full: status`; takes none of --refresh, --since, --epoch, --stop-heartbeat",
+    )
     s.add_argument("--notes", action="store_true", help="each CR's last note")
     s.add_argument(
         "--refresh",

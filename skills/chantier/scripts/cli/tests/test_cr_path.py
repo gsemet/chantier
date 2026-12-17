@@ -65,7 +65,30 @@ PATH_RULES = [
     ),
     ("cr-path", "draft on <base>: waits for <what>"),
     ("cr-path", "none added, none missing"),
+    ("cr-path", "read its first 15 lines, then only the range the next step needs"),
+    ("cr-path", '`note <cr> "<file> has no head block"`, go on, no restart'),
+    ("cr-path", "`status <cr>` its row and neighbours (never plain `status`)"),
+    ("cr-path", "Never `git branch -a`, `git worktree list`"),
 ]
+
+
+# The five worker cards each hold the head block's rule (CR-651): (card, phrase).
+BLOCK_RULES = [
+    ("coder.md", "a checklist item marked `open` or left unmarked"),
+    ("verifier.md", "written last and before `verdict`"),
+    ("verifier.md", "the `Head: <full SHA>` line at a line start"),
+    ("investigator.md", "head block (15 lines at most, title included)"),
+    ("debugger.md", "head block (15 lines at most, title included)"),
+    ("conflict-resolver.md", "head block (15 lines at most, title included)"),
+    ("coder.md", "`open: none`"),
+    ("topics/restart.md", "head block"),
+    ("topics/conflicts.md", "its head block first"),
+]
+
+
+def test_each_worker_card_holds_the_head_block_rule() -> None:
+    texts = {c: (REFERENCES / c).read_text(encoding="utf-8") for c, _ in BLOCK_RULES}
+    assert [(c, p) for c, p in BLOCK_RULES if p not in texts[c]] == []
 
 
 def test_the_driver_path_page_keeps_each_rule() -> None:
