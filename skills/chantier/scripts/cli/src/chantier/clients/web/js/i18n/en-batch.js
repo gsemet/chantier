@@ -40,6 +40,10 @@ export default {
   'batch.zoom_in': 'Zoom in',
   'batch.zoom_out': 'Zoom out',
   'batch.view_leave': 'Back to the top of the page',
+  'batch.fullpage': 'Show the view on the whole page',
+  'batch.fullpage_leave': 'Back to the page',
+  'batch.browserfs': 'Browser full screen',
+  'batch.browserfs_leave': 'Leave browser full screen',
   'batch.col_glyph': 'CR',
   'batch.col_collapse': 'Collapse the CR column',
   'batch.col_expand': 'Expand the CR column',
@@ -56,6 +60,7 @@ export default {
   'batch.gantt_not_started': 'Not started',
   'batch.gantt_span': '{from} – {to}',
   'batch.gantt_lasted': 'Lasted {d}',
+  'batch.gantt_waits': '{cr} waits for {from}',
   'batch.gantt_ended': 'Ended {time}',
   'batch.gantt_hint':
     'Hover or tap a bar for its state and times. Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. Hover a CR to see what it waits for; click to open its folder.',

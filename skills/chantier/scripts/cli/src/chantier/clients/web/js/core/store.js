@@ -12,6 +12,9 @@ const data = {
   helpTopic: null, // Help: the open topic's id (the address's h=), or null
   batchId: null, // Costs and Batch: the batch the navigator chose (its id), or null for the latest
   batchTab: defaultTab(), // Batch: the open tab, `kanban`, `graph`, `timeline`, `gantt` or `cards` (the address's `t=`)
+  zoomAsked: null, // the address's z= (text), until the shown view has taken it
+  fullPage: false, // a Batch view takes the whole window (never kept in the address)
+  browserFs: false, // the browser is in full screen (from the full page)
   data: null, // the `project` topic: the project's record
   rev: null, // the record's revision, as the server names it
   now: null, // the server's instant, from its last answer

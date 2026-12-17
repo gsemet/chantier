@@ -31,7 +31,7 @@ import {
 } from './batch-timeline-pick.js';
 import { slotsOf } from './batch-timeline-slots.js';
 import { canvasOf } from './batch-timeline-top.js';
-import { zooming, zoomLevel } from './batch-timeline-zoom.js';
+import { adoptZoom, settleZoom, zooming, zoomLevel } from './batch-timeline-zoom.js';
 import { drawNow } from './batch-times.js';
 import { leaveBar } from './batch-touch.js';
 
@@ -89,6 +89,7 @@ function partsOf(state, draw, scale, ctx, slots) {
 export function render(state) {
   const draw = drawNow(state);
   if (!draw) return '';
+  adoptZoom();
   const closed = draw.closed;
   const scale = draw.lanes?.length
     ? scaleOf(draw.lanes, draw.pauses, draw.end, zoomLevel(), closed)
@@ -281,4 +282,6 @@ export function after(root, state) {
   }
   pan?.sync();
   keepColumnTip(root);
+  if (settleZoom($('[data-scroll="timeline"]', root), drawn))
+    requestAnimationFrame(() => update({}));
 }

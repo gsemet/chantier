@@ -10,6 +10,7 @@ import { $, $$, delegate, html } from '../core/dom.js';
 import { t } from '../model/words.js';
 import { leaveTop } from '../views/batch-touch.js';
 import { columnButton } from './cr-column.js';
+import { fullPageButtons, toggleBrowserFullscreen, toggleFullPage } from './fullpage.js';
 import { bindDrag } from './pan-drag.js';
 import { bindPinch } from './pan-pinch.js';
 
@@ -20,7 +21,8 @@ const LINE = 16; // the pixels of a wheel's line
 const button = (kind, way, glyph, label) =>
   html`<button type="button" class="tag off" data-${kind}="${way}" data-key="vctl-${way}" aria-label="${label}" title="${label}">${glyph}</button>`;
 
-// The one control group of a view: left and right, and for a view that zooms, out and in; with
+// The one control group of a view: left and right, and for a view that zooms, out and in, then the
+// full page and the browser's full screen (`fullpage.js`); with
 // `column`, the button of the CR column first (`cr-column.js`, the Timeline's and the Gantt's), and
 // with `lead`, a view's own button (markup) first (the Kanban's very small cards), and with `labels`
 // (`{ out, in }`, words), the zoom buttons' names (the Batch graph's: the columns' width).
@@ -28,7 +30,7 @@ export function panControls({ zoom = false, column = false, lead = '', labels = 
   const zooms = zoom
     ? html`${button('zoom', 'out', '−', labels?.out ?? t('batch.zoom_out'))}${button('zoom', 'in', '+', labels?.in ?? t('batch.zoom_in'))}`
     : '';
-  return html`<div class="vctl" data-key="vctl">${lead}${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}</div>`;
+  return html`<div class="vctl" data-key="vctl">${lead}${column ? columnButton() : ''}${button('pan', 'left', '‹', t('batch.pan_left'))}${button('pan', 'right', '›', t('batch.pan_right'))}${zooms}${fullPageButtons()}</div>`;
 }
 
 function step(box, way) {
@@ -129,6 +131,8 @@ function presses(root, boxOf, zoom) {
       zoom?.by(el.dataset.zoom === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP),
     ),
     delegate(root, 'click', '[data-leave]', (_e, el) => leaveTop(el)),
+    delegate(root, 'click', '[data-fullpage]', toggleFullPage),
+    delegate(root, 'click', '[data-browserfs]', toggleBrowserFullscreen),
   ];
 }
 
