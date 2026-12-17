@@ -195,6 +195,17 @@ export function pick(event) {
   } else if (!event.target.closest(KEEPS)) clearPicked();
 }
 
+// Ctrl+Enter or Cmd+Enter on a focused block is a Ctrl or Cmd click on its run (the browser fires
+// no click for it); plain Enter and Space keep the button's own click.
+export function press(event) {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+  const el = event.target.closest(BLOCKISH);
+  if (!el?.dataset.run) return;
+  event.preventDefault();
+  choose(el.dataset.run, true);
+  update({});
+}
+
 // The pointer and the keyboard: the read-out, the lit lane, the tab stop, the arrows, "now →".
 function bind(root) {
   const focused = () => document.activeElement?.closest?.(BLOCKISH);
@@ -221,6 +232,7 @@ function bind(root) {
       if (!event.relatedTarget?.closest?.('[data-lane]')) light(root, null);
     }),
     delegate(root, 'keydown', '[data-nav]', (event, el) => arrows(event, el, root)),
+    delegate(root, 'keydown', BLOCKISH, (event) => press(event)),
     delegate(root, 'click', '.tl-jump', () => toNow(root)),
   ];
 }

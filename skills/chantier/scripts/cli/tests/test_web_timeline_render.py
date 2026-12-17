@@ -86,6 +86,17 @@ def test_selection_gestures_give_the_expected_runs(drawn: dict[str, Any]) -> Non
         assert got[name] == [s]
     assert got["background clears"] == []
     assert got["ctrl click (Ctrl+Enter)"] == ["CR-2@2026-12-01T10:10:00Z"]
+    two = ["CR-2@2026-12-01T10:10:00Z", f"CR-1@{START_CR1}"]
+    assert got["Ctrl+Enter keydown adds"] == two
+    assert got["Cmd+Enter keydown removes"] == two[:1]
+    for name in (
+        "plain Enter keydown leaves it to the click",
+        "Space keydown leaves it to the click",
+        "Ctrl+Enter on a dot with no run leaves it",
+    ):
+        assert got[name] == two[:1]
+    # only the two Ctrl or Cmd+Enter on a run call preventDefault, so no second click
+    assert drawn["prevented"] == len(two)
     assert got["escape clears"] == []
 
 
