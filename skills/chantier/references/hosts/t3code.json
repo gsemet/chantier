@@ -173,7 +173,7 @@
         "Build `--offered <provider>/<model>` from `orchestrator_capabilities` (`models`); a printed `<provider>/<model>` sets both parts of `target`.",
         "A provider or model disabled, absent or `model_unavailable`: take the next entry of `next=`, as `fallback-start` says."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "effort-at-start",
@@ -195,7 +195,7 @@
         "A Driver passes each worker an effort: `brief` prints the role's, else `high`, the host's default; one given none takes the Driver's.",
         "A worker's goes as `Agent`'s `effort`; a `delegate_task` child gets it in `target.options` (with `inherit`, provider and options alone)."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "start-generic-agent",
@@ -495,7 +495,7 @@
         "`brief` and `playbook` take `--offered <provider>/<model>`, once per model of an enabled provider, and `--provider`, your thread's own instance.",
         "An entry printed `skipped=` may only be missing from the short list: look it up with `search`, and run the command again."
       ],
-      "mark": "untested"
+      "mark": "proved"
     },
     {
       "capability": "session-skills-tools",
