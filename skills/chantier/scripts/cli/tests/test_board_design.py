@@ -278,7 +278,9 @@ def test_a_card_title_is_one_line_with_its_full_text_on_hover() -> None:
     sheet = (CSS / "components" / "card.css").read_text(encoding="utf-8")
     declared = dict(next(d for s, d in rules(sheet) if s == ".card-title"))
     assert declared["white-space"] == "nowrap" and declared["text-overflow"] == "ellipsis"
-    assert not any("line-clamp" in p for s, d in rules(sheet) if "card-title" in s for p, _ in d)
+    # only the graph's card in a narrow column (`@container gin`) gives its title two lines
+    base = sheet[: sheet.index("@container gin")]
+    assert not any("line-clamp" in p for s, d in rules(base) if "card-title" in s for p, _ in d)
     script = (WEB / "js" / "ui" / "card.js").read_text(encoding="utf-8")
     assert 'class="card-title" title="' in script
 

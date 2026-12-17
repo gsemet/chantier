@@ -536,7 +536,8 @@ translation. Only the labels ("Surface", "running", "limit") are in `js/i18n`.
   the one view of the Batch and Batches pages. An arrow whose origin is merged or done is **met**: it
   is dashed and at half opacity (`path.met`), and its end at the origin carries a small ring
   (`circle.ring`, radius 3.5) instead of a plain start; an arrow whose origin is cancelled or
-  abandoned stays solid. A closed batch's record draws no arrow (its Finished band only).
+  abandoned stays solid. A closed batch's record draws its recorded dependencies by the same rule, so
+  dashed but from a cancelled or abandoned CR, in its Finished band only.
 - Hover or focus on a card lights its arrows, their heads and rings (drawn again in the top layer),
   and the cards at their other ends; every other arrow dims. The Gantt keeps its own markers.
 - A node's wait count holds every declared wait, and names them in its `title`.
@@ -564,7 +565,10 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
   (`panControls`), Ctrl and the wheel, and, on several columns, **Narrow columns**; the choice is kept
   (`batchGraphWidthMany`, `batchGraphWidthOne`) and an unknown value gives 400 (many) or 720 (one).
   The card changes its variant with its column's width (container query `gin`): below 300px the
-  folder chip and the right end go, below 240px the meta line goes and the title takes two lines.
+  folder chip and the right end go, below 240px the meta line goes, the title takes two lines at
+  most (an ellipsis, its whole text in `title`) and the top row wraps instead of pushing the number
+  or the state's icon past the card's edge (the batch folder's chip cut with an ellipsis if it must),
+  below 160px the card's sides narrow. No step cuts the number, the state's icon or the chip.
 - **Centring.** One target: the middle of the In progress band of the page's columns together
   (the boundary of Finished and Coming with no band in progress; the bottom of Finished alone; the
   top of Coming alone), `js/model/centring.js` (`signature`, `scrollFor`, `centreFor`, pure). The

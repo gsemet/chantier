@@ -127,6 +127,13 @@ def test_the_graph_draws_one_column_in_bands_and_the_open_waits_only() -> None:
     assert "data-fold" not in _read("js", "views", "batch.js")
     assert "toggleFold" not in _read("js", "views", "batch.js")
 
+    # a narrow column's card wraps its top row rather than push the number or the state out
+    card = _read("css", "components", "card.css")
+    narrow = card[card.index("@container gin (width < 240px)") :]
+    assert "flex-wrap: wrap" in _rule(narrow, ".card-compact .card-top")
+    assert "text-overflow: ellipsis" in _rule(narrow, ".card-compact .card-top > .card-drop")
+    assert "-webkit-line-clamp: 2" in _rule(narrow, ".card-compact .card-title")
+
     css = _read("css", "views", "batch-graph.css")
     assert "--graph-width" not in css and "--graph-width" not in _read("css", "tokens.css")
     assert ".lvl" not in css and ".gbar" not in css and "graph-level" not in css
