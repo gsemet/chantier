@@ -14,7 +14,7 @@ import { column } from '../ui/column.js';
 import { bindPan, panControls } from '../ui/pan.js';
 import { bindShade } from '../ui/shade.js';
 import { compactButton, kanbanCompact, toggleKanbanCompact } from './batch-kanban-compact.js';
-import { kanbanZoom, zooming } from './batch-kanban-zoom.js';
+import { adoptZoom, kanbanZoom, zooming } from './batch-kanban-zoom.js';
 import { leaveBar } from './batch-touch.js';
 import { crCard } from './kanban-cards.js';
 
@@ -33,6 +33,7 @@ const COLUMNS = [
 ];
 
 export function kanbanBlock(state, rows) {
+  adoptZoom();
   const tiny = kanbanCompact();
   const columns = COLUMNS.map(({ folder, stage, color, sort }) => {
     const cards = rows.filter((c) => c.stage === folder).sort(sort);

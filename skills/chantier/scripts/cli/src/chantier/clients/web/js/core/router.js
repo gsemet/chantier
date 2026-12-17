@@ -2,11 +2,27 @@
 // Costs, Batch and PRs views), &t=<tab> (the Batch view's tab, every tab of it), on the PRs view
 // &st=<state>&sort=<sort>, on the Dashboard view &dt=<tab>&dr=<range>, on the History view
 // &hp=<period>&hd=<YYYY-MM-DD> (each only when not the default), on the Help view &h=<topic> (its
-// open topic), and the browser's history.
-// With no `t=`, the Batch view opens the tab
-// last shown on this device (the preference `batchTab`), else the width's default (`defaultTab`:
+// open topic), on the Batch view's Timeline, Gantt, Kanban and Graph tabs and on the Batches page
+// &z=<zoom> (the view's zoom, only when it is not the view's default: the Timeline's and Gantt's
+// factor, the Kanban's percentage, the Graph's column width; a number only, the view brings it inside
+// its range), and the browser's history. With no `t=`, the Batch view opens the tab last shown on this device (the preference `batchTab`), else the width's default (`defaultTab`:
 // the Graph on a phone, the Kanban otherwise). With the store, this module is the only one
 // that writes the URL. `transport=http` (the HTTP binding, forced) is kept in every address.
+
+import { parseZoom } from '../model/zoom-address.js';
+import {
+  askedKeys,
+  DASH_RANGES,
+  DASH_TABS,
+  dashQuery,
+  helpKeys,
+  historyKeys,
+  prsKeys,
+  reset,
+  viewState,
+  zoomKeys,
+  zoomPage,
+} from './router-keys.js';
 import { defaultTab, pref, setPref, snapshot, update } from './store.js';
 
 export const ALL = '*';
@@ -16,19 +32,10 @@ const rules = { views: ['home'], overview: ['home'], topics: [], projectViews: [
 export const BATCH_VIEWS = ['costs', 'batch', 'prs']; // the views the batch navigator moves through
 export const PRS_STATES = ['open', 'draft', 'merged']; // the PRs view's state filter (absent: all)
 export const PRS_SORTS = ['opened', 'activity', 'cr']; // its sort (absent: the batch's order)
-export const DASH_TABS = ['productivity', 'spending']; // the Dashboard's tabs, the first is the default
-export const DASH_RANGES = ['10', '20', 'all']; // its range of closed batches, the first is the default
-export const HISTORY_PERIODS = ['day', 'week', 'month']; // the History view's periods, the first is the default
+export { DASH_RANGES, DASH_TABS, HISTORY_PERIODS } from './router-keys.js';
 export const TABS = ['kanban', 'graph', 'timeline', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
 
-// A `YYYY-MM-DD` that is a real calendar date.
-const isDate = (text) => {
-  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text ?? '');
-  if (!found) return false;
-  const [, y, m, d] = found.map(Number);
-  const at = new Date(Date.UTC(y, m - 1, d));
-  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
-};
+export { zoomPage } from './router-keys.js';
 
 // The views the page knows, those that stay on "All projects" (the registry says which), the Help topics, a project's views.
 export function configure(views, overview, topics = [], projectViews = views) {
@@ -62,18 +69,17 @@ export function resolve(projects, search = location.search) {
   const sort = only('sort', PRS_SORTS);
   const tab =
     view !== 'batch' ? defaultTab() : TABS.includes(asked.get('t')) ? asked.get('t') : keptTab();
-  return { project: wanted ?? lastOf(ids), view, batch, tab, st, sort, ...askedKeys(view, asked) };
-}
-
-// What the address says for the Dashboard, History and Help views (each only on its own view).
-function askedKeys(view, asked) {
-  const dash = (key, values) =>
-    view === 'dashboard' && values.includes(asked.get(key)) ? asked.get(key) : values[0];
-  const hp =
-    view === 'history' && HISTORY_PERIODS.includes(asked.get('hp')) ? asked.get('hp') : null;
-  const hd = view === 'history' && isDate(asked.get('hd')) ? asked.get('hd') : null;
-  const topic = view === 'help' && rules.topics.includes(asked.get('h')) ? asked.get('h') : null;
-  return { dt: dash('dt', DASH_TABS), dr: dash('dr', DASH_RANGES), hp, hd, topic };
+  const z = zoomPage({ view, tab }) && parseZoom(asked.get('z')) !== null ? asked.get('z') : null;
+  return {
+    project: wanted ?? lastOf(ids),
+    view,
+    batch,
+    tab,
+    st,
+    sort,
+    z,
+    ...askedKeys(view, asked, rules.topics),
+  };
 }
 
 // A view that "All projects" does not show opens on the last real project, and a view of "All projects" only, on a project's Home.
@@ -94,29 +100,6 @@ function settle(place) {
   return next;
 }
 
-const reset = {
-  data: null,
-  rev: null,
-  now: null,
-  fails: 0,
-  panel: null,
-  menu: false,
-  editing: null,
-  selection: [],
-  labelFilter: [],
-  historyOpen: [],
-  prs: null,
-  dashboard: null,
-  prsState: null,
-  prsSort: null,
-  historyPage: null,
-  historyPeriod: null,
-  historyDate: null,
-  journalOpen: false,
-  journal: null,
-  pending: [],
-};
-
 // A change of view closes the file panel (the project's change resets it with the rest).
 const closed = { panel: null, panelTree: null, panelFile: null, editing: null };
 
@@ -127,6 +110,16 @@ function keep({ project, view, tab }) {
   if (view === 'batch') setPref('batchTab', tab ?? defaultTab());
 }
 
+// The zoom the address asks; the full page ends with any move, turn, or change of batch or tab.
+function zoomState(place, now, same) {
+  const stayed =
+    same && place.batch === now.batchId && (place.tab ?? defaultTab()) === now.batchTab;
+  return {
+    ...(stayed ? {} : { fullPage: false }),
+    zoomAsked: zoomPage(place) ? (place.z ?? null) : null,
+  };
+}
+
 function apply(place) {
   const now = snapshot();
   const moved = place.project !== now.project;
@@ -134,6 +127,7 @@ function apply(place) {
   keep(place);
   const { project, view, batch, tab, st, sort } = place;
   update({
+    ...zoomState(place, now, !moved && !turned),
     ...(turned ? closed : {}),
     ...(moved ? reset : {}),
     project,
@@ -146,36 +140,6 @@ function apply(place) {
   });
 }
 
-// The Dashboard's, History's and Help's state of a place.
-const viewState = ({ dt, dr, hp, hd, topic }) => ({
-  dashTab: dt ?? DASH_TABS[0],
-  dashRange: dr ?? DASH_RANGES[0],
-  historyPeriod: hp ?? null,
-  historyDate: hd ?? null,
-  helpTopic: topic ?? null,
-});
-
-// The dashboard's tab and range in the address, each only when not the default.
-function dashQuery(place) {
-  if (place.view !== 'dashboard') return {};
-  return {
-    ...(place.dt && place.dt !== DASH_TABS[0] ? { dt: place.dt } : {}),
-    ...(place.dr && place.dr !== DASH_RANGES[0] ? { dr: place.dr } : {}),
-  };
-}
-
-// The History view's keys of an address: each only when not the default (the day, today).
-const historyKeys = (place) => {
-  if (place.view !== 'history') return {};
-  return {
-    ...(place.hp && place.hp !== HISTORY_PERIODS[0] ? { hp: place.hp } : {}),
-    ...(place.hd ? { hd: place.hd } : {}),
-  };
-};
-
-// The Help view's open topic in an address.
-const helpKeys = (place) => (place.view === 'help' && place.topic ? { h: place.topic } : {});
-
 // The relative address of a place: it keeps the page's own address in front of the query.
 export const href = (place) =>
   `?${new URLSearchParams({
@@ -185,11 +149,11 @@ export const href = (place) =>
     p: place.project ?? '',
     v: place.view ?? 'home',
     ...(place.batch ? { b: place.batch } : {}),
-    ...(place.view === 'prs' && place.st ? { st: place.st } : {}),
-    ...(place.view === 'prs' && place.sort ? { sort: place.sort } : {}),
+    ...prsKeys(place),
     ...historyKeys(place),
     ...helpKeys(place),
     ...(place.view === 'batch' && place.tab ? { t: place.tab } : {}),
+    ...zoomKeys(place),
     ...dashQuery(place),
   })}`;
 
@@ -262,6 +226,7 @@ export function go(place, { replace = false } = {}) {
     ...prsOf(place, now, project, view),
     ...dashOf(place, now, project, view),
     ...historyOf(place, now, project, view),
+    z: place.z ?? null,
   });
   // A push that opens a Help topic is marked: its Back is a close (`closeTopic`).
   const opens = now.view === 'help' && !now.helpTopic && Boolean(next.topic);
@@ -269,6 +234,25 @@ export function go(place, { replace = false } = {}) {
   else history.pushState(opens ? { helpOpen: true } : null, '', href(next));
   here = location.href;
   apply(next);
+}
+
+// The shown view's zoom in the address (`text`, null: the default), with no new history entry.
+export function setZoom(text) {
+  const now = snapshot();
+  const place = { project: now.project, view: now.view, batch: now.batchId, tab: now.batchTab };
+  if (!zoomPage(place)) return;
+  const next = href({ ...place, z: text });
+  if (next === location.search) return;
+  history.replaceState(history.state, '', next);
+  here = location.href;
+}
+
+// The zoom the address asked for this place, once: the first view drawn takes it (a number or null).
+export function askedZoom() {
+  const now = snapshot();
+  const n = parseZoom(now.zoomAsked);
+  now.zoomAsked = null;
+  return n;
 }
 
 // Close the open Help topic, with no new history entry: a topic opened here from Help is closed by

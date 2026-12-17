@@ -30,7 +30,7 @@ import {
   watch,
   width,
 } from './batch-graph-layout.js';
-import { keep, reset, v, wanted } from './batch-graph-state.js';
+import { adoptWidth, keep, reset, v, wanted } from './batch-graph-state.js';
 
 export { indexIn, ladderOf, stepFrom };
 
@@ -76,6 +76,7 @@ function controls(single, closed) {
 }
 
 export function graphView(columns, { single = false, closed = false, paged = false, now } = {}) {
+  adoptWidth(single);
   const label = single ? word('box') : t('batches.row');
   const klass = `gview${single ? ' one' : ''}${paged ? ' paged' : ''}${closed ? ' closed' : ''}`;
   const width = v.px || wanted(single);

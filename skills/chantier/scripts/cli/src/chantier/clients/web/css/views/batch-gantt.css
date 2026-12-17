@@ -263,3 +263,17 @@
 .batch .gt-svg .gt-none {
   font-style: italic;
 }
+
+/* the origin of a vertical arrow: a pill with the CR number beside the dot, placed by `--pill-x` and
+   `--pill-y` (`batch-gantt-pills.js`) inside the time area, over the SVG */
+.batch .gt-pill {
+  position: absolute;
+  top: var(--pill-y, 0);
+  left: var(--pill-x, 0);
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.batch .gt-pill[hidden] {
+  display: none;
+}

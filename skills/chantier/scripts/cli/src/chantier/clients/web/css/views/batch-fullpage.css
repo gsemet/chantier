@@ -1,0 +1,38 @@
+/* The full page (linked after `batch-views.css`; `js/ui/fullpage.js` sets `data-fullpage` on `.app`): the view's frame, its control bar
+   and its box, covers the window above the sidebar, the head and the phone's bars (z-index 8, under
+   the dimmed page and the panel, which stay above), at `100dvh`, never the large viewport. The selectors are
+   more specific than the heights of the narrow touch screen below, so they win in every width.
+
+   Two ancestors would trap a fixed frame: `.main` (sticky, so a stacking context) and `.view`
+   (`container-type: inline-size`, layout containment: the containing block of fixed descendants).
+   In the full page both are lifted, and the frame is the `page` container itself, its width the
+   window's, so the page's `@container page (...)` rules keep answering inside it. */
+.app[data-fullpage] .main {
+  position: static;
+  z-index: auto;
+}
+
+.app[data-fullpage] .view {
+  container: none;
+}
+
+.app[data-fullpage] .batch .vframe,
+.app[data-fullpage] .batch .gview {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-2);
+  background: var(--panel);
+  container: page / inline-size;
+}
+
+.app[data-fullpage] .batch .gview.paged .gframe {
+  flex: 1 1 0;
+}
+
+.app[data-fullpage] .batch .gview.paged .gbox {
+  overflow: auto;
+  overscroll-behavior: contain;
+}

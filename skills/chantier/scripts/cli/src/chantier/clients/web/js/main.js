@@ -15,6 +15,7 @@ import { nextLanguage, pick, setLanguage, t } from './model/words.js';
 import { afterPanel, bindPanel, closePanel, panelMarkup, syncPanel } from './panel/panel.js';
 import { navigator } from './ui/batch-nav.js';
 import { bottomBar } from './ui/bottombar.js';
+import { bindFullPage, syncFullPage } from './ui/fullpage.js';
 import { bindScroll, crumbs, notice, stats, title } from './ui/header.js';
 import { show } from './ui/host.js';
 import { bindKeyNotice } from './ui/key-notice.js';
@@ -121,6 +122,7 @@ function draw(state) {
     $('.app').scrollTop = 0; // the scroller at 1000px or less
   }
   shownKey = key;
+  syncFullPage(state);
   drawFrame(state);
   drawNotice(state);
   show($('#view'), state);
@@ -218,15 +220,17 @@ function listenToFrame() {
 }
 
 // Escape closes the innermost thing first: the menu, the journal, the selection, then the panel, the
-// help topic, and last the runs a Timeline keeps lit.
+// help topic, then the runs a Timeline keeps lit, and last the full page of a Batch view.
 function closeInnermost() {
-  const { menu: open, panel, journalOpen, selection, helpTopic } = snapshot();
+  const { menu: open, panel, journalOpen, selection, helpTopic, fullPage } = snapshot();
   if (open) update({ menu: false });
   else if (journalOpen) update({ journalOpen: false });
   else if (selection.length) update({ selection: [] });
   else if (panel) confirmLeave().then((ok) => ok && closePanel());
   else if (helpTopic) closeTopic();
-  else if (hasPicked()) clearPicked(); // the Timeline's runs kept lit, after everything the page closes
+  else if (hasPicked())
+    clearPicked(); // the Timeline's runs kept lit, after everything the page closes
+  else if (fullPage) update({ fullPage: false });
 }
 
 // Read the board (`board.get`) until the server answers; the refresh takes over once a project is
@@ -247,6 +251,7 @@ async function boot() {
 setLanguage(pick(new URLSearchParams(location.search).get('lang')));
 configure(ids(), overviewIds(), topicIds(), projectViewIds());
 listenToFrame();
+bindFullPage();
 delegate(document.body, 'click', '[data-fold]', () => toggleSidebar());
 bindScroll($('.main'), $('#head'));
 subscribe(draw);

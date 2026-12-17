@@ -1,11 +1,15 @@
 // The Kanban's zoom: the whole card, text included, from 50 % to 150 %, one level for the three
 // columns, kept in the browser (`pref`, `setPref`, key `kanbanZoom`; a storage that throws leaves
-// the choice to the page's life, and a stored value out of range is no value: 100 %). The drawing
+// the choice to the page's life, and a stored value out of range is no value: 100 %). The address's
+// `z=` (a percentage, brought inside the range) wins for the page load, until a zoom by hand: it
+// changes neither the stored level nor, at first, the address's. The drawing
 // reads it through `kanbanZoom()` (`--kz` on the board, `batch.css`).
 //   zooming(root) is the zoom of `ui/pan.js`: `by(factor, clientX)`, `atMin()`, `atMax()`; the
 //   instant under the pointer, else at the box's middle, stays in place.
 import { $ } from '../core/dom.js';
+import { askedZoom, setZoom } from '../core/router.js';
 import { pref, setPref, update } from '../core/store.js';
+import { within, zoomText } from '../model/zoom-address.js';
 
 const KEY = 'kanbanZoom';
 export const MIN_ZOOM = 0.5;
@@ -13,6 +17,7 @@ export const MAX_ZOOM = 1.5;
 const EPS = 1e-6;
 
 let page = null; // the level when the storage is off: it lasts until the page is closed
+let asked = null; // the level the address asked, until a zoom by hand
 
 const valid = (n) => Number.isFinite(n) && n >= MIN_ZOOM - EPS && n <= MAX_ZOOM + EPS;
 
@@ -26,7 +31,20 @@ function kept() {
   return page;
 }
 
-export const kanbanZoom = () => kept() ?? 1;
+export const kanbanZoom = () => asked ?? kept() ?? 1;
+
+// The level of an address's percentage, inside the range.
+export const fromAddress = (percent) => within(percent, MIN_ZOOM * 100, MAX_ZOOM * 100) / 100;
+
+const written = (level) => zoomText(Math.round(level * 100), 100);
+
+// The level the address asks for, taken once by the first render of the place.
+export function adoptZoom() {
+  const n = askedZoom();
+  if (n === null) return;
+  asked = fromAddress(n);
+  setZoom(written(asked));
+}
 
 // The level a factor leads to, within its bounds; 100 % is a stop on the way.
 function nextZoom(factor) {
@@ -36,7 +54,9 @@ function nextZoom(factor) {
 }
 
 function keep(level) {
+  asked = null;
   page = level;
+  setZoom(written(level));
   try {
     setPref(KEY, String(level));
   } catch {

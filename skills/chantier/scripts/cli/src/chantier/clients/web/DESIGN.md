@@ -710,6 +710,14 @@ close).
   the end state and its time; the cross the CR and "Not started". It stays inside the Gantt's box
   and the window, placed through custom properties (`--tip-x`, `--tip-y`). The parts take no keyboard
   focus: the SVG is hidden from assistive tools and the row is the keyboard's reading of a CR.
+- **Arrow origins.** A dependency's arrow is vertical, at the waiting CR's start. It starts with a
+  dot (`.ring`, the graph's arrow ring, in the arrow's ink, lit and dimmed with it) on the row of the
+  CR it waits for, and a pill beside the dot (`.tag.cr.gt-pill`, `js/views/batch-gantt-pills.js`)
+  holds that CR's number, its `title` saying "CR-519 waits for CR-512". When the origin row is out of the
+  box's view while part of the arrow is in it, the pill moves along the arrow to the visible end on the
+  origin's side, inside the box, and is placed again at each scroll, zoom and redraw through
+  custom properties (`--pill-x`, `--pill-y`). When the arrow's x is off screen or under the CR column,
+  neither is its pill. A closed batch has no arrow, so no dot or pill.
 - **A closed batch.** The same rows with no state badge on the batch's own bar, no link and no
   arrow. A CR of the record has its segments and the end mark; an older one a single bar (its
   tooltip says "First recorded step to end" or "PR opened to end") with a dot per dated step
@@ -828,9 +836,36 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 **Zoom** (Timeline, Gantt). From the scale at which the whole batch fits the box up to four times
 that of zoom 1, with the two buttons, Ctrl and the wheel (a trackpad's pinch) and, where there is no
 touch screen, Safari's gestures; on a narrow touch screen, two fingers. The instant under the pointer stays in place; with the buttons, the
-instant at the box's middle. The level is kept for the page load. The Timeline scales the time only:
+instant at the box's middle. The level is kept for the page load, and every view that zooms (the
+Kanban and the Batch graph too) writes it in the address, `z=` (below). The Timeline scales the time only:
 folds, pips and lanes keep their size, and the ticks thin so their labels stay apart. The Gantt
 widens its time area; its CR labels keep their width and stick to the left.
+
+**The zoom in the address** (`js/core/router.js`, `js/model/zoom-address.js`). `z=` is the shown view's
+zoom, written only when it is not the view's default, for the Batch page's Timeline, Gantt, Kanban and
+Graph tabs and for the Batches page: the Timeline's and the Gantt's factor, the Kanban's percentage
+(50 to 150), the Graph's column width in pixels, as short decimals. A zoom change (button, Ctrl and
+wheel, pinch, gestures) replaces the address (`history.replaceState`), never adds an entry: Back does
+not step through zoom levels, and a copied link carries the zoom. On load and on Back or Forward a
+number sets the zoom of the view that draws first, brought inside its range (the Timeline's lowest zoom
+once its box is drawn; the Graph's nearest step); a value that is not a number is ignored. The address
+wins for that page load only: the Kanban's and the Graph's saved preference is left as it is until a
+zoom by hand, which writes both. A change of tab, view, project or batch drops `z=`.
+
+**The full page** (`js/ui/fullpage.js`, `css/views/batch-fullpage.css`). Every view that zooms has, last
+in its control group, a `tag off` button with `aria-pressed` and a name and tooltip that say what a
+press does ("Show the view on the whole page" / "Back to the page"), at every width. The frame (its
+bar and its box: `.vframe`, and the Graph's `.gview`) then covers the window above the sidebar, the
+head and the phone's bars (`position: fixed`, z-index 8, `100dvh`, ground `--panel`); the file panel and its dimmed page
+stay above it. Because a sticky `.main` and the `page` container of `.view` would trap a fixed frame, the full page sets `.main` static and `.view` out of containment, and the frame is the `page` container itself. The state is the store's `fullPage`, set as `data-fullpage` on `.app`; it is never in the
+address and resets on a reload and on any change of tab, view, project or batch. The view keeps its zoom
+and its scroll place, and its box takes the new size as it takes a resize. Escape leaves it after
+everything else it closes (the menu, the journal, the selection, the panel, the help topic, the
+Timeline's picked runs). On a narrow touch screen the full page drops the thin "back to the top" bar. In the full page only, a second button
+("Browser full screen" / "Leave browser full screen") asks the browser's full screen of the whole document, so the file panel and the
+tooltips stay visible; it follows `fullscreenchange`, is absent where `document.fullscreenEnabled` is
+false (an iPhone's Safari), a refused request leaves the page in the full page with no error, and leaving
+the browser's full screen returns to the full page.
 
 A redraw keeps the box's place (`data-scroll`).
 

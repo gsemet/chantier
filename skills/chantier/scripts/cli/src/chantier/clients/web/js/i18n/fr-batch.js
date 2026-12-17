@@ -40,6 +40,10 @@ export default {
   'batch.zoom_in': 'Zoomer',
   'batch.zoom_out': 'Dézoomer',
   'batch.view_leave': 'Revenir en haut de la page',
+  'batch.fullpage': 'Afficher la vue sur toute la page',
+  'batch.fullpage_leave': 'Revenir à la page',
+  'batch.browserfs': 'Plein écran du navigateur',
+  'batch.browserfs_leave': 'Quitter le plein écran du navigateur',
   'batch.col_glyph': 'CR',
   'batch.col_collapse': 'Replier la colonne des CR',
   'batch.col_expand': 'Déplier la colonne des CR',
@@ -56,6 +60,7 @@ export default {
   'batch.gantt_not_started': 'Pas commencé',
   'batch.gantt_span': '{from} – {to}',
   'batch.gantt_lasted': 'Durée : {d}',
+  'batch.gantt_waits': '{cr} attend {from}',
   'batch.gantt_ended': 'Terminé à {time}',
   'batch.gantt_hint':
     "Survole ou touche une barre pour voir son état et ses heures. Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Survole un CR pour voir ce qu'il attend ; clique pour ouvrir son dossier.",

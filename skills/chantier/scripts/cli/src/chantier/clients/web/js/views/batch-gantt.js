@@ -8,10 +8,11 @@
 // (`edges`), vertical. The rows are laid out by the browser; the time area is one SVG drawn after
 // paint from their measured places, and again on a resize. Its box pans and zooms (`ui/pan.js`): the
 // zoom (`--z`) widens the time area, from the box's width up to four times, and is kept for the page
-// load.
+// load and in the address (`z=`, `core/router.js`). Each arrow starts with a dot on the row it waits
+// for and a pill with that CR's number (`batch-gantt-pills.js`), which stays in view when the row is not.
 import { $, html, setHtml, vars } from '../core/dom.js';
 import { hhmm, prNumber, safeUrl, title } from '../core/format.js';
-import { snapshot, update } from '../core/store.js';
+import { snapshot } from '../core/store.js';
 import { groupMarks, markWords } from '../model/batch-marks.js';
 import { edges, vstate } from '../model/semantics.js';
 import { crKey } from '../model/targets.js';
@@ -20,8 +21,10 @@ import { t } from '../model/words.js';
 import { bindCrColumn, crCollapsed, keepColumnTip } from '../ui/cr-column.js';
 import { opener } from '../ui/open.js';
 import { bindPan, panControls } from '../ui/pan.js';
+import { bindPills, DOT, placePills } from './batch-gantt-pills.js';
 import { scaleOf, ticksOf } from './batch-gantt-scale.js';
 import { bindTips, forget, keepTip, say } from './batch-gantt-tip.js';
+import { adoptZoom, zooming, zoomLevel } from './batch-gantt-zoom.js';
 import { badge, bindLight, marker, relight } from './batch-graph.js';
 import { dur } from './batch-timeline-lanes.js';
 import { drawNow } from './batch-times.js';
@@ -32,9 +35,7 @@ const END = 5; // the radius of the end mark and the half size of the cross
 const GAP = 3; // the room between two segments of a bar
 const LABELS = 76; // the room two time labels (start and end) need on one bar, in px
 const HEAD = 22; // the height of the axis labels' band
-const MAX_ZOOM = 4;
 
-let zoom = 1; // 1: the time area fits the box
 let pan = null; // the binding of `ui/pan.js`, while mounted
 
 const rowsNow = () => drawNow(snapshot())?.rows ?? [];
@@ -65,39 +66,14 @@ function row(c, slim, closed) {
 export function render(state) {
   const draw = drawNow(state);
   if (!draw) return '';
+  adoptZoom();
   const rows = draw.ganttRows;
   const note = draw.closed && draw.notes.all ? html`<p class="note">${draw.notes.all}</p>` : '';
   const hint = t(draw.closed ? 'batch.gantt_hint_closed' : 'batch.gantt_hint');
   const boxName = t('batch.box_label', { view: t('batch.tab_gantt') });
-  const width = vars({ '--z': String(zoom) });
+  const width = vars({ '--z': String(zoomLevel()) });
   const slim = crCollapsed();
-  return html`${note}<div class="vframe gt-frame" data-key="gantt-frame">${leaveBar()}<div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim, draw.closed))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
-}
-
-// The zoom buttons and the wheel: the instant under `clientX` (else at the box's middle, right of
-// the labels) stays there.
-function zooming(root) {
-  const boxOf = () => $('[data-scroll="gantt"]', root);
-  return {
-    atMin: () => zoom <= 1,
-    atMax: () => zoom >= MAX_ZOOM,
-    by(factor, clientX) {
-      const box = boxOf();
-      const area = $('.gt-area', root);
-      const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
-      if (!box || !area || next === zoom) return;
-      const edge = box.getBoundingClientRect().left + box.clientLeft;
-      const labels = $('.gt-labels', box).offsetWidth;
-      const x = Math.max(clientX ?? edge + box.clientWidth / 2, edge + labels);
-      const rect = area.getBoundingClientRect();
-      const share = Math.min(1, Math.max(0, (x - rect.left) / rect.width));
-      zoom = next;
-      update({});
-      const redrawn = $('.gt-area', root)?.getBoundingClientRect();
-      if (redrawn) boxOf().scrollLeft += redrawn.left + share * redrawn.width - x;
-      pan?.sync();
-    },
-  };
+  return html`${note}<div class="vframe gt-frame" data-key="gantt-frame">${leaveBar()}<div class="vbar"><p class="vline"><span class="vhint" title="${hint}">${hint}</span></p>${panControls({ zoom: true, column: true })}</div><div class="gscroll" data-scroll="gantt" data-pan-box data-key="gantt-box" tabindex="0" role="group" aria-label="${boxName}"><div class="gt${slim ? ' gt-slim' : ''}" data-key="gantt" data-vars="${width}"><div class="gt-labels" data-pan-stuck><div class="gt-axis"></div>${rows.map((c) => row(c, slim, draw.closed))}</div><div class="gt-area"><svg class="edges gt-svg" aria-hidden="true"></svg><div class="gt-pills" data-key="gantt-pills"></div></div></div></div><div class="gt-tip" role="tooltip" data-key="gantt-tip" hidden></div></div>`;
 }
 
 // The class of a CR's bar: its lane's on the Timeline; with no lane, the neutral ink.
@@ -195,16 +171,21 @@ function drawn1(c, at, items) {
   return cross(c, at.width, at.cy);
 }
 
-// The arrow of one dependency: vertical, at the waiting CR's start (the right edge when it has not
-// started), from the row it waits for to its own, the head on its bar.
-function arrow([from, to], rows, ys, scale, width) {
+// Where the arrow of one dependency runs: vertical, at the waiting CR's start (the right edge when it
+// has not started), from the row it waits for (`y`) to its own (`end`, the head on its bar).
+export function route([from, to], rows, ys, scale, width) {
   const waiting = rows.find((c) => c.cr === to);
   const x = waiting.times.started_at
     ? (scale.pct(waiting.times.started_at) * width) / 100
     : width - 1;
   const down = ys.get(to) > ys.get(from);
   const end = ys.get(to) + (down ? -BAR / 2 - 1 : BAR / 2 + 1);
-  return html`<path data-from="${from}" data-to="${to}" d="M${x},${ys.get(from)} L${x},${end}" marker-end="url(#ar)"></path>`;
+  return { from, to, x, y: ys.get(from), end };
+}
+
+// The arrow, with a dot at its origin (the ring of the graph's arrows, lit and dimmed with it).
+function arrow({ from, to, x, y, end }) {
+  return html`<path data-from="${from}" data-to="${to}" d="M${x},${y} L${x},${end}" marker-end="url(#ar)"></path><circle class="ring" data-from="${from}" data-to="${to}" cx="${x}" cy="${y}" r="${DOT}"></circle>`;
 }
 
 function drawn(root, state) {
@@ -238,11 +219,12 @@ function drawn(root, state) {
   );
   const word = t(draw.closed ? 'batch.gantt_closed' : 'batch.gantt_now');
   const now = html`<line class="gt-now${draw.closed ? ' closed' : ''}" x1="100%" y1="0" x2="100%" y2="${area.height}"></line><text class="gt-now-t" x="100%" dx="-4" y="${HEAD - 8}" text-anchor="end">${word}</text>`;
-  const arrows = (draw.closed ? [] : edges(rows)).map((pair) =>
-    arrow(pair, rows, ys, scale, area.width),
+  const routes = (draw.closed ? [] : edges(rows)).map((pair) =>
+    route(pair, rows, ys, scale, area.width),
   );
   const patterns = defs([...new Set(colours.values())]);
-  return { area, markup: html`${patterns}${guides}${lines}${now}${bars}${arrows}` };
+  const markup = html`${patterns}${guides}${lines}${now}${bars}${routes.map(arrow)}`;
+  return { area, markup, routes };
 }
 
 // The PR link sits in a row that opens the folder: its click and its Enter stay the link's own.
@@ -264,11 +246,12 @@ function bindPrLinks(root) {
 export function after(root, state) {
   const svg = $('svg.gt-svg', root);
   if (!svg) return;
-  const { area, markup } = drawn(root, state);
+  const { area, markup, routes } = drawn(root, state);
   svg.setAttribute('width', area.width);
   svg.setAttribute('height', area.height);
   setHtml(svg, markup);
   relight(root, drawNow(state).rows);
+  placePills(root, routes);
   pan?.sync();
   keepTip(root);
   keepColumnTip(root);
@@ -285,8 +268,17 @@ export function mount(root) {
   let alive = true;
   document.fonts?.ready.then(() => alive && onResize());
   // the column's hover is heard before the bars' (the tooltip is one element)
-  const stops = [bindLight(root, rowsNow), bindCrColumn(root), bindTips(root), bindPrLinks(root)];
-  pan = bindPan(root, zooming(root));
+  const stops = [
+    bindLight(root, rowsNow),
+    bindCrColumn(root),
+    bindTips(root),
+    bindPrLinks(root),
+    bindPills(root),
+  ];
+  pan = bindPan(
+    root,
+    zooming(root, () => pan?.sync()),
+  );
   return () => {
     alive = false;
     window.removeEventListener('resize', onResize);
