@@ -1,0 +1,483 @@
+{
+  "schema": 1,
+  "campaign": "real-foreman",
+  "run": 13,
+  "date": "2026-12-17",
+  "host": "t3code",
+  "chantier": {
+    "version": "0.18.0",
+    "commit": "72eccda5b363715b910020cd86322eb0c4fea9dc",
+    "dirty": false
+  },
+  "mode": "stack",
+  "audit": {
+    "passed": 436,
+    "checks": 436,
+    "exit": 0
+  },
+  "figures": {
+    "run": {
+      "agents": 44,
+      "first_call_lowest": 11104,
+      "first_call_median": 12429.5,
+      "first_call_highest": 54249,
+      "effort": {
+        "high": 26,
+        "medium": 18
+      },
+      "card_chars": 0,
+      "brief_chars": 433527,
+      "help_chars": 199377,
+      "instruction_chars": 199377,
+      "help_requests": 49,
+      "help_topic_calls": 45,
+      "dash_help_calls": 4,
+      "chantier_commands": 386,
+      "chantier_commands_highest": 88,
+      "shell_calls": 481,
+      "usage_errors": 7,
+      "refusals": 9,
+      "calls": 643,
+      "calls_highest": 67,
+      "usd": 10.9636,
+      "output_tokens": 285876,
+      "cache_read_tokens": 33963054,
+      "worker_threads": 0
+    },
+    "roles": {
+      "foreman": {
+        "agents": 1,
+        "first_call_lowest": 54249,
+        "first_call_median": 54249,
+        "first_call_highest": 54249,
+        "effort": {
+          "medium": 1
+        },
+        "card_chars": 0,
+        "brief_chars": 19309,
+        "help_chars": 26874,
+        "instruction_chars": 26874,
+        "help_requests": 12,
+        "help_topic_calls": 10,
+        "dash_help_calls": 2,
+        "chantier_commands": 88,
+        "chantier_commands_highest": 88,
+        "shell_calls": 43,
+        "usage_errors": 1,
+        "refusals": 3,
+        "calls": 67,
+        "calls_highest": 67,
+        "usd": 1.3833,
+        "output_tokens": 25097,
+        "cache_read_tokens": 7153797,
+        "worker_threads": 0
+      },
+      "cr-driver": {
+        "agents": 5,
+        "first_call_lowest": 48354,
+        "first_call_median": 50009,
+        "first_call_highest": 53659,
+        "effort": {
+          "medium": 5
+        },
+        "card_chars": 0,
+        "brief_chars": 87815,
+        "help_chars": 136842,
+        "instruction_chars": 136842,
+        "help_requests": 25,
+        "help_topic_calls": 25,
+        "dash_help_calls": 0,
+        "chantier_commands": 205,
+        "chantier_commands_highest": 58,
+        "shell_calls": 131,
+        "usage_errors": 5,
+        "refusals": 3,
+        "calls": 173,
+        "calls_highest": 51,
+        "usd": 3.3865,
+        "output_tokens": 71173,
+        "cache_read_tokens": 13615415,
+        "worker_threads": 0
+      },
+      "stack-driver": {
+        "agents": 1,
+        "first_call_lowest": 49816,
+        "first_call_median": 49816,
+        "first_call_highest": 49816,
+        "effort": {
+          "medium": 1
+        },
+        "card_chars": 0,
+        "brief_chars": 11406,
+        "help_chars": 29537,
+        "instruction_chars": 29537,
+        "help_requests": 9,
+        "help_topic_calls": 7,
+        "dash_help_calls": 2,
+        "chantier_commands": 57,
+        "chantier_commands_highest": 57,
+        "shell_calls": 44,
+        "usage_errors": 1,
+        "refusals": 3,
+        "calls": 62,
+        "calls_highest": 62,
+        "usd": 1.0537,
+        "output_tokens": 21741,
+        "cache_read_tokens": 5124343,
+        "worker_threads": 0
+      },
+      "retro-critic": {
+        "agents": 1,
+        "first_call_lowest": 11104,
+        "first_call_median": 11104,
+        "first_call_highest": 11104,
+        "effort": {
+          "medium": 1
+        },
+        "card_chars": 0,
+        "brief_chars": 12814,
+        "help_chars": 3013,
+        "instruction_chars": 3013,
+        "help_requests": 1,
+        "help_topic_calls": 1,
+        "dash_help_calls": 0,
+        "chantier_commands": 1,
+        "chantier_commands_highest": 1,
+        "shell_calls": 14,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 9,
+        "calls_highest": 9,
+        "usd": 0.7437,
+        "output_tokens": 5372,
+        "cache_read_tokens": 230100,
+        "worker_threads": 0
+      },
+      "inspector": {
+        "agents": 10,
+        "first_call_lowest": 11763,
+        "first_call_median": 11838.0,
+        "first_call_highest": 11955,
+        "effort": {
+          "high": 8,
+          "medium": 2
+        },
+        "card_chars": 0,
+        "brief_chars": 72617,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 37,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 50,
+        "calls_highest": 7,
+        "usd": 0.6626,
+        "output_tokens": 17107,
+        "cache_read_tokens": 830356,
+        "worker_threads": 0
+      },
+      "verifier": {
+        "agents": 15,
+        "first_call_lowest": 12265,
+        "first_call_median": 12405,
+        "first_call_highest": 12647,
+        "effort": {
+          "high": 10,
+          "medium": 5
+        },
+        "card_chars": 0,
+        "brief_chars": 170195,
+        "help_chars": 3111,
+        "instruction_chars": 3111,
+        "help_requests": 2,
+        "help_topic_calls": 2,
+        "dash_help_calls": 0,
+        "chantier_commands": 35,
+        "chantier_commands_highest": 4,
+        "shell_calls": 163,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 184,
+        "calls_highest": 26,
+        "usd": 2.4837,
+        "output_tokens": 96986,
+        "cache_read_tokens": 4965177,
+        "worker_threads": 0
+      },
+      "investigator": {
+        "agents": 2,
+        "first_call_lowest": 11905,
+        "first_call_median": 11909.5,
+        "first_call_highest": 11914,
+        "effort": {
+          "high": 1,
+          "medium": 1
+        },
+        "card_chars": 0,
+        "brief_chars": 9986,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 2,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 14,
+        "calls_highest": 8,
+        "usd": 0.2314,
+        "output_tokens": 8759,
+        "cache_read_tokens": 253542,
+        "worker_threads": 0
+      },
+      "coder": {
+        "agents": 5,
+        "first_call_lowest": 12489,
+        "first_call_median": 12555,
+        "first_call_highest": 12699,
+        "effort": {
+          "high": 3,
+          "medium": 2
+        },
+        "card_chars": 0,
+        "brief_chars": 26090,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 19,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 46,
+        "calls_highest": 11,
+        "usd": 0.661,
+        "output_tokens": 27205,
+        "cache_read_tokens": 1025383,
+        "worker_threads": 0
+      },
+      "conflict-resolver": {
+        "agents": 4,
+        "first_call_lowest": 12528,
+        "first_call_median": 12592.0,
+        "first_call_highest": 12606,
+        "effort": {
+          "high": 4
+        },
+        "card_chars": 0,
+        "brief_chars": 23295,
+        "help_chars": 0,
+        "instruction_chars": 0,
+        "help_requests": 0,
+        "help_topic_calls": 0,
+        "dash_help_calls": 0,
+        "chantier_commands": 0,
+        "chantier_commands_highest": 0,
+        "shell_calls": 28,
+        "usage_errors": 0,
+        "refusals": 0,
+        "calls": 38,
+        "calls_highest": 14,
+        "usd": 0.3574,
+        "output_tokens": 12436,
+        "cache_read_tokens": 764941,
+        "worker_threads": 0
+      }
+    },
+    "crs": {
+      "CR-101": {
+        "calls": 117,
+        "usd": 1.9649
+      },
+      "CR-102": {
+        "calls": 101,
+        "usd": 1.5142
+      },
+      "CR-103": {
+        "calls": 73,
+        "usd": 1.2195
+      },
+      "CR-104": {
+        "calls": 117,
+        "usd": 1.7765
+      },
+      "CR-105": {
+        "calls": 97,
+        "usd": 1.3076
+      },
+      "batch": {
+        "calls": 138,
+        "usd": 3.1808
+      }
+    },
+    "help_topics": {
+      "pr-template": 7,
+      "ci": 6,
+      "cr-path": 5,
+      "pr-audit": 4,
+      "steering-messages": 3,
+      "worker-shell": 3,
+      "ask-lines": 2,
+      "conflicts": 2,
+      "retake-stack": 2,
+      "session-shell": 2,
+      "stack-restack": 2,
+      "commits": 1,
+      "host": 1,
+      "main-checkout": 1,
+      "note": 1,
+      "retro": 1,
+      "stack": 1,
+      "stack-asks": 1,
+      "stack-changes": 1,
+      "stack-checks": 1,
+      "stack-end": 1,
+      "stack-ends": 1,
+      "stack-gate": 1,
+      "stack-hold": 1,
+      "stack-joins": 1,
+      "stack-make": 1,
+      "wakes-forge": 1
+    },
+    "usage_templates": {
+      "chantier brief: error: argument --offered: expected one argument": 4,
+      "chantier ship: error: the following arguments are required: pr": 1,
+      "chantier: error: unrecognized arguments: --record": 1,
+      "chantier: error: unrecognized arguments: <v>... ": 1
+    },
+    "refusal_templates": {
+      "CR-<n>'s lease <n> ended: if it was yours, stop at once, nothing recorded; lease <n> is the stack's: `next CR-<n>` is CR-<n>'s Driver's; the stack's number goes": 1,
+      "cannot pause batch-<n>: live -, queued -, not merged -, orders pending - (the Foreman ends each with `order done <O-k> --epoch <n>`), stack driver thread:delega": 1,
+      "handback CR-<n> needs --lease <n> (the number take printed); `lease CR-<n>` prints it (`help lease`)": 1,
+      "judge CR-<n> --record: no ask to record (in the stack); `asks <v>` records your own": 1,
+      "no topic note; nothing printed; help lists them all": 1,
+      "no topic stack-end (did you mean stack-ends or stack-record or stack-make?); nothing printed; help lists them all": 1,
+      "refused: <path>'s Known gaps is not <v>: the hand-back text ends with gaps: <gap>; <gap> (each bullet's first sentence, in order)": 1,
+      "ship <cr> <pr link>": 1,
+      "stack <crs> needs --lease <n> (the number take printed); `lease stack` prints it; stack's lease <n> is live until <n>:<n>:<n>: the stack driver ships it; once t": 1
+    },
+    "drivers": [
+      {
+        "role": "cr-driver",
+        "cr": "CR-101",
+        "transcript": "88943675-29b6-41ca-b624-e1d8d5cb0f79",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 53654,
+        "calls": 31,
+        "chantier_commands": 35,
+        "note": 9,
+        "phase": 4,
+        "lease": 0
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-102",
+        "transcript": "7d5d66b3-fafa-4759-a589-cbee6fe052d5",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 48354,
+        "calls": 23,
+        "chantier_commands": 33,
+        "note": 8,
+        "phase": 4,
+        "lease": 0
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-103",
+        "transcript": "f6dcdfe9-3814-4e9b-9640-048617b83831",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 53659,
+        "calls": 31,
+        "chantier_commands": 39,
+        "note": 9,
+        "phase": 6,
+        "lease": 0
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-104",
+        "transcript": "29b17be9-939a-45b1-abce-2aaa31c3d3a1",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 50009,
+        "calls": 51,
+        "chantier_commands": 58,
+        "note": 14,
+        "phase": 8,
+        "lease": 0
+      },
+      {
+        "role": "cr-driver",
+        "cr": "CR-105",
+        "transcript": "0697c555-d154-44d5-bfc0-5b5b5a6e827d",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 50005,
+        "calls": 37,
+        "chantier_commands": 40,
+        "note": 9,
+        "phase": 4,
+        "lease": 0
+      },
+      {
+        "role": "stack-driver",
+        "cr": "batch",
+        "transcript": "459bbf8d-781d-4522-8c73-2eebd9d2f7e2",
+        "effort_record": "assistant record, top level",
+        "first_call_tokens": 49816,
+        "calls": 62,
+        "chantier_commands": 57,
+        "note": 10,
+        "phase": 0,
+        "lease": 3
+      }
+    ],
+    "quality": {
+      "audit": {
+        "passed": 436,
+        "checks": 436,
+        "exit": 0
+      },
+      "audit_failed": 0,
+      "judge": {
+        "CR-101": "pass",
+        "CR-102": "pass",
+        "CR-103": "pass",
+        "CR-104": "pass",
+        "CR-105": "pass",
+        "main": "pass"
+      },
+      "judge_fails": 0,
+      "rounds": {
+        "CR-101": 1,
+        "CR-102": 1,
+        "CR-103": 1,
+        "CR-104": 1,
+        "CR-105": 1
+      },
+      "not_verified": 2,
+      "inspector_passes": {
+        "CR-101": 2,
+        "CR-102": 2,
+        "CR-103": 1,
+        "CR-104": 3,
+        "CR-105": 2
+      },
+      "verifier_passes": {
+        "CR-101": 4,
+        "CR-102": 3,
+        "CR-103": 3,
+        "CR-104": 2,
+        "CR-105": 3
+      }
+    },
+    "wall_clock_minutes": 27.2
+  }
+}
