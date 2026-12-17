@@ -1,14 +1,15 @@
-// The Batch view: four figures, five tabs on the same batch (the Kanban of its three folders, the
-// graph of the CRs in bands by state (`batch-graph-view.js`, shared with the Batches page), the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
+// The Batch view: four figures, six tabs on the same batch (the Kanban of its three folders, the
+// graph of the CRs in bands by state (`batch-graph-view.js`, shared with the Batches page), the DAG
+// of their waits in layers (`batch-dag.js`), the Timeline of the agents, the Gantt, the time cards) and the PR column. The mode and the
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
-// view. The Graph tab, on a wide screen, the Kanban, the Timeline and the Gantt
+// view. The Graph and DAG tabs, on a wide screen, the Kanban, the Timeline and the Gantt
 // fill the window's height (`.batch.fill`), their one box panning in itself (`ui/pan.js`); at
 // 960px of page and less (`core/page-width.js`) their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
 //   after(root, state) runs after each paint.
-// A closed batch (its record) has the same three tabs: they draw its CRs' times from the record and
+// A closed batch (its record) has the same tabs: they draw its CRs' times from the record and
 // from `batch.times` (`batch-times.js`), asked when the tab opens, with no PR column and no link.
 
 import { $, delegate, html } from '../core/dom.js';
@@ -20,6 +21,7 @@ import { noCrYet } from '../model/semantics.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
 import { empty } from '../ui/parts.js';
+import { afterDag, bindDag, dagView } from './batch-dag.js';
 import { figures, recordFigures } from './batch-figures.js';
 import { afterGraphView, bindGraphView, graphView } from './batch-graph-view.js';
 import { kanbanBlock, kanbanTab } from './batch-kanban.js';
@@ -76,6 +78,7 @@ function lazyTab(state) {
 const DEPS_LINE = { archives: 'batch.deps_partial', none: 'batch.deps_none' };
 
 const FILL_TABS = ['kanban', 'timeline', 'gantt'];
+const WIDE_TABS = ['graph', 'dag']; // the tabs that fill the window on a wide screen only
 
 // The Batch page on a closed batch: its graph from the record, the Finished band only, with its
 // recorded dependencies dashed (a hover still lights a CR's waits); no PR column. Its Kanban is a
@@ -91,6 +94,7 @@ function recorded(rec, state) {
     {
       graph: () =>
         graphView([column], { single: true, closed: true, paged: !wide, now: state.now }),
+      dag: () => dagView(column.rows, { closed: true, paged: !wide }),
       kanban: () => html`<p class="note">${t('batch.kanban_closed')}</p>`,
     }[tab]?.() ?? lazyTab(state);
   const fill = ['timeline', 'gantt'].includes(tab) || wide;
@@ -98,9 +102,9 @@ function recorded(rec, state) {
 }
 let drawnNarrow = null; // the page's width class at the last draw: a resize redraws only past the step
 const narrow = () => pageNarrow(WIDE);
-// The Graph tab fills the window's height, as the Timeline does, on a wide screen only: on a narrow
+// The Graph and DAG tabs fill the window's height, as the Timeline does, on a wide screen only: on a narrow
 // page or a narrow touch screen it keeps the page's own scroll.
-const wideGraph = (tab) => tab === 'graph' && !narrow() && !narrowTouch().matches;
+const wideGraph = (tab) => WIDE_TABS.includes(tab) && !narrow() && !narrowTouch().matches;
 let prsOpen = false; // the PR panel of the three views, for the page load
 
 export function render(state) {
@@ -121,6 +125,7 @@ export function render(state) {
           paged: !wideGraph('graph'),
           now: state.now,
         }),
+      dag: () => dagView(batch.crs, { paged: !wideGraph('dag') }),
     }[state.batchTab]?.() ?? lazyTab(state);
   const fill = FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab);
   drawnNarrow = narrow();
@@ -144,11 +149,19 @@ const graphTab = {
   after: (root) => afterGraphView(root),
 };
 
-// The module of the open tab: the graph, the Kanban, or the Timeline, the Gantt or the time cards
+// The DAG tab: the view (`batch-dag.js`) draws every place from the layout, so only the box, the zoom
+// and the light are wired.
+const dagTab = {
+  mount: (root) => bindDag(root, rowsNow),
+  after: (root) => afterDag(root, rowsNow),
+};
+
+// The module of the open tab: the graph, the DAG, the Kanban, or the Timeline, the Gantt or the time cards
 // once loaded; none while one is loading, or when a closed record's Kanban shows only its note, or
 // while a closed batch's `batch.times` answer is not there.
 function tabModule(state) {
   if (state.batchTab === 'graph') return graphTab;
+  if (state.batchTab === 'dag') return dagTab;
   const closed = shownRecord(state.data, state.batchId);
   if (closed && state.batchTab === 'kanban') return null;
   if (state.batchTab === 'kanban') return kanbanTab;

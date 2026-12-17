@@ -1,0 +1,31 @@
+/* The Batch DAG tab (DESIGN.md "The Batch DAG"): the Graph's view and box (`batch-graph.css`: the
+   dotted ground, the frame, the shadows, the legend) with a stage of the layout's size in it; its
+   arrows are the Graph's (`batch-graph-edges.css`, `svg.edges`). The stage is scaled by CSS `zoom`
+   (`--dz`, set through `data-vars`), the layout is not computed again. The card is
+   `components/card-dag.css`. */
+.batch .dagbox {
+  padding: var(--space-4) var(--space-3) var(--space-5);
+}
+
+/* the stage holds the cards (absolute) and the two layers of arrows; the page's size is the layout's */
+.batch .dagstage {
+  position: relative;
+  width: var(--dw);
+  height: var(--dh);
+  margin: 0 auto;
+  zoom: var(--dz, 1);
+}
+
+/* the dashed line under the strip of the CRs with no wait */
+.batch .dagline {
+  position: absolute;
+  top: var(--y);
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--grid-dot);
+}
+
+/* a page that scrolls (a narrow window): the box still scrolls sideways, and is as tall as its drawing */
+.batch .gview.dagview.paged .gbox {
+  overflow: auto hidden;
+}

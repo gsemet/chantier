@@ -580,6 +580,7 @@ STEPS = {
     "help": simple("help", "shop-api", "help", ".help"),
     "batch": simple("batch", "shop-api", "batch"),
     "batch-graph": tab("graph"),
+    "batch-dag": tab("dag"),
     "batch-timeline": tab("timeline"),
     "batch-gantt": tab("gantt"),
     "batch-kanban": tab("kanban"),

@@ -5,7 +5,8 @@
 //   variants  names of card.css variants: sel, pick-up, picked, drag, pending, dim, highlight,
 //             draft, flush, compact, clamp, paper (the Batch time card), lite (the Batch graph's:
 //             on a phone its priority chip and its band go, but the band's foot), tiny (the Batch
-//             Kanban's very small card, `components/card-tiny.css`)
+//             Kanban's very small card, `components/card-tiny.css`), lines (the title takes two lines
+//             at most), dag (the Batch DAG's small card, `components/card-dag.css`)
 //   priority  a bucket or a batch folder: its chip is first in the top row; `picked` puts the check mark after it
 //   top       the rest of the top row; `title` (in a `heading` tag when it is one), `labels`,
 //             `desc` (shown when given, even empty), `body` (a free block)

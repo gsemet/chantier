@@ -33,7 +33,7 @@ export const BATCH_VIEWS = ['costs', 'batch', 'prs']; // the views the batch nav
 export const PRS_STATES = ['open', 'draft', 'merged']; // the PRs view's state filter (absent: all)
 export const PRS_SORTS = ['opened', 'activity', 'cr']; // its sort (absent: the batch's order)
 export { DASH_RANGES, DASH_TABS, HISTORY_PERIODS } from './router-keys.js';
-export const TABS = ['kanban', 'graph', 'timeline', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
+export const TABS = ['kanban', 'graph', 'dag', 'timeline', 'gantt', 'cards']; // the Batch view's tabs, in their order on screen
 
 export { zoomPage } from './router-keys.js';
 

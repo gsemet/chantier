@@ -236,7 +236,7 @@ def test_the_drag_moves_one_box_on_both_axes_and_no_two_box_mode_is_left() -> No
 def test_the_graph_tab_takes_the_fill_only_when_wide_and_not_a_narrow_touch_screen() -> None:
     batch = read("js/views/batch.js")
     assert (
-        "const wideGraph = (tab) => tab === 'graph' && !narrow() && !narrowTouch().matches;"
+        "const wideGraph = (tab) => WIDE_TABS.includes(tab) && !narrow() && !narrowTouch().matches;"
         in batch
     )
     assert "FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab)" in batch

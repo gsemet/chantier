@@ -5,7 +5,7 @@ export const DASH_TABS = ['productivity', 'spending']; // the Dashboard's tabs, 
 export const DASH_RANGES = ['10', '20', 'all']; // its range of closed batches, the first is the default
 export const HISTORY_PERIODS = ['day', 'week', 'month']; // the History view's periods, the first is the default
 
-const ZOOM_TABS = ['timeline', 'gantt', 'kanban', 'graph']; // the Batch tabs that zoom
+const ZOOM_TABS = ['timeline', 'gantt', 'kanban', 'graph', 'dag']; // the Batch tabs that zoom
 
 // Whether a place shows a view that zooms: those tabs of the Batch view, and the Batches page.
 export const zoomPage = ({ view, tab }) =>
