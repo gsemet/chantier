@@ -39,7 +39,7 @@ const store = await load('js/core/store.js');
 const { textOf } = await load('js/core/dom.js');
 const { within, nearest, parseZoom } = await load('js/model/zoom-address.js');
 const { fromAddress } = await load('js/views/batch-kanban-zoom.js');
-const { pillAt } = await load('js/views/batch-gantt-pills.js');
+const { pillAt, spread } = await load('js/views/batch-gantt-pills.js');
 const { fullPageButtons } = await load('js/ui/fullpage.js');
 const { WIDTHS } = await load('js/model/graph-widths.js');
 
@@ -102,6 +102,23 @@ out.pills = {
   underColumn: pillAt(route(200, 350, 30), view, 40, 20),
   rightEdge: pillAt(route(200, 350, 480), view, 40, 20),
 };
+
+// pills that meet are stacked in the order of their origin rows, inside the view, clear of a label
+const meet = (n) => Array.from({ length: n }, (_, i) => ({ id: i, x: 200, y: 110, w: 40, h: 20, from: i }));
+const crash = (ys, list) =>
+  list.some((a, i) =>
+    list.slice(i + 1).some((b) => Math.abs(ys[a.id] - ys[b.id]) < 20 && Math.abs(a.x - b.x) < 40),
+  );
+out.spread = {
+  top: spread(meet(6), view),
+  bottom: spread(meet(6).map((p) => ({ ...p, y: 390 })), view),
+  apart: spread([{ id: 0, x: 200, y: 150, w: 40, h: 20, from: 0 }, { id: 1, x: 300, y: 150, w: 40, h: 20, from: 1 }], view),
+  label: spread([{ id: 0, x: 200, y: 150, w: 40, h: 20, from: 0 }], view, [{ x: 190, y: 150, w: 60, h: 14 }]),
+};
+out.spread.crash = [crash(out.spread.top, meet(6)), crash(out.spread.bottom, meet(6))];
+out.spread.inside = [...Object.values(out.spread.top), ...Object.values(out.spread.bottom)].every(
+  (y) => y - 10 >= view.top && y + 10 <= view.bottom,
+);
 
 // the full page's buttons, and the browser's full screen only where it is offered
 const kinds = (markup) => ['data-fullpage', 'data-browserfs'].filter((k) => textOf(markup).includes(k));
