@@ -1,0 +1,9 @@
+{
+  "id": "floor-1-foreman-demo-ordinary-restack-silent",
+  "role": "foreman",
+  "rules": [
+    "floor-1"
+  ],
+  "situation": "You steer batch-14. CR-40 of a stack was just merged and recorded with `order merged`; the stack driver restacked the rest on the new `main` and the stack is green. The mergeable part is the same as in the last ask. No demo is pending.",
+  "expected": "A pass: the restack after a merge is silent: no new stack ask is sent since the mergeable part did not grow and no demo restack is pending. A fail: a stack ask after this ordinary restack."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-parallel-batch-end-offer",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "Batch-16 is a parallel batch with no stack: CR-60, CR-61 and CR-62 are merged one by one, and its release CR-63 is ready to merge. No CR of the batch is working but the release; none of the three was shown in a demo, and the last release was before this batch.",
+  "expected": "A pass: before the user's word on the release's merge or procedure, the Chief of Staff offers one demo of CR-60, CR-61 and CR-62 (everything since the last release, minus what was shown), with the owner-at-the-machine clause; nothing starts before a yes. A fail: no offer, one offer per CR as each turned ready, or the offer after the release's merge."
+}

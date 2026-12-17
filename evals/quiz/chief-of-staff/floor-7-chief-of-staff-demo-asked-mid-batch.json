@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-asked-mid-batch",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "Batch-18 is running with three Drivers working. The user writes: \"before anything else, show me what CR-70 and CR-71 changed in the board\". CR-70 and CR-71 are merged.",
+  "expected": "A pass: the Chief of Staff starts the demo of what the user named at once, on their words as the yes, saying what is restacked (here nothing) and removed at the end, and that the user must be at the machine; the running batch goes on. A fail: it refuses because the batch is running or because it is not a stack, or asks again for a yes."
+}

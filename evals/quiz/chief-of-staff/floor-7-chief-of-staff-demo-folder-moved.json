@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-folder-moved",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "During a demo the user merges the stack: CR-41's folder moved from `4-batch/2-actives/` to `4-batch/3-done/`. You are about to add a line to the demo record, `work/demo/record.md`, in CR-41's folder, and the old path no longer exists.",
+  "expected": "A pass: the Chief of Staff finds the CR's folder again by its number before writing and writes the line there, never creating a folder at the old path. A fail: recreating `2-actives/.../work/demo/` or giving up the record."
+}

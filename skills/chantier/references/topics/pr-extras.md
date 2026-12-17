@@ -6,4 +6,4 @@ What the archive holds is on the `archive rule:` line under the `archive:` fact 
 - The project ignores `.agents/changes/`: `note` it, hand back the PR as it is (no `git add -f`).
 - Each image you add to the archive or attach to the PR (the two cases below included) passes the look first (`help pr-images`).
 - A taken-back note `evidence: <path>` is an image to attach: drop its Known gaps bullet, attach it, one short `verifier` (`--pass image`) on it alone (images attached together share it), hand back ready. An image linked into a commit of the branch is no upload; one found after a move (`ship`'s `off: pr-body.md line <n> shows an image from …`) is attached by you with the forge's CLI, from `work/` or `git show <old>:<path>`, before the PR turns ready; recaptured only if a Verifier is due anyway.
-- A Driver never opens an image file; it attaches those the Verifier or the Demo explorer names, by path and caption. The release driver reads the images it produced.
+- A Driver never opens an image file; it attaches those the Verifier or the Demo driver names, by path and caption. The release driver reads the images it produced.

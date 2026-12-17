@@ -9,6 +9,13 @@ to your comments on GitHub issues.
 - The `chantier` section of your `AGENTS.md`: the extra review steps, the release procedure and,
   with an [external planning surface](planning-modes.md), `planning:`. Your gates are declared in
   the same file ([Your gates](gates.md)).
+- The `demo:` line of that section says how to start your project for a demo, the guided visit of
+  what a stack or a batch delivers, which the Chief of Staff offers before a stack's merge and at
+  a batch's end: `- demo: <how to run it, or the file that says it>`. It is a pointer, never a
+  review step. Name a file as code, `` - demo: `docs/demo.md` ``, not as a Markdown link: every
+  role loads the `.md` files that `AGENTS.md` links with the project's rules, and a link to the
+  recipe would put it in each of them. With no line, the demo uses your docs and the Chief of Staff
+  asks you about the gap, offering the line.
 - `chantier.yaml` (or `chantier.yml`): roles, agents, models, limits and the settings below. It is
   read in layers, above the plugin's shipped defaults; a layer carries only what it changes
   ([Your own agents and models](agents-and-models.md#the-layers)).

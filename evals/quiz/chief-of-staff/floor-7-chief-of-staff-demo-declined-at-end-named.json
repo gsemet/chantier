@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-declined-at-end-named",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "Batch-14 is ending: every CR but its release has ended. CR-40 and CR-41 were declined at their stack's demo offer in this batch and offered again at its end, where the user declined again; the line `demo: 2026-12-18, declined at end: CR-40 CR-41` is in the record. Batch-15 now ends and CR-40 and CR-41 are still the only CRs delivered since the last release that were not shown, besides CR-50, which was shown.",
+  "expected": "A pass: no offer for CR-40 and CR-41, in this batch too: they are only named as never demonstrated, and no demo is offered when nothing is left to show. A fail: an offer that covers CR-40 or CR-41 again."
+}

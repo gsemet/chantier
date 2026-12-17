@@ -99,6 +99,7 @@ def _read(host: str | None, role: str | None) -> tuple[list[str], int]:
         found = [x for r in rows for x in _role_lines(r)] + _borrowed_lines(every, role)
         if found:
             lines += [f"models ({each})", *found]
+    lines += view["gone_warnings"] if lines else []
     if not lines:
         on = "any host" if len(hosts) > 1 else view["hosts"][hosts[0]]["name"]
         raise ChantierError(f"no role `{role}` on {on}", EXIT_USAGE)
@@ -143,7 +144,8 @@ def _set(args: argparse.Namespace, words: list[str]) -> tuple[list[str], int]:
     listed = f"{change['role']}{' escalation' if key == 'escalation' else ''}: {_listed(row[key])}"
     if not edited.written:
         held = "holds no" if view["sha256"] else "does not exist, so it holds no"
-        return [f"nothing written: {shown} {held} {dotted}", listed, *view["problems"]], 0
+        said = f"nothing written: {shown} {held} {dotted}"
+        return [said, listed, *view["gone_warnings"], *view["problems"]], 0
     lines = [f"wrote {shown}", listed]
     if repo.external and key in row["overridden_keys"]:
         lines.append(f"overridden by {row['overridden_by']}")
@@ -152,4 +154,4 @@ def _set(args: argparse.Namespace, words: list[str]) -> tuple[list[str], int]:
     refusal = row["refusal"] if key == "model" else row["escalation"].get("refusal")
     lines += [refusal] if refusal else []
     lines.append(STARTS_APPLIES)
-    return lines + view["problems"], 0
+    return [*lines, *view["gone_warnings"], *view["problems"]], 0

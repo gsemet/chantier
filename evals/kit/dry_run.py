@@ -1768,7 +1768,7 @@ FLOOR = {  # the floor's rules and the roles whose work meets them (CR-492, "See
     5: ["cr-driver", "coder", "conflict-resolver", "debugger"],
     6: ["release-driver", "foreman"],
     7: ["chief-of-staff", "griller"],
-    8: ["demo-explorer", "verifier"],
+    8: ["demo-driver", "verifier"],
     9: ["cr-driver", "foreman", "coder"],
     10: ["chief-of-staff", "foreman", "cr-driver"],
 }

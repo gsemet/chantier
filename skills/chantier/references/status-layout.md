@@ -58,7 +58,7 @@ On a CR ready to merge or merged and on "status?", exactly this skeleton (angle 
 
 🟢 ready to merge is a PR out of draft whose CR is ready to merge; a PR in draft is 🟤 and says what it waits for, or why it is held, as its line does (and "do not merge"); **For you** asks the user to merge only a PR ready to merge. A CR ready locally (🟣) has no PR yet.
 
-On the Foreman's `ready-to-merge` that is the last of a stack, when no CR of the batch is working, end the Progress report with the offer of a demo of what the stack delivers (in **For you**).
+On a `stack-ready-to-merge` with nothing `to come` but release CRs, end the report that carries the merge ask with the offer of a demo of what the whole stack delivers (in **For you**; `help demo`). A partial stack, a lone PR or one PR of a stack gets none.
 
 ## Completion
 
@@ -70,6 +70,7 @@ On the `final` message (Foreman mode) or right after your own `pause` (direct mo
   - **What the batch did not prove:** each CR handed back with `--no-gate` and its reason (its "Long gate" step shows `exempt: <reason>`), and each CR handed back under a waiver (`order waive`) with its validating CR, or its follow-up folder when nothing in the batch validates it (`waived (O-<k>): validated by CR-<k> (#<n>)` or `follow-up <folder>`); `carried from <sha7>` is a pass carried over a clean rebase (a `carry` event at `ship`, before the hand-back, with the "Carried" step; or the hand-back's), not a gap, and neither is a verdict carried that way; a carry across a CR that owes the run (`run owed`) is a gap;
   - the **Retro**: the points of `4-batch/retro.md` written at this pause (and of the release's `work/retro.md`, each point once), one numbered line each, `<n>. [<tag>] <problem>: <long-term fix>`, one numbering across both tags so the user answers by number; the points the retro critic kept, then one line `<d> points dropped by the critic; the list is on request.`, or, when it kept none, `Retro: nothing worth changing (<d> points dropped by the critic; the list is on request).`; a `project` point that matches an inbox or backlog item names that item, a `chantier` point that matches an open issue on chantier's repository names its link;
   - **For you:** the batch is paused; which `project` points to file as inbox items (by number), which `chantier` points to draft as an issue (by number; several may go in one issue); the inbox ideas ready for a grill (each by its slug); if it fits, an invitation to add other CRs to this batch later; and the close, which the Chief of Staff offers next, unprompted ("close the batch?"). The Retro is offered before the close, which writes `4-batch/retro.md` into `5-archives/batches/batch-NN.md`.
+ The Completion report also offers the demo of the CRs delivered since the last release and not yet shown, when there are some (`help demo`).
 
 ## Cost
 

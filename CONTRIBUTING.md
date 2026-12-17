@@ -65,7 +65,7 @@ chantier is four things in one repository:
    words); one card per role (`chief-of-staff.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
    `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `study-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
    `coder.md`, `inspector.md`, `debugger.md`, `verifier.md`, `conflict-resolver.md` and
-   `demo-explorer.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
+   `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
    and `griller.md` for the board's Griller); `topics/` (the pieces read at their moment, with
    `chantier help <name>`, each listed in `topics.json`); `status-layout.md`, `sync-checkout.md` (the
    dev-mode sync), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is

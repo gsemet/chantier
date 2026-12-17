@@ -44,7 +44,7 @@ ROLES = (
     "debugger",
     "verifier",
     "conflict-resolver",
-    "demo-explorer",
+    "demo-driver",
     "spec-writer",
     "spec-critic",
     "retro-critic",

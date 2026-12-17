@@ -16,6 +16,7 @@ from chantier.core.repo import Repo
 from chantier.forge import state
 
 FROM_AGENTS_MD = ("--default-branch", "main")  # what the Chief of Staff read in the rules
+DEMO_WORDS = ["--kind", "asked", "--crs", "CR-990", "--commit", "HEAD", "--record-cr", "CR-990"]
 
 
 def host(monkeypatch: pytest.MonkeyPatch, name: str = "claude") -> None:
@@ -26,7 +27,13 @@ def host(monkeypatch: pytest.MonkeyPatch, name: str = "claude") -> None:
 
 def points_for(role: str) -> list[str]:
     """The words `brief` needs for `role` beyond the others: the retro critic's points file,
-    written in the folder above the working folder, so outside the planning folder."""
+    written in the folder above the working folder, so outside the planning folder, and the demo
+    driver's four options, naming an archived CR folder made here."""
+    if role == "demo-driver":
+        (changes(Path.cwd()) / "5-archives" / "261201-1000-990-demo-record").mkdir(
+            parents=True, exist_ok=True
+        )
+        return DEMO_WORDS
     if role != "retro-critic":
         return []
     path = Path.cwd().parent / "retro-points.md"

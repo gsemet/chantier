@@ -28,6 +28,7 @@ from chantier.playbook.long_gate import load_long_gate
 from chantier.plugin_files import (
     INSTRUCTIONS,
     chief_prompt_lines,
+    config_warnings,
     detect_host,
     plugin_roles,
     project_instructions,
@@ -85,7 +86,7 @@ def _live_lines(
         if not gate.problems
         else [f"long gate: not readable: {gate.problems[0]}"]
     )
-    lines += timing_lines(timing, host) + timing_warnings(timing, host)
+    lines += timing_lines(timing, host) + timing_warnings(timing, host) + config_warnings(repo)
     limits, last = read_limits(repo)
     lines.append(
         limits_line(limits, specifying_markers(repo))
@@ -178,5 +179,11 @@ def rules(args: argparse.Namespace) -> list[str]:
         ]
 
     if not repo.external:
-        return listed(found, repo.root)
-    return ["project:", *listed(found, repo.root), "surface:", *listed(outer, repo.surface_root)]
+        return [*listed(found, repo.root), *config_warnings(repo)]
+    return [
+        "project:",
+        *listed(found, repo.root),
+        "surface:",
+        *listed(outer, repo.surface_root),
+        *config_warnings(repo),
+    ]

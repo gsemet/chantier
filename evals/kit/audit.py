@@ -67,7 +67,7 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   without the final period: a T3 Code task's prompt may lose it, `firstly` does not pass); a review step (a
   role the project names) is told to read `references/review-step.md` and to run `$CHANTIER rules`
   (J1). A prompt `chantier <role> for the Chief of Staff` (the Retro critic, the Spec-writer, the
-  Demo explorer...) is a Chief-of-Staff subagent, outside the review steps. A prompt `chantier
+  Demo driver...) is a Chief-of-Staff subagent, outside the review steps. A prompt `chantier
   qa-driver for <folder> of batch <batch>, in the project <root>.` is the QA driver's: its `what`
   is its QA folder, as written, and it is audited as a Driver (its detached worktree and its
   writes inside its QA folder are lawful).

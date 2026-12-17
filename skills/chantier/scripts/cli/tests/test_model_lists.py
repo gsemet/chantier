@@ -32,16 +32,17 @@ T3 = {
     **dict.fromkeys(["foreman", "cr-driver", "stack-driver", "release-driver"], STEER),
     **dict.fromkeys(["study-driver", "pruning-driver"], STEER),
     **dict.fromkeys(["qa-driver", "conflict-resolver", "debugger", "verifier"], STEER),
+    **dict.fromkeys(["demo-driver"], STEER),
     **dict.fromkeys(["coder", "inspector"], CODE),
-    **dict.fromkeys(["investigator", "demo-explorer"], LOOK),
+    **dict.fromkeys(["investigator"], LOOK),
     **{r: CRITIC for r in CRITICS},
 }
 COPILOT = {
     "claude-opus-5.5": "board-griller spec-writer release-driver stack-driver",
-    "claude-sonnet-5.5": "cr-driver foreman pruning-driver qa-driver study-driver",
+    "claude-sonnet-5.5": "cr-driver foreman pruning-driver qa-driver study-driver demo-driver",
     "gpt-6.1-sol": "coder inspector",
     "gpt-6.1-terra": "conflict-resolver debugger verifier",
-    "gpt-5.6-luna": "demo-explorer investigator",
+    "gpt-5.6-luna": "investigator",
 }
 SHIPPED = {
     "t3code": (T3, BIG),

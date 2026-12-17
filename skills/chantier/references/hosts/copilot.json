@@ -394,11 +394,13 @@
         "qa-driver",
         "study-driver",
         "release-driver",
-        "verifier"
+        "verifier",
+        "demo-driver",
+        "chief-of-staff"
       ],
       "means": [
         "The host's stop of a background shell, within the agent's `execute` tool set.",
-        "A Driver stops its CI watch before its hand-back; the Verifier stops its probe app before its verdict."
+        "A Driver stops its CI watch before its hand-back; the Verifier, its probe app; the Demo driver and the Chief of Staff, the demo's server."
       ],
       "mark": "untested"
     },

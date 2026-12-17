@@ -34,13 +34,14 @@ FLOOR = {
 # test file -> (its topics, its other homes)
 HOMES = {
     "test_role_cards_split": (
-        "batch-close-stopped batch-plan batch-plan-mode delivery-time grill-backlog "
+        "batch-close-stopped batch-plan batch-plan-mode delivery-time demo grill-backlog "
         "handback-other hold main-checkout merge-gaps merge-series-stack "
         "merge-under-grant merge-words pr-extras recovery refused-push refused-rebase "
         "release-merged release-ship retake retro-critic retro-route-chantier "
         "stack-changes trials trouble-gate trouble-git trouble-remote trouble-worker",
         [
             "card chief-of-staff.md",
+            "card demo-driver.md",
             "card foreman.md",
             "card release-driver.md",
             "card stack-driver.md",

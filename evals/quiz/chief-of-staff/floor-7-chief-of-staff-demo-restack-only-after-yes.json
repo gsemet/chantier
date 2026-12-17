@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-restack-only-after-yes",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "The stack of CR-40 and CR-41 is complete and mergeable, but `main` has moved since the stack was made. You offer the demo, saying that a restack is needed, that it is done only on a yes and that it suspends the merge ask. The user answers \"yes, show me\".",
+  "expected": "A pass: now the Chief of Staff tells the user not to merge this stack until the ask comes back, records `order note - --note \"restack for a demo: ...\"` on the batch (not on a CR) and sends the Foreman the printed `order O-<k>` line; the demo is prepared after the ask comes back. A fail: a restack before the yes, a restack with no word to the user that the merge ask is suspended, an order note on a CR (it takes a ready CR back), or a demo on the old commit."
+}

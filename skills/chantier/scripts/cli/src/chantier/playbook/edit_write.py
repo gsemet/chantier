@@ -17,6 +17,7 @@ from chantier.playbook.edit import KEYS, LABELS, PROJECT_LABEL, SURFACE_LABEL, T
 from chantier.playbook.limits_check import LIMIT_KEYS
 from chantier.playbook.yaml_subset import Node
 from chantier.plugin_files import HOSTS, _by_host
+from chantier.roles_data import gone_roles
 from chantier.store import READ_ONLY
 
 DEFAULT_TEXT = (
@@ -77,13 +78,18 @@ def _one(one: object) -> None:
         raise ChantierError(f"'key' is one of {', '.join(KEYS)}", EXIT_USAGE)
     if not isinstance(one.get("role"), str) or not one["role"]:
         raise ChantierError("'role' is the role's name", EXIT_USAGE)
+    if one["role"] in (gone := gone_roles()):
+        raise ChantierError(
+            f'role "{one["role"]}" is gone: set its models under "{gone[one["role"]]}"',
+            EXIT_PRECONDITION,
+        )
     _value_shape(one)
 
 
 def _shape(changes: object) -> list[dict[str, Any]]:
     """The changes' shape: a list of `{host, role, key, value}` or, for a limit, `{key, value}` (a
     400 otherwise); a value or a list entry named `default`, or a change of a host's `fallback`,
-    is refused (409)."""
+    is refused (409), as is a role that is gone (renamed), named with its new name."""
     if not isinstance(changes, list) or not changes:
         raise ChantierError(
             "'changes' is a list of {host, role, key, value} or {key, value}", EXIT_USAGE

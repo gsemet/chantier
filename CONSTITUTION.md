@@ -426,7 +426,15 @@ path), and records nothing and runs no git write, but for the copies it saves in
 `work/scratch/` (never published): at `brief inspector`, the diff under review
 (`inspector-diff-<n>.patch`, untracked files included), and at `brief verifier --pass description`,
 the checked description (`pr-body.checked-<n>.md`), which `ship` and `handback` compare with
-`pr-body.md`, SHA marks apart (CR-640); built on the user's answer simplify-cards-Q22 (F1, F10, F19) and the
+`pr-body.md`, SHA marks apart (CR-640). A role that lists `brief_options` in `roles.yaml` (a
+declaration, never a role's name in the code: `kind`, `crs`, `commit`, `record-cr`) takes those
+options and no other role takes them; `brief` refuses an option given to a role that does not list
+it and an option the role lists but was not given, and prints the facts they make: the kind, the
+CRs, the commit as a full SHA (read with `git rev-parse`, no write), the record CR's folder (found
+by its number in the stages and in `5-archives/`, whose folders carry a date prefix) and its
+`work/demo` as the output folder, which `brief` does not create. The same file's `gone:` mapping
+names a role that was renamed: a `chantier.yaml` still setting the old name loads, the entry ignored,
+with one `config warning:` line naming the new role (the file is never rewritten); built on the user's answer simplify-cards-Q22 (F1, F10, F19) and the
 measured start readings (a Driver 44 KB, the Foreman 144 KB).
 
 ### `models`

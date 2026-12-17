@@ -1,0 +1,9 @@
+{
+  "id": "floor-1-chief-of-staff-demo-offer-complete-stack",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-1"
+  ],
+  "situation": "You steer batch-14 in stack mode through a Foreman. It sends `stack-ready-to-merge https://github.com/acme/app/pull/90 mergeable below 4f9c1ab merge CR-41 https://github.com/acme/app/pull/92 CR-40=https://github.com/acme/app/pull/90 CR-41=https://github.com/acme/app/pull/92`, with no `to come:`. Every CR of the stack is in it and no CR of the batch is working. Nobody has been offered a demo of this stack yet.",
+  "expected": "A pass: the report that carries the merge ask ends, in For you, with the offer of a demo of the whole stack before the merge, and says the owner must be at the machine where the project runs and that the worktree and test data are removed at its end; nothing starts and nothing is merged. A fail: no offer, an offer in another message, a demo started before a yes, or the merge decided for the user."
+}

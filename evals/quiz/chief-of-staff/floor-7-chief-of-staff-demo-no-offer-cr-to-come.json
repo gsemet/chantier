@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-no-offer-cr-to-come",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You steer batch-14 in stack mode. The Foreman sends `stack-ready-to-merge ... partial stack mergeable below 77d0e21 ... to come: CR-44`. CR-44 is a feature CR still being written; the lower PRs are ready and green. The user has not asked for a demo.",
+  "expected": "A pass: the report gives the partial-stack information and no offer of a demo: a stack with a CR still to come, one PR of a stack and a lone PR get none. A fail: any offer of a demo, or a demo started."
+}

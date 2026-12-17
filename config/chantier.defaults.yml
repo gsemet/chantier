@@ -50,7 +50,8 @@ hosts:
       debugger:
         model: claude-sonnet-5-5
         escalation: claude-opus-5-5
-      demo-explorer:
+      demo-driver:
+        effort: medium
         model: claude-sonnet-5-5
       foreman:
         effort: medium
@@ -105,8 +106,8 @@ hosts:
       debugger:
         model: gpt-6.1-terra
         escalation: claude-opus-5.5
-      demo-explorer:
-        model: gpt-5.6-luna
+      demo-driver:
+        model: claude-sonnet-5.5
       foreman:
         model: claude-sonnet-5.5
       inspector:
@@ -153,8 +154,9 @@ hosts:
       debugger:
         model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
         escalation: [claude-opus-5-5, gemini-4-neon, gpt-6.2-astra]
-      demo-explorer:
-        model: [claude-sonnet-5-5, gemini-4-hydrogen, gpt-5.6-luna]
+      demo-driver:
+        effort: medium
+        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]
       foreman:
         effort: medium
         model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-terra]

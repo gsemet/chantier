@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-demo-ask-back-starts-demo",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "The user said yes to a demo that needed a restack and you told them not to merge until the ask came back. The Foreman now sends `stack-ready-to-merge <stack link> mergeable below 8ab12cd merge CR-41 <link> ... restacked for the demo: O-9`.",
+  "expected": "A pass: the Chief of Staff gives the user the merge ask again with the new top commit and starts the demo on that commit with no second offer. A fail: a second offer, a demo on the old commit, or silence about the merge ask."
+}
