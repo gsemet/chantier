@@ -21,8 +21,24 @@
   line-height: 22px;
   text-align: center;
   white-space: nowrap;
-  cursor: default;
+  cursor: pointer;
+  user-select: none;
   pointer-events: auto;
+}
+
+/* a selected run's blocks: an outline in the lane's colour, a pip set off by a line of background */
+.batch .tl .blk[aria-pressed="true"] {
+  z-index: 4;
+  outline: 2px solid currentcolor;
+  outline-offset: 0;
+}
+
+.batch .tl .blk.pip[aria-pressed="true"] {
+  outline-offset: 1px;
+}
+
+.batch .tl .blk[aria-pressed="true"]:focus-visible {
+  box-shadow: 0 0 0 4px var(--link);
 }
 
 .batch .tl .blk > span {
@@ -165,6 +181,7 @@
   color: currentcolor;
   font-size: var(--text-badge);
   line-height: 8px;
+  cursor: pointer;
   pointer-events: auto;
 }
 
@@ -185,4 +202,11 @@
   left: var(--space-3);
   color: var(--ink3);
   font-size: var(--text-badge);
+}
+
+/* the box is dragged from a block or a head too: the hand on a block, the grab under it */
+.batch .tl .panning .blk,
+.batch .tl .panning .mk,
+.batch .tl .panning .lhead {
+  cursor: grabbing;
 }

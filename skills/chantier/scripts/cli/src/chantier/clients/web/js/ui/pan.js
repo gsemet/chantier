@@ -132,7 +132,8 @@ function presses(root, boxOf, zoom) {
   ];
 }
 
-export function bindPan(root, zoom = null) {
+// `grab: true` lets a drag start on a block or a lane head too (the Timeline's).
+export function bindPan(root, zoom = null, { grab = false } = {}) {
   const boxOf = () => $('[data-pan-box]', root);
   const sync = () => {
     const box = boxOf();
@@ -156,7 +157,7 @@ export function bindPan(root, zoom = null) {
   for (const [target, type, handler, options] of listen)
     target.addEventListener(type, handler, options);
   const offs = [...presses(root, boxOf, zoom)];
-  offs.push(bindDrag(root, boxOf));
+  offs.push(bindDrag(root, boxOf, { grab }));
   if (zoom) offs.push(bindPinch(root, boxOf, zoom));
 
   const stop = () => {

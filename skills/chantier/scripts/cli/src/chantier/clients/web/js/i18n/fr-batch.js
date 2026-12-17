@@ -86,7 +86,7 @@ export default {
   'batch.tl_label': 'Chronologie des agents du batch',
   'batch.tl_none': "Aucun agent n'a encore démarré dans ce batch.",
   'batch.tl_hint':
-    "Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Une piste par agent lancé par la session de pilotage ; un bloc est une étape, aussi large qu'elle a duré, et finit quand la suivante commence. Un trait pointillé est une piste qui attend. Survolez, focalisez ou touchez un bloc pour ses heures.",
+    "Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Une piste par agent lancé par la session de pilotage ; un bloc est une étape, aussi large qu'elle a duré, et finit quand la suivante commence. Un trait pointillé est une piste qui attend. Survolez, focalisez ou touchez un bloc pour ses heures. Cliquez un bloc pour garder son passage allumé, Ctrl ou Cmd + clic pour en ajouter ou en retirer un, Échap pour effacer.",
   'batch.tl_step_driver': 'Driver',
   'batch.tl_step_investigator': 'Investigator',
   'batch.tl_step_coder': 'Coder r{n}',
@@ -131,7 +131,7 @@ export default {
   'batch.tl_jump': 'maintenant →',
   'batch.tl_closed_at': 'clos {time}',
   'batch.tl_hint_closed':
-    "Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Une piste par CR ; un bloc est une étape, aussi large qu'elle a duré. Un point est une étape datée, une barre en tirets une période que le registre ne découpe pas en étapes. Survolez, focalisez ou touchez un bloc ou un point pour ses heures.",
+    "Défiler : glisser, balayer, ‹ › ou Maj + molette. Zoomer : − + ou Ctrl + molette. Une piste par CR ; un bloc est une étape, aussi large qu'elle a duré. Un point est une étape datée, une barre en tirets une période que le registre ne découpe pas en étapes. Survolez, focalisez ou touchez un bloc ou un point pour ses heures. Cliquez un bloc pour garder son passage allumé, Ctrl ou Cmd + clic pour en ajouter ou en retirer un, Échap pour effacer.",
   'batch.tl_span_tip': '{who} · {what} · {from} – {to} · {d}',
   'batch.tl_no_time': 'Aucune heure dans le registre de ce batch',
   'batch.tl_whole_sub': 'batch entier',

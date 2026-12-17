@@ -33,6 +33,7 @@ import {
 } from './ui/sidebar.js';
 import { applyFold, sidebarCollapsed, toggleSidebar } from './ui/sidebar-fold.js';
 import { batchMode } from './views/batch-head.js';
+import { clearPicked, hasPicked } from './views/batch-timeline-pick.js';
 import { topicIds } from './views/help-topics.js';
 import { ids, overviewIds, projectViewIds } from './views/registry.js';
 
@@ -216,7 +217,8 @@ function listenToFrame() {
   });
 }
 
-// Escape closes the innermost thing first: the menu, the journal, the selection, then the panel.
+// Escape closes the innermost thing first: the menu, the journal, the selection, then the panel, the
+// help topic, and last the runs a Timeline keeps lit.
 function closeInnermost() {
   const { menu: open, panel, journalOpen, selection, helpTopic } = snapshot();
   if (open) update({ menu: false });
@@ -224,6 +226,7 @@ function closeInnermost() {
   else if (selection.length) update({ selection: [] });
   else if (panel) confirmLeave().then((ok) => ok && closePanel());
   else if (helpTopic) closeTopic();
+  else if (hasPicked()) clearPicked(); // the Timeline's runs kept lit, after everything the page closes
 }
 
 // Read the board (`board.get`) until the server answers; the refresh takes over once a project is

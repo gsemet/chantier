@@ -11,6 +11,7 @@ import { blocksOf, isAgentLane, laneClass, MINUTE, stepsOf } from '../model/time
 import { t } from '../model/words.js';
 import { stateIcon, tag } from '../ui/parts.js';
 import { badge } from './batch-graph.js';
+import { runId } from './batch-timeline-pick.js';
 
 export const AXIS = 30; // the axis band's height
 export const LEAD_H = 52;
@@ -99,15 +100,19 @@ function readOf(g, who, span) {
   return `${read}${s.detail ? ` · ${s.detail}` : ''}${note}`;
 }
 
+// What a block or a dot says of its run: which it belongs to, and whether it is selected.
+export const runAttrs = (id, picked) =>
+  id ? html`data-run="${id}" aria-pressed="${picked.has(id)}"` : '';
+
 // The block of a step group: a button, so the keyboard reaches it.
-function block(g, who, key, tab) {
+function block(g, who, key, tab, run) {
   const width = Math.max(g.x2 - g.x1 - 2, 4);
   const span = dur(g.end - g.start);
   const many = g.steps.length > 1;
   const [text, form] = many ? [String(g.steps.length), 'pip'] : textOf(g, width, span);
   const label = readOf(g, who, span);
   const cls = `blk${g.open ? ' run' : ''}${form ? ` ${form}` : ''}`;
-  return html`<button type="button" class="${cls}" data-key="${key}" data-nav tabindex="${tab(key)}" data-vars="${pos(g.x1, width)}" title="${label}" aria-label="${label}"><span>${text}</span></button>`;
+  return html`<button type="button" class="${cls}" data-key="${key}" data-nav tabindex="${tab(key)}" ${run} data-vars="${pos(g.x1, width)}" title="${label}" aria-label="${label}"><span>${text}</span></button>`;
 }
 
 // ----- waits -----
@@ -223,9 +228,11 @@ export function head(args) {
 }
 
 // The curves that leave the lead's line at a start and come back at a return, and their points.
-function curves(run, { yc, rail }, color, i, scale) {
+function curves(run, { yc, rail, id, on }, color, i, scale) {
   const xs = scale.x(Date.parse(run.start)) - FORK;
-  const d = (path) => html`<path class="curve ${color}" data-lane="${i}" d="${path}"></path>`;
+  const lit = on ? ' lit' : '';
+  const d = (path) =>
+    html`<path class="curve ${color}${lit}" data-lane="${i}" data-run="${id}" d="${path}"></path>`;
   const out = {
     paths: [
       d(
@@ -245,23 +252,38 @@ function curves(run, { yc, rail }, color, i, scale) {
   return out;
 }
 
+// A run's curves and its span on the hour ruler (from its start line to its end line, or to "now"
+// when it is open), put in the context; a closed batch has no curve and no fork to add to the span.
+function lines(lane, n, i, ctx) {
+  const { scale, closed } = ctx;
+  const run = lane.runs[n];
+  const id = runId(ctx.batch, lane.unit, run.start);
+  const fork = closed ? 0 : FORK;
+  const x1 = scale.x(Date.parse(run.start)) - fork;
+  const x2 = run.end ? scale.x(Date.parse(run.end)) + fork : scale.xNow;
+  ctx.runs.push({ id, color: laneClass(i), x1, x2 });
+  if (closed) return id;
+  const yc = AXIS + ctx.offset + LEAD_H + i * LANE_H + TRACK_Y;
+  const on = ctx.picked.has(id);
+  const found = curves(run, { yc, rail: RAIL_Y + ctx.offset, id, on }, laneClass(i), i, scale);
+  ctx.curves.push(...found.paths);
+  ctx.points.push(...found.points);
+  return id;
+}
+
 // The parts of one run of a lane: its blocks, then the wait or the idle line after it.
 export function runParts(lane, n, i, ctx) {
   const { scale, rows, tab } = ctx;
   const run = lane.runs[n];
   const next = lane.runs[n + 1];
-  const yc = AXIS + ctx.offset + (ctx.closed ? 0 : LEAD_H) + i * LANE_H + TRACK_Y;
-  if (!ctx.closed) {
-    const found = curves(run, { yc, rail: RAIL_Y + ctx.offset }, laneClass(i), i, scale);
-    ctx.curves.push(...found.paths);
-    ctx.points.push(...found.points);
-  }
+  const id = lines(lane, n, i, ctx);
   const who = laneName(lane.unit);
-  const parts = blocksOf(stepsOf(lane.unit, run, scale.now), scale).map((g, b) =>
-    block(g, who, `tlb-${i}-${n}-${b}`, tab),
+  const groups = blocksOf(stepsOf(lane.unit, run, scale.now), scale);
+  const parts = groups.map((g, b) =>
+    block(g, who, `tlb-${i}-${n}-${b}`, tab, runAttrs(id, ctx.picked)),
   );
   // The running block's point, on the "now" line.
-  for (const g of blocksOf(stepsOf(lane.unit, run, scale.now), scale)) {
+  for (const g of groups) {
     if (g.open) parts.push(html`<i class="nowdot" data-vars="${pos(g.x2)}"></i>`);
   }
   if (!run.end) return parts;
