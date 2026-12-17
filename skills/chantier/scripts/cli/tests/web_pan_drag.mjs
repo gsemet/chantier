@@ -35,7 +35,7 @@ const el = (tag, { cls = [], attrs = {}, parent = null } = {}) => ({
   },
 });
 
-const box = (overflow) => {
+const box = (overflow, tall = false) => {
   const b = Object.assign(new Element(), {
     ...el('div', { cls: ['gscroll'], attrs: { 'data-pan-box': '' } }),
     clientWidth: 566,
@@ -43,7 +43,7 @@ const box = (overflow) => {
     clientLeft: 0,
     clientTop: 0,
     scrollWidth: overflow ? 1900 : 566,
-    scrollHeight: 300,
+    scrollHeight: tall ? 900 : 300,
     scrollLeft: 400,
     scrollTop: 0,
     classList: { add() {}, remove() {} },
@@ -91,5 +91,44 @@ for (const [name, tag, cls, attrs, overflow] of cases) {
   win.emit('pointerup', {});
   off();
   out[name] = b.scrollLeft;
+}
+
+// The Timeline's option: a press on a block or a head may drag, on both axes, and its click is
+// swallowed; one that moves less than 5px is a click (nothing swallowed, the mouse down left alone).
+// Without the option the press does not drag. [name, tag, classes, attributes, option, move]
+const grabs = [
+  ['block', 'button', ['blk'], { 'data-nav': '' }, true, [-100, -40]],
+  ['head', 'span', ['lhead'], { role: 'link', 'data-open': 'CR-1' }, true, [-100, -40]],
+  ['dot', 'button', ['mk'], { 'data-nav': '' }, true, [-100, -40]],
+  ['control', 'button', ['tag'], {}, true, [-100, -40]],
+  ['still', 'button', ['blk'], { 'data-nav': '' }, true, [-3, 2]],
+  ['off', 'button', ['blk'], { 'data-nav': '' }, false, [-100, -40]],
+];
+out.grab = {};
+for (const [name, tag, cls, attrs, grab, [dx, dy]] of grabs) {
+  listeners.clear();
+  const b = box(true, true);
+  const target = el(tag, { cls, attrs, parent: b });
+  const handlers = {};
+  const root = {
+    addEventListener: (type, fn) => {
+      handlers[type] = fn;
+    },
+    removeEventListener() {},
+  };
+  const off = bindDrag(root, () => b, { grab });
+  const base = { button: 0, pointerType: 'mouse', buttons: 1, target };
+  handlers.pointerdown({ ...base, clientX: 300, clientY: 100 });
+  let prevented = false;
+  handlers.mousedown({ ...base, preventDefault: () => (prevented = true) });
+  win.emit('pointermove', { ...base, clientX: 300 + dx, clientY: 100 + dy });
+  win.emit('pointerup', {});
+  out.grab[name] = {
+    left: b.scrollLeft,
+    top: b.scrollTop,
+    swallowed: (listeners.get('click') ?? []).length > 0,
+    prevented,
+  };
+  off();
 }
 console.log(JSON.stringify(out));

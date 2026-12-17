@@ -4,11 +4,17 @@
 // release. The boxes are found again at each move: a redraw replaces them.
 // The one box of the view moves on both axes; it is found again with `boxOf()` at each move, and
 // while it is dragged it carries the class `panning`.
+// With `{ grab: true }` a press on a block, a dot or a lane head may start a drag too (the Timeline's):
+// a press that does not move leaves the focus and the click to the browser, and one that moves is a
+// drag, whose click is swallowed.
 
 const DRAG = 5; // a pointer that moves this far drags
 // not the background: a press on one of these is its own
 const OWN =
   'a, button, input, select, textarea, label, .card, .blk, .lhead, [data-nav], [data-open], [role="link"], [role="button"]';
+
+// what a drag may start on when the view says so, though it is its own
+const GRAB = '.blk, .mk, .lhead';
 
 const movesX = (box) => Boolean(box) && box.scrollWidth > box.clientWidth;
 const movesY = (box) => Boolean(box) && box.scrollHeight > box.clientHeight;
@@ -22,11 +28,11 @@ const onBar = (event, box) => {
 };
 
 // Whether a press is on the box's background, so that it may drag it.
-function onBackground(event, box) {
+function onBackground(event, box, grab) {
   if (event.button !== 0 || event.pointerType === 'touch' || !box?.contains(event.target))
     return false;
   const own = event.target.closest(OWN);
-  if (own && box.contains(own)) return false;
+  if (own && box.contains(own) && !(grab && event.target.closest(GRAB))) return false;
   if (onBar(event, box)) return false;
   return movesY(box) || movesX(box);
 }
@@ -53,7 +59,7 @@ function moveBox(drag, box, event) {
   box.scrollTop = drag.top - dy;
 }
 
-export function bindDrag(root, boxOf) {
+export function bindDrag(root, boxOf, { grab = false } = {}) {
   let drag = null;
   const onMove = (event) => {
     const box = boxOf(null);
@@ -74,16 +80,17 @@ export function bindDrag(root, boxOf) {
   };
   const onDown = (event) => {
     const box = boxOf(event.target);
-    if (!onBackground(event, box)) return;
+    if (!onBackground(event, box, grab)) return;
     const { clientX: x, clientY: y } = event;
-    drag = { x, y, left: box.scrollLeft, top: box.scrollTop, moved: false };
+    const own = Boolean(grab && event.target.closest(GRAB));
+    drag = { x, y, left: box.scrollLeft, top: box.scrollTop, own, moved: false };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
   };
   // no text selection starts from a drag; the box still takes the focus a click gives it
   const onMouseDown = (event) => {
-    if (!drag) return;
+    if (!drag || drag.own) return;
     event.preventDefault();
     boxOf(null)?.focus({ preventScroll: true });
   };

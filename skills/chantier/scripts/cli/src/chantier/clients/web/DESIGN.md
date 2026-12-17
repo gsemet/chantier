@@ -626,8 +626,35 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
 - After a hand-back the lane shows a dashed wait up to the next start, the end of the CR or "now", with
   its result badge and how long it waited.
 - A recorded pause is a hatched band across the lanes; one over 30 minutes is folded to 150px.
-- A start and a return are curves between the lead's line and the lane. Hovering or focusing a lane
-  lights its curves and dims the others.
+- A start and a return are curves between the lead's line and the lane. With no run selected, hovering
+  or focusing a lane lights its curves and dims the others; with one selected, hovering and focusing
+  light nothing more (the read-out still follows). At rest the curves are `opacity: 0.42`, dimmed
+  0.18, lit 1.
+- **The band.** The hours, the slot lines and the lead's lane are one `.tl-band`, `position: sticky;
+  top: 0` in the canvas's flow, opaque (`--panel`) over the lanes that pass under it, with a hairline
+  (`--line`) as a shadow at its bottom edge (so it adds no height). Its height is what is drawn,
+  `AXIS + slot lines + LEAD_H` (82px with none, 124px and 166px with one and two; a closed batch has
+  no lead: 30px and the slot lines), set through `data-vars` as `--h` on the box and the band; the box
+  takes it as `scroll-padding-top`, so a block reached by the arrow keys is never left behind the
+  band. The band repeats the top of the drawing (the second `.tl-svg`, as high as the band, and the pause
+  bands) so the "now" line, the lead's line, the forks and the curves cross from the band to the lanes;
+  no `data-key` is repeated. It scrolls sideways with the box and holds no `overflow: hidden` (the lead's
+  head sticks to the left edge inside it).
+- **Selecting runs** (`js/views/batch-timeline-pick.js`). The unit is a run, one passage of an agent
+  on a lane, known by `batch|unit|start` (never by the lane's number). A click on a block selects its
+  run and replaces the selection, Ctrl or Cmd + click adds or removes it, a click on the only selected
+  run or on the background clears, Escape clears last (after the menu, the journal, the page's
+  selection, the panel and a help topic), Enter and Ctrl or Cmd + Enter on a focused block are the same
+  clicks. A lane head and a slot box leave the selection as it is. The list is held for the batch
+  shown and the page load, and each render draws it again (`aria-pressed` on the run's blocks, `lit`
+  on its curves in both drawings, a `.lighting` svg, the tints). A selected block has a 2px outline in
+  its lane's colour (a pip set off by 1px); its start and end lines are lit; behind the hours a
+  `.tl-hl` tint of the lane's colour (`opacity: 0.2`) runs from its start line to its end line, or to
+  "now" for an open run; two overlapping runs both show. A closed batch's older one-bar CR selects its
+  bar (the tint covers it); a click there opens nothing.
+- A drag of the box may start on a block, a dot or a lane head (`bindPan(..., { grab: true })`): a hand
+  on a block, the grab elsewhere, the grabbing hand while it moves. Under 5px it is a click as ever
+  (focus and click untouched); beyond, it selects and opens nothing.
 - The read-out says what the pointer or the focus is on, in the one line above the box where the hint
   is while it says nothing; a block's tooltip says the same.
 - The keyboard: the arrows move between blocks and lane heads, which are one tab stop (left and right
@@ -789,8 +816,9 @@ every tap on an open column open the folder at once; a mouse's hover shows the t
 **Navigation.** Everything that scrolls a box:
 
 - A drag of its background with a mouse or a pen (`grab`, then `grabbing`). A block, a card, a lane
-  head, a link or a button is not background, and a drag that moved opens nothing. A drag
-  moves one box. A finger scrolls the box itself.
+  head, a link or a button is not background, and a drag that moved opens nothing; only the Timeline
+  sets the `grab` option, which lets a drag start on a block, a dot or a lane head too (a press that
+  moves under 5px is a click). A drag moves one box. A finger scrolls the box itself.
 - The left and right buttons, by most of the box's visible width, smooth unless reduced motion is
   asked for. A button at its end is disabled; with nothing to scroll sideways the two are hidden.
 - Left and Right while the box itself holds the focus (`tabindex="0"` and an `aria-label`), by the

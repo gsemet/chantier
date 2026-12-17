@@ -4,7 +4,8 @@ import { html } from '../core/dom.js';
 import { groupMarks, markWords, stampOf } from '../model/batch-marks.js';
 import { laneClass } from '../model/timeline.js';
 import { t } from '../model/words.js';
-import { dur, head, pos, runParts, wait } from './batch-timeline-lanes.js';
+import { dur, head, pos, runAttrs, runParts, wait } from './batch-timeline-lanes.js';
+import { runId } from './batch-timeline-pick.js';
 
 // A CR the record holds no time for: its name, and the words saying so, at the scale's start.
 const noTime = (scale) =>
@@ -31,6 +32,8 @@ function spanParts(lane, i, ctx) {
   if (span.draw === 'bar') {
     const x1 = scale.x(ms(run.start));
     const width = Math.max(scale.x(ms(run.end)) - x1 - 2, 4);
+    const id = runId(ctx.batch, lane.unit, run.start);
+    ctx.runs.push({ id, color: laneClass(i), x1, x2: scale.x(ms(run.end)) });
     const label = [
       t('batch.tl_span_tip', {
         who,
@@ -44,7 +47,7 @@ function spanParts(lane, i, ctx) {
       .filter(Boolean)
       .join(' · ');
     parts.push(
-      html`<button type="button" class="blk spn" data-key="${key(0)}" data-nav tabindex="${tab(key(0))}" data-vars="${pos(x1, width)}" title="${label}" aria-label="${label}"><span></span></button>`,
+      html`<button type="button" class="blk spn" data-key="${key(0)}" data-nav tabindex="${tab(key(0))}" ${runAttrs(id, ctx.picked)} data-vars="${pos(x1, width)}" title="${label}" aria-label="${label}"><span></span></button>`,
     );
   }
   groupMarks(span.marks, (at) => scale.x(ms(at))).forEach((g, n) => {

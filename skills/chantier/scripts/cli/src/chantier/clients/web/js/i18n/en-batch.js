@@ -86,7 +86,7 @@ export default {
   'batch.tl_label': "Timeline of the batch's agents",
   'batch.tl_none': 'No agent has started in this batch yet.',
   'batch.tl_hint':
-    'Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. One lane per agent the steering session started; a block is a step, as wide as it lasted, and ends when the next one starts. A dashed line is a lane that waits. Hover, focus or tap a block for its times.',
+    'Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. One lane per agent the steering session started; a block is a step, as wide as it lasted, and ends when the next one starts. A dashed line is a lane that waits. Hover, focus or tap a block for its times. Click a block to keep its run lit, Ctrl or Cmd + click to add or remove one, Esc to clear.',
   'batch.tl_step_driver': 'Driver',
   'batch.tl_step_investigator': 'Investigator',
   'batch.tl_step_coder': 'Coder r{n}',
@@ -131,7 +131,7 @@ export default {
   'batch.tl_jump': 'now →',
   'batch.tl_closed_at': 'closed {time}',
   'batch.tl_hint_closed':
-    'Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. One lane per CR; a block is a step, as wide as it lasted. A dot is a dated step, a dashed bar a period the record does not split into steps. Hover, focus or tap a block or a dot for its times.',
+    'Pan: drag, swipe, ‹ › or Shift + wheel. Zoom: − + or Ctrl + wheel. One lane per CR; a block is a step, as wide as it lasted. A dot is a dated step, a dashed bar a period the record does not split into steps. Hover, focus or tap a block or a dot for its times. Click a block to keep its run lit, Ctrl or Cmd + click to add or remove one, Esc to clear.',
   'batch.tl_span_tip': '{who} · {what} · {from} – {to} · {d}',
   'batch.tl_no_time': "No time in this batch's record",
   'batch.tl_whole_sub': 'whole batch',
