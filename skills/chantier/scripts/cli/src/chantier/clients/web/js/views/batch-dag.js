@@ -35,7 +35,7 @@ function node(c, at, closed) {
     classes: 'dagnode',
     variants: ['dag', 'lines'],
     attrs,
-    top: html`<span class="tag cr">${c.cr}</span>${badge(c)}<span class="dagslug" title="${slug(c.folder)}">${slug(c.folder)}</span>`,
+    top: html`<span class="dagtop"><span class="dagrow"><span class="dagno">${c.cr}</span>${badge(c)}</span><span class="dagslug" title="${slug(c.folder)}">${slug(c.folder)}</span></span>`,
     title: title(c.title),
   });
 }

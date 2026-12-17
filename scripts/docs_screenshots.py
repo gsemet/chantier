@@ -439,7 +439,8 @@ def tab(name: str) -> Step:
             return
         goto(page, url, "batch&t=" + name, "shop-api")
         page.wait_for_selector(
-            ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head, .bkanban .board",
+            ".tl .blk, .gt-svg *, .tcards .card, .graph svg.edges path.head, "
+            ".dagnode, .bkanban .board",
             state="attached",
         )
         settle(page)
