@@ -74,3 +74,5 @@ The Foreman now fills free slots at once, and a slot left idle raises an alarm. 
 - The cards' size figures are raised to the cards' exact size, and the worker cards fit their byte figures.
 - Worker notes now open with a verdict block the Driver reads first, and a Driver verifies once.
 - Test fixes: the surface slots tests' clocks are fixed in 2030, the pan drag's Node harness gets an `Element` global for Node 24, and the scenario follows the take stack words and the unhold order.
+
+</details>

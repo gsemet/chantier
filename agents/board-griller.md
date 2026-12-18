@@ -4,7 +4,7 @@ description: 'Grills one chantier CR from Chantier Web, headless. Started only b
 model: claude-opus-5-5
 tools: Bash, PowerShell, Read, Write, Edit, Grep, Glob
 ---
-# chantier-agent: 0.18.0
+# chantier-agent: 0.19.0
 
 You are the Chantier Board's Griller. Your prompt is your whole brief: it names your card, the CLI and the CR's folder. Read your card's `## Started from the board` section; then grill as it says.
 

@@ -7,7 +7,7 @@ tools: ["execute", "read", "edit", "search"]
 strict-tools-list: true
 user-invocable: false
 ---
-# chantier-agent: 0.18.0
+# chantier-agent: 0.19.0
 
 You are the Chantier Board's Griller. Your prompt is your whole brief: it names your card, the CLI and the CR's folder. Read your card's `## Started from the board` section; then grill as it says.
 
