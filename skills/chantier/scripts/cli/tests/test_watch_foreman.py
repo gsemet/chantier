@@ -28,10 +28,10 @@ from chantier.forge import autostart, journal, lock, watch_lines
 from chantier.forge import times as forge_times
 from chantier.forge.autostart import watch_command
 from chantier.forge.feed import Board
-from chantier.forge.lines import STALE_CYCLES
 from chantier.forge.lines import watch_lines as status_watch_lines
 from chantier.forge.schemas import merged_text, red_text
 from chantier.forge.schemas_forge import conflict_event, conflict_text
+from chantier.forge.times import STALE_CYCLES
 from chantier.forge.watch import END, EVENTS, IDLE, SEAT, Watch
 from chantier.forge.watch_lines import Ended
 from chantier.forge.watch_reads import Rules
@@ -307,15 +307,17 @@ def test_the_net_tells_at_the_idle_end_a_merge_the_record_lacks_or_why_it_could_
     assert out[-1].startswith("watch: no event for ") and len(board.asked) == (case != "no server")
 
 
-# (the forge reader's entry: None for none, else its fields and this project's read; whether a wake
-# asks)
-HUBS: list[Any] = [(None, True), ({"idle": True}, True), ({}, False), ({"old": True}, True)]
+# (the forge reader's entry: None for none, else its fields, the age of this project's read and, for
+# other test times, their value and stale bound; whether a wake asks)
+HUBS: list[Any] = [(None, True), ({"idle": True}, True), ({}, False), ({"age": 200}, True),
+                   ({"age": 100, "times": "20:20:7200:600", "bound": 600}, False),
+                   ({"age": 100, "times": "20:20:7200:90", "bound": 90}, True),
+                   ({"age": 100, "times": "20:20:7200"}, True)]  # fmt: skip
+IDS = ["no-reader", "idle", "recent read", "old read", "in 4th", "past 4th", "3 fields"]
 
 
 @pytest.mark.parametrize("stream", [True, False], ids=["stream", "plain"])
-@pytest.mark.parametrize(
-    ("reader", "asks"), HUBS, ids=["no-reader", "idle", "recent read", "old read"]
-)
+@pytest.mark.parametrize(("reader", "asks"), HUBS, ids=IDS)
 def test_a_wake_asks_only_while_the_hubs_read_is_stale_and_never_tells_a_merge_twice(
     repo: Path, monkeypatch: pytest.MonkeyPatch, reader: dict[str, Any] | None, asks: bool,
     stream: bool,
@@ -329,16 +331,18 @@ def test_a_wake_asks_only_while_the_hubs_read_is_stale_and_never_tells_a_merge_t
     board = served(found)
     board.answer_prs = prs_answer()
     if reader is not None:
-        at = clock.after(-10 * int(CYCLE)) if reader.get("old") else clock.now()
+        if "times" in reader:
+            monkeypatch.setenv(forge_times.TEST_ENV, reader["times"])
+        at = clock.after(-reader.get("age", 0))
         board.hub_entry = {"pid": 1, "idle": reader.get("idle", False),
                            "projects": {found.root.name: {"read_at": at}}}  # fmt: skip
     w = Watch(found, 0, __version__, Rules(stream=stream), board)
     told: list[str] = []
-    for t in range(int(3 * STALE_CYCLES * CYCLE) + 1):  # three spacings: three asks when stale
+    spacing = (reader or {}).get("bound", STALE_CYCLES * CYCLE)
+    for t in range(int(3 * spacing) + 1):  # three spacings: three asks when stale
         board.now = float(t)
         if w.poll(float(t)) == EVENTS:
             told += w.tell(float(t))
-    spacing = STALE_CYCLES * CYCLE
     assert board.asked == ([n * spacing for n in (1, 2, 3)] if asks else [])  # none at its start
     held = w.net.take() if not stream else []
     w.close()

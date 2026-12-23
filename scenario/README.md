@@ -484,6 +484,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
     nothing (unit: surface-board) (test:
     test_watch_events.py::test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes,
     test_watch_board.py::test_a_lost_link_is_opened_again_from_the_cursor_and_repeats_no_line);
+    the unit's watchers run with a 600 s stale bound (`CHANTIER_FORGE_TEST_TIMES`'s fourth field), so a
+    slow forge read on a loaded machine adds no `watch: forge check` line to what a check compares;
   - a ready PR's checks failing print `forge saw checks red` at the watcher's end and never in
     `status` (unit: surface-board) (test:
     test_forge_reader.py::test_status_and_the_start_line_name_the_journal_the_hub_and_its_version);

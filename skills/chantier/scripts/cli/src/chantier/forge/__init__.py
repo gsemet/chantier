@@ -30,6 +30,7 @@ no seat, or a seat that cannot be told, it says so first; with another session's
 that is not the Foreman is told nothing.
 
 The one test seam: the environment variable `CHANTIER_FORGE_TEST_TIMES`, read only by `times.py`,
-as `<cycle>:<quiet>[:<idle_end>]` in seconds (for example `0.5:3` or `0.5:3:10`), shortens the
-20 s cycle, the 20 s quiet and the watcher's 2 h idle end for the scenario. There is no
-command-line option for them."""
+as `<cycle>:<quiet>[:<idle_end>[:<stale>]]` in seconds (for example `0.5:3`, `0.5:3:10` or
+`0.5:3:10:600`), shortens the 20 s cycle, the 20 s quiet and the watcher's 2 h idle end for the
+scenario. `<stale>` is the age past which a forge read is stale, for `status` and the watcher's net,
+instead of 3 cycles. There is no command-line option for them."""

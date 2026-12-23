@@ -12,12 +12,13 @@ QUIET_S = 20.0  # a watcher tells its events this long after the last new event 
 # with no batch in flight (none running, none paused with open PRs), a watcher ends this long
 # after the latest of its start, its last event for it that wakes and the last moment it saw one
 IDLE_END_S = 7200.0
+STALE_CYCLES = 3  # a last read older than this many cycles is stale (taken for the owner)
 POLL_S = 1.0  # a watcher looks about this often
 TEST_ENV = "CHANTIER_FORGE_TEST_TIMES"
-FIELDS = (2, 3)  # `<cycle>:<quiet>[:<idle_end>]`
+FIELDS = (2, 3, 4)  # `<cycle>:<quiet>[:<idle_end>[:<stale>]]`; `<stale>`: see `stale_s`
 
 
-def _test() -> tuple[float, float, float] | None:
+def _test() -> tuple[float, float, float, float | None] | None:
     text = os.environ.get(TEST_ENV)
     if not text:
         return None
@@ -27,7 +28,9 @@ def _test() -> tuple[float, float, float] | None:
         return None
     if len(found) not in FIELDS or min(found) <= 0:
         return None
-    return found[0], found[1], found[2] if len(found) == FIELDS[1] else IDLE_END_S
+    cycle, quiet, *more = found
+    idle_end = more[0] if more else IDLE_END_S
+    return cycle, quiet, idle_end, more[1] if more[1:] else None
 
 
 def cycle_s() -> float:
@@ -43,6 +46,13 @@ def quiet_s() -> float:
 def idle_end_s() -> float:
     test = _test()
     return test[2] if test else IDLE_END_S
+
+
+def stale_s() -> float:
+    """The age past which a forge read is stale: the test times' fourth field, else
+    `STALE_CYCLES` cycles."""
+    test = _test()
+    return test[3] if test and test[3] is not None else STALE_CYCLES * cycle_s()
 
 
 def wake_every_s(configured: float | None) -> float:

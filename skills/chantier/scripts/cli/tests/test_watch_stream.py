@@ -20,7 +20,7 @@ from chantier.core.repo import Repo
 from chantier.forge import autostart, batch_prs, journal, watch_lines
 from chantier.forge import times as forge_times
 from chantier.forge.autostart import watch_command
-from chantier.forge.lines import STALE_CYCLES
+from chantier.forge.times import STALE_CYCLES
 from chantier.forge.watch import END, EVENTS, IDLE, RETRY_S, SEAT, Watch
 from chantier.forge.watch_reads import Rules
 from chantier.plugin_files import cli_command

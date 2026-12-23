@@ -16,7 +16,6 @@ from chantier.forge import times as forge_times
 from chantier.launch import is_chantier_project
 from chantier.plugin_files import is_dev_checkout
 
-STALE_CYCLES = 3  # a last read older than this many cycles is stale (taken for the owner)
 STALE = "; its last read of the forge is {at}, so a merge since then is not shown here"
 MISSED = (
     "forge reader: {cr} {pr} merged on the forge at {at} in the forge reader's last read, the "
@@ -124,7 +123,8 @@ def foreign_build_clause(
 def forge_lines(repo: Repo, d: BatchRecord) -> list[str]:
     """For the batch the forge reader follows: the forge reader's line, with `STALE` when its last
     read of this
-    project is absent (no forge reader, idle, none yet) or older than `STALE_CYCLES` cycles, then
+    project is absent (no forge reader, idle, none yet) or older than the stale bound
+    (`times.stale_s`), then
     one
     `MISSED` line per CR of its last read's `merged` that the record holds open and the journal
     holds no `merged@1` for. No forge call: the forge reader's recorded reads only."""
@@ -138,18 +138,13 @@ def forge_lines(repo: Repo, d: BatchRecord) -> list[str]:
 def stale_at(repo: Repo, record: dict[str, Any] | None) -> str | None:
     """With `record` the live `forge` entry (None: no forge reader runs): when the forge reader's
     last read of this
-    project is absent (no forge reader, idle, none yet) or older than `STALE_CYCLES` cycles, that
-    read's
+    project is absent (no forge reader, idle, none yet) or older than the stale bound
+    (`times.stale_s`), that read's
     time (`none yet` for none); None for a recent read. The watcher's net asks the server for a
     read on the same bound."""
     at = _mine(repo, record).get("read_at")
     age = _age_s(at)
-    if (
-        record is None
-        or record.get("idle")
-        or age is None
-        or age > STALE_CYCLES * forge_times.cycle_s()
-    ):
+    if record is None or record.get("idle") or age is None or age > forge_times.stale_s():
         return str(at or "none yet")
     return None
 
