@@ -199,9 +199,9 @@ def test_help_topics_lists_them_as_help_does(capsys: pytest.CaptureFixture[str])
 
 def test_the_cards_stay_within_their_totals() -> None:
     grown = []
-    for folder, figure in (
-        ("references/topics", TOPICS_TOTAL),
-        ("references", REFERENCES_TOTAL),
+    for folder, name, figure in (
+        ("references/topics", "TOPICS_TOTAL", TOPICS_TOTAL),
+        ("references", "REFERENCES_TOTAL", REFERENCES_TOTAL),
     ):
         size = sum(  # CRLF counted as LF: one figure for Linux, macOS and Windows
             len(p.read_bytes().replace(b"\r\n", b"\n"))
@@ -210,8 +210,9 @@ def test_the_cards_stay_within_their_totals() -> None:
         )
         if size > figure:
             grown.append(
-                f"{folder}: {size:,} bytes, past its figure {figure:,}: raise the figure in this "
-                "PR, or remove as much text elsewhere"
+                f"{folder}: {size:,} bytes, past its figure {figure:,}: set {name} to "
+                f"{-(-size // 100) * 100:_} in test_help_topics.py in this PR, or remove as much "
+                "text elsewhere"
             )
     assert not grown, "\n".join(grown)
 

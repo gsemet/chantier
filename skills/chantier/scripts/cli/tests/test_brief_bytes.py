@@ -104,7 +104,12 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
         text = text.replace(Path(run_path).as_posix(), ".").replace(run_path, ".")
     total = len(text.encode("utf-8"))
     print(f"brief-bytes role={role} bytes={total}")
-    assert total <= BRIEF_BYTES[role], (role, total)
+    figure = BRIEF_BYTES[role]
+    assert total <= figure, (
+        f"{role}'s brief is {total:,} bytes, past its figure {figure:,}: set "
+        f'BRIEF_BYTES["{role}"] to {-(-total // 100) * 100:_} in test_brief_bytes.py in this PR, '
+        "or remove as much text"
+    )
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "foreman"])

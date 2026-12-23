@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import fnmatch
+import functools
 from pathlib import Path
 
 import pytest
@@ -100,3 +102,39 @@ def test_the_real_tree() -> None:
     assert f"{TESTS}/test_near_misses.py" in picked
     assert f"{TESTS}/test_leases.py" not in picked
     assert not cause and len(picked) < total
+
+
+# one path of each kind the byte figures depend on; the last card is a deleted one
+BRIEF_TEXT_PATHS = (
+    "skills/chantier/references/coder.md",
+    "skills/chantier/references/floor.md",
+    "skills/chantier/references/topics/lease.md",
+    "skills/chantier/references/topics.json",
+    "skills/chantier/references/hosts/t3code.json",
+    "skills/chantier/references/forges/github.md",
+    "skills/chantier/roles.yaml",
+    f"{SRC}/commands/brief_facts.py",
+    f"{SRC}/commands/driver.py",
+    f"{SRC}/commands/facts.py",
+    f"{SRC}/commands/orders.py",
+    f"{SRC}/playbook/lines.py",
+    "skills/chantier/references/removed-card.md",
+)
+
+
+def test_a_change_to_a_briefs_text_selects_the_byte_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One test for all the paths: the real tree's test files are parsed once, not once a path."""
+    monkeypatch.setattr(CHANGED, "imported", functools.cache(CHANGED.imported))
+    byte_tests = {f"{TESTS}/test_brief_bytes.py", f"{TESTS}/test_help_topics.py"}
+    wrong = []
+    for changed in BRIEF_TEXT_PATHS:
+        picked, total, cause = CHANGED.select(PLUGIN_ROOT, {changed})
+        if not byte_tests <= set(picked) or cause or len(picked) >= total:
+            wrong.append(changed)
+    assert wrong == []
+
+
+def test_every_byte_source_matches_a_file() -> None:
+    """A rename cannot empty the rule silently."""
+    there = [p.relative_to(PLUGIN_ROOT).as_posix() for p in (PLUGIN_ROOT / "skills").rglob("*.*")]
+    assert [p for p in CHANGED.BYTE_SOURCES if not fnmatch.filter(there, p)] == []
