@@ -1824,6 +1824,20 @@ def scenario(w: World) -> None:
 READ_ONLY_LINE = re.compile(r"^(on this machine, )?read-only: ")
 
 
+# a wait for something that must happen (a start line, a journal line, a watcher's end) gives up
+# after this long, and returns as soon as it is there: a loaded machine is not a failed check
+EVENT_WAIT_S = 120
+# the `surface-board` unit's watchers: the age past which they take a forge read as stale, longer
+# than any of them lives, so a slow read brings no `watch: forge check` line
+WATCH_STALE_S = 600
+
+
+def watch_times(quiet: int = 4, idle_end: int = 7200) -> dict[str, str]:
+    """The test times of the `surface-board` unit's watchers and of the boards they subscribe to: a
+    1 s cycle, the quiet, the watcher's idle end and `WATCH_STALE_S`."""
+    return {"CHANTIER_FORGE_TEST_TIMES": f"1:{quiet}:{idle_end}:{WATCH_STALE_S}"}
+
+
 class BoardProc:
     """A `chantier board` run in the background: its printed lines are read as they come."""
 
@@ -1833,14 +1847,15 @@ class BoardProc:
                                   stderr=subprocess.PIPE, text=True, encoding="utf-8")
         self.lines: "queue.Queue[str]" = queue.Queue()
         self.read_only: "queue.Queue[str]" = queue.Queue()  # the `read-only:` lines (CR-457)
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
 
     def _read(self) -> None:
         for line in self.p.stdout:
             line = line.rstrip("\r\n")
             (self.read_only if READ_ONLY_LINE.match(line) else self.lines).put(line)
 
-    def line(self, timeout: float = 20) -> str | None:
+    def line(self, timeout: float = EVENT_WAIT_S) -> str | None:
         try:
             return self.lines.get(timeout=timeout)
         except queue.Empty:
@@ -1864,6 +1879,21 @@ def started(proc: BoardProc) -> str:
     line = proc.line() or ""
     proc.line()
     return line
+
+
+def ended(proc: BoardProc, timeout: float = EVENT_WAIT_S) -> list[str]:
+    """What a watcher printed until it exited, its `state:` lines left out (checked on their own):
+    the process's exit first, then its output read to the end."""
+    try:
+        proc.p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return ["(still running)"]
+    proc.reader.join(timeout)
+    got = ["(output still open)"] if proc.reader.is_alive() else []
+    lines = []
+    while not proc.lines.empty():
+        lines.append(proc.lines.get_nowait())
+    return [x for x in lines if not x.startswith("state: ")] + got
 
 
 def already_running(out: str, link: str) -> bool:
@@ -2578,7 +2608,7 @@ def forge_hub(w: World) -> None:
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
     server_json = sw.surface / ".git" / "chantier" / "board.json"
-    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}  # the forge reader reads every 1 s, a watcher ends 4 s on
+    quick = watch_times()  # the forge reader reads every 1 s, a watcher ends 4 s on
     procs: list[BoardProc] = []
     mine = {"demo": {910, 911, 912, 913, 914, 915}, "other": {920}}
     setup = [0]
@@ -2611,7 +2641,7 @@ def forge_hub(w: World) -> None:
         except (OSError, ValueError):
             return {}
 
-    def until(then, timeout: float = 40) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.25)
@@ -2627,18 +2657,6 @@ def forge_hub(w: World) -> None:
     def reads(project: str) -> int:
         """The forge reader's reads of a project so far: the `api graphql` calls naming its PRs."""
         return len([c for c in graphql() if set(asked(c)) <= mine[project]])
-
-    def ended(proc: BoardProc, timeout: float = 60) -> list[str]:
-        """What a watcher printed until it exited."""
-        try:
-            proc.p.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return ["(still running)"]
-        got = []
-        while (x := proc.line(2)) is not None:
-            if not x.startswith("state: "):  # the steering watcher's `state:` line, checked on its own
-                got.append(x)
-        return got
 
     def watcher(project: str, *args, env: dict = quick) -> BoardProc:
         procs.append(BoardProc(sw, "--project", project, "watch", *args, cwd=sw.surface, env=env))
@@ -2777,8 +2795,9 @@ def forge_hub(w: World) -> None:
               all((folder(p) / "4-batch" / f).read_bytes() == v for (p, f), v in before.items()),
               "a record changed")
         # 3. restarted with --after: nothing replayed; two merges within the quiet: one end
-        wa = watcher("demo", "--after", base + 1)
-        wg = watcher("demo", "--after", base + 1, "--for", "role:griller")
+        slow = watch_times(quiet=20)  # the shipped quiet: the second merge is told within it
+        wa = watcher("demo", "--after", base + 1, env=slow)
+        wg = watcher("demo", "--after", base + 1, "--for", "role:griller", env=slow)
         start_g = started(wg)
         check("a watcher started with `--for role:griller` lists its subscription",
               start_g.startswith(f"watch: demo from cursor {base + 1} for project")
@@ -2790,6 +2809,7 @@ def forge_hub(w: World) -> None:
         merged(911, "2026-11-16T10:01:00Z")
         until(lambda: len(journal()) == 2)
         merged(912, "2026-11-16T10:01:30Z")
+        until(lambda: len(journal()) == 3)
         got = ended(wa)
         check("two merges within the quiet give one end with both lines",
               got == [says(a[1], 911, "2026-11-16T10:01:00Z"), says(a[2], 912, "2026-11-16T10:01:30Z"),
@@ -2885,7 +2905,7 @@ def forge_hub(w: World) -> None:
         check("another session's `seat take` ends A's watcher with the seat line",
               got == ["watch: the seat of demo is another session's now; ended"], str(got))
         check("the board A's watcher started stops once A's seat, the one it follows, is another "
-              "session's", until(lambda: not surface_alive(sw), 45), str(surface_entry(sw)))
+              "session's", until(lambda: not surface_alive(sw)), str(surface_entry(sw)))
         # 9. no board and no seat: B's watcher starts nothing and says why
         wn = watcher("other")
         got = ended(wn)
@@ -2973,7 +2993,7 @@ def forge_hub(w: World) -> None:
             without its `state:` line."""
             got = []
             prev = ""
-            while (x := proc.line(60)) is not None:
+            while (x := proc.line()) is not None:
                 if x.startswith("state: "):
                     prev = x
                     continue
@@ -2985,7 +3005,7 @@ def forge_hub(w: World) -> None:
                 got.append(x)
             return got
 
-        ws = watcher("third", "--after", base_c, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6"})
+        ws = watcher("third", "--after", base_c, "--stream", env=watch_times(idle_end=6))
         start_c = started(ws)
         check("a `watch --stream` watcher subscribes to the running board",
               start_c.startswith(f"watch: third from cursor {base_c}"), start_c)
@@ -3039,7 +3059,7 @@ def forge_hub(w: World) -> None:
         edit("third", f2, status="working", pr=url(944))
         sw.chantier("order", "merged", c[2], "--epoch", 1, "--batch", c_batch, project="third")
         base_f = journal("third", raw=True)[-1]["seq"]
-        wf = watcher("third", "--after", base_f, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6", **fm})
+        wf = watcher("third", "--after", base_f, "--stream", env={**watch_times(idle_end=6), **fm})
         start_f = started(wf)
         check("the Foreman's `watch --stream`, another session holding the seat, subscribes to the "
               "running board and starts none",
@@ -3137,9 +3157,9 @@ def forge_hub(w: World) -> None:
         sw.chantier("seat", "take", "sess-s", project="fourth")
         sw.chantier("status", expect=None, project="fourth")  # tells the setup's arrivals
         base_s = len(journal("fourth", raw=True))
-        ws4 = watcher("fourth", "--after", base_s, "--stream", env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6"})
+        ws4 = watcher("fourth", "--after", base_s, "--stream", env=watch_times(idle_end=6))
         wf4 = watcher("fourth", "--after", base_s, "--stream",
-                      env={"CHANTIER_FORGE_TEST_TIMES": "1:4:6", "CLAUDE_CODE_SESSION_ID": "uuid-fm4"})
+                      env={**watch_times(idle_end=6), "CLAUDE_CODE_SESSION_ID": "uuid-fm4"})
         started(ws4)
         started(wf4)
         got = block(ws4)
@@ -3239,7 +3259,7 @@ def restart_board(w: World) -> None:
         new = BoardProc(sw, "--project", "demo", "board", "--restart", "--host", "127.0.0.1",
                         "--port", link.port, cwd=sw.surface)
         procs.append(new)
-        stopped, start = new.line(60), new.line(60)
+        stopped, start = new.line(), new.line()
         again = Link(start)
         check("`board --restart` prints `board stopped:` for the old board, then the usual start line "
               "with the same key",
@@ -3250,7 +3270,7 @@ def restart_board(w: World) -> None:
               and fetch(again.port, "/api/board", headers=again.cookie)[0] == 200, str(surface_entry(sw)))
         new.stop()
         surface_kill(sw)
-        until = time.monotonic() + 20
+        until = time.monotonic() + EVENT_WAIT_S
         while surface_alive(sw) and time.monotonic() < until:
             time.sleep(0.25)
         # the guard: a chantier dev session of this surface holds its seat with another build
@@ -3267,9 +3287,9 @@ def restart_board(w: World) -> None:
               "board not restarted: a chantier dev session (s-dev) holds its seat" in sw.last_stderr
               and not surface_alive(sw), f"{code} {out} {sw.last_stderr}")
         watch = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface,
-                          env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
+                          env=watch_times())
         procs.append(watch)
-        line = watch.line(30) or ""
+        line = watch.line() or ""
         check("a watcher under the guard prints the no-board clause and starts none",
               NO_BOARD in line and "started the board" not in line and not surface_alive(sw), line)
     finally:
@@ -3295,11 +3315,11 @@ def seatless_griller(w: World) -> None:
     sw.writerless = True  # no stand-in writer from here: the server's own writer, or none
     (sw.surface / ".git" / "chantier" / "board.json").unlink(missing_ok=True)
     origin = sw.root / "surface-origin.git"
-    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
+    quick = watch_times()
     griller = {"CLAUDE_CODE_SESSION_ID": "uuid-griller", **quick}
     procs: list[BoardProc] = []
 
-    def until(then, timeout: float = 60) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.5)
@@ -3331,7 +3351,7 @@ def seatless_griller(w: World) -> None:
         mine = BoardProc(sw, "--project", "demo", "watch", "--no-seat", "--after", 0, "--stream",
                          cwd=sw.surface, env=griller)
         procs.append(mine)
-        line = mine.line(90) or ""
+        line = mine.line() or ""
         old = surface_pid(sw)
         check("the seatless watcher starts a server with no seat, marked as a seatless watcher's",
               f"; started the board (PID {old})" in line
@@ -3354,7 +3374,7 @@ def seatless_griller(w: World) -> None:
         late.write_text("# A late note\n", encoding="utf-8")
         theirs = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface, env=chief)
         procs.append(theirs)
-        line = theirs.line(90) or ""
+        line = theirs.line() or ""
         check("a seat holder's watcher takes the seatless server over and says so",
               f"; took over the server a seatless watcher started (PID {old})" in line, line)
         new = surface_pid(sw)
@@ -3364,7 +3384,7 @@ def seatless_griller(w: World) -> None:
               and until(lambda: set(servers()) <= {new, *[q.pid for q in psutil.Process(new).children(True)]})
               and "seatless" not in surface_entry(sw).get("board", {}), f"{old} {new} {servers()}")
         told = []
-        while (x := mine.line(40)) is not None:
+        while (x := mine.line()) is not None:
             told.append(x)
             if x.startswith("watch: a Chief of Staff's session took over"):
                 break
@@ -3391,11 +3411,11 @@ def one_board(w: World) -> None:
     sw.root.mkdir()
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
-    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
+    quick = watch_times()
     procs: list[BoardProc] = []
     changes = sw.surface / "projects" / "demo" / "changes"
 
-    def until(then, timeout: float = 40) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.25)
@@ -3436,8 +3456,8 @@ def one_board(w: World) -> None:
         procs.append(by_hand)
         watch = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface, env=quick)
         procs.append(watch)
-        link = Link(by_hand.line(60))
-        start = watch.line(60) or ""
+        link = Link(by_hand.line())
+        start = watch.line() or ""
         check("both start in the same turn: the board prints its link and the watcher its start line",
               link.ok and start.startswith("watch: demo from cursor"), f"{link} {start}")
         pid = surface_pid(sw)
@@ -3455,7 +3475,7 @@ def one_board(w: World) -> None:
                                                           for x in out), f"{hub} {out}")
         forge_pr(sw, url(930), state="MERGED", mergedAt="2026-11-16T10:00:00Z")
         got = []
-        while (x := watch.line(30)) is not None:
+        while (x := watch.line()) is not None:
             got.append(x)
             if x.startswith("forge saw merged:"):
                 break
@@ -3469,12 +3489,12 @@ def one_board(w: World) -> None:
         new = BoardProc(sw, "--project", "demo", "board", "--restart", "--host", "127.0.0.1",
                         "--port", link.port, cwd=sw.surface)
         procs.append(new)
-        new.line(60)
-        new.line(60)
+        new.line()
+        new.line()
         until(lambda: surface_pid(sw) not in (None, pid))
         forge_pr(sw, url(931), state="MERGED", mergedAt="2026-11-16T10:05:00Z")
         told = []
-        while (x := again.line(40)) is not None:
+        while (x := again.line()) is not None:
             told.append(x)
             if x.startswith("forge saw merged:"):
                 break
@@ -3837,12 +3857,12 @@ def outside_poller(w: World) -> None:
     calls = len(forge_calls(sw))
     # The watcher subscribes to a running board: this one, started by hand, follows no seat.
     board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
-                      cwd=sw.surface, env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
+                      cwd=sw.surface, env=watch_times())
     watcher = None
     try:
         board.line()
         watcher = BoardProc(sw, "--project", "demo", "watch", cwd=sw.surface,
-                            env={"CHANTIER_FORGE_TEST_TIMES": "1:4"})
+                            env=watch_times())
         started(watcher)
         payload = json.dumps({"tracker": "jira", "ref": link, "event": "commented",
                               "at": "2026-11-20T09:14:00Z", "text": "keep the old column order"})
@@ -3852,11 +3872,7 @@ def outside_poller(w: World) -> None:
         code, out = sw.chantier("journal", "add", "issue@1", "--json", "-", stdin=payload)
         check("`journal add issue@1 --json -` writes the event and names its folders",
               code == 0 and out == [written], str(out))
-        got = []
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline and watcher.p.poll() is None:
-            if (x := watcher.line(1)) is not None:
-                got.append(x)
+        got = ended(watcher)
         check("the watcher ends and prints the `tracker saw` line",
               watcher.p.poll() is not None
               and f'tracker saw commented on {link} ({folders_text}): "keep the old column order"; '
@@ -3984,7 +4000,7 @@ def typed_waits(w: World) -> None:
     def cleared() -> list[tuple[str, str]]:
         return [(e["wait"], e["wait_type"]) for e in journal() if e["type"] == "wait-cleared@1"]
 
-    def until(then, timeout: float = 40) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.25)
@@ -4055,14 +4071,14 @@ def surface_server(w: World) -> None:
     sw.build()
     url = "https://github.com/acme/demo/pull/{}".format
     git = sw.surface / ".git" / "chantier"
-    quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}
+    quick = watch_times()
     procs: list[BoardProc] = []
     batch_file = sw.state / "4-batch" / "batch.json"
 
     def state() -> dict:
         return surface_entry(sw)
 
-    def until(then, timeout: float = 40) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.25)
@@ -4081,17 +4097,6 @@ def surface_server(w: World) -> None:
     def watcher(*args, env: dict = quick) -> BoardProc:
         procs.append(BoardProc(sw, "--project", "demo", "watch", *args, cwd=sw.surface, env=env))
         return procs[-1]
-
-    def ended(proc: BoardProc, timeout: float = 60) -> list[str]:
-        try:
-            proc.p.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return ["(still running)"]
-        got = []
-        while (x := proc.line(2)) is not None:
-            if not x.startswith("state: "):  # the steering watcher's `state:` line, checked on its own
-                got.append(x)
-        return got
 
     def start_board() -> BoardProc:
         procs.append(BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
@@ -4135,7 +4140,7 @@ def surface_server(w: World) -> None:
         board = start_board()
         link = Link(board.line())
         later = []
-        while (x := board.line(5)) is not None and x != WATCHES:
+        while (x := board.line()) is not None and x != WATCHES:
             later.append(x)
         check("the board's start prints `board: watches the planning files`", x == WATCHES, str(later))
         until(lambda: isinstance(state().get("forge", {}).get("pid"), int))
@@ -4195,7 +4200,7 @@ def surface_server(w: World) -> None:
         check("a watcher of A started while the board runs subscribes, starts no board, and "
               "registers A's seat (the board's `seats` count grows)",
               start.startswith(f"watch: demo from cursor {base}") and "started the board" not in start
-              and until(lambda: seats() > held, 10), f"{start} {held} {seats()}")
+              and until(lambda: seats() > held), f"{start} {held} {seats()}")
         forge_pr(sw, url(930), state="MERGED", mergedAt="2026-11-16T10:00:00Z")
         got = ended(wa)
         check("a merge on the forge ends the watcher with the `forge saw merged` line",
@@ -4213,7 +4218,7 @@ def surface_server(w: World) -> None:
         surface_kill(sw)
         board.stop()
         check("the board killed hard, A's watcher starts a new one within its next reconnection",
-              until(lambda: surface_alive(sw) and surface_pid(sw) != pid, 60), str(state()))
+              until(lambda: surface_alive(sw) and surface_pid(sw) != pid), str(state()))
         new = surface_pid(sw)
         check("`status` names the new board as the forge reader, reading for the resubscribed watcher",
               until(lambda: forge_line().startswith(f"forge reader: PID {new}, the Chantier Board, last read")),
@@ -4229,7 +4234,7 @@ def surface_server(w: World) -> None:
               surface_alive(sw) and surface_pid(sw) == new, str(state()))
         sw.chantier("seat", "leave", "sess-a")
         check("it stops once its seat is released, its `board` entry removed",
-              until(lambda: "board" not in state() and not psutil.pid_exists(new), 45), str(state()))
+              until(lambda: "board" not in state() and not psutil.pid_exists(new)), str(state()))
         # 6. a second run: the board's idle stop and the watcher's idle end, both shortened
         sw.chantier("seat", "take", "sess-a")
         board_port(sw)
@@ -4240,7 +4245,7 @@ def surface_server(w: World) -> None:
         for c in done["crs"]:
             c["status"] = "merged"
         batch_file.write_text(json.dumps(done, indent=2))
-        short = {"CHANTIER_FORGE_TEST_TIMES": "1:4:6", "CHANTIER_API_TEST_TIMES": "1:6:5:5:5:8"}
+        short = {**watch_times(idle_end=6), "CHANTIER_API_TEST_TIMES": "1:6:5:5:5:8"}
         wi = watcher("--after", base + 2, env=short)
         start = started(wi)
         check("a watcher with no board starts one", "; started the board (PID " in start, start)
@@ -4253,7 +4258,7 @@ def surface_server(w: World) -> None:
               str(got))
         batch_file.write_bytes(record)
         check("the board then stops by itself with no subscriber, its `board` entry removed",
-              until(lambda: "board" not in state() and not psutil.pid_exists(idle_pid or 0), 60),
+              until(lambda: "board" not in state() and not psutil.pid_exists(idle_pid or 0)),
               str(state()))
         pushed = sw.sh("git", "ls-tree", "-r", "--name-only", "main",
                        cwd=sw.root / "surface-origin.git")
@@ -12154,7 +12159,7 @@ def surface_writer(tmp: Path) -> None:
     def origin_files() -> str:
         return w.sh("git", "--git-dir", str(origin), "log", "--name-only", "--format=", "main")
 
-    def until(then, timeout: float = 40) -> bool:
+    def until(then, timeout: float = EVENT_WAIT_S) -> bool:
         end = time.monotonic() + timeout
         while not (found := then()) and time.monotonic() < end:
             time.sleep(0.5)
@@ -12338,23 +12343,12 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
         # the two limits: a save moves one `config@1` line of the forge journal; a running watcher ends
         # on it, `status` carries the slots one until an `order slots` follows
         held = w.batch()["slots"]
-        quick = {"CHANTIER_FORGE_TEST_TIMES": "1:4"}  # the watcher ends 4 s after the last event
+        quick = watch_times()  # the watcher ends 4 s after the last event
 
         def save(limit: list, sha: str) -> tuple[int, dict]:
             code, _, got = op(link.port, link, "config.put",
                               {"project": "demo", "changes": limit, "base_sha256": sha})
             return code, got
-
-        def ended(proc: BoardProc) -> list[str]:
-            try:
-                proc.p.wait(timeout=60)
-            except subprocess.TimeoutExpired:
-                return ["(still running)"]
-            got = []
-            while (x := proc.line(2)) is not None:
-                if not x.startswith("state: "):
-                    got.append(x)
-            return got
 
         cli_form = (f'uvx --from "{SKILL.parents[1].resolve().as_posix()}" chantier '
                     f'--skill "{SKILL.resolve().as_posix()}" '

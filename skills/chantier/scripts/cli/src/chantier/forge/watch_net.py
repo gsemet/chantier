@@ -27,7 +27,7 @@ from chantier.core.repo import Repo
 from chantier.forge import autostart, journal
 from chantier.forge import times as forge_times
 from chantier.forge.feed import Board
-from chantier.forge.lines import STALE_CYCLES, merged_then, stale_at
+from chantier.forge.lines import merged_then, stale_at
 from chantier.forge.watch_lines import FORGE_CHECK, FORGE_NOT_MADE
 
 WAIT_S = 30.0  # the server answers within this, else the check is not made (taken for the owner)
@@ -60,7 +60,7 @@ class Net:
         stale, and
         no check, nor the watcher's start (`started`, its first poll), within `every` (at least
         the stale bound)."""
-        spacing = max(every, STALE_CYCLES * forge_times.cycle_s())
+        spacing = max(every, forge_times.stale_s())
         since = self.at if self.at is not None else started
         if since is not None and now - since < spacing:
             return False
