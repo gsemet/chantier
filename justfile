@@ -116,10 +116,13 @@ check-changed base="": lint (test-changed base) release-notes
 claims-file part="patch":
     uv run --script scripts/version.py check-claims {{part}}
 
-# Prepare a release on a new branch: bump, check and commit (pushes nothing)
-release part="patch": (claims-file part) (bump-version part) check
-    git add docs/release-notes "evals/results/claims-v$(uv run --script scripts/version.py show).md"
-    git commit -am "release: v$(uv run --script scripts/version.py show)"
+# Refuse missing or invalid release notes for the version `release` would commit
+notes-file part="patch":
+    uv run --script scripts/release_notes.py --check --version "$(uv run --script scripts/version.py next {{part}})"
+
+# Prepare a release on a new branch: checks first, then bump and commit in one step; safe to run again; pushes nothing
+release part="patch": (claims-file part) (notes-file part) lint test
+    uv run --script scripts/version.py commit-release {{part}}
 
 # After the release PR is merged, from the main checkout: fast-forward main, tag the version on origin/main and push the tag
 tag:

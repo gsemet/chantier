@@ -1,12 +1,13 @@
 """`just tag` and the release hand-off: ff-main and the recipe."""
 
 import re
-import shlex
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 from conftest import PLUGIN_ROOT, load_script, shared_state
@@ -141,70 +142,233 @@ def test_the_tag_recipe_fast_forwards_first() -> None:
     assert lines[1] == "uv run --script scripts/version.py check-tag"
 
 
-CLAIMS = '"evals/results/claims-v$(uv run --script scripts/version.py show).md"'
-SHOW = "$(uv run --script scripts/version.py show)"
-
-
 def _justfile() -> str:
     return (PLUGIN_ROOT / "justfile").read_text("utf-8")
 
 
-def _release_recipe() -> tuple[str, list[str]]:
-    """The real justfile's `release` recipe: its header line and its body lines."""
-    recipe = re.search(r"^(release [^:\n]*:.*?)\r?\n((?:    .*\r?\n)+)", _justfile(), re.M)
-    assert recipe is not None
-    return recipe.group(1), [line.strip() for line in recipe.group(2).splitlines()]
+def _recipe(name: str) -> tuple[list[str], list[str]]:
+    """A recipe of the real justfile: its dependencies and its body lines."""
+    recipe = re.search(rf"^{name}(?: [^:\n]*)?:(.*?)\r?\n((?:    .*\r?\n)*)", _justfile(), re.M)
+    assert recipe is not None, name
+    dependencies = re.findall(r"\([^)]*\)|\S+", recipe.group(1))
+    return dependencies, [line.strip() for line in recipe.group(2).splitlines()]
 
 
-def test_the_release_recipe_checks_the_claims_first_and_stages_them() -> None:
-    """`just release` refuses a missing claims table before the bump, then stages it by name."""
-    header, lines = _release_recipe()
-    assert header.split(":", 1)[1].split() == [
-        "(claims-file",
-        "part)",
-        "(bump-version",
-        "part)",
-        "check",
-    ]
-    add = next(i for i, line in enumerate(lines) if line.startswith("git add"))
-    commit = next(i for i, line in enumerate(lines) if line.startswith("git commit"))
-    assert add < commit
-    assert lines[add].split()[2] == "docs/release-notes"
-    assert CLAIMS in lines[add]
-    assert not any(re.match(r"git add .*(\s-A\b|\s--all\b|\s\.$)", line) for line in lines)
-    claims = re.search(r"^claims-file part=\"patch\":\r?\n    (.*)\r?\n", _justfile(), re.M)
-    assert claims is not None
-    assert claims.group(1) == "uv run --script scripts/version.py check-claims {{part}}"
+def test_the_release_recipe_checks_everything_before_it_writes() -> None:
+    """`just release`: claims, notes, lint and tests, then the one step that writes."""
+    dependencies, lines = _recipe("release")
+    assert dependencies == ["(claims-file part)", "(notes-file part)", "lint", "test"]
+    assert lines == ["uv run --script scripts/version.py commit-release {{part}}"]
+    assert _recipe("claims-file") == (
+        [],
+        ["uv run --script scripts/version.py check-claims {{part}}"],
+    )
+    assert _recipe("notes-file") == (
+        [],
+        [
+            "uv run --script scripts/release_notes.py --check --version "
+            '"$(uv run --script scripts/version.py next {{part}})"'
+        ],
+    )
+
+
+def _build_release(folder: Path) -> None:
+    """A repository holding the version script and every file that carries the version."""
+    shipped = _version_script()
+    carriers = [path.relative_to(shipped.ROOT) for path, _, _ in shipped.TARGETS]
+    for rel in [Path("scripts/version.py"), *carriers]:
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(PLUGIN_ROOT / rel, folder / rel)
+    _git(folder, "init", "-q", "-b", "main")
+    for key, value in (
+        ("user.name", "t"),
+        ("user.email", "t@t"),
+        ("commit.gpgsign", "false"),
+        ("core.autocrlf", "false"),
+        ("core.hooksPath", ".git/hooks"),
+    ):
+        _git(folder, "config", key, value)
+    (folder / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+    _commit(folder, "other.txt", "other\n", "other")
+    _git(folder, "add", "-A")
+    _git(folder, "commit", "-q", "-m", "first")
+
+
+@pytest.fixture(scope="session")
+def release_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return shared_state(tmp_path_factory, "release", _build_release)
+
+
+class _Release:
+    """A copy of the template and its own version script."""
+
+    def __init__(self, repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.repo, self.monkeypatch = repo, monkeypatch
+        self.script = load_script("version_copy", repo / "scripts" / "version.py")
+        self.old = self.script.current()
+        self.new = self.script.bump(self.old, "patch")
+        self.claims = f"evals/results/claims-v{self.new}.md"
+        self.notes = f"docs/release-notes/2026-01-01-v{self.new}/release-notes.md"
+
+    def run(self, *argv: str) -> int:
+        self.monkeypatch.setattr(sys, "argv", ["version.py", *argv])
+        return int(self.script.main())
+
+    def hold(self, version: str, targets: list[tuple[Path, str, int]]) -> None:
+        """Write `version` in the version lines of these files."""
+        _, edits = self.script.plan((self.old, self.new), version, targets)
+        for path, text in edits:
+            path.write_bytes(text.encode("utf-8"))
+
+    def versions(self) -> dict[Path, bytes]:
+        return {path: path.read_bytes() for path, _, _ in self.script.TARGETS}
+
+    def write(self, name: str, text: str) -> None:
+        (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / name).write_text(text, encoding="utf-8")
+
+    def carriers(self) -> set[str]:
+        return {path.relative_to(self.repo).as_posix() for path, _, _ in self.script.TARGETS}
+
+    def committed(self) -> set[str]:
+        assert _git(self.repo, "log", "-1", "--format=%s") == f"release: v{self.new}"
+        assert _git(self.repo, "rev-list", "--count", "HEAD") != "1"
+        return set(_git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines())
+
+
+@pytest.fixture
+def release(release_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Release:
+    shutil.copytree(release_template, tmp_path / "release")
+    return _Release((tmp_path / "release").resolve(), monkeypatch)
+
+
+@pytest.mark.parametrize("part", ["patch", "minor", "major"])
+def test_the_version_to_release_comes_from_head(
+    release: _Release, capsys: pytest.CaptureFixture[str], part: str
+) -> None:
+    """Whether the tree holds HEAD's version, the one to release or both; any other is refused."""
+    targets = release.script.TARGETS
+    release.new = wanted = release.script.bump(release.old, part)
+    for bumped in (targets[:0], targets[::2], targets):
+        release.hold(release.old, targets)
+        release.hold(wanted, bumped)
+        assert release.run("next", part) == 0
+        assert capsys.readouterr().out == f"{wanted}\n"
+    release.hold(release.old, targets)
+    odd = targets[1][0]
+    odd.write_bytes(odd.read_bytes().replace(release.old.encode(), b"9999.0.0"))
+    before = release.versions()
+    for command in ("check-claims", "next", "commit-release"):
+        assert release.run(command, part) == 1
+        err = capsys.readouterr().err
+        for words in (
+            "pyproject.toml: has 9999.0.0",
+            f"not {release.old} or {wanted}",
+            f"`just version {release.old}`, then `just release` again",
+        ):
+            assert words in err, err
+    assert release.versions() == before
 
 
 @pytest.mark.parametrize("state", ["untracked", "edited", "unchanged"])
-def test_the_release_lines_commit_the_claims_table(tmp_path: Path, state: str) -> None:
-    """The recipe's own `git add` and `git commit` lines, run as argument lists in a throwaway
-    repository: one commit `release: v9.9.9` with the notes, the bump and the claims table."""
-    claims = "evals/results/claims-v9.9.9.md"
-    _git(tmp_path, "init", "-q", "-b", "main")
-    _commit(tmp_path, "version.txt", "9.9.8\n", "first")
-    (tmp_path / "evals" / "results").mkdir(parents=True)
+def test_commit_release_makes_one_commit(release: _Release, state: str) -> None:
+    """The versions, the notes and the claims table, and nothing untracked besides."""
     if state != "untracked":
-        _commit(tmp_path, claims, "claims\n", "claims")
+        release.write(release.claims, "claims\n")
+        _git(release.repo, "add", release.claims)
+        _git(release.repo, "commit", "-q", "-m", "claims")
     if state != "unchanged":
-        (tmp_path / claims).write_text("claims, final\n", encoding="utf-8")
-    (tmp_path / "version.txt").write_text("9.9.9\n", encoding="utf-8")
-    notes = tmp_path / "docs" / "release-notes" / "v9.9.9"
-    notes.mkdir(parents=True)
-    (notes / "release-notes.md").write_text("notes\n", encoding="utf-8")
-    (tmp_path / "scratch.txt").write_text("keep\n", encoding="utf-8")
-    _, lines = _release_recipe()
-    for line in lines:
-        if line.startswith(("git add", "git commit")):
-            _git(tmp_path, *shlex.split(line.replace(SHOW, "9.9.9"))[1:])
-    assert _git(tmp_path, "log", "-1", "--format=%s") == "release: v9.9.9"
-    changed = set(_git(tmp_path, "show", "--name-only", "--format=", "HEAD").splitlines())
-    expected = {"version.txt", "docs/release-notes/v9.9.9/release-notes.md"}
+        release.write(release.claims, "claims, final\n")
+    release.write(release.notes, "notes\n")
+    release.write("scratch.txt", "keep\n")
+    head = _git(release.repo, "rev-parse", "HEAD")
+    assert release.run("commit-release") == 0
+    assert _git(release.repo, "rev-parse", "HEAD~1") == head
+    expected = release.carriers() | {release.notes}
     if state != "unchanged":
-        expected.add(claims)
-    assert changed == expected
-    assert _git(tmp_path, "status", "--porcelain") == "?? scratch.txt"
+        expected.add(release.claims)
+    assert release.committed() == expected
+    assert _git(release.repo, "status", "--porcelain") == "?? scratch.txt"
+
+
+@pytest.mark.parametrize("failure", ["hook", "staging", "ctrl-c"])
+def test_a_failed_commit_release_puts_the_version_back(
+    release: _Release, capfd: pytest.CaptureFixture[str], failure: str
+) -> None:
+    """The version files as they were, other edits kept; the next run releases the same one."""
+    release.write(release.notes, "notes\n")
+    release.write("other.txt", "edited\n")
+    hook = release.repo / ".git" / "hooks" / "pre-commit"
+    if failure != "staging":
+        release.write(release.claims, "claims\n")
+    if failure == "hook":
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_bytes(b"#!/bin/sh\necho refused by the hook >&2\nexit 1\n")
+        hook.chmod(0o755)
+    before = release.versions()
+    with release.monkeypatch.context() as patch:
+        if failure == "ctrl-c":
+            run = subprocess.run
+
+            def interrupted(args: list[str], **kwargs: Any) -> object:
+                if args[:2] == ["git", "commit"]:
+                    raise KeyboardInterrupt
+                return run(args, **kwargs)
+
+            patch.setattr(subprocess, "run", interrupted)
+        patch.setattr(signal, "signal", lambda *_: None)
+        assert release.run("commit-release") == 1
+    err = capfd.readouterr().err
+    assert f"version {release.old} was put back" in err, err
+    assert {"hook": "refused by the hook", "staging": "pathspec", "ctrl-c": "interrupted"}[
+        failure
+    ] in err, err
+    assert release.versions() == before
+    assert (release.repo / "other.txt").read_text(encoding="utf-8") == "edited\n"
+    hook.unlink(missing_ok=True)
+    release.write(release.claims, "claims\n")
+    assert release.run("commit-release") == 0
+    assert release.carriers() <= release.committed()
+
+
+@pytest.mark.parametrize("half", [False, True])
+def test_commit_release_resumes_an_uncommitted_bump(release: _Release, half: bool) -> None:
+    """A tree a killed run left bumped, or half bumped, releases that version, not the next."""
+    targets = release.script.TARGETS
+    release.hold(release.new, targets[::2] if half else targets)
+    release.write(release.notes, "notes\n")
+    release.write(release.claims, "claims\n")
+    assert release.run("commit-release") == 0
+    assert release.committed() == release.carriers() | {release.notes, release.claims}
+    assert release.script.current() == release.new
+
+
+@pytest.mark.parametrize(
+    ("argv", "code", "words"),
+    [
+        (["--check", "--version", "CURRENT"], 0, "release-notes.md ok"),
+        (["--check", "--version", "9999.0.0"], 1, "found 0"),
+        (["--check", "--version", "1.2"], 2, "--version takes X.Y.Z"),
+        (["--version", "1.2.3", "--scan", "x"], 2, "--version goes with --check"),
+    ],
+)
+def test_release_notes_of_a_given_version(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    code: int,
+    words: str,
+) -> None:
+    """`--check --version` judges that version's shipped notes, not the tree's."""
+    module = load_script("release_notes", PLUGIN_ROOT / "scripts" / "release_notes.py")
+    argv = [_version_script().current() if a == "CURRENT" else a for a in argv]
+    monkeypatch.setattr(sys, "argv", ["release_notes.py", *argv])
+    try:
+        done = module.main()
+    except SystemExit as stop:
+        done = stop.code
+    out = capsys.readouterr()
+    assert done == code and words in out.out + out.err, out
 
 
 @pytest.mark.parametrize(

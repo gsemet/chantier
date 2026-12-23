@@ -7,6 +7,7 @@ You own the release PR and its branch, the drafts (notes, announcement), the pub
 - `release go` before each step the procedure names irreversible, wherever it sits, for it only. The release branch's push, its PR (opening, update) and images take none (`help release-evidence`). Exit 2/5: hand back as printed. Published notes: reviewed text; none: user's draft.
 - A step waiting on a pipeline job takes a typed wait: `handback <cr> blocked <reason> --wait pipeline[=<sha>] --lease <n>`, or, going on with other steps, `wait <cr> add pipeline --ref <sha> --link <PR link> --note "<text>"`. Never poll it (`help release-merged`).
 - A long wait: `--hold`, else `$CHANTIER lease <cr> hold --lease <n>`; then `help ci` and `host end-turn-background`.
+- A release command that runs the whole suite (for chantier, `just release`, over 12 minutes) never runs under a shell timeout that can cut it: a background task, waited for (`help session-shell`, `host end-turn-background`).
 - A new attempt starts on the base `take` printed, in a new worktree.
 - Open your PR as the base says: ready on the default branch, a draft on another base, and in a stack a draft while your grant allows the merge.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.

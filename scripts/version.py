@@ -10,15 +10,22 @@
     uv run --script scripts/version.py bump [patch|minor|major]
     uv run --script scripts/version.py ff-main
     uv run --script scripts/version.py check-claims [patch|minor|major]
+    uv run --script scripts/version.py next [patch|minor|major]
+    uv run --script scripts/version.py commit-release [patch|minor|major]
 
 The current version is read from the CLI (`__version__`); every other file must agree with it,
 or nothing is written.
+
+`check-claims`, `next` and `commit-release` are `just release`'s: the version to release is the one
+committed at HEAD with the part applied, never read from the tree, so a run that failed or was
+killed is run again and releases the same version. Each file may hold HEAD's version or that one.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -65,10 +72,17 @@ def bump(version: str, part: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def apply(old: str, new: str) -> list[str]:
-    """Check every target first, then write them all; returns the errors, if any."""
+class ReleaseError(Exception):
+    """Why `just release` cannot go on."""
+
+
+def plan(
+    accepted: tuple[str, ...], new: str, targets: list[tuple[Path, str, int]] = TARGETS
+) -> tuple[list[str], list[tuple[Path, str]]]:
+    """Each target's text with its version lines at `new`, in memory, and an error for each file
+    that does not hold an accepted version."""
     errors, edits = [], []
-    for path, pattern, count in TARGETS:
+    for path, pattern, count in targets:
         rel = path.relative_to(ROOT).as_posix()
         if not path.exists():
             errors.append(f"missing {rel}")
@@ -80,18 +94,30 @@ def apply(old: str, new: str) -> list[str]:
         if len(found) != count:
             errors.append(f"{rel}: expected {count} version line(s), found {len(found)}")
             continue
-        wrong = [m.group(1) for m in found if m.group(1) != old]
+        wrong = [m.group(1) for m in found if m.group(1) not in accepted]
         if wrong:
-            errors.append(f"{rel}: has {', '.join(wrong)}, not {old}")
+            errors.append(f"{rel}: has {', '.join(wrong)}, not {' or '.join(accepted)}")
             continue
         for m in reversed(found):
             s, e = m.span(1)
             text = text[:s] + new + text[e:]
         edits.append((path, text.replace("\n", eol)))
+    return errors, edits
+
+
+def write_changed(edits: list[tuple[Path, str]]) -> None:
+    for path, content in edits:
+        data = content.encode("utf-8")
+        if path.read_bytes() != data:
+            path.write_bytes(data)
+
+
+def apply(new: str, *accepted: str) -> list[str]:
+    """Check every target first, then write them all; returns the errors, if any."""
+    errors, edits = plan(accepted, new)
     if errors:
         return errors
-    for path, text in edits:
-        path.write_bytes(text.encode("utf-8"))
+    write_changed(edits)
     return []
 
 
@@ -138,6 +164,78 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def _first(text: str) -> str:
     lines = text.strip().splitlines()
     return lines[0] if lines else "no message"
+
+
+def head_version() -> str:
+    """The version committed at HEAD, whatever the tree holds."""
+    rel = TARGETS[0][0].relative_to(ROOT).as_posix()
+    shown = _git(ROOT, "show", f"HEAD:{rel}")
+    if shown.returncode != 0:
+        raise ReleaseError(f"git cannot read {rel} at HEAD: {_first(shown.stderr)}")
+    found = re.search(TARGETS[0][1], shown.stdout, re.M)
+    if not found:
+        raise ReleaseError(f"{rel} at HEAD has no version line")
+    return found.group(1)
+
+
+def release_versions(part: str) -> tuple[str, str]:
+    """HEAD's version and the one to release; refuses a tree that holds any other."""
+    old = head_version()
+    new = bump(old, part)
+    errors, _ = plan((old, new), new)
+    if errors:
+        way_out = f"way out: run `just version {old}`, then `just release` again"
+        raise ReleaseError("\n  ".join(["nothing written", *errors, way_out]))
+    return old, new
+
+
+def put_back(old: str, new: str) -> tuple[str, list[str]]:
+    """Put HEAD's version back in the version lines, file by file, touching nothing else; returns
+    that version and what could not be put back."""
+    try:
+        head = head_version()
+    except (ReleaseError, OSError):
+        head = old
+    left = []
+    for target in TARGETS:
+        try:
+            errors, edits = plan((old, new), head, [target])
+            left += errors
+            write_changed(edits)
+        except OSError as error:
+            left.append(str(error))
+    return head, left
+
+
+def commit_release(old: str, new: str) -> int:
+    """Write `new` in every file, stage the notes and the claims table and commit; after a failure
+    or Ctrl-C, HEAD's version is back in the version lines."""
+    claims = f"evals/results/claims-v{new}.md"
+    try:
+        errors = apply(new, old, new)
+        if errors:
+            raise ReleaseError("; ".join(errors))
+        for args in (
+            ("add", "docs/release-notes", claims),
+            ("commit", "-am", f"release: v{new}"),
+        ):
+            # not captured: git's own error reaches the terminal
+            subprocess.run(["git", *args], cwd=ROOT, check=True)
+    except (ReleaseError, OSError, subprocess.CalledProcessError, KeyboardInterrupt) as error:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)  # a second Ctrl-C must not cut the undo
+        if isinstance(error, subprocess.CalledProcessError):
+            why = f"git {error.cmd[1]} failed"
+        else:
+            why = "interrupted" if isinstance(error, KeyboardInterrupt) else str(error)
+        head, left = put_back(old, new)
+        if left:
+            print(f"just release: {why}; version {head} could not be put back:", file=sys.stderr)
+            for line in left:
+                print(f"  {line}", file=sys.stderr)
+        else:
+            print(f"just release: {why}; version {head} was put back", file=sys.stderr)
+        return 1
+    return 0
 
 
 def ff_main(root: Path = ROOT) -> int:
@@ -191,6 +289,21 @@ def ff_main(root: Path = ROOT) -> int:
     return 0
 
 
+def release_command(cmd: str, part: str) -> int:
+    """`check-claims`, `next` or `commit-release`."""
+    try:
+        old, new = release_versions(part)
+    except ReleaseError as error:
+        print(f"just release: {error}", file=sys.stderr)
+        return 1
+    if cmd == "check-claims":
+        return check_claims(old, part)
+    if cmd == "commit-release":
+        return commit_release(old, new)
+    print(new)
+    return 0
+
+
 def write(old: str, new: str) -> int:
     if not SEMVER.match(new):
         print(f"error: `{new}` is not MAJOR.MINOR.PATCH", file=sys.stderr)
@@ -198,7 +311,7 @@ def write(old: str, new: str) -> int:
     if new == old:
         print(f"already {old}")
         return 0
-    errors = apply(old, new)
+    errors = apply(new, old)
     if errors:
         print("error: nothing written", file=sys.stderr)
         for line in errors:
@@ -222,23 +335,29 @@ def main() -> int:
     s.add_argument("version")
     b = sub.add_parser("bump", help="bump one part of the version")
     b.add_argument("part", nargs="?", default="patch", choices=["patch", "minor", "major"])
-    c = sub.add_parser(
-        "check-claims",
-        help="succeed only if evals/results/claims-v<the bumped version>.md exists; write nothing",
-    )
-    c.add_argument("part", nargs="?", default="patch", choices=["patch", "minor", "major"])
+    for name, text in (
+        (
+            "check-claims",
+            "succeed only if evals/results/claims-v<the version to release>.md exists; "
+            "write nothing",
+        ),
+        ("next", "print the version to release; write nothing"),
+        ("commit-release", "bump to the version to release, stage and commit it"),
+    ):
+        r = sub.add_parser(name, help=text)
+        r.add_argument("part", nargs="?", default="patch", choices=["patch", "minor", "major"])
     args = parser.parse_args()
 
     if args.cmd == "ff-main":
         return ff_main()
+    if args.cmd in ("check-claims", "next", "commit-release"):
+        return release_command(args.cmd, args.part)
     old = current()
     if args.cmd == "show":
         print(old)
         return 0
     if args.cmd == "check-tag":
         return check_tag(old)
-    if args.cmd == "check-claims":
-        return check_claims(old, args.part)
     new = args.version if args.cmd == "set" else bump(old, args.part)
     return write(old, new)
 
