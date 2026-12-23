@@ -72,13 +72,13 @@ def test_the_config_view_carries_the_escalation_of_a_role_that_has_one_and_write
     view = edit.config_view(repo)
     rows = {r["role"]: r for r in view["hosts"]["claude"]["roles"]}
     assert rows["coder"]["escalation"]["allowed"] and not rows["inspector"]["escalation"]["allowed"]
-    assert rows["coder"]["escalation"]["effective"]["id"] == "claude-opus-5-5"
+    assert rows["coder"]["escalation"]["effective"]["id"] == "claude-opus-5-6"
     assert rows["coder"]["escalation"]["layer"] == "defaults"
     change = [{"host": "claude", "role": "coder", "key": "escalation", "value": "sonnet"}]
     view = edit_write.edit_surface_file(repo, change, view["sha256"], False)
     assert "escalation: sonnet" in path.read_text(encoding="utf-8")
     row = next(r for r in view["hosts"]["claude"]["roles"] if r["role"] == "coder")
-    assert row["escalation"]["effective"]["id"] == "claude-sonnet-5-5"
+    assert row["escalation"]["effective"]["id"] == "claude-sonnet-5-6"
     assert row["escalation"]["layer"] == "surface project"
     bad = [{"host": "claude", "role": "inspector", "key": "escalation", "value": "opus"}]
     with pytest.raises(ChantierError, match="set only on a role whose shipped defaults"):
@@ -96,7 +96,7 @@ def test_the_view_shows_a_list_in_order_and_a_save_judges_it_and_refuses_a_fallb
     host = view["hosts"]["claude"]
     held = next(r for r in host["roles"] if r["role"] == "inspector")["model"]
     ids = [m["id"] for m in held["list"]]
-    assert ids == ["claude-haiku-5-5", "claude-opus-5-5"]
+    assert ids == ["claude-haiku-5-5", "claude-opus-5-6"]
     assert held["effective"] == held["list"][0] and held["layer"] == "surface project"
     assert held["layers"]["surface project"] == ["haiku", "opus"]
     assert host["fallback"]["effective"] == [] and host["fallback"]["layer"] is None

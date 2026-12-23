@@ -1,7 +1,7 @@
 ---
 name: coder
 description: 'Implements one round of one chantier CR in its worktree; never commits. Started by a Driver. Prompt starts with: `chantier coder for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Edit, Write, Grep, Glob
 ---

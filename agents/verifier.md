@@ -1,7 +1,7 @@
 ---
 name: verifier
 description: 'Proves at the pushed head that a chantier CR does what its specification says. Started by a Driver. Prompt starts with: `chantier verifier for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Write, Grep, Glob, TaskStop
 ---

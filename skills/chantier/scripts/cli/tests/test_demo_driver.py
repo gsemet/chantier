@@ -193,14 +193,14 @@ def test_a_chantier_yaml_that_sets_the_old_role_loads_with_one_warning_and_the_n
         assert out.count(WARNING) == 1, (words, out)
     code, out, err = _brief(chantier, *DEMO_WORDS)
     assert code == 0, err
-    assert "model: sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)" in out, "its own list"
+    assert "model: sonnet (claude-sonnet-5-6, Claude Sonnet 5.6)" in out, "its own list"
     code, out, err = chantier("models", "set", "demo-driver", "opus", "--host", "claude")
     assert code == 0, err
     held = path.read_text("utf-8")
     assert held.startswith(OLD) and "demo-driver:" in held, held
     code, out, err = chantier("models", "demo-driver", "--host", "claude")
     assert (
-        out[1].startswith("demo-driver: claude-opus-5-5 (repository)") and out.count(WARNING) == 1
+        out[1].startswith("demo-driver: claude-opus-5-6 (repository)") and out.count(WARNING) == 1
     ), out
     code, out, err = chantier("models", "set", "demo-explorer", "opus", "--host", "claude")
     assert code == EXIT_PRECONDITION and 'is gone: set its models under "demo-driver"' in err

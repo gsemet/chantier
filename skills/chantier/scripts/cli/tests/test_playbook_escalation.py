@@ -24,9 +24,9 @@ from chantier.playbook import escalation
 from chantier.playbook.lines import View, escalate_line
 from chantier.playbook.lists import Starts
 
-SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+SONNET = "sonnet (claude-sonnet-5-6, Claude Sonnet 5.6)"
 HAIKU = "haiku (claude-haiku-5-5, Claude Haiku 5.5)"
-OPUS = "opus (claude-opus-5-5, Claude Opus 5.5)"
+OPUS = "opus (claude-opus-5-6, Claude Opus 5.6)"
 CODER = f"coder: agent=chantier:coder model={SONNET} escalation="
 
 
@@ -62,7 +62,7 @@ def test_an_escalation_is_read_at_each_start_and_an_old_records_models_are_not_u
     assert chantier(*shown)[1][-1].startswith(f"escalate: coder {HAIKU}; ")
     assert f"escalation: {HAIKU}" in chantier("brief", "coder", ids[0])[1]
     yaml.unlink()
-    opus = {"id": "claude-opus-5-5", "name": "Claude Opus 5.5", "start": "opus"}
+    opus = {"id": "claude-opus-5-6", "name": "Claude Opus 5.6", "start": "opus"}
     old = record(repo)  # a record from before the lists: models, escalation and effort frozen
     old["escalation"] = {"coder": {**opus, "mode": "named", "layer": "repository"}}
     old["effort"] = {"coder": {"value": "high", "layer": "repository"}}

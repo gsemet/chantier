@@ -1,7 +1,7 @@
 ---
 name: chantier-spec-writer
 description: 'Writes one chantier CR''s Change Specification from its grill. Started by the Chief of Staff. Prompt starts with: `chantier spec-writer for the Chief of Staff, in the project <root>.`'
-model: [Claude Opus 5.5, claude-opus-5.5]
+model: [Claude Opus 5.6, claude-opus-5.6]
 model-policy: required
 tools: ["execute", "read", "edit", "search"]
 strict-tools-list: true

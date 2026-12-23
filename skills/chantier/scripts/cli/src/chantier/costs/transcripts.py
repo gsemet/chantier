@@ -23,6 +23,8 @@ CACHE_5M, CACHE_1H = 300, 3600  # seconds a cache write lives, by the write used
 
 LONG_CONTEXT_TOKENS = 100_000
 PRICE = {
+    "claude-opus-5-6": (4, 5, 8, 0.20, 20),
+    "claude-sonnet-5-6": (2, 2.5, 4, 0.10, 10),
     "claude-opus-5-5": (4, 5, 8, 0.20, 20),
     "claude-sonnet-5-5": (2, 2.5, 4, 0.10, 10),
     "claude-fable-5-2": (8, 10, 16, 0.20, 40),

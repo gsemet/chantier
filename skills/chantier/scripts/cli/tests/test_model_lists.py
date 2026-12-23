@@ -19,12 +19,12 @@ from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import role_contract_lines
 
 # the shipped lists on T3 Code: the Claude, the Gemini, then the OpenAI identifier
-BIG = ["claude-opus-5-5", "gemini-4-neon", "gpt-6.2-astra"]
-STEER = ["claude-sonnet-5-5", "gemini-4-carbon", "gpt-6.1-terra"]
-CODE = ["claude-sonnet-5-5", "gemini-4-carbon", "gpt-6.1-sol"]
-LOOK = ["claude-sonnet-5-5", "gemini-4-hydrogen", "gpt-5.6-luna"]
-CRITIC = ["claude-fable-5-2", "gemini-4-neon", "gpt-6.2-astra", "claude-opus-5-5", "gpt-6.1-sol"]
-COPILOT_CRITIC = [m.replace("5-5", "5.5").replace("5-2", "5.2") for m in CRITIC]
+BIG = ["claude-opus-5-6", "gemini-4-neon", "gpt-6.2-astra"]
+STEER = ["claude-sonnet-5-6", "gemini-4-carbon", "gpt-6.1-terra"]
+CODE = ["claude-sonnet-5-6", "gemini-4-carbon", "gpt-6.1-sol"]
+LOOK = ["claude-sonnet-5-6", "gemini-4-hydrogen", "gpt-5.6-luna"]
+CRITIC = ["claude-fable-5-2", "gemini-4-neon", "gpt-6.2-astra", "claude-opus-5-6", "gpt-6.1-sol"]
+COPILOT_CRITIC = [m.replace("5-6", "5.6").replace("5-2", "5.2") for m in CRITIC]
 ESCALATED = ("coder", "debugger", "conflict-resolver")
 CRITICS = ("retro-critic", "spec-critic", "study-reviewer")
 T3 = {
@@ -38,8 +38,8 @@ T3 = {
     **{r: CRITIC for r in CRITICS},
 }
 COPILOT = {
-    "claude-opus-5.5": "board-griller spec-writer release-driver stack-driver",
-    "claude-sonnet-5.5": "cr-driver foreman pruning-driver qa-driver study-driver demo-driver",
+    "claude-opus-5.6": "board-griller spec-writer release-driver stack-driver",
+    "claude-sonnet-5.6": "cr-driver foreman pruning-driver qa-driver study-driver demo-driver",
     "gpt-6.1-sol": "coder inspector",
     "gpt-6.1-terra": "conflict-resolver debugger verifier",
     "gpt-5.6-luna": "investigator",
@@ -53,7 +53,7 @@ SHIPPED = {
     "copilot": (
         {r: [model] for model, roles in COPILOT.items() for r in roles.split()}
         | {r: COPILOT_CRITIC for r in CRITICS},
-        ["claude-opus-5.5"],
+        ["claude-opus-5.6"],
     ),
 }
 
@@ -164,7 +164,7 @@ def test_brief_stops_with_no_prompt_when_it_cannot_choose(
 
 REFUSED = [
     ("empty", "claude", "model: []", 'role "coder": "model" is an empty list'),
-    ("twice", "claude", "model: [sonnet, sonnet]", 'names the model "claude-sonnet-5-5" twice'),
+    ("twice", "claude", "model: [sonnet, sonnet]", 'names the model "claude-sonnet-5-6" twice'),
     ("inherit in a list", "t3code", "model: [inherit, gpt-9]", '"inherit" stands alone'),
     ("inherit on Copilot", "copilot", "model: inherit", "is not valid on Copilot"),
     ("malformed on Copilot", "copilot", "model: a b", 'model "a b" is not valid on Copilot'),
@@ -175,8 +175,8 @@ REFUSED = [
      'role "coder": "escalation": no model is named "null"'),
     ("a quoted default in a list", "claude", 'model: [sonnet, "default"]',
      'role "coder": "model": no model is named "default"'),
-    ("two spellings of one model", "t3code", "model: [claude-sonnet-5-5, claude-sonnet-5.5]",
-     'role "coder": "model" names the model "claude-sonnet-5.5" twice'),
+    ("two spellings of one model", "t3code", "model: [claude-sonnet-5-6, claude-sonnet-5.6]",
+     'role "coder": "model" names the model "claude-sonnet-5.6" twice'),
 ]  # fmt: skip
 
 
@@ -239,7 +239,7 @@ def test_a_copilot_critics_brief_holds_the_contract_a_generic_start_needs(
 
 CRITIC_STARTS = {
     "claude": "model: fable (claude-fable-5-2, Claude Fable 5.2) "
-    "next=opus (claude-opus-5-5, Claude Opus 5.5)",
+    "next=opus (claude-opus-5-6, Claude Opus 5.6)",
     "t3code": f"model: {CRITIC[0]} next={', '.join(CRITIC[1:])}",
 }
 
@@ -258,11 +258,11 @@ def test_the_next_brief_of_an_open_batch_shows_a_list_changed_after_open(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (cr,) = open_batch(repo, chantier, monkeypatch, "Live lists")
-    sonnet = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+    sonnet = "sonnet (claude-sonnet-5-6, Claude Sonnet 5.6)"
     assert block(chantier, "coder", cr) == [
         "agent: chantier:coder",
         f"model: {sonnet}",
-        "escalation: opus (claude-opus-5-5, Claude Opus 5.5)",
+        "escalation: opus (claude-opus-5-6, Claude Opus 5.6)",
         "effort: medium",
     ]
     mine(repo, "claude", "model: [haiku, sonnet]\n        effort: high")

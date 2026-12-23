@@ -16,14 +16,14 @@ from chantier.plugin_files import contract_lines
 
 PROMPTERS = ("demo-driver", "retro-critic", "spec-critic", "spec-writer", "study-reviewer")
 ESCALATE = "escalate: " + "; ".join(
-    f"{role} opus (claude-opus-5-5, Claude Opus 5.5)"
+    f"{role} opus (claude-opus-5-6, Claude Opus 5.6)"
     for role in ("coder", "conflict-resolver", "debugger")
 )
-OPUS_COPILOT = "claude-opus-5.5 (claude-opus-5.5, Claude Opus 5.5) (generic)"
+OPUS_COPILOT = "claude-opus-5.6 (claude-opus-5.6, Claude Opus 5.6) (generic)"
 ESCALATE_COPILOT = "escalate: " + "; ".join(
     f"{role} {OPUS_COPILOT}" for role in ("coder", "conflict-resolver", "debugger")
 )
-SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+SONNET = "sonnet (claude-sonnet-5-6, Claude Sonnet 5.6)"
 CODER = f"coder: agent=chantier:coder model={SONNET}"
 PRICES = "prices:\n  mystery-model:\n"
 FOUR = "".join(f"    {k}: 1\n" for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read"))
@@ -33,7 +33,7 @@ HEAD = ROLES + "      coder:\n"
 COPILOT_HEAD = HEAD.replace("claude", "copilot")
 A = "        "  # a role's key
 DRIVER = ROLES + "      cr-driver:\n" + A + "agent: my-driver\n"
-OPUS = "opus (claude-opus-5-5, Claude Opus 5.5)"
+OPUS = "opus (claude-opus-5-6, Claude Opus 5.6)"
 TERRA = "gpt-6.1-terra (gpt-6.1-terra, GPT-6.1 Terra) (generic)"
 NOT_RESTRICTED = "tools=(the caller's, not restricted)"
 REFUSAL = (
@@ -69,7 +69,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     assert chantier("playbook", "--host", "copilot")[1][-1] == ESCALATE_COPILOT
     for role in ("stack-driver", "release-driver"):
         agent = (PLUGIN_ROOT / "agents" / f"{role}.md").read_text(encoding="utf-8")
-        assert "model: claude-sonnet-5-5" in agent
+        assert "model: claude-sonnet-5-6" in agent
     _, pre, _ = chantier("preflight")
     assert any(ln.startswith("P12 ok") and "no chantier.yaml" in ln for ln in pre)
 
@@ -184,7 +184,7 @@ REFUSALS = [
     ("a duplicate key", HEAD + A + "agent: x\n" + A + "agent: y\n", 6, "duplicate key"),
     ("a flow mapping", HEAD + A + "agent: {a: b}\n", 5, "flow mappings"),
     ("a second document", HEAD + A + "agent: x\n---\n", 6, "several documents"),
-    ("an unknown model", HEAD + A + "model: opus 5.6\n", 5, "is unknown on Claude Code; known:"),
+    ("an unknown model", HEAD + A + "model: opus 5.5\n", 5, "is unknown on Claude Code; known:"),
     ("a model with no letter", HEAD + A + "model: 5.5\n", 5, "name the model, not only"),
     (
         "an escalation on a role whose defaults carry none",
@@ -192,7 +192,7 @@ REFUSALS = [
         5,
         "set only on a role whose shipped defaults carry one: coder, conflict-resolver, debugger",
     ),
-    ("an unknown escalation", HEAD + A + "escalation: opus 5.6\n", 5, "is unknown on Claude Code"),
+    ("an unknown escalation", HEAD + A + "escalation: opus 4.6\n", 5, "is unknown on Claude Code"),
     (
         "a quoted default escalation",
         HEAD + A + 'escalation: "default"\n',
@@ -281,7 +281,7 @@ def test_playbook_and_preflight_name_the_problem_and_its_line(
     code, out, err = chantier("playbook", "--host", "copilot")  # several Opus models: ambiguous
     text = "".join(out) + err
     assert code == EXIT_PRECONDITION and "ambiguous" in text
-    assert all(i in text for i in ("claude-opus-4.8 ", "claude-opus-5 ", "claude-opus-5.5 "))
+    assert all(i in text for i in ("claude-opus-4.8 ", "claude-opus-5.5 ", "claude-opus-5.6 "))
     yaml.write_text(COPILOT_HEAD + A + "model: claude-opus-5.5\n", encoding="utf-8")
     code, out, err = chantier("playbook", "--host", "copilot")  # a model, no agent: generic
     assert code == 0, err

@@ -145,7 +145,7 @@
       ],
       "means": [
         "A named agent starts with a model through the `model` parameter of `Agent`, set to an alias: `opus`, `sonnet`, `haiku` or `fable`.",
-        "The CLI maps the identifier: `claude-opus-5-5` is `opus`, `claude-sonnet-5-5` `sonnet`, `claude-haiku-5-5` `haiku`, `claude-fable-5-2` `fable`.",
+        "The CLI maps the identifier: `claude-opus-5-6` is `opus`, `claude-sonnet-5-6` `sonnet`, `claude-haiku-5-5` `haiku`, `claude-fable-5-2` `fable`.",
         "The full identifier is not recorded as accepted; the agent's tools stay unchanged."
       ],
       "mark": "untested"
@@ -456,10 +456,10 @@
         "foreman"
       ],
       "means": [
-        "The Spec-writer runs Opus 5.5, the three critics Fable 5.2 (then Opus 5.5); the Foreman, every Driver and the workers run Sonnet 5.5.",
+        "The Spec-writer runs Opus 5.6, the three critics Fable 5.2 (then Opus 5.6); the Foreman, every Driver and the workers run Sonnet 5.6.",
         "Each role has an ordered list, `hosts.<host>.roles.<role>.model` (`foreman` too), above `config/chantier.defaults.yml`'s; `brief` prints it.",
         "A task under escalation runs the role's `escalation` model, printed in `brief`'s start block (`coder`, `debugger`, `conflict-resolver`).",
-        "Accepted: `claude-opus-5-5` (Claude Opus 5.5), `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2` (Claude Fable 5.2); names work too."
+        "Accepted: `claude-opus-5-6` (Claude Opus 5.6), `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2` (Claude Fable 5.2); names work too."
       ],
       "mark": "untested"
     },

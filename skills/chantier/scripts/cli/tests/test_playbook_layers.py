@@ -24,7 +24,7 @@ from chantier.playbook.yaml_subset import is_reset
 from chantier.plugin_files import HOSTS, _by_host, plugin_roles, read_playbook
 
 COPILOT_CODER = "hosts:\n  copilot:\n    roles:\n      coder:\n"
-SONNET = "sonnet (claude-sonnet-5-5, Claude Sonnet 5.5)"
+SONNET = "sonnet (claude-sonnet-5-6, Claude Sonnet 5.6)"
 HAIKU = "haiku (claude-haiku-5-5, Claude Haiku 5.5)"
 RESET_LINE = (
     f"coder: agent=chantier:coder [reset in surface project] model={SONNET} [reset in repository]"

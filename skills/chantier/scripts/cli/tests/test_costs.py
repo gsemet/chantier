@@ -113,6 +113,30 @@ def test_claude_fable_5_2_is_priced_from_the_built_in_table(tmp_path: Path) -> N
     )
 
 
+@pytest.mark.parametrize(
+    ("model", "prices"),
+    [("claude-opus-5-6", (4, 5, 8, 0.20, 20)), ("claude-sonnet-5-6", (2, 2.5, 4, 0.10, 10))],
+)
+def test_the_5_6_models_have_one_price_at_any_prompt_length(
+    tmp_path: Path, model: str, prices: tuple[float, ...]
+) -> None:
+    call = record(model)
+    call["message"]["usage"] = {
+        "input_tokens": 1_000,
+        "cache_creation": {"ephemeral_5m_input_tokens": 2_000, "ephemeral_1h_input_tokens": 3_000},
+        "cache_read_input_tokens": 200_000,
+        "output_tokens": 5_000,
+    }
+    transcript = tmp_path / "session.jsonl"
+    transcript.write_text(json.dumps(call) + "\n")
+    row = session_costs(transcript)[0]
+    assert row["calls"] == 1 and row["unpriced"] == {}
+    tokens = (1_000, 2_000, 3_000, 200_000, 5_000)
+    assert row["usd"] == pytest.approx(
+        sum(t * p for t, p in zip(tokens, prices, strict=True)) / 1e6
+    )
+
+
 def test_claude_cost_requires_main_transcript_even_if_subagents_exist(tmp_path: Path) -> None:
     transcript = tmp_path / "session.jsonl"
     subagents = tmp_path / "session" / "subagents"

@@ -1,7 +1,7 @@
 ---
 name: chantier-pruning-driver
 description: 'Runs one chantier pruning campaign on a project''s test suite: removes the useless tests, adds the obvious ones for the holes and keeps the mutation score and coverage threshold, each lot proved by a Verifier. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier pruning-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: [Claude Sonnet 5.5, claude-sonnet-5.5]
+model: [Claude Sonnet 5.6, claude-sonnet-5.6]
 model-policy: required
 tools: ["agent", "execute", "read", "edit", "search", "read_agent", "write_agent", "list_agents"]
 strict-tools-list: true

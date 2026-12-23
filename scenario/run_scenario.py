@@ -12421,7 +12421,7 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
           f"{events_line} / {mine}")
     check("`playbook` prints the saved model, for the running batch too",
           coder_line("--batch", w.name) == coder_line()
-          and "opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in coder_line(),
+          and "opus (claude-opus-5-6, Claude Opus 5.6) [surface project]" in coder_line(),
           f"{coder_line()} / {coder_line('--batch', w.name)}")
     # the planning sync commits and pushes the file when asked (a fresh board, its planning sync's `sync now`)
     bw = BoardProc(w, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0, cwd=w.surface)
@@ -12528,13 +12528,13 @@ def external_surface(tmp: Path) -> None:
                             encoding="utf-8")
     now, batch = both()
     check("the repository's `model: default` takes the model back to the shipped one, `[reset in repository]`",
-          now.startswith("coder: agent=chantier:coder model=sonnet (claude-sonnet-5-5, Claude Sonnet 5.5) "
+          now.startswith("coder: agent=chantier:coder model=sonnet (claude-sonnet-5-6, Claude Sonnet 5.6) "
                          "[reset in repository]") and batch == now, f"{now} / {batch}")
     layers[2][0].unlink()
     now, batch = both()
     check("with the repository's file removed, `playbook` prints the project folder's value "
           "`[surface project]`, read now by the running batch too",
-          "model=opus (claude-opus-5-5, Claude Opus 5.5) [surface project]" in now and batch == now,
+          "model=opus (claude-opus-5-6, Claude Opus 5.6) [surface project]" in now and batch == now,
           f"{now} / {batch}")
     for path, _ in layers:
         path.unlink(missing_ok=True)
