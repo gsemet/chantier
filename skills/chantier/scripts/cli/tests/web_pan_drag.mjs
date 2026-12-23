@@ -71,6 +71,7 @@ const cases = [
   ['cross', 'line', [], { 'data-part': 'CR-1:cross' }, true],
   ['axis-label', 'text', ['gt-t'], {}, true],
   ['axis', 'div', ['gt-axis'], {}, true],
+  ['pill', 'span', ['tag', 'cr', 'gt-pill'], { 'data-from': 'CR-1', 'data-to': 'CR-2' }, true],
   ['row', 'div', ['gt-row'], { 'data-open': 'CR-1' }, true],
   ['pr-link', 'a', ['gt-pr'], {}, true],
   ['fits', 'div', ['gt-area'], {}, false],
