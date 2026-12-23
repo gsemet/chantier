@@ -46,6 +46,8 @@ Griller's by the Demo driver's first line, which the lines of the agents a Chief
 list (the Chief of Staff's by the `stop-own-background-task` row its brief names too).
 CR-652 raised the Griller's, the Board Griller's, the Chief of Staff's and the specification
 writer's by the `grill-visuals` topic's pointers, the question tool rule and the closing message.
+CR-663 raised the Release Driver's by the card's rule that a release command running the whole
+suite never runs under a shell timeout that can cut it.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -64,7 +66,7 @@ FLOOR_BYTES = 1200
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
     "cr-driver": 8_200,
-    "release-driver": 7_750,
+    "release-driver": 8_000,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
     "study-driver": 5_000,

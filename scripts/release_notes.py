@@ -5,7 +5,7 @@
 # ///
 """Check the reviewed release notes and prepare them for the GitHub release.
 
-    uv run --script scripts/release_notes.py --check
+    uv run --script scripts/release_notes.py --check [--version X.Y.Z]
     uv run --script scripts/release_notes.py --prepare vX.Y.Z [--output FILE] [--assets DIR]
     uv run --script scripts/release_notes.py --scan FILE...
 
@@ -164,9 +164,9 @@ def scan_text(text: str, name: str, patterns: list[tuple[str, re.Pattern[str]]])
     return hits
 
 
-def check() -> None:
-    """Fail when the current version has no valid notes."""
-    version = current_version()
+def check(version: str | None = None) -> None:
+    """Fail when the version, by default the current one, has no valid notes."""
+    version = version or current_version()
     if tuple(int(part) for part in version.split(".")) < FIRST_NOTES_VERSION:
         print("release-notes: none needed before 0.8.0")
         return
@@ -236,6 +236,7 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--version", metavar="X.Y.Z", help="the version --check judges")
     parser.add_argument("--prepare", metavar="TAG")
     parser.add_argument("--scan", nargs="+", type=Path, metavar="FILE")
     parser.add_argument("--output", type=Path, default=Path("release-notes.md"))
@@ -243,11 +244,16 @@ def main() -> int:
     arguments = parser.parse_args()
     if [bool(arguments.check), bool(arguments.prepare), bool(arguments.scan)].count(True) != 1:
         parser.error("Use exactly one of --check, --prepare, --scan")
+    if arguments.version is not None:
+        if not arguments.check:
+            parser.error("--version goes with --check")
+        if not TAG.fullmatch(f"v{arguments.version}"):
+            parser.error(f"--version takes X.Y.Z, not {arguments.version!r}")
     try:
         if arguments.scan:
             return scan(arguments.scan)
         if arguments.check:
-            check()
+            check(arguments.version)
         else:
             prepare(arguments.prepare, arguments.output, arguments.assets)
     except (ValueError, OSError) as error:

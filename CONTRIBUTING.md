@@ -481,8 +481,9 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
    series, from the branch of the highest open CR under it, take the version: the release CR's, else the Driver's choice, with
    its reason in the PR. Then, on a new branch, write the release folder `docs/release-notes/<today>-vX.Y.Z/` as
    [docs/release-process.md](docs/release-process.md) says.
-2. Prepare the release. This bumps the version and runs `just check`, which refuses missing or
-   invalid notes. It then stages `docs/release-notes/` and the release's claims file
+2. Prepare the release. This checks the claims file, then the notes of the version to be
+   released, then runs `just lint` and `just test`, and only then bumps the version and commits in
+   one step: it stages `docs/release-notes/` and the release's claims file
    (`evals/results/claims-vX.Y.Z.md`) and commits `release: vX.Y.Z`, the one commit that stays
    `main`'s head once the PR is merged, which step 4's `just tag` relies on; it pushes nothing. The
    claims file must exist in the release branch's tree when `just release` runs (committed, or
@@ -491,6 +492,10 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
    ```bash
    just release          # patch; or `just release minor`, `just release major`
    ```
+
+   A run that fails or is killed is simply run again: the version to release comes from the one
+   committed at `HEAD`, so it is never bumped twice. It takes over 12 minutes: run it where no
+   shell timeout can cut it.
 
 3. Push the branch and open the pull request. The user reviews the release folder in the PR's body
    and its files, and merges it by rebase once CI is green, after the changes it releases (in a
