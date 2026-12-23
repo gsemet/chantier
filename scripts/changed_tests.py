@@ -11,17 +11,22 @@ Selected among the test_*.py files of skills/chantier/scripts/cli/tests/:
 - every one that imports a changed Python module of skills/chantier/scripts/cli/src/chantier/
   (a deleted or renamed module included), itself or through a helper module of the tests folder
   (conftest.py's imports are not followed);
-- every one that imports no chantier module (they read the cards, docs and manifests).
+- every one that imports no chantier module (they read the cards, docs and manifests);
+- test_brief_bytes.py and test_help_topics.py, which hold the byte figures, when a path of
+  BYTE_SOURCES changed (a card or topic file, or what else writes a brief's text): added, edited,
+  deleted or renamed.
 
 The whole suite is selected when pyproject.toml or uv.lock changed, or any file of the tests
-folder that is not a test_*.py file. Only Python imports are read: a change to another file (the
-web client, a JSON or YAML file, a card) selects nothing beyond the first and last points.
+folder that is not a test_*.py file. Apart from BYTE_SOURCES, only Python imports are read: a
+change to another file (the web client, another JSON or YAML file, a document) selects no test
+beyond the changed test files and those that import no chantier module.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import fnmatch
 import re
 import subprocess
 import sys
@@ -31,6 +36,17 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = "skills/chantier/scripts/cli/tests"
 SRC = "skills/chantier/scripts/cli/src/chantier"
 PYTEST = ("-m", "pytest", "-q", "-n", "auto", "--dist", "worksteal")  # `just test`'s options
+# what a card, a brief or a help topic says, as fnmatch patterns (`*` crosses folders)
+BYTE_SOURCES = (
+    "skills/chantier/references/*",
+    "skills/chantier/roles.yaml",
+    f"{SRC}/commands/brief*.py",
+    f"{SRC}/commands/driver.py",
+    f"{SRC}/commands/facts.py",
+    f"{SRC}/commands/orders.py",
+    f"{SRC}/playbook/lines.py",
+)
+BYTE_TESTS = (f"{TESTS}/test_brief_bytes.py", f"{TESTS}/test_help_topics.py")
 
 
 class GitError(Exception):
@@ -120,10 +136,11 @@ def select(root: Path, paths: set[str]) -> tuple[list[str], int, str]:
     # a deleted module is no longer on disk: the diff still names it
     known = changed | {module_name(p.relative_to(src).as_posix()) for p in src.rglob("*.py")}
     known.discard("chantier")
+    sized = any(fnmatch.fnmatchcase(p, pattern) for p in paths for pattern in BYTE_SOURCES)
     picked = []
     for path, stem in tests.items():
         used = reached(stem, files) & known
-        if path in paths or not used or used & changed:
+        if path in paths or not used or used & changed or (sized and path in BYTE_TESTS):
             picked.append(path)
     return picked, len(tests), ""
 
