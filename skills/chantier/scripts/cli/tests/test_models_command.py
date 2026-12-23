@@ -112,7 +112,7 @@ def test_models_set_resets_nothing_and_creates_no_file_when_none_is_there(
     assert out == [
         "nothing written: chantier.yaml does not exist, so it holds no "
         "hosts.claude.roles.coder.model",
-        "coder: claude-sonnet-5-5 (defaults)",
+        "coder: claude-sonnet-5-6 (defaults)",
     ]
 
 

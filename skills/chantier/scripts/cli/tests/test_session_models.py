@@ -17,28 +17,28 @@ from chantier.host_rows import load_rows
 from chantier.playbook.models import MODELS
 from chantier.plugin_files import HOSTS, plugin_roles
 
-SONNET = "(claude-sonnet-5-5, Claude Sonnet 5.5)"
+SONNET = "(claude-sonnet-5-6, Claude Sonnet 5.6)"
 OPUS = "claudeAgent/claude-opus-5-5"
 LINES = [
     ("claude", "", f"model=sonnet {SONNET} effort=medium"),
     (
         "claude",
         "model: opus\neffort: high",
-        "model=opus (claude-opus-5-5, Claude Opus 5.5) [repository] effort=high [repository]",
+        "model=opus (claude-opus-5-6, Claude Opus 5.6) [repository] effort=high [repository]",
     ),
     (
         "claude",  # a written value equal to the shipped one is still the user's
-        "model: claude-sonnet-5-5",
+        "model: claude-sonnet-5-6",
         f"model=sonnet {SONNET} [repository] effort=medium",
     ),
-    ("t3code", "", "model=claude-sonnet-5-5 next=gemini-4-carbon, gpt-6.1-terra effort=medium"),
+    ("t3code", "", "model=claude-sonnet-5-6 next=gemini-4-carbon, gpt-6.1-terra effort=medium"),
     ("t3code", f"model: {OPUS}", f"model={OPUS} [repository] effort=medium"),
     (
         "t3code",
         "model: inherit",
         "model=inherit (inherit, Inherit parent thread) [repository] effort=medium",
     ),
-    ("copilot", "", "model=claude-sonnet-5.5 (claude-sonnet-5.5, Claude Sonnet 5.5)"),
+    ("copilot", "", "model=claude-sonnet-5.6 (claude-sonnet-5.6, Claude Sonnet 5.6)"),
     (
         "copilot",
         "model: claude-opus-5.5",
@@ -71,7 +71,7 @@ def test_playbook_prints_the_foremans_line_with_no_agent(
 
 
 KEPT = [
-    ("claude", "opus", "opus (claude-opus-5-5, Claude Opus 5.5)"),
+    ("claude", "opus", "opus (claude-opus-5-6, Claude Opus 5.6)"),
     ("t3code", OPUS, OPUS),
 ]
 
@@ -138,7 +138,7 @@ def test_the_boards_row_has_a_model_and_no_agent_and_a_save_is_journalled(
     assert row["session"] and row["start"] == "session" and row["description"]
     assert row["agent"]["effective"] is None and not row["escalation"]["allowed"]
     assert not _row(view, host_name, "coder")["session"]
-    wanted = {"claude": "claude-opus-5-5", "copilot": "claude-opus-5.5", "t3code": OPUS}[host_name]
+    wanted = {"claude": "claude-opus-5-6", "copilot": "claude-opus-5.5", "t3code": OPUS}[host_name]
     change = _change("foreman", "model", wanted, host_name)
     code, answer = call("PUT", {"changes": [change], "base_sha256": view["sha256"]})
     assert code == OK, answer

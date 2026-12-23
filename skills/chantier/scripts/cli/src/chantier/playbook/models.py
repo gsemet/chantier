@@ -47,8 +47,8 @@ _OPEN_SEGMENT = re.compile(r"^[A-Za-z0-9._:@-]+$")
 
 MODELS = {
     "claude": (
-        Model("claude-opus-5-5", "Claude Opus 5.5", "opus"),
-        Model("claude-sonnet-5-5", "Claude Sonnet 5.5", "sonnet"),
+        Model("claude-opus-5-6", "Claude Opus 5.6", "opus"),
+        Model("claude-sonnet-5-6", "Claude Sonnet 5.6", "sonnet"),
         Model("claude-haiku-5-5", "Claude Haiku 5.5", "haiku"),
         Model("claude-fable-5-2", "Claude Fable 5.2", "fable"),
     ),

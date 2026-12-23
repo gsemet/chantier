@@ -1,7 +1,7 @@
 ---
 name: debugger
 description: 'Finds and proves why a chantier CR''s check is red; hands over a diagnosis, not a fix. Started by a Driver. Prompt starts with: `chantier debugger for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Write, Grep, Glob
 ---

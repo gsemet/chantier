@@ -15,9 +15,9 @@
 - name: Claude Haiku 4.5
   pro: true
   pro_plus: true
-  max: true
-  business: true
-  enterprise: true
+  max: false
+  business: false
+  enterprise: false
 
 - name: Claude Haiku 5.5
   pro: true
@@ -29,23 +29,9 @@
 - name: Claude Opus 4.8
   pro: false
   pro_plus: true
-  max: true
-  business: true
-  enterprise: true
-
-- name: Claude Opus 4.8 (fast mode) (preview)
-  pro: false
-  pro_plus: true
-  max: true
-  business: true
-  enterprise: true
-
-- name: Claude Opus 5
-  pro: false
-  pro_plus: true
-  max: true
-  business: true
-  enterprise: true
+  max: false
+  business: false
+  enterprise: false
 
 - name: Claude Opus 5.5
   pro: false
@@ -54,7 +40,7 @@
   business: true
   enterprise: true
 
-- name: Claude Fable 5
+- name: Claude Opus 5.6
   pro: false
   pro_plus: true
   max: true
@@ -96,15 +82,8 @@
   business: true
   enterprise: true
 
-- name: Gemini 3.8 Flash
+- name: Claude Sonnet 5.6
   pro: true
-  pro_plus: true
-  max: true
-  business: true
-  enterprise: true
-
-- name: Gemini 4 Argon
-  pro: false
   pro_plus: true
   max: true
   business: true
@@ -119,6 +98,20 @@
 
 - name: Gemini 4 Hydrogen
   pro: true
+  pro_plus: true
+  max: true
+  business: true
+  enterprise: true
+
+- name: Gemini Helium
+  pro: true
+  pro_plus: true
+  max: true
+  business: true
+  enterprise: true
+
+- name: Gemini 4 Neon
+  pro: false
   pro_plus: true
   max: true
   business: true
@@ -147,13 +140,6 @@
 
 - name: GPT-5.6 Sol
   pro: false
-  pro_plus: true
-  max: true
-  business: true
-  enterprise: true
-
-- name: GPT-5.6 Terra
-  pro: true
   pro_plus: true
   max: true
   business: true
@@ -194,14 +180,28 @@
   business: true
   enterprise: true
 
-- name: Grok 4.5
-  pro: true
+- name: GPT-6.2 Astra
+  pro: false
   pro_plus: true
   max: true
   business: true
   enterprise: true
 
-- name: Grok 4.6
+- name: GPT-6.2 Sol
+  pro: false
+  pro_plus: true
+  max: true
+  business: true
+  enterprise: true
+
+- name: GPT-6.3 Astra
+  pro: false
+  pro_plus: true
+  max: true
+  business: true
+  enterprise: true
+
+- name: Grok 4.5
   pro: true
   pro_plus: true
   max: true
@@ -215,14 +215,21 @@
   business: true
   enterprise: true
 
-- name: Kimi K3
+- name: Kimi K3.1 Pro
   pro: true
   pro_plus: true
   max: true
   business: true
   enterprise: true
 
-- name: MAI-Code-1.1-Flash
+- name: MAI Code 2
+  pro: true
+  pro_plus: true
+  max: true
+  business: true
+  enterprise: true
+
+- name: MAI Code 2 Flash
   pro: true
   pro_plus: true
   max: true

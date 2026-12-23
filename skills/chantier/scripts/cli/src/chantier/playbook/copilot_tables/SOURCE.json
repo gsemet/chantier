@@ -1,7 +1,7 @@
 {
   "repository": "github/docs",
-  "commit": "84bdf4c88dcbd2402b0a2b3ab537c5a104e23a6a",
-  "date": "2026-11-16",
+  "commit": "19518d61cd9b66f1654e052253a17553a1b9b1f1",
+  "date": "2026-12-23",
   "files": {
     "model-supported-clients.yml": "data/tables/copilot/model-supported-clients.yml",
     "auto-model-selection.yml": "data/tables/copilot/auto-model-selection.yml",

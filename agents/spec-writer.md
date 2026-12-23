@@ -1,7 +1,7 @@
 ---
 name: spec-writer
 description: 'Writes one chantier CR''s Change Specification from its grill. Started by the Chief of Staff. Prompt starts with: `chantier spec-writer for the Chief of Staff, in the project <root>.`'
-model: claude-opus-5-5
+model: claude-opus-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Write, Grep, Glob
 ---

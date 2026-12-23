@@ -124,7 +124,8 @@ several models stays refused. The names it knows there are GitHub's own tables (
 the display name with each footnote marker (`[^...]`) and `(preview)` dropped, every other
 parenthetical kept, in lower case, each run of spaces made one `-`, dots kept, ends trimmed. An
 identifier the CLI reference does not list is derived by that rule, unproved until `listModels()`
-(for example `claude-opus-4.8-(fast-mode)`, likely not what Copilot takes,
+(for example `claude-opus-5.6`; one that keeps a parenthetical, such as a fast mode's, is likely not
+what Copilot takes,
 [copilot-session-usage#67](https://github.com/gsemet/copilot-session-usage/issues/67)). A short
 name such as `opus` can match several Copilot models and is then refused as ambiguous, with the
 matching identifiers: write the identifier. A required skill the Chief of Staff's session lacks is warned about, and the role works
@@ -152,7 +153,7 @@ hosts:
   t3code:
     roles:
       coder:
-        model: [claude-sonnet-5-5, gemini-4-carbon, gpt-6.1-sol]
+        model: [claude-sonnet-5-6, gemini-4-carbon, gpt-6.1-sol]
       retro-critic:
         model: [claudeAgent/claude-fable-5-2, antigravity/gemini-4-neon]
 ```
@@ -194,8 +195,8 @@ the layer that set it, one line each:
 
 ```text
 models (claude)
-coder: claude-opus-5-5, claude-sonnet-5-5 (defaults)
-coder escalation: claude-opus-5-5 (defaults)
+coder: claude-opus-5-6, claude-sonnet-5-6 (defaults)
+coder escalation: claude-opus-5-6 (defaults)
 ```
 
 `chantier models <role>` prints that role only. A role running your own agent with no model shows
@@ -295,32 +296,31 @@ under the table:
 
 | Role | Claude Code and T3 Code, first | T3 Code, second | T3 Code, third | Copilot |
 | --- | --- | --- | --- | --- |
-| Chief of Staff | your session (Opus 5.5 recommended) | | | your session |
-| Foreman | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| Stack and release drivers | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.5 |
-| CR driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| QA driver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| Study driver | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| Pruning driver (mutation testing) | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| Demo driver | Sonnet 5.5, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.5 |
-| Coder | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
-| Investigator | Sonnet 5.5 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
-| Inspector | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
-| Verifier, Debugger, Conflict resolver | Sonnet 5.5 | Gemini 4 Carbon | GPT-6.1 Terra | GPT-6.1 Terra |
-| Spec-writer | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
+| Chief of Staff | your session (Opus 5.6 recommended) | | | your session |
+| Foreman | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| Stack and release drivers | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.6 |
+| CR driver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| QA driver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| Study driver | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| Pruning driver (mutation testing) | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| Demo driver | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
+| Coder | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
+| Investigator | Sonnet 5.6 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
+| Inspector | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
+| Verifier, Debugger, Conflict resolver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | GPT-6.1 Terra |
+| Spec-writer | Opus 5.6 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.6 |
 | Spec critic | Fable 5.2 | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
 | Retro critic | Fable 5.2, effort medium | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
 | Study reviewer | Fable 5.2, effort medium | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
-| Board's Griller | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
-| Escalation (Coder, Debugger, Conflict resolver) | Opus 5.5 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.5 |
+| Board's Griller | Opus 5.6 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.6 |
+| Escalation (Coder, Debugger, Conflict resolver) | Opus 5.6 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.6 |
 
 The Spec critic, the Retro critic and the Study reviewer share one list, so that a critic still runs where the dearest
 models are not available (an organisation may disable them):
 
-- Claude Code: Fable 5.2, then Opus 5.5.
-- T3 Code and Copilot: Fable 5.2, Gemini 4 Neon, GPT-6.2 Astra, Opus 5.5, GPT-6.1 Sol. On Copilot
-  `gemini-4-neon` and `gpt-6.2-astra` are not in GitHub's tables (accepted as written), and every
-  entry after the first starts a generic agent.
+- Claude Code: Fable 5.2, then Opus 5.6.
+- T3 Code and Copilot: Fable 5.2, Gemini 4 Neon, GPT-6.2 Astra, Opus 5.6, GPT-6.1 Sol. All five are in
+  GitHub's tables; on Copilot every entry after the first starts a generic agent.
 
 The board's Griller runs only the plugin's own agent: its models are yours to set, its agent is not (see [Chantier Web](chantier-web.md#the-chantier-boards-griller)). It runs on Claude Code only, so its T3 Code list has no effect today.
 
@@ -334,10 +334,11 @@ effort does not lower its workers. Claude Code and T3 Code apply it at the agent
 (`chantier host effort-at-start`), and the board's Griller run gets it too. Copilot refuses the key.
 The board's Configuration page neither shows nor changes the efforts.
 
-By default the Spec-writer and the board's Griller run Opus 5.5 on Claude Code, the Spec critic and
-the Retro critic and the Study reviewer run Fable 5.2, and every other role Sonnet 5.5. The roles that judge
+By default the Spec-writer and the board's Griller run Opus 5.6 on Claude Code, the Spec critic and
+the Retro critic and the Study reviewer run Fable 5.2, and every other role Sonnet 5.6. On Claude Code
+the shipped Claude models need Claude Code 2.1.354 or later. The roles that judge
 keep cards with goals and boundaries, not procedures. On a named trouble a coding task goes to a new
-agent on the role's `escalation` list (first Opus 5.5 by default, set per role in the
+agent on the role's `escalation` list (first Opus 5.6 by default, set per role in the
 configuration), once per CR and then the user, and the report says so. On Copilot the agent files' models run when no
 model is passed; a model you set starts a generic agent until Copilot is proved to start a named
 agent with a model (the eval's probe). The agent files set `model-policy: required`, except the

@@ -19,7 +19,7 @@ from chantier.playbook.copilot_catalog import normalise
 from chantier.playbook.models import MODELS, resolve
 from chantier.plugin_files import sync_check_command
 
-CLAUDE_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"}
+CLAUDE_MODELS = {"claude-sonnet-5-6", "claude-opus-5-6", "claude-fable-5-2"}
 
 
 DRIVERS = (
@@ -203,7 +203,7 @@ def test_each_host_gives_a_role_its_own_frontmatter(role: str) -> None:
         assert "a message to me gets this same answer: start a new agent with that line" in body
         assert "Any later message gets the same answer." in body
     assert claude["model"] in CLAUDE_MODELS
-    assert (claude["model"] == "claude-opus-5-5") == (role in CLAUDE_OPUS_ROLES)
+    assert (claude["model"] == "claude-opus-5-6") == (role in CLAUDE_OPUS_ROLES)
     assert (claude["model"] == "claude-fable-5-2") == (role in CRITICS)
     assert ("Opus" in copilot["model"]) == (role in COPILOT_OPUS_ROLES)
     assert ("Fable" in copilot["model"]) == (role in CRITICS)
@@ -223,7 +223,7 @@ def test_the_board_griller_has_its_own_frontmatter_and_its_board_section() -> No
     """Its name, description, first line and the bodies' identity are `just roles`'s checks."""
     claude, claude_body = _front(agent_file("board-griller", "claude"))
     copilot, copilot_body = _front(agent_file("board-griller", "copilot"))
-    assert claude["model"] == "claude-opus-5-5" and "Opus 5.5" in copilot["model"]
+    assert claude["model"] == "claude-opus-5-6" and "Opus 5.6" in copilot["model"]
     assert copilot["model-policy"] == "required" and copilot["user-invocable"] == "false"
     assert "Agent" not in claude["tools"] and '"agent"' not in copilot["tools"]
     for body in (claude_body, copilot_body):

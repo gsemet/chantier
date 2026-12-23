@@ -1,7 +1,7 @@
 ---
 name: study-driver
 description: 'Answers one chantier study CR''s question with throwaway prototypes in its own worktree and hands back a report; opens a PR only when its specification asks for one. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 300000
 tools: Agent, Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop
 background: true

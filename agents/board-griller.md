@@ -1,7 +1,7 @@
 ---
 name: board-griller
 description: 'Grills one chantier CR from Chantier Web, headless. Started only by the Chantier Board, never as a subagent. Prompt starts with: `chantier board-griller for the board, in the project <root>.`'
-model: claude-opus-5-5
+model: claude-opus-5-6
 tools: Bash, PowerShell, Read, Write, Edit, Grep, Glob
 ---
 # chantier-agent: 0.19.0

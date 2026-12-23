@@ -233,11 +233,11 @@ the same verdict. The next batch uses the new team; a running batch keeps its ag
 models again at each start. To choose the models and their order by questions in the chat instead of
 editing the file, type `/chantier:configure` ([the role's list](agents-and-models.md#the-roles-list)).
 
-By default the spec-writer runs on Opus 5.5 (what a specification must say), the spec critic and the retro critic on Fable 5.2 (Opus 5.5 where Fable is not available), and the Foreman, every
-driver and the workers on Sonnet 5.5; run your own session (the Chief of Staff) on Opus 5.5. On a
+By default the spec-writer runs on Opus 5.6 (what a specification must say), the spec critic and the retro critic on Fable 5.2 (Opus 5.6 where Fable is not available), and the Foreman, every
+driver and the workers on Sonnet 5.6; run your own session (the Chief of Staff) on Opus 5.6. On a
 named trouble (a CR blocked twice, the rounds used up with the Inspector still asking for fixes, a
 red check nobody could explain, a conflict nobody could settle, a restack that failed) the task goes
-to a new agent on the role's escalation models (Opus 5.5 first by default), once per CR and then the user,
+to a new agent on the role's escalation models (Opus 5.6 first by default), once per CR and then the user,
 and the report says so.
 
 None of them needs a 1M-token context. The plugin's Drivers compact at the shipped

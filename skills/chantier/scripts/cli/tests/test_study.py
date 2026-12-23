@@ -322,7 +322,7 @@ def test_a_study_with_a_pr_starts_its_inspector_and_verifier_as_a_change_does(
         assert chantier("take", cr, "--epoch", 1)[0] == 0
     words = []
     if host_name == "t3code":  # the one host where `brief` takes what the host offers
-        words = [*offered("p/claude-sonnet-5-5"), "--provider", "p"]
+        words = [*offered("p/claude-sonnet-5-6"), "--provider", "p"]
     for role in ("inspector", "verifier"):
         asking, change = (block(chantier, role, cr, *words) for cr in ids)
         assert asking == change and any(ln.startswith("model: ") for ln in asking), asking
@@ -356,5 +356,5 @@ def test_on_t3code_the_users_pick_for_a_studys_review_is_the_start_blocks_model(
 ) -> None:
     host(monkeypatch, "t3code")
     folder = study(repo, chantier, "Look into it")
-    held = block(chantier, "study-reviewer", str(folder), *offered("p/claude-opus-5-5"))
-    assert any(ln.startswith("model: p/claude-opus-5-5 skipped=") for ln in held), held
+    held = block(chantier, "study-reviewer", str(folder), *offered("p/claude-opus-5-6"))
+    assert any(ln.startswith("model: p/claude-opus-5-6 skipped=") for ln in held), held

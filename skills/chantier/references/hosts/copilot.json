@@ -451,7 +451,7 @@
         "foreman"
       ],
       "means": [
-        "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.5, Opus 5.5 or Fable 5.2); it runs when no model is passed.",
+        "Each plugin agent's file names its model (Luna, Sol, Terra, Sonnet 5.6, Opus 5.6 or Fable 5.2); it runs when no model is passed.",
         "A role's ordered list: `hosts.<host>.roles.<role>.model` (`foreman` too, which has no file), else the defaults'; `model-policy: required` but coder's.",
         "An escalated role (`coder`, `debugger`, `conflict-resolver`) starts as a generic agent on its model, printed `(generic)`.",
         "`skills/chantier/scripts/cli/src/chantier/playbook/copilot-models.json` (plugin root) names the known ids; your list may name another."

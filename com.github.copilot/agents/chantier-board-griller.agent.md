@@ -1,7 +1,7 @@
 ---
 name: chantier-board-griller
 description: 'Grills one chantier CR from Chantier Web, headless. Started only by the Chantier Board, never as a subagent. Prompt starts with: `chantier board-griller for the board, in the project <root>.`'
-model: [Claude Opus 5.5, claude-opus-5.5]
+model: [Claude Opus 5.6, claude-opus-5.6]
 model-policy: required
 tools: ["execute", "read", "edit", "search"]
 strict-tools-list: true

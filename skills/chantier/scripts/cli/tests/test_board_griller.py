@@ -100,8 +100,8 @@ def on_surface(surface: Surface, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 @pytest.mark.parametrize(
     ("host", "yaml", "outcome"),
     [
-        ("claude", "", (None, "claude-opus-5-5")),
-        ("claude", "model: claude-sonnet-5-5\n", (None, "claude-sonnet-5-5")),
+        ("claude", "", (None, "claude-opus-5-6")),
+        ("claude", "model: claude-sonnet-5-6\n", (None, "claude-sonnet-5-6")),
         (
             "claude",
             "agent: my-own\n",
@@ -209,7 +209,7 @@ def _run_of(w: World) -> gh.Run:
     return griller._run_of(start, "the-id", True)
 
 
-@pytest.mark.parametrize(("model", "effort"), [("", ""), ("claude-sonnet-5-5", "low")])
+@pytest.mark.parametrize(("model", "effort"), [("", ""), ("claude-sonnet-5-6", "low")])
 def test_the_command_line_holds_the_four_shapes_the_model_and_a_clean_environment(
     in_project: World, model: str, effort: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -221,7 +221,7 @@ def test_the_command_line_holds_the_four_shapes_the_model_and_a_clean_environmen
     argv = gh._claude(run, "claude")
     got = [argv[i + 1] for i, word in enumerate(argv) if word == "--effort"]
     assert got == ([effort] if effort else [])  # none set: no flag
-    assert argv[argv.index("--model") + 1] == (model or "claude-opus-5-5")
+    assert argv[argv.index("--model") + 1] == (model or "claude-opus-5-6")
     assert argv[argv.index("--agent") + 1] == "chantier:board-griller"
     assert "--session-id" in argv and "--resume" not in argv
     assert argv[argv.index("--plugin-dir") + 1] == str(run.plugin_root) == str(PLUGIN_ROOT)

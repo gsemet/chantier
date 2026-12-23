@@ -1,7 +1,7 @@
 ---
 name: demo-driver
 description: 'Prepares the visit of what a stack or a batch delivers: the environment on the right commit and the visit file the Chief of Staff guides from; writes no code. Started by the Chief of Staff. Prompt starts with: `chantier demo-driver for the Chief of Staff, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Write, Grep, Glob, TaskStop
 ---

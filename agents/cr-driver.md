@@ -1,7 +1,7 @@
 ---
 name: cr-driver
 description: 'Drives one chantier change request through rounds, ship, CI and hand-back, updating its branch by rebase only. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier cr-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 300000
 tools: Agent, Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop
 background: true

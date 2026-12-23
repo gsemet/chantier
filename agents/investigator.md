@@ -1,7 +1,7 @@
 ---
 name: investigator
 description: 'Maps the code a chantier CR touches before its first round; read-only. Started by a Driver. Prompt starts with: `chantier investigator for <cr> "<title>" of batch <batch>, in the project <root>.`'
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 autoCompactWindow: 200000
 tools: Bash, PowerShell, Read, Write, Grep, Glob
 ---
