@@ -9,12 +9,14 @@ verifier's description pass, the checked description (`pr-body.checked-<n>.md`),
 block (`brief_once.py`), and `brief verifier` takes `--pass normal|matrix|description|image`. The
 roles it knows are
 data, read from `roles.yaml` (`roles_data`); the facts come from the builders `take`,
-`take stack`, `order qa` and `handoff` use."""
+`take stack`, `order qa` and `handoff` use. With no `--project`, it warns on stderr when the
+project's instructions declare a planning surface (`declared_surface.py`)."""
 
 from __future__ import annotations
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,6 +32,7 @@ from chantier.commands.brief_points import CRITIC, check_points_word, points_sec
 from chantier.commands.brief_start import own_contract, start_block
 from chantier.commands.carry import head_base
 from chantier.commands.crs import batch_cr, cr_worktree
+from chantier.commands.declared_surface import surface_warning
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.orders import qa_block, qa_default_branch
@@ -316,6 +319,14 @@ def _facts(
     return Facts(lines, fill), batch, host, None
 
 
+def _warn_surface(repo: Repo, role: str, unit: str | None) -> None:
+    """On stderr only: the parent copies stdout as the agent's prompt."""
+    said = f'"{unit}"' if unit and " " in unit else unit
+    command = " ".join(filter(None, ("brief", role, said)))
+    if warned := surface_warning(repo, command):
+        print(f"warning: {warned}", file=sys.stderr)
+
+
 def brief(args: argparse.Namespace) -> list[str]:
     role = _role(args.role)
     _check_words(role, args)
@@ -323,6 +334,7 @@ def brief(args: argparse.Namespace) -> list[str]:
     check_words(role, args)
     check_pass_args(role.name, args)
     repo = Repo.find(readonly=True)
+    _warn_surface(repo, role.name, args.unit)
     card, floor = card_files(role, args.cards)
     card_text, floor_text = read_text(card), read_text(floor)
     facts, batch, host, folder = _facts(repo, role, args)

@@ -63,9 +63,20 @@ The project's `AGENTS.md` may hold one optional line in its `chantier` section:
 - planning: https://github.com/<you>/<surface>, projects/<name>
 ```
 
-The Chief of Staff reads it, the CLI does not. A session started in the project that finds it
-says "this project plans in the surface at …; start the session there" and plans nothing in the
-project. You write the line.
+The Chief of Staff reads it: a session started in the project that finds it, with no checkout of
+the surface, says "this project plans in the surface at …" and plans nothing in the project. You
+write the line.
+
+The CLI reads it too, in this form only (a URL, then `projects/<name>`), when a command is run
+without `--project`:
+
+- `open` refuses when the project's own `.agents/changes/` is empty (no CR folder, no trace of a
+  batch), and writes nothing. A planning folder that holds something is used as before.
+- `preflight` adds a `P6 warn` line and `brief` a `warning:` on stderr; neither changes its result.
+
+Each of them prints the `--project` to pass, when a clone of the surface lies beside the main
+checkout (same `origin`, https or ssh). Nothing is fetched or cloned, and the CLI never switches
+to the surface by itself.
 
 ## What stays local, what is pushed
 

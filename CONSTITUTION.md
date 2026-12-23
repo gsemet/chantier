@@ -31,6 +31,7 @@ or runs, read its section. A new exception is written here, not in `AGENTS.md`.
   - `conflicts`
   - `next`
   - `brief`
+  - `open`, `preflight`, `brief`: a declared planning surface
   - `models`
   - `host`
   - `issues`
@@ -435,7 +436,20 @@ by its number in the stages and in `5-archives/`, whose folders carry a date pre
 `work/demo` as the output folder, which `brief` does not create. The same file's `gone:` mapping
 names a role that was renamed: a `chantier.yaml` still setting the old name loads, the entry ignored,
 with one `config warning:` line naming the new role (the file is never rewritten); built on the user's answer simplify-cards-Q22 (F1, F10, F19) and the
-measured start readings (a Driver 44 KB, the Foreman 144 KB).
+measured start readings (a Driver 44 KB, the Foreman 144 KB). With no `--project`, it also prints
+`warning:` on stderr when the project's instructions declare a planning surface
+([below](#open-preflight-brief-a-declared-planning-surface)); stdout and the brief file are the
+same with or without it.
+
+### `open`, `preflight`, `brief`: a declared planning surface
+
+Run without `--project` on a project found in-project, the three commands read the `planning:`
+entry of the `## chantier` section of the project's instructions and, when it declares a surface,
+the `origin` of the folders beside the main checkout that hold `projects/<name>/`: read-only, with
+no network, no fetch, no clone and no forge call. `open` refuses on an empty in-project planning
+folder and writes nothing; `preflight` (`P6 warn`) and `brief` (stderr) only warn; none switches
+to the surface by itself. Built on a real mistake of 2026-12-21 (a batch opened in a repository
+whose instructions named a surface), with no measured cost (CR-659).
 
 ### `models`
 
