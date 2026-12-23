@@ -10,6 +10,7 @@ from pathlib import Path
 from chantier import __version__
 from chantier.autosync.site import GUIDELINES
 from chantier.commands.allow_samples import CAPABILITIES
+from chantier.commands.declared_surface import surface_warning
 from chantier.commands.permissions import SETTINGS_SHOWN, commands_not_allowed
 from chantier.commands.plansync_line import entry as plansync_entry
 from chantier.commands.plansync_line import line as plansync_line
@@ -149,6 +150,8 @@ def _check_checkout(r: _Report, repo: Repo) -> None:
         "not a linked worktree",
         repo.linked_text(here, top),
     )
+    if warned := surface_warning(repo, "preflight"):
+        r.lines.append(f"P6 warn {warned}")
 
 
 def _check_instructions(r: _Report, repo: Repo) -> None:

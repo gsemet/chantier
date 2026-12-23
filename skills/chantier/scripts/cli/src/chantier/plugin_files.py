@@ -145,6 +145,27 @@ def project_instructions(repo: Repo) -> Path | None:
     return next((repo.root / name for name in INSTRUCTIONS if (repo.root / name).is_file()), None)
 
 
+def section_entries(instructions: Path) -> list[tuple[str, str]]:
+    """The `- name: …` entries of the `## chantier` section of an instructions file, in their
+    order, each as `(name, text)`, wrapped lines joined."""
+    text = instructions.read_text(encoding="utf-8-sig", errors="replace")
+    section = CHANTIER_SECTION.search(text)
+    if section is None:
+        return []
+    entries: list[tuple[str, str]] = []
+    open_entry = False
+    for line in section[1].splitlines():
+        if m := SECTION_ENTRY.match(line):
+            entries.append((m[1], m[2].strip()))
+            open_entry = True
+        elif open_entry and line[:1].isspace() and line.strip():
+            name, said = entries[-1]
+            entries[-1] = (name, f"{said} {line.strip()}".strip())
+        elif line.strip():
+            open_entry = False
+    return entries
+
+
 def review_steps(repo: Repo, host: str) -> list[str]:
     """The extra review steps of the `chantier` section of the project's instructions, in their
     order, each as `<name>: <what the section says>`, wrapped lines joined: every `- name: …`
@@ -152,21 +173,8 @@ def review_steps(repo: Repo, host: str) -> list[str]:
     found = project_instructions(repo)
     if found is None:
         return []
-    section = CHANTIER_SECTION.search(found.read_text(encoding="utf-8-sig", errors="replace"))
-    if section is None:
-        return []
-    entries: list[list[str]] = []
-    open_entry = False
-    for line in section[1].splitlines():
-        if m := SECTION_ENTRY.match(line):
-            entries.append([m[1], m[2].strip()])
-            open_entry = True
-        elif open_entry and line[:1].isspace() and line.strip():
-            entries[-1][1] = f"{entries[-1][1]} {line.strip()}".strip()
-        elif line.strip():
-            open_entry = False
     others = {*SECTION_POINTERS, *plugin_roles(host)}
-    return [f"{name}: {text}" for name, text in entries if name not in others]
+    return [f"{name}: {text}" for name, text in section_entries(found) if name not in others]
 
 
 def surface_instructions(repo: Repo) -> Path | None:

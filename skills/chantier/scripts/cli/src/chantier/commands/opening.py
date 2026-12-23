@@ -9,6 +9,7 @@ from typing import Any
 
 from chantier.commands.closing import record_born_paused
 from chantier.commands.crs import grant_line
+from chantier.commands.declared_surface import refuse_declared_surface
 from chantier.commands.joining import check_joins, join_cr
 from chantier.commands.opening_record import (
     instruction_files,
@@ -308,7 +309,9 @@ def _freeze_rules(data: Any, team: Any, timing: Any) -> None:
 
 
 def open_batch(args: argparse.Namespace) -> list[str]:
-    repo = Repo.find()
+    repo = Repo.find(readonly=True)
+    refuse_declared_surface(repo)  # before anything is read or written
+    repo.ensure_gitignore()
     host = detect_host()
     team, timing, limits = _read_configuration(repo, host)  # before any folder moves
     where = _slots_from(args, limits)
