@@ -243,7 +243,7 @@ and the report says so.
 None of them needs a 1M-token context. The plugin's Drivers compact at the shipped
 `context.autocompact`, 300,000 tokens, and the other agents at 200,000 (`autoCompactWindow` in
 their files); a Driver past `context.maximum` (400,000) hands back `blocked context`. Both settings
-are in `chantier.yaml` and on the board's Limits tab, and `playbook --context` lists them; on
+are in `chantier.yaml` and on the board's Configuration page, and `playbook --context` lists them; on
 Claude Code the autocompact acts only through your own Driver agent's file (see
 [the Drivers' context limits](agents-and-models.md#the-drivers-context-limits)). The Foreman is a session of its own, whose context window
 chantier cannot configure (its model and effort it does: `hosts.<host>.roles.foreman`): to keep it lean too, set the window in your user settings, `~/.claude/settings.json`

@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.playbook import config, lists
-from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START, resolve
+from chantier.playbook.models import HOST_NAMES, NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node
 
 
@@ -117,14 +117,14 @@ def row(
     if held is None:
         models = lists.default_list(defaults, host, role, "escalation")
     else:
-        found = (resolve(host, str(item.value))[0] for item in lists.items(held))
-        models = [m for m in found if m]
+        models = lists.held_models(host, held)
     model = models[0] if models else None
     generic = not NAMED_AGENT_MODEL_AT_START[host]
+    shown = [{k: v for k, v in lists.entry(m).items() if k != "start"} for m in models]
     return {
         "allowed": True,
-        "effective": {"id": model.id, "name": model.name} if model else None,
-        "list": [{"id": m.id, "name": m.name} for m in models],
+        "effective": shown[0] if shown else None,
+        "list": shown,
         "layer": (held.layer if held is not None else "defaults") if model else None,
         "applies": not (generic and node is not None and "agent" in node.value),
         "start": "generic" if generic else "named",

@@ -1,5 +1,5 @@
 """The board's Configuration routes: the view of the configuration and the change of a role's
-`agent`, `model` or `escalation`, or of the limits, in the planning
+`agent`, `model`, `escalation` or `effort`, or of the limits, in the planning
 surface's project file. The reading, the checks and the writing are the CLI's (`playbook/edit.py`);
 this module only routes to them and adds the journals' lines: the board's own, and, for each key
 whose effective value changed, one `config@1` line in the forge journal (a signal the watcher and
@@ -23,7 +23,7 @@ from chantier.playbook.edit_write import SURFACE_CHANGES
 from chantier.playbook.limits_check import LIMIT_KEYS
 
 APPLIES = "applies at the next batch"  # an agent
-STARTS_APPLIES = "applies at the next start"  # a model or an escalation
+STARTS_APPLIES = "applies at the next start"  # a model, an escalation or an effort
 CONTEXT_APPLIES = "applies from each Driver's next take"
 
 
@@ -31,8 +31,8 @@ def _applies(changes: list[dict[str, Any]]) -> list[str]:
     """When the roles' changes of a save apply; with both kinds, each line names its own."""
     keys = {c["key"] for c in changes if "role" in c}
     found = []
-    if keys - {"agent"}:
-        found.append(("model", STARTS_APPLIES))
+    if others := keys - {"agent"}:
+        found.append(("effort" if others == {"effort"} else "model", STARTS_APPLIES))
     if "agent" in keys:
         found.append(("agent", APPLIES))
     return [f"{kind}: {line}" for kind, line in found] if len(found) > 1 else [f[1] for f in found]
@@ -91,16 +91,17 @@ def _limit_line(key: str, old: Any, new: Any, batch: tuple[str, int] | None) -> 
 
 
 def _printable(value: Any) -> Any:
-    """A model's `{id, name}` is written as its id (its name without one), a text as it is."""
+    """A model's `{id, name}` is written as its `newest-` alias, else its id (its name without
+    one), a text as it is."""
     if isinstance(value, dict):
-        return value.get("id") or value.get("name")
+        return value.get("alias") or value.get("id") or value.get("name")
     return value
 
 
 def _held(view: dict[str, Any], change: dict[str, Any]) -> Any:
-    """The effective value the view shows for a change's key (a role's `agent`, `model` or
-    `escalation`, or a limit), printable, a list of several joined by ", "; None when nothing
-    applies."""
+    """The effective value the view shows for a change's key (a role's `agent`, `model`,
+    `escalation` or `effort`, or a limit), printable, a list of several joined by ", "; None when
+    nothing applies."""
     if change["key"] in SURFACE_CHANGES:
         return view["surface"][change["key"].partition(".")[2]]["effective"]
     if "host" not in change:

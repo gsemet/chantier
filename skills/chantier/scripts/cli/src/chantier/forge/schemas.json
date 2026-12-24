@@ -398,6 +398,57 @@
     "title": "Msg1",
     "type": "object"
   },
+  "newest@1": {
+    "additionalProperties": false,
+    "properties": {
+      "family": {
+        "title": "Family",
+        "type": "string"
+      },
+      "generic": {
+        "title": "Generic",
+        "type": "boolean"
+      },
+      "host": {
+        "title": "Host",
+        "type": "string"
+      },
+      "new": {
+        "title": "New",
+        "type": "string"
+      },
+      "old": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Old"
+      },
+      "role": {
+        "title": "Role",
+        "type": "string"
+      },
+      "wakes": {
+        "title": "Wakes",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "host",
+      "family",
+      "old",
+      "new",
+      "role",
+      "generic",
+      "wakes"
+    ],
+    "title": "Newest1",
+    "type": "object"
+  },
   "pr-conflicting@1": {
     "additionalProperties": false,
     "properties": {

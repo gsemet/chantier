@@ -1,12 +1,13 @@
 // The one card of the board, the only module that writes the class `card` and the `card-*` classes
 // (DESIGN.md). Pure: `card(parts)` returns the markup, every page builds its cards with it.
-//   as        'div' (default), 'section' or 'a' (with `href`: it opens in a new tab)
+//   as        'div' (default), 'section', 'button' or 'a' (with `href`: it opens in a new tab)
 //   classes   page hooks (`pi`, `node`...), `attrs`: markup of attributes (opener, drag, data-*)
 //   variants  names of card.css variants: sel, pick-up, picked, drag, pending, dim, highlight,
 //             draft, flush, compact, clamp, paper (the Batch time card), lite (the Batch graph's:
 //             on a phone its priority chip and its band go, but the band's foot), tiny (the Batch
 //             Kanban's very small card, `components/card-tiny.css`), lines (the title takes two lines
-//             at most), dag (the Batch DAG's small card, `components/card-dag.css`)
+//             at most), dag (the Batch DAG's small card, `components/card-dag.css`), role (the
+//             Configuration page's role card: with `lead`, a step with no model, or `focus`, its editor open)
 //   priority  a bucket or a batch folder: its chip is first in the top row; `picked` puts the check mark after it
 //   top       the rest of the top row; `title` (in a `heading` tag when it is one), `labels`,
 //             `desc` (shown when given, even empty), `body` (a free block)
@@ -16,7 +17,7 @@ import { html, raw, textOf } from '../core/dom.js';
 import { icon } from './icons.js';
 import { priorityChip } from './parts.js';
 
-const ELEMENTS = new Set(['div', 'section', 'a']);
+const ELEMENTS = new Set(['div', 'section', 'a', 'button']);
 const TITLES = new Set(['div', 'h2', 'h3']);
 const given = (markup) => textOf(markup) !== '';
 
@@ -53,7 +54,12 @@ export function card(parts = {}) {
   const names = ['card', ...variants.filter(Boolean).map((v) => `card-${v}`), classes]
     .filter(Boolean)
     .join(' ');
-  const link = as === 'a' ? html` href="${href}" target="_blank" rel="noopener"` : '';
+  const link =
+    as === 'a'
+      ? html` href="${href}" target="_blank" rel="noopener"`
+      : as === 'button'
+        ? html` type="button"`
+        : '';
   const text = desc === null ? '' : html`<div class="card-desc">${desc}</div>`;
   const block = given(body) ? html`<div class="card-body">${body}</div>` : '';
   const lite = variants.includes('lite');

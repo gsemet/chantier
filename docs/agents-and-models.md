@@ -111,7 +111,7 @@ Copilot `steering_wake` 4m, `cache_ttl` 5m, `ci_reruns` 1; T3 Code `steering_wak
 `ci_reruns` 1. A column's value beats the general one
 within a layer, and a stronger layer beats a weaker one, whatever the key. `chantier playbook`
 prints the result as `timing:` lines; a running batch keeps the timing it opened with. The
-[Chantier Web](chantier-web.md)'s Configuration page has a Timing tab for it.
+[Chantier Web](chantier-web.md)'s Configuration page shows it, for the host chosen, under Settings.
 
 The file's other keys are `prices`, `board` (where [Chantier Web](chantier-web.md) listens: `host`
 and `port`), `specifying` (`parallel`: the most CRs specified at once on the project, 4 by default), `batch` (`slots`: the slots `open` gives a batch when no `--slots` is given, 4 by default), `events` (`wake_every`: a session's watcher tells its events no sooner than this after its start or its last telling, 20 s by default), `ci` (`beside_gate: true`: a CR's CI runs while its local long gate runs; it spends CI
@@ -178,6 +178,22 @@ sessions (the Chief of Staff, a Griller) never switch.
 An escalation walks its own list. When none of it can start, that unit stops: chantier says which
 models failed and asks you.
 
+### `newest-<family>`
+
+An entry of a `model` or `escalation` list may name a family instead of a version: `newest-opus`,
+`newest-sonnet`, `newest-fable`, `newest-terra` and so on. It is kept as written and resolved each
+time the configuration is read to the family's newest model in the catalogue chantier ships, so a
+new release of chantier moves it with no edit of your file, and with no network. On Claude Code a
+family is `opus`, `sonnet`, `fable` or `haiku`, and Claude Code picks the version. `chantier models`
+and `playbook` print the entry with the model it is now.
+
+Writing it is your yes, by family, to the newer models it resolves to. When a start reads a newer
+model than the last one recorded, `brief` says so on stderr and records a `newest@1` line: the Chief
+of Staff tells you and acts on nothing, and the Configuration page shows it (not on Claude Code). A
+`newest-` entry that resolves to a model the same list already names is told by a warning. A version
+of chantier without this feature refuses `newest-` on Claude Code and Copilot, and takes it for a
+model's name on T3 Code: update every machine that reads the file first.
+
 ### When a change applies
 
 The lists and the efforts are read from your files at each start, so a change applies at the next
@@ -204,7 +220,7 @@ coder escalation: claude-opus-5-6 (defaults)
 `(its file's)`. An invalid configuration prints its problems and exits 2; a read writes nothing.
 
 `chantier models set <role> <model>… --host <host>` writes that role's whole list on that host,
-first choice first; `--escalation` writes its escalation list instead; `--reset` removes the key,
+first choice first, a `newest-<family>` entry kept as typed; `--escalation` writes its escalation list instead; `--reset` removes the key,
 so the weaker layers' list applies again. `--host` is always required. `--reset` is not the model
 `inherit`: `models set coder inherit --host t3code` writes `model: inherit` (the parent's model),
 which `--reset` would remove. No model is named `default`: the command refuses it and names
@@ -253,7 +269,7 @@ context:
   `blocked context` hand-back; the steering session stops nothing.
 
 Each is a whole number of 1 or more, set in any layer ([The layers](#the-layers)) or on the board's
-Limits tab, and `default` takes it back. `chantier playbook --context` lists both with their value
+Configuration page (Settings), and `default` takes it back. `chantier playbook --context` lists both with their value
 and source file, the Driver agents' windows and any warning; plain `chantier playbook` prints one
 `context:` line after `limits:`. A change applies from each Driver's next `take`: a Driver at work
 keeps the values its `take` recorded.
@@ -273,7 +289,7 @@ agent (its `agent:` key), whose file you set.
 | A host that measures but cannot compact (none today) | Nobody | - | `does not compact` | Yes, and the autocompact acts as the hand-back point |
 
 A setting that looks wrong is warned about, never refused, by `playbook --context`, plain
-`playbook`, `open` (after its `next:` line), the board's Limits tab and the reply to a save:
+`playbook`, `open` (after its `next:` line), the board's Configuration page and the reply to a save:
 
 - the autocompact is at or above the maximum (the maximum would end a Driver before its host
   compacts it);
@@ -344,7 +360,7 @@ Researcher there; every other role keeps its host's default. The effort applies 
 start block prints each worker's effort, that default included, for the Driver to pass, so its own
 effort does not lower its workers. Claude Code and T3 Code apply it at the agent's start
 (`chantier host effort-at-start`), and the board's Griller run gets it too. Copilot refuses the key.
-The board's Configuration page neither shows nor changes the efforts.
+The board's Configuration page shows and changes the effort of each role.
 
 By default the Spec-writer, the board's Griller and a Researcher another session starts run Opus 5.6 on Claude Code, the Spec critic and
 the Retro critic and the Study reviewer run Fable 5.2, and every other role Sonnet 5.6. On Claude Code

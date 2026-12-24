@@ -22,7 +22,9 @@ def config_text(e: dict[str, Any]) -> str:
     new = "inherited" if e.get("new") is None else e.get("new")
     if key not in LIMITS:
         end = str(key).rpartition(".")[2]  # `fallback`: a key of old journal lines
-        when = "at the next start" if end in ("model", "escalation") else "at the next batch"
+        when = (
+            "at the next start" if end in ("model", "escalation", "effort") else "at the next batch"
+        )
         when = "from the next agent start" if end == "fallback" else when
         return (
             f"config changed on the board: {key} {old} -> {new}; applies {when}; "

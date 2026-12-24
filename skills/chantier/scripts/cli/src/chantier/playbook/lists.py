@@ -9,7 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START, Model, resolve
+from chantier.playbook.choice import same_as
+from chantier.playbook.models import (
+    NAMED_AGENT_MODEL_AT_START,
+    OPEN_MODEL_HOSTS,
+    Model,
+    resolve,
+)
 from chantier.playbook.yaml_subset import Node
 
 Lists = dict[str, dict[str, Any]]
@@ -63,7 +69,9 @@ def carrying(defaults: Node | None, host: str, key: str) -> list[str]:
 
 
 def entry(model: Model) -> dict[str, Any]:
-    return {"id": model.id, "name": model.name, "start": model.start}
+    """One model of a list, with its alias when the user wrote it by its family."""
+    held = {"id": model.id, "name": model.name, "start": model.start}
+    return held | ({"alias": model.alias} if model.alias else {})
 
 
 def with_modes(
@@ -102,4 +110,38 @@ def model_map(
             held = [entry(m) for m in shipped]
         named = role in agents or role in sessions
         out[role] = {"list": with_modes(held, host, first, named), **extra}
+    return out
+
+
+def _told_apart(host: str, ident: str) -> object:
+    """What makes two entries two models: where the choice reads two spellings of a version as
+    one, so does this."""
+    return same_as(ident) if host in OPEN_MODEL_HOSTS else ident
+
+
+def same_model(
+    host: str, held: list[dict[str, Any]], found: dict[str, Any]
+) -> dict[str, Any] | None:
+    """The entry of `held` that is the same model as `found`, if any."""
+    wanted = _told_apart(host, found["id"])
+    return next((m for m in held if _told_apart(host, m["id"]) == wanted), None)
+
+
+def newest_meets_pinned(one: dict[str, Any], other: dict[str, Any]) -> bool:
+    """Whether, of two entries that are one model, one is written `newest-<family>` and the other
+    is not."""
+    return ("alias" in one) != ("alias" in other)
+
+
+def held_models(host: str, node: Node) -> list[Model]:
+    """The models a user's `model` or `escalation` node holds, in order, as a start reads them: of
+    a `newest-` entry and a pinned one that are one model, the later is not read."""
+    out: list[Model] = []
+    for item in items(node):
+        found = resolve(host, str(item.value))[0]
+        if not found:
+            continue
+        held = same_model(host, [entry(m) for m in out], entry(found))
+        if not held or not newest_meets_pinned(held, entry(found)):
+            out.append(found)
     return out

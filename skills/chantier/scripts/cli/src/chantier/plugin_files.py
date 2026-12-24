@@ -18,7 +18,7 @@ from chantier.launch import (
     sync_check_line,
     sync_line,
 )
-from chantier.playbook import events, gone_warn, issues, layers, limits, timing
+from chantier.playbook import events, gone_warn, issues, layers, limits, newest_warn, timing
 from chantier.playbook.lists import Starts
 from chantier.skill_roles import chief_lines, role_descriptions, role_names, with_sessions
 
@@ -320,8 +320,9 @@ def read_playbook(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[st
 def config_warnings(repo: Repo) -> list[str]:
     """The warnings of the user's files that are no problem: an entry of a role the plugin no
     longer has (`gone` in roles.yaml) is ignored, with a line naming the file, the line and the
-    role that replaces it."""
-    return gone_warn.gone_warnings(repo, _by_host())
+    role that replaces it; so is, of a `newest-<family>` model and a pinned one that a release
+    made one, the later entry."""
+    return [*gone_warn.gone_warnings(repo, _by_host()), *newest_warn.newest_warnings(repo)]
 
 
 def read_timing(repo: Repo, host: str) -> tuple[dict[str, Any] | None, list[str]]:

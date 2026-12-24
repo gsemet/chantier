@@ -87,8 +87,6 @@ AUDIT_ONLY = {
     "dashboard-spending",
     "dashboard-all",
     "dashboard-all-spending",
-    "config-limits",
-    "config-timing",
     "costs-open",
     "batch-closed",
 }
@@ -463,12 +461,9 @@ def config(page: Page, url: str, size: str) -> None:
     page.wait_for_selector('.config[data-key="config"]')
     settle(page)
     if size == "pc":
-        # The page scrolls inside its pane: show the Copilot section (its table, with the rows a
-        # repository file overrides, and its open list of models with their plans), in a taller
-        # view.
+        # The page scrolls inside its pane: a taller view holds the flows of the team down to the
+        # editor of the focused role and the flows after it.
         page.set_viewport_size({"width": SIZES["pc"]["width"], "height": 1500})
-        page.locator("details.catalog").evaluate("el => { el.open = true; }")
-        page.locator("section.host").nth(1).evaluate("el => el.scrollIntoView({block: 'start'})")
         page.wait_for_timeout(300)
     shot(page, "config", size)
     if size == "pc":
@@ -559,17 +554,13 @@ def dashboard(project: str, name: str, spending: bool = False) -> Step:
     return step
 
 
-def config_tab(tab_id: str, name: str) -> Step:
-    """Configuration on one of its tabs (Models is the page `config`)."""
-
-    def step(page: Page, url: str, size: str) -> None:
-        goto(page, url, "config", "shop-api")
-        page.wait_for_selector('.config[data-key="config"]')
-        page.locator(f'[data-tab="{tab_id}"]').click()
-        settle(page)
-        shot(page, name, size)
-
-    return step
+def config_settings(page: Page, url: str, size: str) -> None:
+    """Configuration opened on its Settings (the page from its top is `config`)."""
+    goto(page, url, "config", "shop-api")
+    page.wait_for_selector('.config[data-key="config"]')
+    page.locator('[data-jump="settings"]').click()
+    settle(page)
+    shot(page, "config-settings", size)
 
 
 STEPS = {
@@ -589,6 +580,7 @@ STEPS = {
     "triage": simple("triage", "shop-api", "triage"),
     "costs": simple("costs", "mobile-app", "costs"),
     "config": config,
+    "config-settings": config_settings,
     "panel": panel,
     "editor": editor,
     "new": new_dialog,
@@ -603,8 +595,6 @@ STEPS = {
     "dashboard-spending": dashboard("shop-api", "dashboard-spending", True),
     "dashboard-all": dashboard("*", "dashboard-all"),
     "dashboard-all-spending": dashboard("*", "dashboard-all-spending", True),
-    "config-limits": config_tab("limits", "config-limits"),
-    "config-timing": config_tab("timing", "config-timing"),
     "costs-open": simple("costs", "shop-api", "costs-open", "[data-recompute]:not([disabled])"),
     "batch-closed": simple("batch&b=batch-01", "mobile-app", "batch-closed"),
 }

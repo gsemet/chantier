@@ -1,5 +1,5 @@
-"""The Configuration page's Timing and Limits tabs as `edit.config_view` gives them, and the
-context limits' warnings the Limits tab shows, and a host's empty `fallback` field."""
+"""The Configuration page's timing and limits as `edit.config_view` gives them, and the
+context limits' warnings the page shows, and a host's empty `fallback` field."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ TIMING_COLUMN_WORDS = {
 
 
 def timing_cell(setting: str, entry: dict[str, Any] | None) -> dict[str, Any]:
-    """A cell of the Timing tab: the value that applies, the layer (and file) behind it and
+    """A timing cell of the page: the value that applies, the layer (and file) behind it and
     whether it is the shipped default, or `not_used`."""
     if entry is None:
         return {"not_used": True}
@@ -57,7 +57,7 @@ def timing_view(user: list[layers.Layer], defaults: Node | None) -> dict[str, An
 
 
 def limits_view(user: list[layers.Layer], defaults: Node | None) -> dict[str, Any]:
-    """The Limits tab: for each limit its effective value (None when no layer sets it), the layer
+    """The page's limits: for each limit its effective value (None when no layer sets it), the layer
     and file behind it, the value each layer holds and the code repository's file when it sets or
     resets the key (the page writes only the surface project's file)."""
     repository = next((layer for layer in user if layer.label == "repository"), None)

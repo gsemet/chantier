@@ -369,7 +369,7 @@ trial settles the recommendation and records the cap.
 **The Drivers' window** (CR-548): the four Driver agent files (`cr-driver`, `stack-driver`,
 `release-driver`, `qa-driver`) carry `autoCompactWindow: 300000`, the shipped
 `context.autocompact`; a test keeps them equal. chantier writes no agent file: a value set in
-`chantier.yaml` or on the board's Limits tab reaches only a Driver run by the user's own agent,
+`chantier.yaml` or on the board's Configuration page reaches only a Driver run by the user's own agent,
 whose file the user sets ("On Claude Code this value acts only through your own Driver agent's
 file; the plugin's Drivers carry the shipped value."). `context.maximum` (400000 shipped) is the
 safety net: a Driver whose `context:` line ends `; maximum reached` hands back `blocked context`.

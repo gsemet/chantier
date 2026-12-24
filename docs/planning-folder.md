@@ -140,7 +140,7 @@ object, written by one function (`forge/journal.py`, `append`), under the projec
 | `v` | the line's version, 2 (0 and 1 still read) |
 | `seq` | 1 for the first line, then the highest readable `seq` plus one; a watcher's cursor counts it |
 | `t` | the time of the append |
-| `type` | `name@N`, the published type (`merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1`, `surface-slot@1`, `config@1`, `board@1`, `issue@1`, `issue-comment@1`, `msg@1`, `arrived@1` or `sync-*@1`), then the fields of that type |
+| `type` | `name@N`, the published type (`merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1`, `surface-slot@1`, `config@1`, `board@1`, `issue@1`, `issue-comment@1`, `msg@1`, `arrived@1`, `newest@1` or `sync-*@1`), then the fields of that type |
 | `source` | who wrote it: `forge` (the forge reader: the Chantier Board), `board` (its PRs page, Configuration page and backlog writes), `plansync` (the surface's planning sync), `cli` (`chantier msg`, and `file` and `triage`, which write `arrived@1`), `poller` (an outside poller, through `chantier journal add`) |
 | `audience` | whom it is for: one or more of `project`, `role:<name>`, `cr:<id>`, `session:<key>`, `user` |
 
@@ -151,7 +151,7 @@ Lines written before this build say `hub` for `forge` and `writer` for `plansync
 
 Every line is for `["project"]` except `msg@1`, which is for the batch's steering session
 (`session:<key>`, or `role:steering` when no steering session recorded its transcript): `merged@1` and `checks-red@1` by the forge reader or the
-board's PRs page, `pr-conflicting@1` and `wait-cleared@1` by the forge reader, `surface-slot@1` by a CLI command (a hand-back, or any change that frees a slot, in another project of the surface) and by the Configuration page (a raised `surface.slots`), `config@1` by the Configuration page, `board@1` by the backlog writes, `issue@1` by an outside poller, `issue-comment@1` by the forge reader, `arrived@1` by the planning sync (a pull) and by `file` and `triage` (another session), `sync-*@1` by the planning sync. The CLI
+board's PRs page, `pr-conflicting@1` and `wait-cleared@1` by the forge reader, `surface-slot@1` by a CLI command (a hand-back, or any change that frees a slot, in another project of the surface) and by the Configuration page (a raised `surface.slots`), `config@1` by the Configuration page, `newest@1` by `brief`, `board@1` by the backlog writes, `issue@1` by an outside poller, `issue-comment@1` by the forge reader, `arrived@1` by the planning sync (a pull) and by `file` and `triage` (another session), `sync-*@1` by the planning sync. The CLI
 checks an audience value's form, never what it names.
 
 | Type | Written by | Wakes a watcher |
@@ -162,6 +162,7 @@ checks an audience value's form, never what it names.
 | `wait-cleared@1` | the forge reader | yes |
 | `surface-slot@1` | a CLI command or the board's Configuration page, in the journal of the project a freed surface slot is reserved for | yes (the Foreman's watcher reads it) |
 | `config@1` | the board's Configuration page | yes |
+| `newest@1` | `brief`, when a `newest-<family>` entry starts on a newer model than the last one recorded for its host (none on Claude Code) | when `wakes`: true for a newer model, false for the first record of a family |
 | `board@1` | the board's backlog writes and its Griller's turns (action `grill`) | when `wakes`: true for `new`, `move`, `edit` and `running-batch` |
 | `arrived@1` | the planning sync (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Chief of Staff's) | yes |
 | `issue@1` | an outside poller, through `chantier journal add`, only for an issue a CR's `issue:` line names | when `wakes` (default true) |

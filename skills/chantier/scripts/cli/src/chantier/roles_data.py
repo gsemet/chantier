@@ -11,6 +11,7 @@ from typing import Any
 
 from chantier import plugin_files
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.playbook.models import WORKER_EFFORT
 
 KINDS = ("steering", "driver", "worker", "review-step", "critic")
 WRITES = ("none", "worktree", "cr-folder")
@@ -277,3 +278,10 @@ def role(name: str) -> Role | None:
 
 def names() -> tuple[str, ...]:
     return tuple(r.name for r in load_roles())
+
+
+def default_effort(role: str, host: str) -> str | None:
+    """The effort a role with none set starts with: the host's default for a role a Driver starts
+    (without one it would take the Driver's), else None, the host's own."""
+    started = next((r.started_by for r in load_roles() if r.name == role), ())
+    return WORKER_EFFORT.get(host) if "driver" in started else None

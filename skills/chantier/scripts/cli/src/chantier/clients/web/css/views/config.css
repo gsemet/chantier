@@ -1,11 +1,31 @@
-/* The Configuration view: one table per host, a note line for the banner and the refusals. */
+/* The Configuration view, one page: the jump links, the banner's notes, "Everywhere, replace", the
+   flows of role cards and the Save bar; its editor and settings have their own sheets. */
+.config .jumps {
+  display: flex;
+  gap: var(--space-off-6);
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.config .jump {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.config .jump:hover {
+  background: var(--hover);
+}
+
 .config .note {
   margin: var(--space-2) 0;
   color: var(--ink2);
 }
 
 .config .note.bad,
-.config .start.bad,
 .config .over {
   color: var(--bad-ink);
 }
@@ -15,130 +35,169 @@
 }
 
 .config .over,
-.config .eff,
-.config .cap {
-  color: var(--ink3);
-  font-size: var(--text-small);
-}
-
-.config .host {
-  margin: var(--space-4) 0;
-}
-
-.config .scroll {
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  padding: var(--space-1) var(--space-3);
-}
-
-.config th {
-  font-size: var(--text-small);
-}
-
-.config table {
-  width: 100%;
-}
-
-.config select,
-.config input[type="text"] {
-  width: 100%;
-  min-width: 140px;
-  max-width: 420px;
-}
-
-.config .role {
-  font-weight: 500;
-}
-
-.config .role .desc {
-  color: var(--ink3);
-  font-size: var(--text-small);
-  font-weight: 400;
-  margin-top: var(--space-off-2);
-  max-width: 360px;
-}
-
-.config .eff {
-  display: inline-block;
-  margin-top: var(--space-1);
-  padding: var(--space-off-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--chip-2);
-}
-
-.config .bar {
-  display: flex;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
-}
-
-.config details {
-  margin: var(--space-2) 0;
-  color: var(--ink2);
-}
-
-@container page (max-width: 760px) {
-  .config select,
-  .config input[type="text"] {
-    max-width: none;
-  }
-
-  /* a role is a block, its cells one under the other with the column's name above each: five columns
-     with 140px controls do not fit a narrow page, and a table that scrolls hides the model and its
-     escalation. The head row stays for a screen reader. */
-  .config .scroll thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .config .scroll table,
-  .config .scroll tbody,
-  .config .scroll tr,
-  .config .scroll td {
-    display: block;
-  }
-
-  .config .scroll tr {
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .config .scroll tr:last-child {
-    border-bottom: 0;
-  }
-
-  .config .scroll td {
-    padding: var(--space-1) 0;
-  }
-
-  .config .scroll td[data-th]::before {
-    content: attr(data-th);
-    display: block;
-    color: var(--ink3);
-    font-size: var(--text-small);
-  }
-
-  .config .scroll td:empty {
-    display: none;
-  }
-}
-
-.config .inh {
+.config .hint,
+.config .foot {
   color: var(--ink3);
   font-size: var(--text-small);
 }
 
 .config select,
-.config input[type="text"] {
+.config input[type="text"],
+.config input[type="number"] {
   padding: var(--space-off-5) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-nav);
   background: var(--panel);
   color: var(--ink);
   font: inherit;
+}
+
+.config .logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.config .every {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+/* a flow: a line above it, its subtitle beside its title */
+.config .fsec {
+  padding: var(--space-off-18) 0;
+  border-top: 1px solid var(--line);
+}
+
+.config h2 {
+  display: inline;
+  margin: 0;
+  font-size: var(--text-off-16);
+  font-weight: 600;
+}
+
+.config .sub {
+  margin-left: var(--space-2);
+  color: var(--ink3);
+}
+
+.config .flow {
+  display: flex;
+  margin-top: var(--space-off-10);
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.config .step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.config .step .card-role {
+  height: 100%;
+}
+
+.config .arr {
+  color: var(--ink3);
+  font-size: var(--text-off-18);
+}
+
+.config .when {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--ink3);
+  font-size: var(--text-small);
+}
+
+.config .dock.on {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 2;
+}
+
+.config .dock.on .note {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-nav);
+  background: var(--panel);
+}
+
+.config .savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+
+.config .savebar .what {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.config .savebar .what b {
+  display: block;
+  font-weight: 600;
+}
+
+.config .savebar .what span {
+  color: var(--ink3);
+  font-size: var(--text-small);
+}
+
+.config .foot {
+  margin: var(--space-4) 0;
+  overflow-wrap: anywhere;
+}
+
+/* words for a screen reader only */
+.config .vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* the host selector, at the right of the title row */
+.bmode .cfg-hosts {
+  margin-left: auto;
+}
+
+@container page (max-width: 760px) {
+  .config .every label:first-child {
+    flex: 1 0 100%;
+  }
+
+  .config .every select {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  /* the cards two by two, with no arrow */
+  .config .flow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .config .step {
+    display: grid;
+    min-width: 0;
+  }
+
+  .config .arr {
+    display: none;
+  }
+
+  .config .flow .card-role {
+    width: 100%;
+  }
 }

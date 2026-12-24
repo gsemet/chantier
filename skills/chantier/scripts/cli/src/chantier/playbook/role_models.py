@@ -6,14 +6,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from chantier.playbook.choice import same_as
-from chantier.playbook.models import OPEN_MODEL_HOSTS, resolve
+from chantier.playbook.lists import entry, newest_meets_pinned, same_model
+from chantier.playbook.models import resolve
 from chantier.playbook.yaml_subset import Node
 
 Bad = Callable[[int, str], None]
 
 # the words that take a value back: never a model's name, as a list's entry or quoted
 NO_MODEL = ("default", "null", "~")
+TWICE = 'role "{role}": "{key}" names the model "{ident}" twice'
 RESET_TEXT = (
     '"default" resets the value: write it plain, default; no agent or model is named "default"'
 )
@@ -44,14 +45,8 @@ def _one_model(
         where = "" if name == "model" else f'"{name}": '
         bad(line, f'role "{role}": {where}{why}')
     elif found is not None:
-        return {"id": found.id, "name": found.name, "start": found.start}
+        return entry(found)
     return None
-
-
-def _told_apart(host: str, ident: str) -> object:
-    """What makes two entries two models: where the choice reads two spellings of a version as
-    one, so does this."""
-    return same_as(ident) if host in OPEN_MODEL_HOSTS else ident
 
 
 def role_models(
@@ -72,15 +67,21 @@ def role_models(
             return None
         items = [(node.line, node) for node in value.value]
     out: list[dict[str, Any]] = []
+    ignored = 0
     for line, node in items:
         found = _one_model(host, (role, key), (line, node), bad)
         if found is None:
             continue
-        if any(_told_apart(host, found["id"]) == _told_apart(host, m["id"]) for m in out):
-            bad(line, f'role "{role}": "{key}" names the model "{found["id"]}" twice')
+        if held := same_model(host, out, found):
+            # a `newest-` entry a release has brought to a pinned one is no problem: the later
+            # of the two is ignored, and warned (`twice_warnings`)
+            if newest_meets_pinned(held, found):
+                ignored += 1
+            else:
+                bad(line, TWICE.format(role=role, key=key, ident=found["id"]))
             continue
         out.append(found)
     if len(items) > 1 and any(m["id"] == "inherit" for m in out):
         bad(kline, f'role "{role}": "{key}": "inherit" stands alone, with no other model')
         return None
-    return out if len(out) == len(items) else None
+    return out if len(out) + ignored == len(items) else None

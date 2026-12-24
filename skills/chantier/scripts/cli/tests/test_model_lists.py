@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from batch_helpers import host, open_batch, points_for
@@ -13,7 +15,8 @@ from test_driver_prompt import brief_path, prompt_of
 from chantier.commands.brief_start import MARK
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
-from chantier.playbook import choice, config
+from chantier.forge import journal
+from chantier.playbook import choice, config, models
 from chantier.playbook.lists import items
 from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import role_contract_lines
@@ -115,6 +118,8 @@ CHOICES = [
      [f"model: x/other-9 skipped=mine/gpt-9{SKIP}"]),
     ("inherit", "model: inherit", offered("x/anything"),
      ["model: inherit (inherit, Inherit parent thread)"]),
+    ("a family", "model: [newest-sonnet]", offered(f"x/{CODE[0]}"),
+     [f"model: x/{CODE[0]} (newest-sonnet)"]),
     ("not told", None, [],
      [f"model: {CODE[0]} next={CODE[1]}, {CODE[2]}", choice.NOT_TOLD]),
 ]  # fmt: skip
@@ -134,6 +139,71 @@ def test_the_start_block_takes_the_first_offered_model_of_a_list(
     held = block(chantier, "coder", *words)
     assert all(w in held for w in want), held
     assert (choice.NOT_TOLD in held) == (not words)
+
+
+# versions compare as numbers, and a model not generally available is no family's newest
+CATALOG = [
+    {"id": ident, "name": ident, "release_status": status}
+    for ident, status in [
+        ("gpt-10-sol", "GA"),
+        ("gpt-9.5-sol", "GA"),
+        ("gpt-11-sol", "Public preview"),
+        ("claude-opus-5.10", "GA"),
+        ("claude-opus-5.6", "GA"),
+    ]
+]
+
+
+@pytest.mark.parametrize(
+    ("host_name", "opus"), [("copilot", "claude-opus-5.10"), ("t3code", "claude-opus-5-6")]
+)
+def test_newest_is_the_highest_released_version_of_each_family(
+    monkeypatch: pytest.MonkeyPatch, host_name: str, opus: str
+) -> None:
+    monkeypatch.setattr(models, "copilot_catalog", lambda: CATALOG)
+    held = {family: model.id for family, model in models.families(host_name).items()}
+    assert (held["sol"], held["opus"]) == ("gpt-10-sol", opus), held
+    assert models.resolve(host_name, "newest-sol")[0] == models.families(host_name)["sol"]
+
+
+@pytest.mark.parametrize("host_name", ["t3code", "copilot"])
+def test_a_start_through_newest_records_its_model_once_and_tells_a_newer_one(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, host_name: str
+) -> None:
+    host(monkeypatch, host_name)
+    mine(repo, host_name, "model: newest-sonnet")
+    newest = models.families(host_name)["sonnet"].id
+    generic = host_name == "copilot"  # it gives a model other than the agent file's to no named one
+    path = repo / ".agents" / "changes" / journal.FILE
+
+    def moves() -> list[dict[str, Any]]:
+        read = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+        return [e for e in map(json.loads, read) if e["type"] == "newest@1"]
+
+    for _ in range(2):  # the first record of a family wakes no one, and is written once
+        code, out, err = chantier("brief", "coder")
+        assert code == 0 and MARK in out and "newer model" not in err, err
+        assert ("agent: (generic)" in out) == generic, out
+        assert [(e["old"], e["new"], e["wakes"]) for e in moves()] == [(None, newest, False)]
+    path.write_text(path.read_text("utf-8").replace(newest, "claude-sonnet-4.5"), "utf-8")
+    code, out, err = chantier("brief", "coder")
+    assert code == 0 and "newer model in use: Newest Sonnet claude-sonnet-4.5 -> " in err, err
+    assert ("the role now starts as a generic agent, with every tool" in err) == generic, err
+    assert [(e["wakes"], e["generic"]) for e in moves()] == [(False, generic), (True, generic)]
+    assert not any("newer model" in line for line in out)  # never in the prompt
+
+
+def test_a_newest_entry_that_a_release_made_equal_to_a_pinned_one_warns_and_blocks_no_save(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(monkeypatch, "claude")
+    mine(repo, "claude", "model: [newest-sonnet, claude-sonnet-5-6]")
+    code, out, err = chantier("playbook")
+    said = "\n".join(out) + err
+    assert code == 0 and "config warning: chantier.yaml:5: " in said, said
+    assert "the later entry is ignored" in said
+    code, _, err = chantier("models", "set", "inspector", "opus", "--host", "claude")
+    assert code == 0, err
 
 
 NONE_LINE = choice.NONE_MODEL.format(role="coder", entries=", ".join(CODE))
@@ -178,6 +248,11 @@ REFUSED = [
      'role "coder": "model": no model is named "default"'),
     ("two spellings of one model", "t3code", "model: [claude-sonnet-5-6, claude-sonnet-5.6]",
      'role "coder": "model" names the model "claude-sonnet-5.6" twice'),
+    ("unknown family", "claude", "model: newest-foo", 'no family "foo" on Claude Code'),
+    ("unknown family on T3 Code", "t3code", "model: newest-foo", 'no family "foo" on T3 Code'),
+    ("unknown family on Copilot", "copilot", "model: newest-foo",
+     'no family "foo" on Copilot; known: newest-'),
+    ("a provider's family", "t3code", "model: mine/newest-opus", '"mine/newest-opus"'),
 ]  # fmt: skip
 
 

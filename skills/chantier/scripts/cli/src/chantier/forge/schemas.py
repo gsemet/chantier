@@ -8,7 +8,8 @@ another session write it too, `via: session`). The `cli` source's type is `msg@1
 message to the batch's steering session (`chantier msg`, `schemas_msg.py`). The forge reader's
 `pr-conflicting@1` is in `schemas_forge.py`, and `issue@1` and the forge reader's `issue-comment@1`
 are in
-`schemas_issues.py`.
+`schemas_issues.py`. `newest@1` (`schemas_newest.py`) says a `newest-<family>` entry starts on a
+newer model.
 
 A published `name@N`'s payload never changes (its fields, their JSON types, which are required, its
 patterns); a change is a new `name@N+1`, published beside it. Its duplicate key is the CLI's own and
@@ -50,6 +51,7 @@ from chantier.forge.schemas_forge import (
 )
 from chantier.forge.schemas_issues import Issue1, IssueComment1, issue_comment_text, issue_text
 from chantier.forge.schemas_msg import Msg1, msg_text
+from chantier.forge.schemas_newest import Newest1, newest_text
 from chantier.forge.schemas_surface import SurfaceSlot1, surface_slot_text
 from chantier.forge.schemas_sync import (
     Arrived1,
@@ -194,6 +196,22 @@ PUBLISHED: dict[str, Entry] = {
         config_text,
         None,
         {"key": "batch.slots", "old": 3, "new": 4, "batch": "batch-29"},
+    ),
+    "newest@1": Entry(
+        Newest1,
+        "wakes",
+        newest_text,
+        # two starts at once tell one move once
+        lambda e: ("newest", e.get("host"), e.get("family"), e.get("new")),
+        {
+            "host": "t3code",
+            "family": "opus",
+            "old": "claude-opus-5-5",
+            "new": "claude-opus-5-6",
+            "role": "spec-writer",
+            "generic": False,
+            "wakes": True,
+        },
     ),
     "board@1": Entry(
         Board1,
