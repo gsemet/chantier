@@ -83,6 +83,9 @@ CASES = [
     ("overridden", {"repo": TOWARDS}, [("coder", "model", TERRA)], OK),
     ("keeps a list", {"project": LIST_FILE}, [("coder", "model", TERRA)], OK),
     ("keeps effort", {"project": EFFORT_FILE}, [("coder", "model", HAIKU, "claude")], OK),
+    ("sets effort", {}, [("coder", "effort", "high", "claude")], OK),
+    ("unknown effort", {}, [("coder", "effort", "huge", "claude")], CONFLICT),
+    ("effort on Copilot", {}, [("coder", "effort", "low")], CONFLICT),
     ("fallback in file", {"project": FALLBACK_FILE}, [("coder", "model", TERRA)], CONFLICT),
 ]  # fmt: skip
 
@@ -117,10 +120,13 @@ def test_the_configuration_is_written_or_refused_through_the_cli(
         text = written.decode()
         assert "model: [gpt-6.1-sol, gpt-6.1-terra] # mine too" in text
         assert "port: 8123 # kept" in text and f"model: {TERRA}\n" in text
-    elif name == "keeps effort":  # the line stays, and the page shows no effort
+    elif name == "keeps effort":  # the line stays
         assert "        effort: low # kept\n" in written.decode()
         assert HAIKU in written.decode()
-        assert not [o for o in answer["view"]["others"] if o["path"].endswith(".effort")]
+        assert _row(answer["view"], "claude", "coder")["effort"]["effective"] == "low"
+    elif name == "sets effort":
+        assert "        effort: high\n" in written.decode()
+        assert _row(answer["view"], "claude", "coder")["effort"]["effective"] == "high"
     elif name == "write":
         assert b"# mine" in written and b"# kept" in written and TERRA.encode() in written
         assert answer["journal"][0]["text"] == f"coder.model = {TERRA} (copilot)"

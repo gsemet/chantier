@@ -242,8 +242,8 @@ to an agent).
 
 A third, from a configuration save (the web client's Configuration page, or any client's
 `config.put`): a save appends one `config@1` line to the same journal (`source: board`) for each key
-whose effective value it changes (the limits, and each role's agent and its model and escalation
-lists, a list's whole entries joined), which `status` and the watcher carry to the Chief of Staff;
+whose effective value it changes (the limits, and each role's agent, effort and its model and
+escalation lists, a list's whole entries joined), which `status` and the watcher carry to the Chief of Staff;
 and each write it makes to the backlog also appends one `board@1` line to that project's
 `forge-journal.jsonl`, which the Chief of Staff's watcher reads; a drop of a `3-ready` CR on the
 running batch writes no file in the CR's folder and appends only its journal lines (its `board@1`
@@ -538,7 +538,8 @@ the Researcher passes `--offered` limited to one entry of the study reviewer's l
 user names that entry asking it for a study's review, the naming being the yes for that model and
 that review; it reads the record, the configuration, the planning folder and, for the Retro critic, the
 points file `--points` names (in the planning folder or the working folder, or at its absolute
-path), and records nothing and runs no git write, but for the copies it saves in a CR's
+path), and records nothing and runs no git write, but for the `newest@1` line below and the copies
+it saves in a CR's
 `work/scratch/` (never published): at `brief inspector`, the diff under review
 (`inspector-diff-<n>.patch`, untracked files included), and at `brief verifier --pass description`,
 the checked description (`pr-body.checked-<n>.md`), which `ship` and `handback` compare with
@@ -554,7 +555,12 @@ with one `config warning:` line naming the new role (the file is never rewritten
 measured start readings (a Driver 44 KB, the Foreman 144 KB). With no `--project`, it also prints
 `warning:` on stderr when the project's instructions declare a planning surface
 ([below](#open-preflight-brief-a-declared-planning-surface)); stdout and the brief file are the
-same with or without it.
+same with or without it. When a start reads a model through a `newest-<family>` entry and that model
+is newer than the last one recorded for its host and family (none on Claude Code, which picks a
+family's version itself), `brief` appends one `newest@1` line to the project's `forge-journal.jsonl`
+and prints it on stderr, never in the prompt; the Chief of Staff's watcher wakes on a newer model,
+not on the first record of a family; a journal that cannot be written gives a `warning:` line and
+never stops the start (CR-677).
 
 ### `open`, `preflight`, `brief`: a declared planning surface
 
@@ -576,7 +582,9 @@ user's word; built on the user's answers model-lists-Q2, Q6 and models-Q1 to Q5 
 no measured cost. With `--surface` it writes the list in the planning surface root's `chantier.yaml`
 instead, for all its projects, with the same checks and the planning sync running; a project that
 plans in its own repository is refused. Built on a real case of 2026-12-22, one loop writing six
-projects' files to set the same lists (CR-675).
+projects' files to set the same lists (CR-675). A list may hold `newest-<family>` (`newest-opus`):
+it is written as typed and resolved at each read to the family's newest model from the shipped
+catalogue, with no network; the user's answers on CR-677, with no measured cost.
 
 ### `host`
 

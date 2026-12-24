@@ -1,0 +1,85 @@
+/* the Configuration page's role card: a small button (its name, model and effort, first fallback),
+   a dashed one for a step with no model, one edge darker while its editor is open */
+.card-role {
+  display: block;
+  width: 180px;
+  min-height: 64px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card-soft);
+}
+
+button.card-role {
+  cursor: pointer;
+}
+
+button.card-role:hover {
+  border-color: var(--accent-light);
+}
+
+.card-role.card-focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.card-role.card-lead {
+  border-style: dashed;
+  border-color: var(--card-hover);
+  box-shadow: none;
+}
+
+.card-role .rname {
+  display: block;
+  padding-right: var(--space-3);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card-role .rmod,
+.card-role .rfall,
+.card-role .rnote {
+  display: block;
+  margin-top: var(--space-off-3);
+  color: var(--ink2);
+}
+
+.card-role .rmod {
+  display: flex;
+  align-items: center;
+  gap: var(--space-off-6);
+  white-space: nowrap;
+}
+
+.card-role .rmod em {
+  color: var(--ink3);
+  font-style: normal;
+}
+
+.card-role .rfall,
+.card-role .rnote {
+  color: var(--ink3);
+  font-size: var(--text-small);
+}
+
+.card-role .rnote.bad {
+  color: var(--bad-ink);
+}
+
+/* the dot of an unsaved change */
+.card-role .rdot {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+}
+
+.card-role .logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

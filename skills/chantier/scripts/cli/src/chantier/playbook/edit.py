@@ -5,7 +5,7 @@ layer, how the role starts and whether the repository's file overrides what the 
 the file a write changes (`Target`): the board's, the surface's `projects/<name>/chantier.yaml`
 (its surface keys and `models set --surface`: the surface root's), or for `models set` with no
 surface the code repository's root file. The writing is `edit_write.py`'s.
-It also gives the Limits tab's limits and the context limits' warnings (`context_warnings`, never a
+It also gives the page's limits and the context limits' warnings (`context_warnings`, never a
 refusal)."""
 
 from __future__ import annotations
@@ -21,20 +21,30 @@ from chantier.core.repo import Repo
 from chantier.playbook import (
     config,
     edit_views,
+    effort,
     escalation,
-    gone_warn,
     layers,
     lists,
     models,
+    newest,
+    timing,
 )
 from chantier.playbook.limits_check import LIMIT_KEYS
-from chantier.playbook.lines import GENERIC_AGENT
+from chantier.playbook.lines import GENERIC_AGENT, timing_warnings
 from chantier.playbook.yaml_subset import Node, is_reset
-from chantier.plugin_files import HOSTS, _by_host, plugin_role_descriptions, plugin_root, skill_dir
+from chantier.plugin_files import (
+    HOSTS,
+    _by_host,
+    config_warnings,
+    plugin_role_descriptions,
+    plugin_root,
+    skill_dir,
+)
+from chantier.roles_data import default_effort
 from chantier.skill_roles import session_descriptions
 from chantier.store import READ_ONLY
 
-KEYS = ("agent", "model", "escalation")
+KEYS = ("agent", "model", "escalation", "effort")
 PROJECT_LABEL = "surface project"
 SURFACE_LABEL = "surface"
 REPOSITORY_LABEL = "repository"
@@ -126,9 +136,9 @@ def _by_layer(
     }
 
 
-def _model_entry(host: str, text: str) -> dict[str, str] | None:
-    found, _ = models.resolve(host, text)
-    return {"id": found.id, "name": found.name} if found else None
+def _model_entry(model: models.Model) -> dict[str, str]:
+    held = {"id": model.id, "name": model.name}
+    return held | ({"alias": model.alias} if model.alias else {})
 
 
 def _effective_model(
@@ -137,11 +147,10 @@ def _effective_model(
     """The list of models that applies to a role, its first entry (`effective`) and its layer."""
     if node is not None and "model" in node.value:
         held = node.value["model"][1]
-        found = [_model_entry(host, str(item.value)) for item in lists.items(held)]
-        entries, layer = [m for m in found if m], held.layer
+        entries, layer = [_model_entry(m) for m in lists.held_models(host, held)], held.layer
     else:
         shipped = lists.default_list(defaults, host, role, "model")
-        entries, layer = [{"id": m.id, "name": m.name} for m in shipped], "defaults"
+        entries, layer = [_model_entry(m) for m in shipped], "defaults"
     return {
         "effective": entries[0] if entries else None,
         "list": entries,
@@ -167,6 +176,30 @@ def _overridden(user: list[layers.Layer], host: str, role: str) -> tuple[str | N
         k for k in KEYS if _leaf(repository.tree, ("hosts", host, "roles", role, k)) is not None
     ]
     return (repository.display if keys else None), keys
+
+
+def _effort_row(
+    host: str, role: str, user: list[layers.Layer], defaults: Node | None
+) -> dict[str, Any]:
+    """The role's effort on a host: what applies, what would apply with the page's key removed
+    (`inherited`), and whether the host can start an agent with one (`allowed`)."""
+
+    def applied(held: list[layers.Layer]) -> tuple[str | None, str | None]:
+        found = effort.effort_map(defaults, held, host).get(role, {})
+        if "value" in found:
+            return found["value"], found.get("layer", "defaults")
+        return default_effort(role, host), None
+
+    allowed = models.EFFORT_AT_START[host]
+    value, layer = applied(user) if allowed else (None, None)
+    below = [one for one in user if one.label != PROJECT_LABEL]
+    return {
+        "layers": _by_layer(defaults, user, ("hosts", host, "roles", role, "effort")),
+        "effective": value,
+        "layer": layer,
+        "inherited": applied(below)[0] if allowed else None,
+        "allowed": allowed,
+    }
 
 
 def _row(
@@ -196,6 +229,7 @@ def _row(
         },
         "escalation": escalation.row(host, role, node, defaults, judged.refusals)
         | {"layers": _by_layer(defaults, user, ("hosts", host, "roles", role, "escalation"))},
+        "effort": _effort_row(host, role, user, defaults),
         "overridden_by": where,
         "overridden_keys": keys,
         "start": start,
@@ -214,6 +248,22 @@ def _catalog(host: str) -> list[dict[str, Any]]:
     return [{"id": m.id, "name": m.name, "plans": plans.get(m.id)} for m in models.MODELS[host]]
 
 
+def _words(host: str, rows: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """What each word a layer writes in a list means on the host, as a start reads it: the exact
+    model (`id`) and, for a family, its `newest-` alias: written so, or, on Claude Code alone, a
+    bare family word (`opus`), which means the same."""
+    families = {m.alias for m in models.families(host).values()}
+    held = [v for r in rows for k in ("model", "escalation") for v in r[k]["layers"].values() if v]
+    words = (w for v in held if v != "reset" for w in ([v] if isinstance(v, str) else v))
+    out: dict[str, dict[str, str]] = {}
+    for word in words:
+        if found := models.resolve(host, word)[0]:
+            bare = models.NEWEST + word.strip().lower()
+            alias = bare if host == "claude" and bare in families else found.alias
+            out[word] = {"id": found.id} | ({"alias": alias} if alias else {})
+    return out
+
+
 def _host(
     host: str,
     roles_by_host: dict[str, list[str]],
@@ -225,15 +275,22 @@ def _host(
     problems += [p for p in judged.problems if p not in problems]
     own = session_descriptions(skill_dir(), plugin_root())
     descriptions = plugin_role_descriptions(host) | own
+    held = timing.timing_from(user, defaults)[host] if defaults else None
+    rows = [
+        {**_row(host, r, user, defaults, judged), "description": descriptions.get(r)}
+        for r in roles_by_host[host]
+    ]
     return {
         "name": models.HOST_NAMES[host],
         "named_agent_model_at_start": models.NAMED_AGENT_MODEL_AT_START[host],
         "open_models": host in models.OPEN_MODEL_HOSTS,
         "catalog": _catalog(host),
-        "roles": [
-            {**_row(host, r, user, defaults, judged), "description": descriptions.get(r)}
-            for r in roles_by_host[host]
+        "families": [
+            {"alias": m.alias, "id": m.id, "name": m.name} for m in models.families(host).values()
         ],
+        "timing_warnings": timing_warnings(held, host),
+        "roles": rows,
+        "words": _words(host, rows),
         "fallback": edit_views.no_fallback(LABELS),
     }, judged
 
@@ -248,9 +305,9 @@ def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
     if path[:1] == ("hosts",) and path[-1] in (*KEYS, "effort"):
         return []
     if path[:1] == ("hosts",) and path[2:3] == ("timing",):
-        return []  # the Timing tab shows it
+        return []  # the page shows it under Settings
     if ".".join(path) in LIMIT_KEYS or path[:1] == ("surface",):
-        return []  # the Limits tab shows it, or the surface group
+        return []  # the page shows it under Settings, or for all projects
     value = ", ".join(n.value for n in node.value) if node.kind == "list" else node.value
     return [{"path": ".".join(path), "value": str(value), "layer": node.layer}] if value else []
 
@@ -294,7 +351,8 @@ def _view(
         "timing": edit_views.timing_view(user, defaults),
         "limits": (limits := edit_views.limits_view(user, defaults)),
         "context_warnings": edit_views.context_warnings(hosts, limits),
-        "gone_warnings": gone_warn.gone_warnings(repo, roles_by_host),
+        "gone_warnings": config_warnings(repo),
+        "newest": newest.moves_in_use(repo, hosts),
         "surface": _surface(user, defaults, surface),
         "others": _flat(last.merged.tree, ()),
         "files": [

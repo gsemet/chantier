@@ -83,8 +83,10 @@
   agent. A role's `model` and `escalation` are ordered lists, shipped or written by the user in a
   `chantier.yaml`; the next entry is taken only when the host does not offer the model before, or
   refuses it as unavailable or unknown, or for a limit; or, for a study's review, the entry the
-  user names when asking the Researcher for it (on T3 Code by `--offered`). No look-alike model, tool or agent chosen
-  by chantier and no workaround in the skill or the CLI; an agent judges freely within what it has.
+  user names when asking the Researcher for it (on T3 Code by `--offered`). A `newest-<family>` entry
+  the user wrote in a list is their yes, by family, to the newer models it resolves to. No look-alike
+  model, tool or agent chosen by chantier and no workaround in the skill or the CLI; an agent judges
+  freely within what it has.
 - Repository text in English. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## chantier

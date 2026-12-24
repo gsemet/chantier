@@ -18,7 +18,7 @@ from chantier import __version__, connectors
 from chantier.board.projects import project_name
 from chantier.board.seats import SEAT_CHECK_S
 from chantier.core.repo import Repo
-from chantier.forge import autostart, journal, lock, watch_lines
+from chantier.forge import autostart, journal, lock, schemas, watch_lines
 from chantier.forge import times as forge_times
 from chantier.forge.autostart import pull_command, watch_command
 from chantier.forge.schemas_forge import conflict_event, conflict_text
@@ -54,6 +54,11 @@ def role_line() -> dict[str, Any]:
     return {"type": "config@1", "key": key, "old": "a", "new": "b", "batch": None}
 
 
+def newest_line(wakes: bool) -> dict[str, Any]:
+    example = schemas.PUBLISHED["newest@1"].example
+    return {"type": "newest@1", **example, "wakes": wakes}
+
+
 RED = journal.red_event("batch-01", "CR-1", "P", "c" * 40)
 CONFLICT = conflict_event("batch-01", "CR-1", "P", "d" * 40)
 # (the lines written at 0 s, at 15 s and at 30 s, the batch, the time the watcher ends)
@@ -68,6 +73,8 @@ ENDS: list[Any] = [
     ([board_line(False)], None, "running", None),
     ([board_line(False), board_line(True)], None, "running", 20),
     ([role_line()], None, "running", 20),
+    ([newest_line(True)], None, "running", 20),
+    ([newest_line(False)], None, "running", None),
     ([board_line(True)], None, "paused", 20),
     ([board_line(True)], None, "none", 20),
     ([], None, "running", None),

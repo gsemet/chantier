@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from chantier.playbook.copilot_catalog import CATALOG_FILE, normalise
@@ -16,6 +16,7 @@ class Model:
     id: str  # the exact identifier the host's agent files name
     name: str  # the display name
     start: str  # the value a start of an agent takes on this host
+    alias: str | None = None  # `newest-<family>` when the user wrote the model by its family
 
 
 def copilot_catalog() -> list[dict[str, Any]]:
@@ -72,6 +73,76 @@ EFFORT_AT_START = {"claude": True, "copilot": False, "t3code": True}
 WORKER_EFFORT = {"claude": "medium", "t3code": "high"}
 
 
+# `newest-<family>` in a user's list: the newest version of a family that this release's catalogue
+# holds, read at each use and never from the network.
+NEWEST = "newest-"
+# The identifiers that name a family and a version: Claude's, then the two that put the version
+# first. Any other identifier has no family.
+_FAMILY_FORMS = (
+    re.compile(r"claude-(?P<family>[a-z]+)-(?P<version>\d+(?:[.-]\d+)?)"),
+    re.compile(r"(?:gpt|gemini)-(?P<version>\d+(?:\.\d+)?)-(?P<family>[a-z]+)"),
+)
+
+
+def family_of(ident: str) -> tuple[str, tuple[int, ...]] | None:
+    """The family of a model identifier (`<provider>/` aside) and its version, as numbers to
+    compare; None for an identifier that names none."""
+    model = ident.rpartition("/")[2]
+    for form in _FAMILY_FORMS:
+        if found := form.fullmatch(model):
+            return found["family"], tuple(int(n) for n in re.split("[.-]", found["version"]))
+    return None
+
+
+def _newest_pool(host: str) -> list[Model]:
+    """The models a host's families are read from, each with the value its start takes: Claude
+    Code's table; Copilot's generally available ones; on T3 Code the Claude table's and the
+    generally available GPT and Gemini ones of the same Copilot catalogue."""
+    if host == "claude":
+        return list(MODELS["claude"])
+    released = [
+        Model(m["id"], m["name"], m["id"])
+        for m in copilot_catalog()
+        if m.get("release_status") == "GA"
+    ]
+    if host == "copilot":
+        return released
+    claude = [Model(m.id, m.name, m.id) for m in MODELS["claude"]]
+    return [*claude, *(m for m in released if not m.id.startswith("claude-"))]
+
+
+def families(host: str) -> dict[str, Model]:
+    """Each family of a host with its newest model, which carries the family's alias."""
+    found: dict[str, tuple[tuple[int, ...], Model]] = {}
+    for model in _newest_pool(host):
+        if not (named := family_of(model.id)):
+            continue
+        family, version = named
+        if family not in found or version > found[family][0]:
+            found[family] = (version, model)
+    return {family: replace(model, alias=NEWEST + family) for family, (_, model) in found.items()}
+
+
+def _is_newest(name: str) -> bool:
+    return name.strip().rpartition("/")[2].lower().startswith(NEWEST)
+
+
+def _resolve_newest(host: str, name: str) -> tuple[Model | None, str | None]:
+    """The model a `newest-<family>` entry stands for on this host."""
+    cleaned = name.strip().lower()
+    if "/" in cleaned:
+        return None, (
+            f'model "{name}" is not valid on {HOST_NAMES[host]}: write newest-<family> alone, '
+            "with no provider"
+        )
+    family = cleaned.removeprefix(NEWEST)
+    held = families(host)
+    if family in held:
+        return held[family], None
+    known = ", ".join(NEWEST + f for f in held)
+    return None, f'model "{name}": no family "{family}" on {HOST_NAMES[host]}; known: {known}'
+
+
 def _shown(models: Iterable[Model]) -> str:
     return ", ".join(f"{m.id} ({m.name})" for m in models)
 
@@ -109,7 +180,9 @@ def _unlisted(host: str, name: str) -> tuple[Model | None, str | None]:
 
 def resolve(host: str, name: str) -> tuple[Model | None, str | None]:
     """One model of the host's table (or, on a host that takes them, an identifier outside it), or
-    the reason there is none."""
+    the reason there is none. `newest-<family>` resolves to the family's newest model."""
+    if _is_newest(name):
+        return _resolve_newest(host, name)
     if host in OPEN_MODEL_HOSTS:
         return _resolve_open(host, name)
     wanted = normalise(name)
@@ -122,11 +195,18 @@ def resolve(host: str, name: str) -> tuple[Model | None, str | None]:
         found = [m for m in models if _contains(normalise(m.id).split("-"), parts)]
     if len(found) == 1:
         return found[0], None
-    if not found and host in UNLISTED_MODEL_HOSTS:
+    if found:
+        where = HOST_NAMES[host]
+        return None, f'model "{name}" is ambiguous on {where}: it matches {_shown(found)}'
+    return _not_found(host, name)
+
+
+def _not_found(host: str, name: str) -> tuple[Model | None, str | None]:
+    """A name no model of the host's table matches."""
+    if host in UNLISTED_MODEL_HOSTS:
         return _unlisted(host, name)
-    if not found:
-        return None, f'model "{name}" is unknown on {HOST_NAMES[host]}; known: {_shown(models)}'
-    return None, f'model "{name}" is ambiguous on {HOST_NAMES[host]}: it matches {_shown(found)}'
+    known = _shown(MODELS[host])
+    return None, f'model "{name}" is unknown on {HOST_NAMES[host]}; known: {known}'
 
 
 def _contains(parts: list[str], run: list[str]) -> bool:

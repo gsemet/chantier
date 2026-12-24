@@ -98,10 +98,15 @@ def choose(entries: Sequence[dict[str, Any]], offered: Offered | None = None) ->
 
 
 def entry_text(entry: dict[str, Any]) -> str:
-    """One model as printed: its start value, with its identifier and name when they say more, and
-    `(generic)` when a start on it is a generic agent."""
+    """One model as printed: its start value, with its identifier and name when they say more (and
+    the `newest-` alias the user wrote, when it did), and `(generic)` when a start on it is a
+    generic agent."""
     start, ident, name = entry["start"], entry["id"], entry["name"]
-    text = start if start == ident == name else f"{start} ({ident}, {name})"
+    alias = entry.get("alias")
+    if start == ident == name:
+        text = f"{start} ({alias})" if alias else start
+    else:
+        text = f"{start} ({alias + ': ' if alias else ''}{ident}, {name})"
     return f"{text} (generic)" if entry.get("mode") == "generic" else text
 
 

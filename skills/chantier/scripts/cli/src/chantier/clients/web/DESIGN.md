@@ -103,8 +103,9 @@ inline-size`, `css/shell.css`) and a page's sheet asks the container: `@containe
 `STACK = 760`, `WIDE = 960`), held equal by a test:
 
 - **760px of page, stacked.** Columns stack, a row of tiles keeps what it can, secondary detail goes
-  (a sub-line, a note), the Triage columns swipe, a table that does not fit becomes blocks (the
-  Models table of Configuration: each row a block, a cell's name above its value, via `data-th`).
+  (a sub-line, a note), the Triage columns swipe, a table that does not fit becomes blocks (each row a
+  block, a cell's name above its value, via `data-th`). The Configuration page has no table: its role
+  cards go two by two with no arrow.
 - **960px of page, the side column goes above or below.** The Costs receipt goes above the data
   (`.cwrap` in a column, the receipt centred, no longer sticky; the figures wrap with
   `repeat(auto-fit, minmax(var(--kpi-min), 1fr))`), and the Batch PR column goes above the view.
@@ -442,15 +443,16 @@ into the scale is a design change of its own.
 
 The classes in backticks; a trailing `-*` is a prefix.
 
-| Component | Sheet                           | Builder           | Classes                         |
-| --------- | ------------------------------- | ----------------- | ------------------------------- |
-| tinycard  | `css/components/card-tiny.css`  | `js/ui/card.js`   | `card-tiny`                     |
-| dagcard   | `css/components/card-dag.css`   | `js/ui/card.js`   | `card-dag`                      |
-| stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`    |
-| card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                |
-| column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`            |
-| chip      | `css/components/chip.css`       | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb` |
-| chart     | `css/components/chart.css`      | `js/ui/chart.js`  | `chart`, `chart-*`              |
+| Component | Sheet                           | Builder           | Classes                                |
+| --------- | ------------------------------- | ----------------- | -------------------------------------- |
+| tinycard  | `css/components/card-tiny.css`  | `js/ui/card.js`   | `card-tiny`                            |
+| dagcard   | `css/components/card-dag.css`   | `js/ui/card.js`   | `card-dag`                             |
+| stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`           |
+| rolecard  | `css/components/card-role.css`  | `js/ui/card.js`   | `card-role`, `card-lead`, `card-focus` |
+| card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                       |
+| column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`                   |
+| chip      | `css/components/chip.css`       | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb`        |
+| chart     | `css/components/chart.css`      | `js/ui/chart.js`  | `chart`, `chart-*`                     |
 
 ## Protected features
 
@@ -1233,44 +1235,63 @@ A discussion with a Griller, in the file panel, for an item of the inbox, the ba
   component, token or colour; states are words only. Every word is an i18n key of `en-griller.js` and
   `fr-griller.js`.
 
-## The Configuration page, surface group
+## The Configuration page
 
-Under the Limits tab's project limits, `js/views/config-surface.js` draws `surface.slots` and
-`surface.reservation` in a `.limits` section headed "The whole surface", with a note that says they
-cover every project and names the file they are saved in (the surface root's `chantier.yaml`, from
-`view.surface.file`). They are judged and saved alone, with their own Save and Cancel and the
-file's own hash (`view.surface.sha256`), never together with the project's changes. Same rows,
-inputs and `.eff` line as the project's limits; no new component and no token.
+One page, no tab (`js/views/config.js`), in this order: the jump links "Team" and "Settings"
+(`.jumps`, plain buttons that scroll; `#limits` in the address opens at Settings, `#timing` at
+Waiting), the banner, "Everywhere, replace", the flows of the team, the settings, and the Save bar.
+The host selector (T3 Code, Claude Code, Copilot) is a `.seg` in the header's title row, at its
+right (the registry's `titleSlot`); one host shows at a time, T3 Code first, and the choice is kept
+in the browser. A new setting goes under Settings, a new role in the `FLOWS` constant of
+`js/views/config-flows.js` (a role no flow names goes under "Outside the flows"). Every word is an
+i18n key of `en-board.js` and `fr-board.js`. While `model/newer.js`'s `frozen` stands, or the view is
+not writable, every control is disabled.
 
-## The Configuration page, Models tab
+### The banner
 
-A row the view marks `session` (a session with a configurable model, no agent) keeps the table's
-columns: its agent and escalation cells are empty, its model is edited like any other, and "Starts
-as" says it is a session.
+`banner()` of `js/views/config-page.js` is a stack of `.note` lines: its `.note.bad` lines are the
+view's `problems`; its plain lines say that the page is read-only, that a batch is open, the
+`gone_warnings` (one per role a `chantier.yaml` still names that the plugin no longer has) and, one
+per notification, that a newer model is in use. Server text goes through unchanged; no line has a
+button.
 
-Each `model` cell, and each `escalation` cell the view allows, is an ordered list editor
-(`js/views/config-models.js`, laid out by `css/views/config-models.css`), a one-entry value
-included: a plain `ol` (`.medit`), one line per entry with its position, the model (cut with an
-ellipsis, its id in `title`) and three plain `btn` controls (move up, move down, remove), each with
-an `aria-label` and a `title` that name the model and its position; remove is disabled on the last
-entry. Under the list, the host's add control: a select of the catalogue's models not listed
-(Claude Code), a typed identifier with an add `btn` (T3 Code), or both (Copilot); on T3 Code only,
-a `btn` worded as the parent's model writes the list `inherit`. Editing starts from the project
-file's own list, else the weaker layers' (`surface`, else `defaults`), never the repository's; the
-list in effect, whatever its layer, stays in the page's `.eff`, and "overridden by <path>" (`.over`)
-when a stronger layer holds the key. When the project's file holds a list, the weaker layers' list
-shows greyed (`.inh`) with its layer and a "use the inherited value" `btn`. Every control sends the
-role's whole new list through the view's `judge` (a dry run, then Save); after a refusal the cell
-draws what the page still holds. At phone width the add controls stack in one column, each at its
-normal control height. The editor adds no component and no token. A new setting of the Models tab
-goes under the host's role table, its words through `t()`, its change sent through the view's
-`judge`.
+### The role card
 
-## The Configuration page, banner
+The card variant `role` (`js/ui/card.js`, `css/components/card-role.css`): the role's name, the
+provider's mark and the first model, the effort when one is in effect, and "then <model>" for a
+second choice. A role that starts as a generic agent says so (`.rnote`), a refused start too
+(`.rnote.bad`); a role with a change not yet saved has a dot (`.rdot`) and the same in words for a
+screen reader. A card is a button with `aria-expanded`; `focus` marks the one whose editor is open
+(an accent border all around). A step that is not an agent (your own session, your yes) is the
+`lead` variant: a dashed card, not a button. In a flow the cards sit in a row with an arrow between
+them; on a phone they go two by two with no arrow. Each flow, and each group of the settings, has its
+subtitle beside its title and is parted from the one before by a `--line` rule.
 
-The banner at the top of the page (`banner()` in `js/views/config.js`) is a stack of `.note` lines,
-then the `details.files` list of the layered files. Its `.note.bad` lines are the view's `problems`;
-its plain `.note` lines are the next batch's word and the view's `gone_warnings`: one line per role
-a `chantier.yaml` still names that the plugin no longer has (the role is ignored, and the line says
-so). The warning uses the same `.note`, no new component, token or colour, and the server's own
-text goes through unchanged; it carries no button and is not dismissible.
+### The editor
+
+`js/views/config-editor.js` (`css/views/config-editor.css`) draws under the flow of the focused card
+(Coder when the page opens; a click on the focused card closes it): the role's name and one
+sentence, a row per choice ("First choice", "If not available", "Then") with move up (not the first)
+and remove (not the only one), "+ Add a choice", the same rows under "If the task is hard" where an
+escalation is allowed, the effort as a `.seg` ("Default" removes the key), and a closed "Details"
+(agent, how the role starts, each layer's value, "use the inherited value"). A choice opens a menu
+(`.mdl-menu`, a listbox): the families grouped by provider ("Newest Opus", "now 5.6"), and on T3 Code
+and Copilot "Pin an exact version…". Escape closes it and gives the focus back; the arrows move in
+it. A value overridden by a stronger layer says so (`.over`).
+
+### The settings
+
+`js/views/config-settings.js` (`css/views/config-settings.css`): one row per setting, its words on
+the left, its value and unit on the right, in the groups Batches, Driver context, All projects (only
+with a planning surface) and "Waiting, on <host>" (read-only). A field shows the value in effect; an
+emptied field removes the key; a unit shown never changes the value written; an untouched field is
+never written.
+
+### The Save bar
+
+`dock()` of `js/views/config-page.js`: with no change, one line naming the files a save writes; with
+one, a sticky bar at the bottom (`.savebar`, `--shadow-float`) that counts and names the changes,
+says when they apply, and holds "Cancel" and "Save". Every control is judged by a dry run before it
+is held; after a refusal the bar shows the server's text and the control goes back to the value the
+page holds. A save writes the project's file, then the surface's; if the second is refused, the bar
+says what was saved and keeps the rest pending.

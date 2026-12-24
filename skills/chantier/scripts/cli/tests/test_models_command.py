@@ -77,6 +77,7 @@ SETS = [
     ("yml", KEPT, ["sonnet"], KEPT + CLAUDE + "        model: sonnet\n"),
     ("escalation", None, ["sonnet", "--escalation"], CLAUDE + "        escalation: sonnet\n"),
     ("inherit", None, ["inherit", "--host", "t3code"], HEAD.format(host="t3code") + "        model: inherit\n"),  # noqa: E501
+    ("alias", None, ["newest-sonnet"], CLAUDE + "        model: newest-sonnet\n"),
     ("reset", KEPT + CLAUDE + "        model: [opus] # mine\n", ["--reset"], KEPT),
 ]  # fmt: skip
 
@@ -123,6 +124,7 @@ REFUSALS = [
     ("unknown role", ["nosuch", "opus", "--host", "claude"], "nosuch"),
     ("unknown model", ["coder", "nope-model", "--host", "claude"], '"nope-model" is unknown'),
     ("twice", ["coder", "opus", "opus", "--host", "claude"], "twice"),
+    ("alias twice", ["coder", "newest-sonnet", "sonnet", "--host", "claude"], "twice"),
     ("inherit in a list", ["coder", "inherit", "opus", "--host", "t3code"], "stands alone"),
     ("inherit on claude", ["coder", "inherit", "--host", "claude"], "inherit"),
     ("escalation", ["inspector", "opus", "--host", "claude", "--escalation"], "set only on a role"),

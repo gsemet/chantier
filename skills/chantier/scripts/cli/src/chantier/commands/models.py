@@ -56,7 +56,10 @@ def _hosts(explicit: str | None) -> list[str]:
 
 
 def _listed(held: dict[str, Any]) -> str:
-    ids = ", ".join(str(m["id"]) for m in held.get("list") or [])
+    ids = ", ".join(
+        f"{m['alias']} = {m['id']}" if m.get("alias") else str(m["id"])
+        for m in held.get("list") or []
+    )
     return f"{ids} ({held['layer']})" if ids else "(its file's)"
 
 

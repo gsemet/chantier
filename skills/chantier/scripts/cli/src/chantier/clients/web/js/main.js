@@ -36,7 +36,7 @@ import { applyFold, sidebarCollapsed, toggleSidebar } from './ui/sidebar-fold.js
 import { batchMode } from './views/batch-head.js';
 import { clearPicked, hasPicked } from './views/batch-timeline-pick.js';
 import { topicIds } from './views/help-topics.js';
-import { ids, overviewIds, projectViewIds } from './views/registry.js';
+import { ids, moduleFor, overviewIds, projectViewIds } from './views/registry.js';
 
 const RETRY_MS = 5000;
 
@@ -98,10 +98,12 @@ function paintNav(state) {
   nav.hidden = !markup;
 }
 
-// The Batch page's mode and legend, in the title row, hidden where the page has none.
+// The title row's right slot: a view's own control (`titleSlot`), else the Batch page's mode and
+// legend; hidden where the page has none.
 function paintMode(state) {
   const slot = $('#batch-mode');
-  const markup = batchMode(state);
+  const own = moduleFor(state.view, state.project)?.titleSlot;
+  const markup = own ? own(state) : batchMode(state);
   paint(slot, markup);
   slot.hidden = !markup;
 }

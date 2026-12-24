@@ -1,4 +1,5 @@
-"""The change of a role's `agent`, `model` or `escalation` (a text, or a model list), or of a limit,
+"""The change of a role's `agent`, `model` or `escalation` (a text, or a model list) or `effort`,
+or of a limit,
 in a user's configuration file, the rest kept: `edit_surface_file` for the board, in the surface's
 project file, `edit_file` for `models set`, in the file its caller names (`edit.command_target`,
 or `edit.surface_target` with `--surface`). One function checks and writes both, judging the new
@@ -13,9 +14,10 @@ from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, C
 from chantier.core.files import write_bytes
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import changes_lock
-from chantier.playbook import config, edit, edit_text, layers
+from chantier.playbook import config, edit, edit_text, layers, lists, models
 from chantier.playbook.edit import KEYS, LABELS, PROJECT_LABEL, SURFACE_LABEL, Target
 from chantier.playbook.limits_check import LIMIT_KEYS
+from chantier.playbook.role_models import TWICE
 from chantier.playbook.yaml_subset import Node
 from chantier.plugin_files import HOSTS, _by_host
 from chantier.roles_data import gone_roles
@@ -115,17 +117,47 @@ def _entries(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
+def _key_line(tree: Node, path: tuple[str, ...]) -> int:
+    """The line of the last key of `path` the tree holds."""
+    node, line = tree, 1
+    for step in path:
+        if node.kind != "map" or step not in node.value:
+            break
+        line, node = node.value[step]
+    return line
+
+
+def _met_twice(tree: Node, shown: str, one: dict[str, Any]) -> list[str]:
+    """The refusal of a list the write sets that holds a `newest-` entry and the model it resolves
+    to: read from a file, the later of the two is only ignored."""
+    held: list[dict[str, Any]] = []
+    for name in _entries(one["value"]):
+        found = models.resolve(one["host"], name)[0]
+        if not found:
+            continue
+        entry = lists.entry(found)
+        twin = lists.same_model(one["host"], held, entry)
+        if twin and lists.newest_meets_pinned(twin, entry):
+            line = _key_line(tree, ("hosts", one["host"], "roles", one["role"], one["key"]))
+            why = TWICE.format(role=one["role"], key=one["key"], ident=entry["id"])
+            return [f"{shown}:{line}: {why}"]
+        held.append(entry)
+    return []
+
+
 def _candidate(
     repo: Repo,
     target: Target,
     text: str,
-    roles_by_host: dict[str, list[str]],
-    defaults: Node | None,
+    wanted: list[dict[str, Any]],
+    shipped: tuple[dict[str, list[str]], Node | None],
 ) -> tuple[list[layers.Layer], list[str], list[str]]:
     """The layers as they would be with the new text (judged as the target's layer), the problems
     of that text and of the merge (a start refused on a host is the user's configuration: it
-    blocks nothing), and the problems of the other files, which the write neither causes nor
-    blocks on."""
+    blocks nothing, but an effort the write sets on a host that cannot apply one does), and the
+    problems of the other files, which the write neither causes nor blocks on (`shipped`: the
+    roles by host and the shipped defaults)."""
+    roles_by_host, defaults = shipped
     tree, problems = layers.read_text(text, target.shown, target.label, roles_by_host)
     others, found = layers.read_user(repo, roles_by_host)
     user = [layer for layer in others if layer.label != target.label]
@@ -133,9 +165,18 @@ def _candidate(
         user.append(layers.Layer(target.label, target.path, target.shown, tree))
     user.sort(key=lambda layer: LABELS.index(layer.label))
     if tree is not None:
+        set_here = [c for c in wanted if c.get("value") is not None and "host" in c]
         for host in HOSTS:
             judged = layers.judge(user, host, roles_by_host, defaults, tolerate=True)
-            problems += [p for p in judged.problems if p not in problems]
+            found_here = [
+                judged.refusals.get(f"{c['role']}/effort")
+                for c in set_here
+                if c["host"] == host and c["key"] == "effort"
+            ]
+            problems += [p for p in [*judged.problems, *found_here] if p and p not in problems]
+        for one in set_here:
+            if one["key"] in LISTED:
+                problems += _met_twice(tree, target.shown, one)
     elsewhere = [p for p in found if not p.startswith(f"{target.shown}:")]
     return user, problems, elsewhere
 
@@ -181,7 +222,8 @@ def _edit(
             view = edit._view(repo, user, defaults, found, (target, old))
             return Edited(view, False, target.shown, old is not None)
         text = edit_text.new_text(old, target.shown, wanted)
-        user, problems, elsewhere = _candidate(repo, target, text, roles_by_host, defaults)
+        shipped = (roles_by_host, defaults)
+        user, problems, elsewhere = _candidate(repo, target, text, wanted, shipped)
         if problems:
             raise ChantierError("\n".join(problems), EXIT_PRECONDITION)
         data = old
@@ -195,8 +237,8 @@ def _edit(
 def edit_surface_file(
     repo: Repo, changes: object, base_sha256: str | None, dry_run: bool
 ) -> dict[str, Any]:
-    """Set (a text, or a model list) or remove (None) each role's `agent`, `model` or
-    `escalation` for a host, or a limit (`LIMIT_KEYS`: a whole number), in the surface's project
+    """Set (a text, or a model list) or remove (None) each role's `agent`, `model`, `escalation`
+    or `effort` for a host, or a limit (`LIMIT_KEYS`: a whole number), in the surface's project
     file (a surface key, `SURFACE_CHANGES`, in the surface root's file instead, by itself), and
     return the view it then gives. Refuses, writing nothing, with a reason: no surface,
     a file changed since read, both file names, a value the checks refuse (the problem lines, the
