@@ -1,7 +1,10 @@
 """`help`: the plugin's help topics, read-only. A topic names the readings of `references/` a
-rare case needs; the command prints one whole, or lists them. It reads no batch, no project, no
-git and no network: only the plugin's own cards, and the roles `--for` takes from `roles.yaml`,
-with each role's commands, printed before its topics."""
+rare case needs; the command prints one whole, or lists them. It reads the plugin's own cards,
+and the roles `--for` takes from `roles.yaml`, with each role's commands, printed before its
+topics. A dev-only reading (`{"dev": ...}`) is printed in chantier's own dev mode only, one line
+in its place otherwise. It reads no batch and no network, and needs no project: only for a topic
+with a dev-only reading does it find the session's project, read-only (git reads included), to
+know the mode."""
 
 from __future__ import annotations
 
@@ -14,13 +17,14 @@ from typing import Any, NamedTuple
 
 from chantier import plugin_files, roles_data
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.repo import Repo
 
 HOSTS = ("claude", "copilot", "t3code")
 
 
 class Topic(NamedTuple):
     name: str
-    readings: list[Any]  # a str, or {"claude": str, "copilot": str}
+    readings: list[Any]  # a str, a map of one str per host of HOSTS, or {"dev": str}
     roles: list[str]
     trigger: str
 
@@ -48,11 +52,17 @@ def section(path: Path, heading: str) -> str:
 
 def _forms(name: str, reading: Any) -> list[str]:
     if isinstance(reading, dict):
-        if set(reading) != set(HOSTS) or not all(isinstance(v, str) for v in reading.values()):
-            raise _bad(name, f"a host map reading needs exactly {HOSTS}")
+        if set(reading) not in (set(HOSTS), {"dev"}) or not all(
+            isinstance(v, str) and v for v in reading.values()
+        ):
+            raise _bad(
+                name,
+                f"a map reading is a host map with exactly {HOSTS}, or a dev-only reading "
+                f"with exactly 'dev', not {reading!r}",
+            )
         return list(reading.values())
     if not isinstance(reading, str) or not reading:
-        raise _bad(name, f"a reading is a file, file#heading or a host map, not {reading!r}")
+        raise _bad(name, f"a reading is a file, file#heading or a map, not {reading!r}")
     return [reading]
 
 
@@ -104,14 +114,36 @@ def _topic(base: Path, name: str, t: Any) -> Topic:
     return Topic(name, readings, roles, trigger)
 
 
-def _print_topic(topic: Topic, explicit: str | None, base: Path) -> list[str]:
+def _dev_only(reading: Any) -> bool:
+    return isinstance(reading, dict) and "dev" in reading
+
+
+def _dev_mode() -> bool:
+    """Whether the call is in chantier's own dev mode. The session's project is found read-only;
+    none, an ambiguous choice or one that cannot be read is the plugin mode: `help` never fails
+    for lack of a project."""
+    try:
+        repo = Repo.find(readonly=True)
+    except (ChantierError, OSError, ValueError):
+        return False
+    return plugin_files.is_dev_mode(repo)
+
+
+def _print_topic(topic: Topic, explicit: str | None, base: Path, dev: bool = False) -> list[str]:
     out = [f"topic {topic.name}: {topic.trigger} ({', '.join(topic.roles)})"]
     host: str | None = None
     for reading in topic.readings:
-        if isinstance(reading, dict) and host is None:
-            host = plugin_files.detect_host(explicit)  # only a host map needs the host
-        form = reading[host] if isinstance(reading, dict) and host else reading
+        if _dev_only(reading):
+            form = reading["dev"]
+        elif isinstance(reading, dict):
+            host = host or plugin_files.detect_host(explicit)  # only a host map needs the host
+            form = reading[host]
+        else:
+            form = reading
         file, _, heading = form.partition("#")
+        if _dev_only(reading) and not dev:
+            out.append(f"--- references/{file}: only for chantier's own dev mode, not printed ---")
+            continue
         out.append(f"--- references/{form} ---")
         text = section(base / file, heading) if heading else _lf(base / file)
         out += text.rstrip("\n").split("\n")
@@ -144,7 +176,10 @@ def show(args: argparse.Namespace) -> list[str]:
         if unknown:
             raise _unknown(unknown, topics)
         base = plugin_files.skill_dir() / "references"
-        return [line for n in names for line in _print_topic(topics[n], args.host, base)]
+        chosen = [topics[n] for n in names]
+        # the project is looked for only when a requested topic has a dev-only reading
+        dev = any(_dev_only(r) for t in chosen for r in t.readings) and _dev_mode()
+        return [line for t in chosen for line in _print_topic(t, args.host, base, dev)]
     if role:
         known = roles_data.names()
         if role not in known:

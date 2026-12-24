@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "paths": "relative to this folder (references/); a reading: file, file#heading (a level-2 heading of that file), or {\"claude\": ..., \"copilot\": ...} (that host only)",
+  "paths": "relative to this folder (references/); a reading: file, file#heading (a level-2 heading of that file), or {\"claude\": ..., \"copilot\": ...} (that host only), or {\"dev\": ...} (chantier's own dev mode only)",
   "topics": {
     "session-shell": {
       "readings": [
@@ -591,7 +591,7 @@
     "sync": {
       "readings": [
         "topics/main-checkout.md",
-        "sync-checkout.md"
+        {"dev": "sync-checkout.md"}
       ],
       "roles": [
         "foreman",

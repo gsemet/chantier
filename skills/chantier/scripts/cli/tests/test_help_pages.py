@@ -1,6 +1,6 @@
 """The help pages as shipped: every topic file has a topic, no page cut in parts, every `help`
 pointer of the cards and every topic a CLI line names exists, the hosts' wait pages, the welcome's
-entry points, and the topics loader's refusals on prepared files."""
+entry points, the dev-only reading by mode, and the topics loader's refusals on prepared files."""
 
 from __future__ import annotations
 
@@ -207,6 +207,7 @@ def _topics_file(tmp_path: Path, reading: Any) -> Path:
     (tmp_path / "a.md").write_text("# A\n\n## One\n\ntext\n\n## Two\n\nmore\n", encoding="utf-8")
     (tmp_path / "b.md").write_text("# B\n\nother\n", encoding="utf-8")
     topic = {"readings": [reading], "roles": ["foreman"], "trigger": "when"}
+    (tmp_path / "c.md").write_text("# C\n\n## Void\n", encoding="utf-8")
     path = tmp_path / "topics.json"
     path.write_text(json.dumps({"version": 1, "topics": {"t": topic}}), encoding="utf-8")
     return path
@@ -217,8 +218,17 @@ def _topics_file(tmp_path: Path, reading: Any) -> Path:
     [
         ("@driver:session", "@action form is not allowed"),
         ("a.md#Three", "no level-2 heading"),
+        ({"dev": "gone.md"}, "topic t: reading gone.md: no file gone.md"),
+        ({"dev": "c.md#Void"}, "topic t: reading c.md#Void: an empty section"),
+        ({"devel": "a.md"}, "topic t: a map reading is a host map with .*, or a dev-only reading"),
     ],
-    ids=["prepared @action", "prepared missing heading"],
+    ids=[
+        "prepared @action",
+        "prepared missing heading",
+        "dev file missing",
+        "dev section empty",
+        "map with an unknown key",
+    ],
 )
 def test_prepared_topics_are_refused(tmp_path: Path, reading: Any, problem: str) -> None:
     with pytest.raises(ChantierError, match=problem):
@@ -236,6 +246,66 @@ def test_prepared_host_map_reading_is_resolved_per_host(tmp_path: Path) -> None:
     assert claude[1] == "--- references/a.md#One ---" and "text" in claude
     assert copilot[1] == "--- references/b.md ---" and "other" in copilot
     assert t3code[1] == "--- references/b.md ---" and "other" in t3code
+
+
+@pytest.mark.parametrize(
+    ("checkout", "project"),
+    [
+        (True, "chantier"),
+        (True, "another"),
+        (False, "chantier"),
+        (False, "another"),
+        (True, "none"),
+        (True, "ambiguous"),
+    ],
+)
+def test_help_sync_prints_the_dev_reading_in_dev_mode_only(
+    capsys: pytest.CaptureFixture[str],
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    checkout: bool,
+    project: str,
+) -> None:
+    """Whole only in chantier's own checkout on the chantier project; one line otherwise."""
+    monkeypatch.setattr("chantier.plugin_files.is_dev_checkout", lambda: checkout)
+    if project == "chantier":
+        (repo / ".claude-plugin").mkdir()
+        (repo / ".claude-plugin" / "plugin.json").write_text('{"name": "chantier"}', "utf-8")
+    elif project == "none":
+        monkeypatch.chdir(repo.parent)  # no git repository
+    elif project == "ambiguous":  # a planning surface with two projects, none named
+        for name in ("a", "b"):
+            (repo / "projects" / name / "changes").mkdir(parents=True)
+    code, out, err = _run(capsys, "help", "sync")
+    assert code == 0, err
+    page = "\n".join(out)
+    plain, dev = (
+        (REFERENCES / name).read_text("utf-8").rstrip("\n")
+        for name in ("topics/main-checkout.md", "sync-checkout.md")
+    )
+    line = "--- references/sync-checkout.md: only for chantier's own dev mode, not printed ---"
+    assert plain in page
+    whole = checkout and project == "chantier"
+    assert (dev in page, line in out) == (whole, not whole)
+
+
+@pytest.mark.parametrize(("topics", "lookups"), [(["lease"], 0), (["lease", "sync"], 1)])
+def test_help_looks_up_the_project_only_for_a_dev_reading(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    topics: list[str],
+    lookups: int,
+) -> None:
+    calls: list[bool] = []
+
+    def looked_up() -> bool:
+        calls.append(True)
+        return False
+
+    monkeypatch.setattr("chantier.commands.help._dev_mode", looked_up)
+    code, _, err = _run(capsys, "help", *topics)
+    assert code == 0, err
+    assert len(calls) == lookups
 
 
 def _entry_points(where: str) -> str:
