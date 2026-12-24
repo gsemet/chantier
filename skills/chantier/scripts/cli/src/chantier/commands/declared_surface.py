@@ -16,9 +16,11 @@ from chantier.core.repo import RECORDS, Repo
 from chantier.lifecycle.stages import cr_folders, stage_layout
 from chantier.plugin_files import cli_command, project_instructions, section_entries
 
+PROJECT_NAME = r"\w[\w.-]*"  # a project's folder in a surface's `projects/`
 # the documented form only: a URL (`scheme://…` or `user@host:path`), then `projects/<name>`
 DECLARATION = re.compile(
-    r"(?P<url>(?:[a-z][a-z0-9+.-]*://|[\w.-]+@[\w.-]+:)[^\s,]+), *projects/(?P<name>\w[\w.-]*)",
+    r"(?P<url>(?:[a-z][a-z0-9+.-]*://|[\w.-]+@[\w.-]+:)[^\s,]+), *"
+    rf"projects/(?P<name>{PROJECT_NAME})",
     re.I,
 )
 
@@ -35,11 +37,17 @@ def declared_surface(repo: Repo) -> Declared | None:
     if repo.external:
         return None
     found = project_instructions(repo)
-    if found is None:
+    if found is None or (said := declaration(found)) is None:
         return None
-    for name, text in section_entries(found):
+    return Declared(said["url"], said["name"], found.relative_to(repo.root).as_posix())
+
+
+def declaration(instructions: Path) -> re.Match[str] | None:
+    """The `planning:` entry an instructions file holds in the documented form (`url`, `name`),
+    None with none."""
+    for name, text in section_entries(instructions):
         if name == "planning" and (m := DECLARATION.fullmatch(text)):
-            return Declared(m["url"], m["name"], found.relative_to(repo.root).as_posix())
+            return m
     return None
 
 

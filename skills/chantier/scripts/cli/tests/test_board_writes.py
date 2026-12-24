@@ -25,7 +25,9 @@ from chantier.core.errors import EXIT_PRECONDITION
 from chantier.forge import state
 
 REFUSED = "the planning sync is not running"
-CLI_ROWS = [r for r in ROWS if not r.command.startswith("board")]
+CLI_ROWS = [  # `init` writes all the same, unpublished (`test_surface_init.py`)
+    r for r in ROWS if not r.command.startswith("board") and r.command != "init"
+]
 
 
 def _no_writer(surface: Surface) -> Path:

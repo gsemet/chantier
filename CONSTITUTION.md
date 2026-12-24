@@ -45,6 +45,7 @@ another way or change its package. A new exception is written here, not in `AGEN
   - `judge`
   - `retro draft`
   - `live`
+  - `init`
 - The forge calls of the batch's commands
 - The git exceptions
 
@@ -69,8 +70,9 @@ packages, except the Board's read of a batch's PRs, the forge reader, the Chanti
 sync, whose fetch and push need it, the board's Griller run (the host CLI's calls to its model), and
 the forge calls of `ship`, `take`, `round`, `handoff`, `forge-stack` and `issues on`, made with the
 user's own `gh` or `glab` (see "The forge calls of the batch's commands"), `chantier push`'s push to
-the remote, and a command run through a profile (`chantier login`), which reaches the profile's
-Board), and on a batch recorded on T3 Code the commands that price its spend (`cost`, `close`, and
+the remote, `init`'s `git ls-remote` and forge tool login status in a planning surface, and a
+command run through a profile (`chantier login`), which reaches the profile's Board), and on a batch
+recorded on T3 Code the commands that price its spend (`cost`, `close`, and
 `status --refresh`, `pause` and the board's live figure with them) read T3 Code's store, read-only
 (its SQLite file in T3 Code's user data folder, `$CHANTIER_T3CODE_DATA` else `~/.t3/userdata`), for
 the Claude transcript of each of the batch's threads, and write nothing there (the user's answer
@@ -85,7 +87,8 @@ published, every one of these writes under `chantier/issues.lock` in the git fol
 `work/issue-state.md`, written by `issues sync`), and, through the launcher's `--sync` in the dev
 mode, uv's sync of chantier's own checkout's `.venv`, and the project's `chantier.yaml` in an
 external planning surface's project folder, from the board's Configuration page and from `chantier
-models set`, and the planning surface's root `chantier.yaml`, which the board's Configuration page
+models set`, and, there too, the `project.md`, `checkout.yml` and `chantier.yaml` that `init`
+creates, and the planning surface's root `chantier.yaml`, which the board's Configuration page
 writes for its `surface` key alone (`surface.slots`, the limit on the Drivers across the surface,
 and `surface.reservation`, how long a freed slot waits for its project), and `chantier models set
 --surface` for one role's list, with the same reading, checks and writing as the project's file,
@@ -662,6 +665,21 @@ planning folder, the forge or git), writes one file only, `live.json` in the use
 configuration folder (the two column widths the user dragged), on a drag's release and at no other
 moment, and messages no agent; `--once` reads no `live.json` and writes nothing (it still reads
 `profiles.json` and `board.json`); built on the user's request of 2026-11-20, with no measured cost.
+
+### `init`
+
+`init`: it creates the empty stage folders of the planning folder and their `.gitignore`. In a
+planning surface (`--project <surface>/projects/<name>`, a folder that need not exist, under a git
+root that is a main checkout and holds no `.agents/changes/`) it also creates what is missing,
+overwriting nothing, of `project.md`, `checkout.yml` and `chantier.yaml`, and it writes only inside
+`projects/<name>/`. It alone writes in a surface with no planning sync and no `--unpublished`: what
+it creates stays on this machine until a Chantier Board starts, and it says so. In a surface it
+reads the network twice, with the user's own credentials and never prompting: one `git ls-remote
+--symref <url> HEAD`, bounded in time, for the remote's default branch, and `gh auth status` or
+`glab auth status --hostname <host>` for a remote on GitHub or GitLab. It runs no git write, no
+clone and no forge write: it prints the `git clone`, the project's `planning:` line and the row of
+the surface's `README.md`, which the steering session applies on the user's yes. Built on the
+user's answers to CR-679's questions (2026-12-24), with no measured cost.
 
 ## The forge calls of the batch's commands
 

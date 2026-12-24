@@ -61,6 +61,7 @@ MAX_LINES = 10
 # The facts of a CR, a list of files, the whole batch, or what the user approves, is useless cut
 # short.
 FULL_OUTPUT = {
+    "init",  # in a surface: each path, what differs and what is still missing
     "take",
     "round",
     "issues",  # one line per issue, and the `gh` commands to run

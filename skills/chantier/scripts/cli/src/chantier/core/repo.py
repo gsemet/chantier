@@ -14,6 +14,7 @@ from chantier.core.files import read_text, rel_in
 from chantier.core.git import git
 from chantier.core.git import run as git_run
 from chantier.core.ids import normalize_batch
+from chantier.core.origin import public_url, remote_url, remote_value
 from chantier.core.planning_readings import other_readings
 from chantier.store import FolderStore, PlanStore, SurfaceStore
 from chantier.store.base import inside_path
@@ -114,15 +115,17 @@ class Repo:
         cwd: Path | None = None,
         project: str | None = None,
         readonly: bool = False,
+        new_project: bool = False,
     ) -> Repo:
         """`--project` names the project's folder in a planning surface (external mode); else a
         git root that is a surface, with one project, is taken as that. Otherwise in-project.
         `CHANTIER_ROOT` wins over the working folder, so agents elsewhere reach the same state.
-        `readonly` (used by `board` and `validate`) writes nothing: no `.gitignore`."""
+        `readonly` (used by `board` and `validate`) writes nothing: no `.gitignore`.
+        `new_project` (`init` alone) accepts a project folder that does not exist yet."""
         cwd = Path(cwd or os.environ.get("CHANTIER_ROOT") or os.getcwd())
         project = project or PROJECT
         if project:
-            repo = cls._external(cwd, project)
+            repo = cls._external(cwd, project, new_project)
         else:
             try:
                 common = git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=cwd)
@@ -144,7 +147,7 @@ class Repo:
         return repo
 
     @classmethod
-    def _external(cls, cwd: Path, project: str) -> Repo:
+    def _external(cls, cwd: Path, project: str, new: bool = False) -> Repo:
         """The project's folder in the surface: absolute, or a bare name inside the surface."""
         folder = Path(project).expanduser()
         if not folder.is_absolute():
@@ -154,14 +157,15 @@ class Repo:
             else:
                 folder = cwd / folder
         folder = folder.resolve()
-        if not folder.is_dir():  # direct: no store yet
+        if not new and not folder.is_dir():  # direct: no store yet
             raise ChantierError(f"no project folder {folder} in a planning surface", EXIT_USAGE)
         common_args = ("rev-parse", "--path-format=absolute", "--git-common-dir")
-        _, top, top_err = git_run("rev-parse", "--show-toplevel", cwd=folder)
+        at = next(p for p in (folder, *folder.parents) if p.is_dir())  # direct: git's folder
+        _, top, top_err = git_run("rev-parse", "--show-toplevel", cwd=at)
         top = top.strip()
-        common = git(*common_args, cwd=folder, check=False)
+        common = git(*common_args, cwd=at, check=False)
         if not top or not common:
-            why = top_err if not top else git_run(*common_args, cwd=folder)[2]
+            why = top_err if not top else git_run(*common_args, cwd=at)[2]
             said = " ".join(why.split())
             raise ChantierError(
                 f"{folder} is not inside a git repository (the surface)"
@@ -220,14 +224,10 @@ class Repo:
         if not self.external or self.clone.is_dir():  # direct: the clone
             return None
         text = self.project_folder / "project.md"  # direct: the project's folder
-        remote = (
-            re.search(r"^\W*remote\W*:?\s*(\S+)", read_text(text), re.I | re.M)
-            if text.is_file()
-            else None
-        )
+        url = remote_url(remote_value(read_text(text))) if text.is_file() else None
         return (
             f"no clone of the project at {self.clone.as_posix()} "
-            f"(remote {remote[1] if remote else 'see project.md'}): clone it there"
+            f"(remote {public_url(url) if url else 'see project.md'}): clone it there"
         )
 
     @property

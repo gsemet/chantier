@@ -210,7 +210,7 @@ carries every id (`P1/D1`).
 
 | id | rule | state | home |
 |---|---|---|---|
-| P18 | The planning surface is committed and pushed only by its planning sync. With no planning sync nothing is written, but an isolated Griller's inbox and backlog, unpublished. | `held` | `chief-of-staff.md` "Commit, pull, push or force-push the planning surface: its planning sync does."; `griller-skill.md` "commit, pull and push nothing"; `griller-skill.md` "Else you are an isolated Griller"; refusal of `a write command` "the surface's planning sync is not running: nothing written" |
+| P18 | The planning surface is committed and pushed only by its planning sync. With no planning sync nothing is written, but an isolated Griller's inbox and backlog, and what `init` creates, unpublished. | `held` | `chief-of-staff.md` "Commit, pull, push or force-push the planning surface: its planning sync does."; `griller-skill.md` "commit, pull and push nothing"; `griller-skill.md` "Else you are an isolated Griller"; refusal of `a write command` "the surface's planning sync is not running: nothing written" |
 | C18 | A Griller in a surface worktree commits nothing, opens no PR and runs no `triage` or `summary` command. | `held` | `griller-skill.md` "run no `triage`"; `topics/griller-worktree.md` "commit nothing, open no PR or MR, run no `triage` and no `summary` command there" |
 
 ## 19. The grill

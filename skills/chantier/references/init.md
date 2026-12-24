@@ -1,10 +1,18 @@
 # Init: a guided tour for a newcomer
 
-The Chief of Staff reads this when the user asks for `init` ("init", "I am new here", "chantier, initialise this project"). The tour writes nothing in the project but the five empty stage folders, which `$CHANTIER init` creates, and what the user says yes to at the end. The first-turn introduction is skipped: the tour covers it.
+The Chief of Staff reads this when the user asks for `init` ("init", "I am new here", "chantier, initialise this project"). The tour writes nothing in the project but the empty stage folders, which `$CHANTIER init` creates, and what the user says yes to at the end. The first-turn introduction is skipped: the tour covers it.
 
 ## 1. Run `$CHANTIER init`
 
-It creates the empty stage folders of the planning folder (`.agents/changes/` or, in a planning surface (`--project`), the named project's `changes/`), and the folder's `.gitignore` (`1-inbox`, `2-backlog`, `3-ready`, `4-batch/1-pending`, `4-batch/2-actives`, `4-batch/3-done`, `5-archives`, `6-trash`); it writes neither `project.md` nor `checkout.yml`, which are the user's. It says which it created and which existed.
+It creates the empty stage folders of the planning folder (`.agents/changes/` or, in a planning surface (`--project`), the named project's `changes/`), and the folder's `.gitignore` (`1-inbox`, `2-backlog`, `3-ready`, `4-batch/1-pending`, `4-batch/2-actives`, `4-batch/3-done`, `5-archives`, `6-trash`). It says which it created and which existed.
+
+In a planning surface, `$CHANTIER init --project <surface>/projects/<name> [--remote <url>]` creates a project, whose folder need not exist (ask for the repository's URL when the user has not given it and neither a clone nor `project.md` holds it). It also creates what is missing of `project.md`, `checkout.yml` and `chantier.yaml`, overwriting nothing, so run it again after each step. With no planning sync it writes all the same and says the files are not published. It prints:
+
+- `differs <path>: …`: a file says other than what was found; change it only on the user's yes;
+- `propose <file>: <text>`: the line for the project's instructions and the row for the surface's `README.md`, neither written by the command;
+- `left: <what is missing, and what to do>`, or `left: nothing`.
+
+With a second project in the surface, every command there needs `--project`.
 
 On exit 2 for no git repository, explain what chantier needs: a git repository, a remote on GitHub or GitLab, `gh` or `glab` logged in, `git` and `uv`. Offer `git init`; run it only on the user's yes, then run `init` again. Nothing else is created for the user. On exit 2 in a linked worktree, say init runs in the main checkout and stop.
 
@@ -29,7 +37,7 @@ The chat is the default. For a page, copy [tour.html](../assets/tour.html) to `<
 
 ## 5. End the tour, in this order
 
-1. **Getting started here:** what you saw of the project's harness and what you propose to improve, each with its impact on the team when missing. A rule (a gate, the merge method, the commit convention) is proposed as the exact `AGENTS.md` text, written only on the user's yes, section by section. The checks the tour runs, each missing piece asked and fixed on the user's yes (`help init-checks`): the project's gates, preflight's P5 (`uv`, `git`) and P10 (the allow rules), P9 with the forge's rights and branch rules, the forge's tools. Work that needs code (tests, CI) is proposed as a CR filed in the inbox, only on the user's yes. For an in-project planning folder, the `.gitignore` line is explained only: keep `.agents/changes/` out of git so the main checkout stays clean and the CRs stay local; the user adds it themself. In a surface it does not apply: the planning folder is the surface's, and the tour says where it is. The example CR is offered for the inbox.
+1. **Getting started here:** what you saw of the project's harness and what you propose to improve, each with its impact on the team when missing. A rule (a gate, the merge method, the commit convention) is proposed as the exact `AGENTS.md` text, written only on the user's yes, section by section. The checks the tour runs, each missing piece asked and fixed on the user's yes (`help init-checks`): the project's gates, preflight's P5 (`uv`, `git`) and P10 (the allow rules), P9 with the forge's rights and branch rules, the forge's tools. Work that needs code (tests, CI) is proposed as a CR filed in the inbox, only on the user's yes. For an in-project planning folder, the `.gitignore` line is explained only: keep `.agents/changes/` out of git so the main checkout stays clean and the CRs stay local; the user adds it themself. In a surface it does not apply: the planning folder is the surface's, and the tour says where it is. There, go through each `propose` and `left:` line with the user: on their yes, run the printed `git clone` and write the proposed line or row; commit nothing (the planning sync does not publish the surface's `README.md`: the user commits it). The example CR is offered for the inbox.
 2. **Phrases to say:** "file this: …", "make it a P1", "run the P1s", "status?", "drop CR-<n>", "I merged #<n>", "what did it cost?". The tour's end is the first-use moment of the Tips rule: these phrases stand for its tip, so add no 💡 line.
 3. **Glossary:** one line per term not in the story: stack, fast gate, long gate, Investigator, Debugger, Conflict resolver, Griller, release CR, grant, `STATUS.md`, `close`, direct mode if the story's sentences need a reminder, and any other the user will read in reports.
 

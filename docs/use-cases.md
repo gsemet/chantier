@@ -52,14 +52,17 @@ See [Running batch or next batch](../README.md#running-batch-or-next-batch).
 
 `chantier init` creates the empty stage folders of `.agents/changes/` (`1-inbox`, `2-backlog`,
 `3-ready`, `4-batch` with `1-pending`, `2-actives` and `3-done`, `5-archives`, `6-trash`), and
-says which it created and which existed. The
+says which it created and which existed. In a
+planning surface it also creates the project's `project.md`, `checkout.yml` and `chantier.yaml`,
+and prints the lines to add elsewhere and what is still missing
+([setting one up](planning-modes.md#setting-one-up)). The
 Chief of Staff then gives a guided tour of your project: it reads your instructions, your build
 files and your CI lightly, and tells the story of one CR of your project, from the request to the
 archive. You choose the chat or an HTML page. The tour writes nothing in the project, except what
 you say yes to at the end: `AGENTS.md` rules, or a CR filed in the inbox for work that needs code.
 Without a git repository, it explains what chantier needs and offers `git init`, which it runs
-only on your yes. Run `init` again whenever you like: it changes nothing and assesses the
-improvements again.
+only on your yes. Run `init` again whenever you like: it overwrites nothing, completes what is
+missing and assesses the improvements again.
 
 The other way in:
 
@@ -236,5 +239,6 @@ the Claude Desktop app, the Copilot App or a T3 Code thread ([supported hosts](h
 cannot start a Foreman session, and a forced `foreman` there is refused with the reason. On a planning surface, a command that
 writes the plan is refused while no Chantier Board runs, and nothing is written: it says to start
 the Chantier Board (a Griller with no Chief of Staff on this machine still files and grills the
-inbox and the backlog, kept there unpublished). It tells you which condition failed and what you can do; it
+inbox and the backlog, kept there unpublished; `init` creates a project's files all the same,
+unpublished). It tells you which condition failed and what you can do; it
 never offers a workaround.

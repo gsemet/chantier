@@ -17,9 +17,11 @@ from forge_world import World
 from lease_args import learn, with_lease
 
 from chantier.cli import main
+from chantier.commands import surface_init, surface_remote
 from chantier.core import clock, newer_data
 from chantier.core import git as git_module
 from chantier.core import repo as repo_module
+from chantier.core.origin import host_of
 from chantier.forge import state as forge_state
 
 pytest_plugins = [
@@ -40,6 +42,17 @@ def _no_newer_data() -> Iterator[None]:
     newer_data.reset()
     yield
     newer_data.reset()
+
+
+@pytest.fixture(autouse=True)
+def _init_off_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`init` in a surface reads the remote's default branch and the forge tool's login: no test
+    reaches the network (a local path is still read)."""
+    real = surface_remote.remote_head
+    monkeypatch.setattr(
+        surface_init, "remote_head", lambda url: (None, None) if host_of(url) else real(url)
+    )
+    monkeypatch.setattr(surface_init, "forge_status", lambda tool, host: None)
 
 
 def _key(folder: Path | str | None) -> str:

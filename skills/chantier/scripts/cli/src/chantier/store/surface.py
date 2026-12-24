@@ -31,9 +31,13 @@ class SurfaceStore(FolderStore):
         self.project = project
         self.git_dir = git_dir
         self.unpublished: bool | None = None  # None: the command declares no `--unpublished`
+        self.init_paths: frozenset[str] = frozenset()  # what `init` creates
 
     def take_unpublished(self, asked: bool) -> None:
         self.unpublished = asked
+
+    def take_init(self, rels: list[str]) -> None:
+        self.init_paths = frozenset(rels)
 
     def check_publish(
         self, rels: list[str], *, config: bool = False, command: str | None = None
@@ -41,7 +45,7 @@ class SurfaceStore(FolderStore):
         """The paths stay in the folder; a published path, or the configuration, needs a live
         planning sync: with none, exit 2 and nothing changes, but with `--unpublished` and every
         path in
-        the inbox or the backlog. One look at the entry per call."""
+        the inbox or the backlog, and for what `init` creates. One look at the entry per call."""
         super().check_publish(rels, config=config, command=command)
         published = [rel for rel in rels if is_published(rel)]
         if not (config or published):
@@ -52,7 +56,7 @@ class SurfaceStore(FolderStore):
             )  # the command's output says whether the planning sync pushed it
             return
         local = not config and all(is_local_stage(rel) for rel in published)
-        if local and self.unpublished:
+        if (local and self.unpublished) or (not config and set(published) <= self.init_paths):
             lines.wrote_unpublished(self.git_dir)
             return
         raise ChantierError(

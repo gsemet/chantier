@@ -77,6 +77,11 @@ class PlanStore(Protocol):
         """A command that declares `--unpublished` says whether it was given."""
         ...
 
+    def take_init(self, rels: list[str]) -> None:
+        """`init` names the folders it creates: with no planning sync they are written all the
+        same, unpublished."""
+        ...
+
 
 def outside_error(label: str, where: str, value: str | Path) -> ChantierError:
     return ChantierError(f"{label} must be inside {where}: {value}", EXIT_USAGE)
