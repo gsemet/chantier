@@ -1,7 +1,8 @@
 """The change of a role's `agent`, `model` or `escalation` (a text, or a model list), or of a limit,
 in a user's configuration file, the rest kept: `edit_surface_file` for the board, in the surface's
-project file, `edit_file` for `models set`, in the file `edit.command_target` names. One function
-checks and writes both, judging the new text as the layer it is; neither appends a journal line."""
+project file, `edit_file` for `models set`, in the file its caller names (`edit.command_target`,
+or `edit.surface_target` with `--surface`). One function checks and writes both, judging the new
+text as the layer it is; neither appends a journal line."""
 
 from __future__ import annotations
 
@@ -34,10 +35,14 @@ SURFACE_ALONE = (
 
 @dataclass
 class Edited:
-    """What a write left: the view it then gives, and whether the file was written."""
+    """What a write left: the view it then gives, and whether the file was written; the target file
+    as shown and whether it exists (the view's `file` is the project's even when the surface root's
+    was the target)."""
 
     view: dict[str, Any]
     written: bool
+    shown: str
+    exists: bool
 
 
 def _limit_one(one: dict[str, Any]) -> None:
@@ -173,7 +178,8 @@ def _edit(
             )
         if not any(c["value"] is not None or edit_text.holds(old, c) for c in wanted):
             user, found = layers.read_user(repo, roles_by_host)
-            return Edited(edit._view(repo, user, defaults, found, (target, old)), False)
+            view = edit._view(repo, user, defaults, found, (target, old))
+            return Edited(view, False, target.shown, old is not None)
         text = edit_text.new_text(old, target.shown, wanted)
         user, problems, elsewhere = _candidate(repo, target, text, roles_by_host, defaults)
         if problems:
@@ -182,7 +188,8 @@ def _edit(
         if not dry_run:
             data = edit_text.file_bytes(text, old)
             _write(repo, target, data)
-    return Edited(edit._view(repo, user, defaults, elsewhere, (target, data)), not dry_run)
+    view = edit._view(repo, user, defaults, elsewhere, (target, data))
+    return Edited(view, not dry_run, target.shown, data is not None)
 
 
 def edit_surface_file(
@@ -204,12 +211,12 @@ def edit_surface_file(
     return _edit(repo, target, wanted, (True, base_sha256), dry_run).view
 
 
-def edit_file(repo: Repo, changes: object) -> Edited:
-    """`models set`'s write, in the file `edit.command_target` names, checked as the board's save
-    is (in a surface, its planning sync must run: the store's refusal); no stale check, no journal
-    line."""
+def edit_file(repo: Repo, changes: object, target: Target | None) -> Edited:
+    """`models set`'s write, in the target its caller names, checked as the board's save is (for
+    either surface file, the planning sync must run: the store's refusal); no stale check, no
+    journal line."""
     wanted = _shape(changes)
-    target = _refuse_early(edit.command_target(repo))
-    if target.label == PROJECT_LABEL:
+    target = _refuse_early(target)
+    if target.label in (PROJECT_LABEL, SURFACE_LABEL):
         repo.check_publish([], config=True)
     return _edit(repo, target, wanted, (False, None), False)

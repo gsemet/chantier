@@ -51,8 +51,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-670 raised the references one by the T3 Code host rows on the write guard.
 # CR-671 raised both, to the next 100 bytes, by the lines on a study or pruning CR in a stack.
 # CR-674's dev-only reading's form in `topics.json` fits within that references figure: no raise.
-TOPICS_TOTAL = 385_700
-REFERENCES_TOTAL = 730_900
+# CR-675 raised both by `models set --surface` in the `config` topic, and the references one by
+# `configure.md`'s question on which projects a change is for.
+TOPICS_TOTAL = 385_800
+REFERENCES_TOTAL = 731_400
 
 
 def _run(

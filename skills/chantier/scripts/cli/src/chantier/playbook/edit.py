@@ -2,8 +2,9 @@
 reads the layers (`layers.py`) and says, for each host and role, the value of `agent`, `model` and
 `escalation` in each layer, the one that applies (a model or an escalation as its ordered list), its
 layer, how the role starts and whether the repository's file overrides what the page writes, and
-the file a write changes (`Target`): the board's, the surface's `projects/<name>/chantier.yaml`, or
-for `models set` with no surface the code repository's root file. The writing is `edit_write.py`'s.
+the file a write changes (`Target`): the board's, the surface's `projects/<name>/chantier.yaml`
+(its surface keys and `models set --surface`: the surface root's), or for `models set` with no
+surface the code repository's root file. The writing is `edit_write.py`'s.
 It also gives the Limits tab's limits and the context limits' warnings (`context_warnings`, never a
 refusal)."""
 
@@ -54,7 +55,8 @@ def _sha(data: bytes | None) -> str | None:
 @dataclass
 class Target:
     """The file a write changes, its folder's existing one, else `chantier.yaml`, and the layer it
-    is judged as: the surface's project file, or the code repository's root file."""
+    is judged as: the surface's project file, its root file, or the code repository's root
+    file."""
 
     path: Path
     shown: str
@@ -80,14 +82,14 @@ def _target(repo: Repo, label: str = PROJECT_LABEL) -> Target:
 
 
 def command_target(repo: Repo) -> Target:
-    """The file `models set` writes: the surface's project file, the one the board writes; with
-    no surface, the code repository's root file, in its main checkout."""
+    """The file `models set` writes without `--surface`: the surface's project file, the one the
+    board writes; with no surface, the code repository's root file, in its main checkout."""
     return _target(repo) if repo.external else _target(repo, REPOSITORY_LABEL)
 
 
 def surface_target(repo: Repo) -> Target | None:
-    """The surface root's `chantier.yaml`, the file the surface keys are saved in; None with no
-    planning surface."""
+    """The surface root's `chantier.yaml`, the file the surface keys and `models set --surface`
+    are saved in; None with no planning surface."""
     return _target(repo, SURFACE_LABEL) if repo.external and repo.surface_root.is_dir() else None
 
 

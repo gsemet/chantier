@@ -459,7 +459,10 @@ whose instructions named a surface), with no measured cost (CR-659).
 in the project's `chantier.yaml` (the surface's project file, else the code repository's root file),
 with the board's own checks, and appends no journal line; an agent runs `models set` only on the
 user's word; built on the user's answers model-lists-Q2, Q6 and models-Q1 to Q5 (2026-12-08), with
-no measured cost.
+no measured cost. With `--surface` it writes the list in the planning surface root's `chantier.yaml`
+instead, for all its projects, with the same checks and the planning sync running; a project that
+plans in its own repository is refused. Built on a real case of 2026-12-22, one loop writing six
+projects' files to set the same lists (CR-675).
 
 ### `host`
 
