@@ -46,8 +46,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-667 raised `REFERENCES_TOTAL` by the Inspector card's rule to try to refute the change.
 # CR-668 raised REFERENCES_TOTAL by the sentences on the ids of the points to prove in
 # `spec-writer.md` and `verifier.md`.
-TOPICS_TOTAL = 385_100
-REFERENCES_TOTAL = 727_300
+# CR-669 raised both by the release template's lines on a feature item and on performance, and by
+# the `release-notes` and `release-evidence` topics' lines.
+TOPICS_TOTAL = 385_200
+REFERENCES_TOTAL = 729_700
 
 
 def _run(

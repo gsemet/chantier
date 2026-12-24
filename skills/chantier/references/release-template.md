@@ -33,8 +33,8 @@ Every changelog line (each `feat:` and `fix:` commit since the previous version)
 
 ### Writing rules
 
-- Write like a maintainer telling a colleague what changed: short complete sentences, plain verbs, "you". For the user: no ticket number, no internal term, no implementation.
-- Never "Before:" or "Now:" labels, an invented scene, a punchy fragment ("Two gestures."), a praise word (seamless, powerful, effortless, easily), or a closing "why it matters" line.
+- Write like a maintainer telling a colleague what changed: short complete sentences, plain verbs, "you". For the user: no ticket number, requirement id or CR number, no internal term, no implementation. A product word the reader may not know is explained where it first appears.
+- Never "Before:" or "Now:" labels, an invented scene, a punchy fragment ("Two gestures."), a praise word (seamless, powerful, effortless, easily), or a closing "why it matters" line (the reason goes in the first sentence).
 - Banned constructions:
 
 | Banned | Before | After |
@@ -46,12 +46,26 @@ Every changelog line (each `feat:` and `fix:` commit since the previous version)
 | Bad news softened or buried | "We streamlined the settings (the `legacy.view` option is gone) and ..." | "Removed: the setting `legacy.view`; the new view is the only one." |
 | A sentence about a missing image | "No screenshot: this change has nothing to show." | (sentence removed) |
 | Feature tone in a fix release | subtitle "Faster editing, smarter blocks" | subtitle "A bug-fix release: block editing works again" |
+| An item that assumes the reader knows the feature | "Drag the grip at either end of the highlight to move that edge to another character of the block, in one undo step." | "You can now change which words a comment (a note attached to a stretch of text) covers, for example when you selected too few. Previously, you could not change them once the comment was added. Drag the small handle at either end of its coloured highlight to where the comment should start or stop, and one undo reverts the move." |
 
 ### A highlight
 
-- In order: a heading saying the change in its kind's words, at most two sentences, then the picture. Feature: what you can now do. Fix: "Fixed: <what works again>". Restore: what works again and, in one clause, that the earlier release broke it. Breaking: what changed and what the user must do.
-- A change that replaces a visible behaviour: one image with the before and the after side by side; the text does not describe the before again. A picture that shows the whole change needs no text.
-- A setting is named as a setting ("the setting `full.name`"), with its default and where to turn it on.
+A *feature item* is a highlight about something new or a visible behaviour that changed; a fix or a restore is not one. Write it for a reader who does not know the feature. It has, in order:
+
+- a title in plain words, as a level 3 heading (`###`), under a level 2 heading (`##`) for the highlights; related items are grouped by area;
+- a first sentence that says what the feature is and why the user cares, understandable alone. It names the old behaviour first when there was one ("Previously, ...") or opens with "You can now ...";
+- how to use it: the command, the setting or where to click;
+- its status and limits, as plain sentences ("This is experimental.", "You cannot do this from the UI.");
+- the picture, right after the paragraph it shows.
+
+A feature item has 2 to 4 sentences, and up to 6 to 8 for a feature with several parts. A new feature that needs installing also says how to install it.
+
+Other rules for highlights:
+
+- A fix, restore or internal highlight: a heading saying the change in its kind's words, at most two sentences, then the picture. Fix: "Fixed: <what works again>". Restore: what works again and, in one clause, that the earlier release broke it.
+- A breaking highlight is a feature item that opens with what changed and what the user must do.
+- A change that replaces a visible behaviour: one image with the before and the after side by side, and the text still names the old behaviour. Every highlight has its text.
+- A setting is named as a setting, its name in bold ("the setting **`full.name`**"), with its default and where to turn it on.
 
 ### One line per change
 
@@ -61,9 +75,15 @@ Every changelog line (each `feat:` and `fix:` commit since the previous version)
 
 - A removal, a change of behaviour the user relies on and a user-facing known issue each get a labelled line in the visible part, above the folded sections, starting `Removed:`, `Changed:` or `Known issue:`, one sentence, with what the user should do. Never only in a folded section (a user-facing known issue is not a contributor's detail), never inside a paragraph about something else, never softened ("streamlined", "simplified") when the truth is "removed".
 
+### Performance
+
+- One block in the whole notes, never two, and none without a figure a user feels.
+- At most five rows, only such figures, in a table whose value columns are "Before" and "After".
+- One sentence names where the figures come from and their limits. Figures from different kinds of source (a CI job, a real window) are not mixed without saying so.
+
 ### Length
 
-A judgement, not a check. Subtitle at most 16 words; each smaller change or folded line at most 20; each highlight's text at most 40 (heading included, picture excluded). The visible part (above the first folded section, links and HTML tags not counted) at most 120 words for a fix, restore or internal release and 250 for a feature or breaking one; a release of several kinds takes the budget of the kind its subtitle names first. Over a budget, cut words, not facts: a fact that does not fit moves to a folded line.
+A judgement, not a check. Subtitle at most 16 words; each smaller change or folded line at most 20; each fix, restore or internal highlight's text at most 40 (heading included, picture excluded); a feature item is counted in sentences ("A highlight"). The visible part (above the first folded section, links and HTML tags not counted) at most 120 words for a fix, restore or internal release and 500 for a feature or breaking one; a release of several kinds takes the budget of the kind its subtitle names first. Over a budget, cut words, not facts: a fact that does not fit moves to a folded line.
 
 ### Self-check
 
@@ -75,7 +95,8 @@ Before the notes are final (before `note --draft` on the last version and before
 4. Does every fix start with "Fixed:" and say what works now?
 5. Does every restore own, in one clause, the earlier release that broke it?
 6. Is every removal, behaviour change and user-facing known issue on a `Removed:`, `Changed:` or `Known issue:` line in the visible part?
-7. Is each smaller change and folded line one sentence, and is every budget of "Length" kept?
+7. Is each smaller change and folded line one sentence, each highlight within its sentences, and every budget of "Length" kept?
 8. Does every line say the consequence for the user, with none of the banned constructions?
-9. Does every image show only the changed element, within the size `help release-evidence` gives, its alt text saying what it shows, with no sentence about a missing image?
+9. Does every image show only the changed element, within the size `help release-evidence` gives, its alt text a full sentence describing what it shows, right after the paragraph it shows, with no sentence about a missing image?
 10. Does the version match the kind, or does the version PR say it is probably wrong?
+11. Could someone who has never used this feature explain, after reading the item, what it does?

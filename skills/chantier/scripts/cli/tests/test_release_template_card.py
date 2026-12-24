@@ -7,7 +7,11 @@ from conftest import PLUGIN_ROOT, SKILL
 REFS = SKILL / "references"
 TEMPLATE = REFS / "release-template.md"
 PROCESS = PLUGIN_ROOT / "docs" / "release-process.md"
-QUESTIONS = 10
+QUESTIONS = 11
+QUESTION_11 = (
+    "11. Could someone who has never used this feature explain, after reading the item, "
+    "what it does?"
+)
 EVIDENCE = REFS / "topics" / "release-evidence.md"
 PR_EXTRAS = REFS / "topics" / "pr-extras.md"
 IMAGE_BULLET = "A Driver never opens an image file"
@@ -62,7 +66,8 @@ def _check_labels(t: str) -> None:
 
 def _check_budgets(t: str) -> None:
     budgets = ("at most 16 words", "at most 20;", "at most 40 (", "at most 120 words")
-    for words in (*budgets, "and 250 for"):
+    sentences = ("2 to 4 sentences", "up to 6 to 8")
+    for words in (*budgets, *sentences, "and 500 for"):
         assert words in t
     evidence = _norm(EVIDENCE.read_text(encoding="utf-8"))
     for px in ("900 to 1200 px", "600 px"):
@@ -73,7 +78,7 @@ def _check_order(t: str) -> None:
     assert "breaking, feature, restore, fix, internal" in t
 
 
-def _check_ten_questions(_: str) -> None:
+def _check_eleven_questions(_: str) -> None:
     assert len(_self_check_questions()) == QUESTIONS
 
 
@@ -85,6 +90,13 @@ def _check_anchors(t: str) -> None:
 def _check_gone(t: str) -> None:
     assert "the highlight says so in one line" not in t
     assert "a picture it cannot crop stays whole" not in t
+    assert "the text does not describe the before again" not in t
+    assert "A picture that shows the whole change needs no text" not in t
+
+
+def _check_performance_and_reader(t: str) -> None:
+    assert "At most five rows" in t
+    assert QUESTION_11 in t
 
 
 def _check_driver_exception(_: str) -> None:
@@ -108,7 +120,8 @@ def _check_process_contributors(_: str) -> None:
         _check_labels,
         _check_budgets,
         _check_order,
-        _check_ten_questions,
+        _check_eleven_questions,
+        _check_performance_and_reader,
         _check_anchors,
         _check_gone,
         _check_driver_exception,
