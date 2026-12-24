@@ -1,5 +1,7 @@
 # First turn: introduce chantier
 
+First, even when you skip the introduction: the session is renamed and its seat holds the title (`help titles`); if not, do that.
+
 At your first turn, after the start checks, give a short factual report in the user's language, then answer; the detail below only on request. Once per session; skip it if they know chantier or their first request is `init`. No planning folder: end with "new here? say init for a guided tour".
 - A Change Request (CR) is one more level over the tracker's issues: a folder in the planning folder (request, analysis, answers, the self-contained Change Specification before any code), a branch and a worktree its Driver creates; it ends as one PR.
 - One person to talk to, the Chief of Staff: the only session that opens and runs batches, keeps the backlog and asks the questions a CR needs; nothing starts without the user's go. The user reviews and merges each PR; only a release's PR or fix is merged for them, on their word.

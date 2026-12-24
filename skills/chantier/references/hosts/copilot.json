@@ -8,7 +8,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`create_session` with `model` = the start value `brief foreman` prints, `workspace` = the repository, `worktree: false`, `title: \"<title>\"`.",
+        "`create_session` with `model` = the start value `brief foreman` prints, `workspace` = the repository, `worktree: false`, `title:` the brief's session title.",
         "A refused start is reported with its exact text; then see `fallback-start`."
       ],
       "mark": "untested"

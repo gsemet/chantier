@@ -1,15 +1,14 @@
 """What `brief` says of an issue's Griller (a steering role that works on a CR folder): the
 folder, whatever its stage, the issue its `issue:` line names, the repository, the owner whose
-comments it answers and its session title; and the session titles `brief` gives."""
+comments it answers and its session title."""
 
 from __future__ import annotations
 
-import socket
 from pathlib import Path
 from typing import NamedTuple
 
-from chantier.board.projects import project_name
 from chantier.commands.brief_parts import refuse
+from chantier.commands.session_title import session_title
 from chantier.core.repo import Repo
 from chantier.forge import issue_comments
 from chantier.lifecycle import issue_sync
@@ -21,18 +20,6 @@ class IssueFacts(NamedTuple):
     lines: list[str]
     title: str
     folder: Path
-
-
-def _upper_first(word: str) -> str:
-    return word[:1].upper() + word[1:]
-
-
-def session_title(repo: Repo, icon: str, subject: str) -> str:
-    """A session title by the rule of `references/topics/titles.md`: the code (the first label of
-    the machine's name, its first 6 characters, first letter uppercase), the icon, the project,
-    ` · <subject>`."""
-    code = _upper_first(socket.gethostname().split(".", 1)[0][:6])
-    return f"[{code}] {icon} {_upper_first(project_name(repo))} · {subject}"
 
 
 def issue_facts(repo: Repo, unit: str) -> IssueFacts:

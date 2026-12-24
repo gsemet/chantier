@@ -161,7 +161,7 @@ def _check_prompt(
     )
     assert bool(template) == (role not in UNWRAPPED)
     titles = [ln for ln in out if ln.startswith("session title: ")]
-    assert len(titles) == (role == "issue-griller")
+    assert len(titles) == (role in ("foreman", "issue-griller"))
     if template:
         title = {"release-driver": "Two", "study-driver": "Three", "pruning-driver": "Four"}.get(
             role, "One"
@@ -311,7 +311,8 @@ def test_a_grillers_brief_states_its_session_title_and_its_start_steps(
     assert "Your seat and title: `help seat`, `help titles`" not in card
     assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", closing("griller")))
     chief = _norm(brief_path(_run(chantier, "chief-of-staff", None, None)))
-    assert "session title:" not in chief
+    title = f"session title: [{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · CoS"
+    assert title in _part(chief, "=== facts", "=== host rows: ")
 
 
 def test_the_refusals_name_the_word_that_is_wrong(

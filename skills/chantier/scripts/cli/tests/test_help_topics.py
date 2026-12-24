@@ -41,8 +41,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-666 raised `REFERENCES_TOTAL` by the two cards' rule on a user's correction.
 # CR-664 raised both by the retro offer at the pause: how the kept points are presented and picked,
 # and the Retro layout.
-TOPICS_TOTAL = 384_800
-REFERENCES_TOTAL = 726_300
+# CR-665 raised both by the lines on the session title: the Chief of Staff's start step and the
+# `first-turn`, `foreman-start` and `titles` topics.
+TOPICS_TOTAL = 385_100
+REFERENCES_TOTAL = 726_900
 
 
 def _run(
