@@ -39,8 +39,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # `demo` topic's offers, restack and record, and the lines of the cards that name them.
 # CR-663 raised REFERENCES_TOTAL by its line in `release-driver.md`.
 # CR-666 raised `REFERENCES_TOTAL` by the two cards' rule on a user's correction.
-TOPICS_TOTAL = 382_900
-REFERENCES_TOTAL = 724_200
+# CR-664 raised both by the retro offer at the pause: how the kept points are presented and picked,
+# and the Retro layout.
+TOPICS_TOTAL = 384_800
+REFERENCES_TOTAL = 726_300
 
 
 def _run(

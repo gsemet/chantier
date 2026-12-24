@@ -48,6 +48,7 @@ CR-652 raised the Griller's, the Board Griller's, the Chief of Staff's and the s
 writer's by the `grill-visuals` topic's pointers, the question tool rule and the closing message.
 CR-663 raised the Release Driver's by the card's rule that a release command running the whole
 suite never runs under a shell timeout that can cut it.
+CR-664 raised the Chief of Staff's: its card's words on the retro offer, on top of CR-666's rule.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -84,7 +85,7 @@ BRIEF_BYTES: dict[str, int] = {
     "study-reviewer": 2_400,
     "demo-driver": 6_200,
     "issue-griller": 5_700,
-    "chief-of-staff": 12_600,
+    "chief-of-staff": 12_700,
     "griller": 9_100,
     "foreman": 8_172,
 }

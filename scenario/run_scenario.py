@@ -8298,9 +8298,10 @@ def running_batch(w: World) -> None:
     check("the steering session takes it: the batch runs",
           code == 0 and w.batch()["status"] == "running", str(out))
     code, out = w.chantier("order", "merged", cr)
-    check("its end pauses the batch with the ordinary `next:` line: the retro, then the close offer",
+    check("its end pauses the batch with the ordinary `next:` line: the retro offer, then the close's",
           code == 0 and w.batch()["status"] == "paused"
-          and any("next: the retro (with its critic), then offer the close" in ln for ln in out),
+          and any("next: the retro is offered to the user" in ln and "then offer the close" in ln
+                  for ln in out),
           str(out))
     _, second = prepare_cr(w, "Running second")
     code, out = w.chantier("order", "add", "--note", second, "--batch", w.name)

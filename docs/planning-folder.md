@@ -13,8 +13,8 @@ Everything lives in the planning folder, `.agents/changes/` in your project or
 ├── STATUS.md, STATUS.json                 the index: live batch, backlog table
 ├── 4-batch/                             the one batch, until `close`; n counts all batches
 │   ├── batch.json, events.jsonl, brief.md, .lock   the batch's own files, local
-│   ├── retro-points.md                    the batch retro's draft points, for the retro critic
-│   ├── retro.md                           the pauses' retro; `close` writes it into batch-NN.md
+│   ├── retro-points.md                    a retro's draft points, for the retro critic; only if asked
+│   ├── retro.md                           the retros you asked for; `close` writes it into batch-NN.md
 │   ├── STATUS.md, STATUS.json             the batch; once paused, its exit report
 │   ├── 1-pending/<number>-<slug>/         in the batch, not started
 │   ├── 2-actives/<number>-<slug>/         taken by a Driver: working, handed back ready or blocked; named
@@ -23,7 +23,7 @@ Everything lives in the planning folder, `.agents/changes/` in your project or
 ├── 5-archives/<YYMMDD-HHMM>-<number>-<slug>/   merged or done, after `close` (time of the merge or acceptance, UTC)
 ├── 5-archives/<YYMMDD-HHMM>-<slug>/            archived from the grill with no batch (`triage --done`)
 ├── 5-archives/<YYMMDD-HHMM>-outside-<number>-<slug>/   a PR merged without chantier, archived on your word
-├── 5-archives/batches/batch-NN.json|md          each batch's record: for a UI, for a person (the retro)
+├── 5-archives/batches/batch-NN.json|md          each batch's record: for a UI, for a person (and its retro)
 └── 6-trash/<YYMMDD-HHMM>-<number>-<slug>/      dropped on your word (cancelled)
 ```
 

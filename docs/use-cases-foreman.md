@@ -115,8 +115,8 @@ not while its unit holds a live lease.
 ## When the batch is paused, and when you close it
 
 When every CR has ended (merged, done, cancelled or abandoned), the CLI removes the merged and done CRs' worktrees and branches
-and pauses the batch, and the Foreman writes the retro. You get the Completion report: the cost to date, what the batch did not
-prove, and what is for you. The batch is **paused**: nothing runs, and it stays paused, however
+and pauses the batch. You get the Completion report: the cost to date, what the batch did not
+prove, and what is for you, with the offer of a retro, written only on your yes. The batch is **paused**: nothing runs, and it stays paused, however
 long, until you say so.
 
 > "Add the CSV export to this batch."
@@ -183,10 +183,11 @@ that release's grant, alone, once every CR it waits for has ended and no open PR
 stack it stays a draft until then); an approval never lets it, and no grant lets it merge another
 CR's PR.
 
-At each pause of the batch, and once a release is out, a retrospective lists each problem met with
-its long-term fix, one line each. Each point is tagged for the project or for chantier: a project
-point becomes an inbox item, a chantier point a draft issue on chantier's GitHub repository, each
-only on your word.
+When the batch pauses, the Chief of Staff offers a retrospective, which covers a release of the
+batch too. It is written only on your yes, and adds to the batch's cost: each problem met with its
+long-term fix, one line each. You then pick the points to file. Each point is tagged for the
+project or for chantier: a picked project point becomes an inbox item, a picked chantier point a
+draft issue on chantier's GitHub repository.
 
 ## Recover after a restart
 
