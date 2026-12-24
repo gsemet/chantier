@@ -31,13 +31,13 @@ from chantier.core.files import read_text
 from chantier.core.git import git
 from chantier.core.heads import gate_passed
 from chantier.core.records import BatchRecord, CrEntry
-from chantier.core.releases import merged_release
+from chantier.core.releases import fix_apart, merged_release
 from chantier.core.repo import Repo
 from chantier.lifecycle.links import unfenced
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import cr_directory
 from chantier.plugin_files import archive_path
-from chantier.rails import is_held
+from chantier.rails import ENDED, is_held
 from chantier.stack_apart import refuse_out_of_stack
 from chantier.stacks import chain
 
@@ -192,21 +192,37 @@ def _foreign_crs(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) ->
 
 
 def _refuse_foreign(
-    foreign: list[CrEntry], c: CrEntry, pr: str, base: str | None, head: str
+    d: BatchRecord, foreign: list[CrEntry], c: CrEntry, on: tuple[str, str | None], head: str
 ) -> None:
-    """Refuse a PR on the default branch, out of draft, whose head carries other CRs' commits."""
-    if foreign:
-        raise ChantierError(
-            f"{c.id}: {pr} is on {base} and out of draft, but its head {short_head(head)} "
-            "carries "
-            + ", ".join(f"{o.id} ({o.pr})" for o in foreign)
-            + ": merging it would merge them too. First put the PR back to draft and ship "
-            "again (it then reads PR in draft); then, if it is to stay on "
-            f"{base}, rebase it onto {base} without their commits, push, and ship again. "
-            "If " + ", ".join(o.id for o in foreign) + " is already merged on the forge, "
-            "ship again once `status` shows it merged",
-            EXIT_PRECONDITION,
+    """Refuse a PR on the default branch, out of draft, whose head carries other CRs' commits.
+    When the stack driver placed the CR and all of them sit below it in the stack, the message
+    gives the stack's way out."""
+    if not foreign:
+        return
+    pr, base = on  # the PR shipped and its base on the forge
+    order = chain(d)
+    ids = [x.id for x in order]
+    under = order[: ids.index(c.id)] if c.stacked and c.id in ids else []
+    if all(o.id in [x.id for x in under] for o in foreign):
+        way = (
+            f"They are below {c.id} in the stack: first put the PR back to draft on the forge, "
+            f"`stack --draft {c.id}`, and ship again; then `forge-stack rebuild` (`create` when "
+            f"no stack stands) puts it on {under[-1].id}'s branch ({under[-1].branch})"
         )
+    else:
+        way = (
+            "First put the PR back to draft and ship again (it then reads PR in draft); then, "
+            f"if it is to stay on {base}, rebase it onto {base} without their commits, push, "
+            "and ship again"
+        )
+    raise ChantierError(
+        f"{c.id}: {pr} is on {base} and out of draft, but its head {short_head(head)} carries "
+        + ", ".join(f"{o.id} ({o.pr})" for o in foreign)
+        + f": merging it would merge them too. {way}. If "
+        + ", ".join(o.id for o in foreign)
+        + " is already merged on the forge, ship again once `status` shows it merged",
+        EXIT_PRECONDITION,
+    )
 
 
 def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | None, list[str]]:
@@ -254,7 +270,7 @@ def ship(args: argparse.Namespace) -> list[str]:
     said, drift = body_notes(repo, c)
     base, draft, shown = read_state(args.pr)  # the PR's base and draft on the forge, one read
     if base == repo.config["default_branch"] and draft is False:
-        _refuse_foreign(_foreign_crs(repo, d, c, wt, head), c, args.pr, base, head)
+        _refuse_foreign(d, _foreign_crs(repo, d, c, wt, head), c, (args.pr, base), head)
     refuse_off_chain(repo, d, c, wt, head)
     extra: dict[str, object] = {"conflict": True} if args.conflict else {}
     if cleared := cleared_marks(repo, d, c, wt, head):
@@ -298,17 +314,38 @@ def stack(args: argparse.Namespace) -> list[str]:
                     EXIT_PRECONDITION,
                 )
             refuse_out_of_stack(b.record, b.cr(cr))
-        place = {cr: i for i, cr in enumerate(args.crs, 1)}
+        crs = [b.cr(x) for x in args.crs]
+        out = [(x.id, why) for x in crs if (why := _no_place_why(b.record, x))]
+        named = [x.id for x in crs if x.id not in dict(out)]
+        place = {cr: i for i, cr in enumerate(named, 1)}
         rest = [x.id for x in chain(b.record) if x.id not in place]
-        for cr in args.crs:
+        for cr in named:
             _check_place(place, rest, b.cr(cr))
-        refuse_wrong_side(b.record, args.crs, rest)
-        for i, cr in enumerate(args.crs, 1):
+        refuse_wrong_side(b.record, named, rest)
+        for i, cr in enumerate(named, 1):
             b.touch(b.cr(cr), order=i, stacked=True)
-        for i, cr in enumerate(rest, len(args.crs) + 1):  # not placed: above, in their order
+        for i, cr in enumerate(rest, len(named) + 1):  # not placed: above, in their order
             b.touch(b.cr(cr), order=i)
-        b.log("stack-order", None, crs=args.crs)
-    return [f"stack order: {' → '.join(args.crs)}", *rebase_messages(repo, b.record, args.crs)]
+        b.log("stack-order", None, crs=named)
+    order = [x.id for x in chain(b.record) if x.id in place]  # the chain's own, as recorded
+    return [
+        f"stack order: {' → '.join(order)}",
+        *(f"not in the chain: {cr} ({why})" for cr, why in out),
+        *rebase_messages(repo, b.record, named),
+    ]
+
+
+def _no_place_why(d: BatchRecord, c: CrEntry) -> str | None:
+    """Why a CR `stack` names takes no place in the chain, else None."""
+    if c.status in ENDED:
+        return f"ended: {c.status}"
+    if fix_apart(d.crs, c):
+        return "a release's fix"
+    if merged_release(c):
+        return "its release PR is merged"
+    if (no_pr.is_study(c) or no_pr.is_pruning(c)) and not c.pr:
+        return f"{c.kind} with no PR"
+    return None
 
 
 def _record_drafts(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:

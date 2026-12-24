@@ -115,6 +115,9 @@ elif args[:1] == ["api"] and any(re.fullmatch(r"repos/[^/]+/[^/]+/stacks(/\d+)?"
             print("fake gh: HTTP 422: Pull requests must form a stack, where each PR's base ref is "
                   "the previous PR's head ref", file=sys.stderr)
             sys.exit(1)
+        if len(numbers) < 2:  # as GitHub did: a stack is two pull requests at least
+            print("fake gh: HTTP 422: 2 items required; only 1 was supplied", file=sys.stderr)
+            sys.exit(1)
         if state.get("stack_refused") or taken:
             print("fake gh: HTTP 422: pull request already in a stack" if taken
                   else "fake gh: HTTP 403: stacks are not allowed", file=sys.stderr)

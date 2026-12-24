@@ -13,7 +13,7 @@ The steps:
 1. `round <cr> --note "<one line>" --lease <n>`. Refused past the limit: hand back `blocked rounds: <what is left>`.
 2. Answer the question in your worktree, write `04-study-report.md`, put the delivered paths in the worktree, then write `<work folder>/pr-body.md` (`help pr-template`), naming the report's path.
 3. The `inspector`, then each review step, each `APPROVE` recorded ("A round", "A review step"). `FIX-REQUIRED`: fix your own files in a new round.
-4. "Commit, push, PR": commit by name, rebase on the default branch (resolve a conflict yourself), the checks before the first push, the long gate when it covers the PR, `$CHANTIER push <cr> --lease <n>`, the draft PR, `ship`, CI (`help ci`), the `verifier`. A red job of yours or `NOT VERIFIED` is a new round.
+4. "Commit, push, PR": commit by name, rebase on the default branch (resolve a conflict yourself; your PR stays on it unless a stack driver places the study: then `note rebase: stacked on <cr below>` applies, as `help retake-stack` says), the checks before the first push, the long gate when it covers the PR, `$CHANTIER push <cr> --lease <n>`, the draft PR, `ship`, CI (`help ci`), the `verifier`. A red job of yours or `NOT VERIFIED` is a new round.
 5. "The closing", then "Ready hand-back": `handback <cr> ready <link>` also needs `04-study-report.md` in the CR's folder. The user merges.
 
 Git and the forge, as a CR Driver: every git command names `-C <worktree>`; never `git stash`, `git add -A`, a merge commit or `git reset --hard`; publish only by `$CHANTIER push`, a refusal never retried by another means (`help refused-push`).

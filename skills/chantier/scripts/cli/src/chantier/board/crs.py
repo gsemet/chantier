@@ -60,7 +60,8 @@ def _on(d: BatchRecord, repo: Repo, branch: str) -> str:
 def base_of(d: BatchRecord, c: CrEntry, repo: Repo) -> dict[str, str]:
     """The base of the CR's PR: its place in the stack once stacked (else where `stack` will put
     it), the CR under it in a series, else its last open dependency, else the default branch; the
-    default branch for a study, and no study's branch for any other."""
+    default branch for a CR `in_no_chain` (a study or pruning CR not placed), and no such CR's
+    branch for any other."""
     default: str = repo.config["default_branch"] or "main"
     if in_no_chain(c):
         return {"on": default, "why": "default"}

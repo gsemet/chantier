@@ -120,6 +120,29 @@ def test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_recor
     assert not any("overdue" in t or "stack" in t for t in PUBLISHED)
 
 
+def test_no_watcher_tells_a_stack_a_stack_driver_left_unplaced(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(autostart, "session_key", lambda: COS)
+    monkeypatch.setattr(clock, "_fixed", [])
+    clock.fix(clock.after(60 * 60, T2))
+    write(repo, 2)
+    events = repo / ".agents" / "changes" / "4-batch" / "events.jsonl"
+    took = [
+        EventRecord(t=T2, actor="foreman", kind="take", lease=1, crs=["CR-1", "CR-2"]),
+        EventRecord(t=T2, actor="foreman", kind="agent", cr="stack", agent=None),
+    ]
+    with events.open("a", encoding="utf-8") as f:
+        f.write("".join(e.model_dump_json() + "\n" for e in took))
+    found = Repo.find()
+    for _ in range(2):  # a restarted watcher reads the rule from the events too
+        w = Watch(found, 0, __version__, Rules(wake_every=0.0, stream=True), served(found))
+        for t in range(RUN_S // 4):
+            if w.poll(float(t)) == EVENTS:
+                assert not [x for x in w.tell(float(t)) if "stack overdue" in x]
+        w.close()
+
+
 def test_the_cards_and_the_help_say_the_stack_overdue_line() -> None:
     card = (SKILL / "references" / "topics" / "watcher-events.md").read_text(encoding="utf-8")
     assert "stack overdue" in card and "take stack" in card

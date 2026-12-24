@@ -49,6 +49,61 @@ def _cleared_at(events: list[EventRecord]) -> str | None:
     return found[-1] if found else None
 
 
+def _waited(d: BatchRecord, cr: str) -> set[str]:
+    """The CR and every CR it waits for, directly or not (`after`)."""
+    after = {x.id: x.after for x in d.crs}
+    found: set[str] = set()
+    todo = [cr]
+    while todo:
+        if (i := todo.pop()) not in found:
+            found.add(i)
+            todo += after.get(i, [])
+    return found
+
+
+def _not_formed(
+    d: BatchRecord, events: list[EventRecord], due: Sequence[CrEntry]
+) -> tuple[str, str | None] | None:
+    """The stack did not form: the latest `take stack` came, its driver has since been cleared
+    and every due CR is one it could have placed (due at its take: the take event's `crs`) and did
+    not. That take's time, then the time of the first thing new since (a ready hand-back, a `ship`
+    of a CR it left, a CR that has joined the due ones), None while there is none. A due CR it did
+    not leave has joined: not due at the take, or placed by it and due again. None when this is not
+    the case, or when no event tells when a CR joined: the overdue rule then stands alone."""
+    takes = [i for i, e in enumerate(events) if e.kind == "take" and e.cr is None]
+    if not takes:
+        return None
+    took = takes[-1]
+    could, since = events[took].crs, events[took + 1 :]
+    if could is None or _cleared_at(since) is None:
+        return None
+    ids = {x.id for x in due}
+    left = ids & set(could) - {i for e in since if e.kind == "stack-order" for i in e.crs}
+    new = [
+        e.t
+        for e in since
+        if (e.kind == "handback" and e.result == "ready" and e.cr in ids)
+        or (e.kind == "ship" and e.cr in left)
+    ]
+    # A CR first ready after the take counts by its hand-back, above; any other that joined, by
+    # the latest event on it or on a CR it waits for (an `unhold`, a dependency's end).
+    for x in ids - left:
+        if ready_at(events[:took], x):
+            waited = _waited(d, x)
+            new += [e.t for e in since if e.cr in waited][-1:]
+    if ids - left and not new:
+        return None
+    return events[took].t, min(new, default=None)
+
+
+def not_formed_words(crs: Sequence[CrEntry], took: str) -> str:
+    """`stack not formed: …`, `status`'s line in place of the overdue one (local time)."""
+    return (
+        f"stack not formed: {_named(crs)} left unplaced by the stack driver taken at "
+        f"{clock.local_hhmm(took)}; read its hand-back"
+    )
+
+
 def unnoted(d: BatchRecord, events: list[EventRecord]) -> list[CrEntry]:
     """The CRs the running stack driver has not been told of, in `chain` order: with a driver
     recorded in a running stack batch, each CR of `forming` not stacked yet whose latest ready
@@ -81,12 +136,17 @@ def overdue(
     """The due CRs and the time the stack fell due, once `OVERDUE_MIN` minutes have passed since,
     else None. It fell due at the later of the ready hand-back of the CR that completed `needed`
     (the due CRs taken in the order they were handed back) and the last stack driver's clearing.
-    A driver recorded is never overdue (`stack_due` is empty)."""
+    A driver recorded is never overdue (`stack_due` is empty), and a stack that driver did not
+    form (`_not_formed`) counts again only from the first thing new since its take."""
     due = stack_due(d)
     if not due:
         return None
     times = sorted(ready_at(events, x.id) or "" for x in due)
     since = max(times[needed(d) - 1], _cleared_at(events) or "")
+    if left := _not_formed(d, events, due):
+        if left[1] is None:
+            return None
+        since = max(since, left[1])
     if not since:
         return None
     late = clock.parse(now) - clock.parse(since) >= timedelta(minutes=OVERDUE_MIN)
@@ -216,10 +276,14 @@ def grown(repo: Repo, d: BatchRecord, asks: list[AskRecord]) -> bool:
 
 
 def status_lines(repo: Repo, d: BatchRecord, events: list[EventRecord], now: str) -> list[str]:
-    """`status`'s stack lines: the step (`stack: …`), the stack overdue, then the state."""
+    """`status`'s stack lines: the step (`stack: …`), the stack overdue or not formed, then the
+    state."""
     out = [f"stack: {x}" for x in step_lines(d, events)]
     if late := overdue(d, events, now):
         out.append(overdue_words(*late))
+    due = stack_due(d)
+    if due and (left := _not_formed(d, events, due)) and left[1] is None:
+        out.append(not_formed_words(due, left[0]))
     out += state_line(repo, d, events)
     from chantier.stack_final import after_line, reading  # noqa: PLC0415 - as above
     from chantier.stack_words import is_final  # noqa: PLC0415 - as above

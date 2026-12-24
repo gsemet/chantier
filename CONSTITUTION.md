@@ -252,7 +252,8 @@ reference runs it so) it prints them and runs on, else it ends; the Chief of Sta
 the Foreman's) also reads the open batch's record and events, and no journal file, forge or Board,
 every `SEAT_CHECK_S` while it runs, and holds one `watch: stack overdue: <crs> (<PRs>) ready since
 <HH:MM>` line for the CRs of a running stack batch that have stood due for a `take stack` for 30
-minutes with no stack driver recorded, told once per CR and run with its next block like a line of
+minutes with no stack driver recorded (not told again after a stack driver ended without placing
+those CRs, until something new), told once per CR and run with its next block like a line of
 the events it gathered and counted among the lines that wake, with no journal line, nothing recorded
 in a batch and no message to an agent (built on the owner's answers stack-upkeep-Q3 and
 stack-overdue-wake-Q1 (2026-12-02), with no measured cost: batch-33's 5 h 50 with no stack driver

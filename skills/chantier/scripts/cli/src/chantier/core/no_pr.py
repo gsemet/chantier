@@ -88,9 +88,9 @@ def is_pruning(c: CrEntry) -> bool:
 
 
 def in_no_chain(c: CrEntry) -> bool:
-    """A study or a pruning CR: it stands in no stack's or series' chain, its base is the default
-    branch and no CR stands on it."""
-    return is_study(c) or is_pruning(c)
+    """A study or a pruning CR that the stack driver has not placed (`stacked`, with a PR): it
+    stands in no stack's or series' chain, its base is the default branch and no CR stands on it."""
+    return (is_study(c) or is_pruning(c)) and not (c.stacked and c.pr)
 
 
 def opens_pr(c: CrEntry) -> bool:

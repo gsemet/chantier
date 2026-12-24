@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from chantier.commands.crs import short_head
 from chantier.commands.forge_stack_gitlab import GITLAB_LINK
+from chantier.core.no_pr import holds_no_place, in_no_chain
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
+from chantier.rails import ENDED, out_of_order
 from chantier.stack_apart import parked_lines
 from chantier.stacks import chain, held_lines, off_place, stack_base
 from chantier.status.gate import pr_number
@@ -33,7 +35,7 @@ def shown_pr(c: CrEntry) -> str:
 
 
 def stack_lines(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
-    """The chain line, then one line per CR."""
+    """The chain line, then one line per CR, then the CRs held, parked or left out unplaced."""
     crs = chain(d)
     return (
         [f"the stack of batch {batch}: {' → '.join(x.id for x in crs)}"]
@@ -45,7 +47,23 @@ def stack_lines(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
         ]
         + held_lines(d, repo)
         + parked_lines(d)
+        + _unplaced_lines(d)
     )
+
+
+def _unplaced_lines(d: BatchRecord) -> list[str]:
+    """One line per open study or pruning CR with a PR that the stack driver has not placed and
+    may name: none for one held, parked or waiting with such a CR."""
+    return [
+        f"not in the chain: {x.id} ({x.kind}, PR {x.pr}"
+        + (f" on {x.pr_base}" if x.pr_base else "")
+        + '): name it in "stack <cr>…" to place it'
+        for x in d.crs
+        if x.pr
+        and in_no_chain(x)
+        and x.status not in ENDED
+        and not (holds_no_place(x) or out_of_order(d.crs, x, d.mode))
+    ]
 
 
 def stack_label(c: CrEntry) -> str:
