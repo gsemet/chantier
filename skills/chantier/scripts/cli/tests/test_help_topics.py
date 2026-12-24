@@ -37,8 +37,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-652 raised both by the `grill-visuals` topic, its host rows and the Griller's lines.
 # CR-654 raised both, to the next 100 bytes of the cards' size, by the Demo driver's card, the
 # `demo` topic's offers, restack and record, and the lines of the cards that name them.
+# CR-663 raised REFERENCES_TOTAL by its line in `release-driver.md`.
 TOPICS_TOTAL = 382_900
-REFERENCES_TOTAL = 722_800
+REFERENCES_TOTAL = 723_000
 
 
 def _run(
