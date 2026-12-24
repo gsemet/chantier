@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from chantier.core import leases, waits
+from chantier.core import handover, leases, waits
 from chantier.core.batch import RESTORED_NUMBER_FILE, Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.files import rel_in
@@ -187,7 +187,9 @@ def leave_batch(batch: Batch, cr: CrEntry) -> list[str]:
     """The dropped CR's folder goes where `left_to` says, once: to `6-trash` (also for a drop
     an older record holds with no destination), or to the backlog or the next batch
     (`3-ready`). The CR's lease ends, live or not confirmed: its old Driver's next command is
-    `claim lost`. A release loses what the user gave it: the lines that say what."""
+    `claim lost`, and a handover ends. A release loses what the user gave it: the lines that say
+    what."""
+    handover.close(batch.record, cr)
     leases.end(cr.lease)
     lost = lapse(batch.record, cr)
     if cr.left_to is not None and cr.left_to != TRASH:

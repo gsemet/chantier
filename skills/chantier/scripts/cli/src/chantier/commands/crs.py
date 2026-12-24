@@ -12,7 +12,7 @@ from chantier.core.batch import Batch, find_cr_batch, read_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.git import git
-from chantier.core.heads import gate_passed, same_head
+from chantier.core.heads import after_return, gate_passed, same_head
 from chantier.core.ids import normalize_cr
 from chantier.core.records import (
     TITLE_MAX,
@@ -82,13 +82,14 @@ class Judged(NamedTuple):
 
 
 def conflict_cut(events: list[EventRecord]) -> int:
-    """The index of the CR's last `ship` that resolved a conflict at a head no earlier `ship
-    --conflict` had, else -1. What was judged or carried before it never carries again; a second
-    `ship --conflict` at the same head cuts nothing more."""
+    """The index of the CR's last `order return`, or `ship` that resolved a conflict at a head no
+    earlier `ship --conflict` had, else -1: what was judged or carried before never carries."""
     cut = -1
     cut_heads: list[str | None] = []
     for i, e in enumerate(events):
-        if e.kind == "ship" and e.conflict:
+        if e.kind == "return":
+            cut = i
+        elif e.kind == "ship" and e.conflict:
             if not any(same_head(h, e.head) for h in cut_heads):
                 cut = i
             cut_heads.append(e.head)
@@ -155,14 +156,15 @@ def carried_pass(
     """The pass carried to `head`: from the `carry` event there, else from the hand-back `handed`;
     None when neither names one. Every surface reads a carried pass here."""
     e = carry_at(events, head, "gate_from")
-    if e is None and handed is not None and handed.gate_from:
+    voided = handed and any(x.kind == "return" and x.t >= handed.t for x in events)
+    if e is None and handed is not None and handed.gate_from and not voided:
         e = handed
     return None if e is None else CarriedPass(str(e.gate_from), across_of(e))
 
 
 def judged_gate(events: list[EventRecord]) -> Judged | None:
     """The head of the CR's latest passed long gate, or the latest head a pass was carried to,
-    with the base it was judged on; None before the last `ship --conflict`."""
+    with the base it was judged on; None before the last cut (`conflict_cut`)."""
     events = events[conflict_cut(events) + 1 :]
     seen: list[str] = []
     for e in reversed(events):
@@ -176,9 +178,8 @@ def judged_gate(events: list[EventRecord]) -> Judged | None:
 
 
 def judged_verdict(events: list[EventRecord]) -> Judged | None:
-    """The head of the CR's latest verdict when the last verdict there is VERIFIED, or the
-    latest head a verdict was carried to; None when a later NOT VERIFIED, at a later head or at
-    the same one, blocks it, and before the last `ship --conflict`."""
+    """The head of the CR's latest verdict when VERIFIED, or the latest head one was carried to;
+    None when a later NOT VERIFIED blocks it, and before the last cut (`conflict_cut`)."""
     events = events[conflict_cut(events) + 1 :]
     for e in reversed(events):
         if e.kind == "carry" and e.head and e.verdict_from:
@@ -333,14 +334,14 @@ def carry_check(
 
 def last_verdict(events: list[EventRecord], head: str | None) -> str | None:
     """The last verdict recorded at a head: it decides; a verdict at another head never counts."""
-    seen = [e.result for e in events if e.kind == "verdict" and same_head(e.head, head)]
+    mine = after_return(events)
+    seen = [e.result for e in mine if e.kind == "verdict" and same_head(e.head, head)]
     return seen[-1] if seen else None
 
 
 def last_verdict_head(events: list[EventRecord]) -> str | None:
-    """The head of the CR's latest verdict (or carried verdict), when the last verdict there is
-    VERIFIED, else None: a later NOT VERIFIED, at a later head or at the same one, blocks any
-    carry from an older one."""
+    """The head of the CR's latest verdict (or carried verdict), when the last one there is
+    VERIFIED, else None: a later NOT VERIFIED, at that head or a later one, blocks any carry."""
     j = judged_verdict(events)
     return j.head if j else None
 
@@ -377,8 +378,7 @@ def fix_folder(b: Batch, rel: CrEntry, item: str) -> Path | None:
 
 
 def filed_fix(b: Batch, rel: CrEntry, item: str) -> str:
-    """A release's fix file is the fix's specification: it becomes a prepared CR in the inbox.
-    Anything else is already a prepared CR."""
+    """A release's fix file becomes a prepared CR in the inbox; anything else already is one."""
     repo = b.repo
     target = fix_folder(b, rel, item)
     if target is None:

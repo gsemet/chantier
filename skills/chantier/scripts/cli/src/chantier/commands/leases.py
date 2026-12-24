@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 
 from chantier.commands.context_size import context_line
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.batch import Batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
@@ -97,6 +97,7 @@ def _renew(repo: Repo, name: str, unit: str, number: int | None) -> list[str]:
         found = leases.lease_of(b.record, unit)
         if found is None:
             raise ChantierError(f"{unit}: no lease to renew", EXIT_USAGE)
+        handover.refuse_unit(b.record, unit)
         leases.claim(b, unit, number, what=f"lease {unit} renew", required=True)
         b.log("lease", unit, lease=number)
         lines = [leases.line(repo, unit, found)]
@@ -148,6 +149,7 @@ def _hold(repo: Repo, name: str, unit: str, number: int | None, minutes: int | N
         found = leases.lease_of(b.record, unit)
         if found is None:
             raise ChantierError(f"{unit}: no lease to hold", EXIT_USAGE)
+        handover.refuse_unit(b.record, unit)
         claimed = leases.claim(b, unit, number, what=f"lease {unit} hold", required=True)
         hold_claimed(b, unit, claimed, held)
         return leases.line(repo, unit, found)

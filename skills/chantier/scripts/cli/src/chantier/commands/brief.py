@@ -172,7 +172,7 @@ def _cr_roles(
     writes = worker_writes(c, folder)
     lines = [*head, *role_contract_lines(host, role.name, read_starts(repo, host, d)[0]), writes]
     if role.name == "inspector":
-        lines += inspector_lines(repo, c, _base_sha(repo, d, c))
+        lines += inspector_lines(repo, batch, c, _base_sha(repo, d, c))
     elif role.name == "verifier":
         lines += verifier_lines(repo, batch, c, args)
     title = shown_title(repo.store, c.title, folder)

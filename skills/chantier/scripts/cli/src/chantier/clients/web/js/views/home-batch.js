@@ -18,11 +18,13 @@ const PARTS = [
   ['local', 'home.local'],
   ['working', 'home.working'],
   ['blocked', 'home.blocked'],
+  ['handover', 'home.handover'],
   ['queued', 'home.queued'],
 ];
 
-// The batch meter reads in the accent's shades; a blocked CR keeps its state's red. A CR done
-// with no PR shares merged's shade, its findings ready share ready's.
+// The batch meter reads in the accent's shades; a blocked CR keeps its state's red, a handed-over
+// one takes the amber. A CR done with no PR shares merged's shade, its findings ready share
+// ready's.
 const SHADES = {
   merged: 'var(--accent-dark)',
   done: 'var(--accent-dark)',
@@ -32,6 +34,7 @@ const SHADES = {
   local: 'var(--accent-light)',
   working: 'var(--ink3)',
   blocked: 'var(--state-blocked)',
+  handover: 'var(--state-waits)',
   queued: 'var(--queued-bar)',
 };
 const colorOf = (state) => SHADES[state];

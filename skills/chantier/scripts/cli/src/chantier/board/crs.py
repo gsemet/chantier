@@ -20,6 +20,7 @@ from chantier.lifecycle.stages import STATE_FOLDERS
 from chantier.rails import ENDED, series_predecessor
 from chantier.stack_words import READY_TO_MERGE, ready_word
 from chantier.stacks import chain, stack_base, top_cr
+from chantier.status import handover_words
 from chantier.status.gate import gate_view
 from chantier.status.views import shown_title
 from chantier.status.words import next_to_start, phase_text, severity, state_label, waits
@@ -139,7 +140,7 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "cr": c.id,
         "title": subject(shown_title(repo.store, c.title, folder)),
         "folder": repo.rel(folder) if folder else None,
-        "state": c.status,
+        "state": handover_words.published(c),
         "label": state_label(repo, d, c, waiting),
         "readiness": ready_word(d, c, repo),
         "severity": severity(c),
@@ -151,7 +152,7 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "pr_merged": not link_of(c.pr) and bool(link_of(c.merged_pr)),
         # ends with no PR (findings ready, or done): its PR, if any, is named, never read
         "no_pr": summary(c) if holds_no_place(c) else None,
-        "blocked": c.blocked_reason if c.status == "blocked" else None,
+        "blocked": handover_words.open_block(c),
         "waits": waiting,
         "open_waits": typed_waits.open_of(c.waits) if typed_waits.counted(c.status) else [],
         "kind": c.kind if c.kind in {"fix", "release"} else None,

@@ -315,6 +315,19 @@
       "mark": "proved"
     },
     {
+      "capability": "message-paused-driver",
+      "name": "Message a paused Driver from the user's session",
+      "roles": [
+        "cr-driver",
+        "pruning-driver"
+      ],
+      "means": [
+        "No direct message from the user's session: only the session that started a Driver can message it.",
+        "Read `handoff <cr>` and `log`, tell the user, then `order handover <cr> --unreachable --note \"<why>\"`."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-chief",
       "name": "Message the Chief of Staff",
       "roles": [

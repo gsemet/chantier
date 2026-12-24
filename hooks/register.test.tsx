@@ -848,6 +848,9 @@ test('a PR ready to merge or findings ready wait for the user: a draft or a CR r
   expect(await shownWith(ready('PR in draft', '🟤 PR in draft, waits for CR-2'))).toContain('Waiting for you (0)')
   expect(await shownWith(ready('ready locally', '🟣 ready locally Notify 1/3'))).toContain('Waiting for you (0)')
   expect(await shownWith(ready('findings ready', '🔵 findings ready Notify 1/3'))).toContain('Waiting for you (1)')
+  // a CR the user gave back is the steering session's to take
+  const back = row({ state: 'blocked', label: '🟠 blocked Returned 1/3', blocked: 'returned: order O-3' })
+  expect(await shownWith(back)).toContain('Waiting for you (0)')
   // an index with its counts draws the states: findings ready have their own group, never Ready to merge
   w.put(INDEX, index({ batches: [batch({ ...NEW, crs: [ready('findings ready', '🔵 findings ready')] })] }))
   await openBoard($)

@@ -197,16 +197,19 @@ def handback_blocked(
 
 
 CONFLICT = "the rebase resolved a conflict"
+RETURNED = "the user took the CR over and returned it"
 
 
 def _voided(
     events: list[EventRecord], kind: str, judged: Callable[[list[EventRecord]], Judged | None]
-) -> Judged | None:
-    """What a `ship --conflict` cut off, when nothing of `kind` was judged after it."""
+) -> tuple[Judged, str] | None:
+    """What a `ship --conflict` or a return cut off, and why, when nothing of `kind` was judged
+    after it."""
     cut = conflict_cut(events)
     if cut < 0 or any(e.kind == kind for e in events[cut + 1 :]):
         return None
-    return judged(events[:cut])
+    j = judged(events[:cut])
+    return (j, RETURNED if events[cut].kind == "return" else CONFLICT) if j else None
 
 
 def _carry_why(repo: Repo, b: Batch, c: CrEntry, j: Judged | None, what: str) -> tuple[str, str]:
@@ -237,7 +240,11 @@ def _gate_missing(
     if not (j or voided) or not head:
         return text, "", Across()
     g, why = (
-        _carry_why(repo, b, c, j, "pass") if j else (voided.head, CONFLICT) if voided else ("", "")
+        _carry_why(repo, b, c, j, "pass")
+        if j
+        else (voided[0].head, voided[1])
+        if voided
+        else ("", "")
     )
     if not why:
         return "", g, carried_across(repo, b.record, c, cr_worktree(c), g, head)
@@ -263,7 +270,7 @@ def _verdict_missing(
     v, why = (
         _carry_why(repo, b, c, j, "verdict")
         if j
-        else (voided.head, CONFLICT)
+        else (voided[0].head, voided[1])
         if voided
         else ("", "")
     )

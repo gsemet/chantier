@@ -21,9 +21,11 @@ from chantier.stack_shape import shape_blockers
 from chantier.stack_upkeep import grown, single, single_owed, step_lines
 from chantier.stack_words import PR_IN_DRAFT, STACK_READINESS, is_final, ready_word
 from chantier.stacks import chain
+from chantier.status import handover_words
 from chantier.status.gate import gate_view
 from chantier.status.release_due import (
     done_releases,
+    done_restacks,
     freed_since,
     marked_restacks,
     moved_restacks,
@@ -262,7 +264,8 @@ def _orders(d: BatchRecord) -> list[Due]:
             continue
         done = f"`order done {o.id} --epoch <n>`"
         how = f"the CLI applied it; {done}" if o.applied else f"pending; do your part, then {done}"
-        out.append(Due("order", o.id, f"order {order_words(o)}: {how}"))
+        pause = handover_words.pause_text(d, o.id) if o.kind == "handover" else None
+        out.append(Due("order", o.id, pause or f"order {order_words(o)}: {how}"))
     return out
 
 
@@ -274,7 +277,7 @@ def _restacks(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     found = [Due("restack", "stack", x) for x in lines]
     ranks = [c.id for c in ranked(d.crs)]
     found += [Due("restack", unit, text) for unit, text in marked_restacks(d, ranks)]
-    for release, ids in done_releases(d, events):
+    for release, ids in done_restacks(d, events):
         how = (
             f"send the stack driver {d.stack_agent} the note"
             if d.stack_agent

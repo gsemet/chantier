@@ -50,6 +50,7 @@ const STATES = {
   merged:
     '<circle cx="7" cy="5" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="12" r="2"/><path d="M7 7v10M7 8c0 3 3 4 8 4"/>',
   blocked: `${RING}<path d="M5.6 18.4 18.4 5.6"/>`,
+  handover: `${RING}<circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c1.2-4.5 8.8-4.5 10 0"/>`,
   queued: `${RING.replace('r="9"', 'r="3"')}`,
   local: `${RING}<circle cx="12" cy="12" r="2.5"/>`,
   findings: `${RING}<path d="M8 9h8M8 12h8M8 15h5"/>`,

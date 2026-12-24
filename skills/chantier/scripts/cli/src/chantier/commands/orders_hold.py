@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from chantier.commands.orders_word import Word, target
 from chantier.commands.park import place_on_top
-from chantier.core import leases, no_pr
+from chantier.core import handover, leases, no_pr
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import CrEntry
@@ -23,6 +23,7 @@ def _check_holdable(b: Batch, c: CrEntry, mode: str | None) -> None:
     already held, the status (a ready CR only in a stack; a queued one in every mode), then a ready
     CR's dependents."""
     cr_id = c.id
+    handover.refuse(c)
     if c.kind == "release" or fix_apart(b.record.crs, c):
         raise _refuse(
             cr_id,

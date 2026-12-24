@@ -15,7 +15,7 @@ import os
 from typing import TYPE_CHECKING, NamedTuple
 
 from chantier.core import lease_stack
-from chantier.core.clock import after, now, seconds_until
+from chantier.core.clock import after, hm, now, seconds_until
 from chantier.core.errors import (
     EXIT_CONFLICT,
     EXIT_PRECONDITION,
@@ -35,7 +35,7 @@ RENEW_S = 3 * 60
 TEST_TTL = "CHANTIER_LEASE_TEST_TTL"  # seconds; read here only
 TEST_MINUTE = "CHANTIER_LEASE_TEST_MINUTE"  # seconds a hold's minute lasts (60); read here only
 MINUTE_S = 60
-LIVE, NOT_CONFIRMED, ENDED = "live", "not confirmed", "ended"
+LIVE, NOT_CONFIRMED, ENDED, SUSPENDED = "live", "not confirmed", "ended", "suspended"
 
 
 def ttl_seconds() -> int:
@@ -62,10 +62,6 @@ def minute_seconds() -> float:
 
 def hms(ts: str) -> str:
     return f"{ts[11:19]} UTC"
-
-
-def hm(ts: str) -> str:
-    return f"{ts[11:16]} UTC"
 
 
 def minutes_ago(ts: str) -> int:
@@ -97,10 +93,9 @@ def lease_of(d: BatchRecord, unit: str) -> Lease | None:
 
 
 def unit_for(d: BatchRecord, cr: str, number: int | None) -> str:
-    """The unit a `--lease <number>` on a command about the CR claims: the stack's, when the CR is
-    in a stack batch's chain and the stack's lease (not ended) has that number; else an open QA
-    order's on the CR with that number; else the CR's own. A stack driver's or a QA driver's number
-    is never read against the CR's own lease."""
+    """The unit a `--lease <number>` on a command about the CR claims: the stack's for a CR of a
+    stack's chain with that number (not ended), else an open QA order's on the CR with it, else
+    the CR's own, so a stack or QA driver's number is never read against the CR's lease."""
     if number is None:
         return cr
     if lease_stack.stacks_number(d, cr, number):
@@ -157,8 +152,7 @@ class Liveness(NamedTuple):
 
 
 def gate_keeping(repo: Repo, unit: str) -> str | None:
-    """`gate running` while a long gate slot names the CR and its process is that one; `gate
-    queued` while a live ticket of the queue names it. Read-only."""
+    """`gate running` or `gate queued`: a slot's live process or a queue ticket names the CR."""
     if unit == "stack" or is_order(unit):
         return None
     from chantier.gate_queue import QUEUE, ticket_cr  # noqa: PLC0415 - imports the rails
@@ -176,6 +170,8 @@ def gate_keeping(repo: Repo, unit: str) -> str | None:
 
 
 def liveness(repo: Repo, unit: str, lease: Lease) -> Liveness:
+    if lease.suspended:
+        return Liveness(SUSPENDED)
     if lease.ended:
         return Liveness(ENDED)
     gate = gate_keeping(repo, unit)
@@ -190,6 +186,8 @@ def line(repo: Repo, unit: str, lease: Lease | None) -> str:
         return f"{unit}: no lease"
     live = liveness(repo, unit, lease)
     head = f"lease {lease.n} of {unit}: "
+    if lease.suspended:
+        return f"{head}suspended since {hm(lease.suspended)} (handover {lease.suspended_by})"
     if live.state == ENDED and lease.ended:
         return f"{head}ended at {hm(lease.ended)}"
     if live.state == NOT_CONFIRMED:
@@ -338,7 +336,7 @@ def renew_read(  # noqa: PLR0913 - the keywords say what each is
 ) -> None:
     """A command that only reads the CR, given `--lease`: renew the unit the number claims (a stale
     number exits 3), in a short session of its own. Without a number: nothing is written."""
-    if number is not None:
+    if number is not None and not any(c.id == cr and c.handover for c in d.crs):
         renewed_in_session(repo, batch, unit_for(d, cr, number), number, what=what, required=False)
 
 

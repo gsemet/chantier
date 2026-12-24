@@ -14,11 +14,12 @@ from pathlib import Path
 from chantier.commands.brief_parts import refuse
 from chantier.commands.carry import head_base
 from chantier.commands.crs import cr_events, cr_worktree, short_head, work
+from chantier.core import clock
 from chantier.core.batch import read_batch
 from chantier.core.errors import ChantierError
 from chantier.core.files import read_text, write_file
 from chantier.core.git import git
-from chantier.core.heads import same_head
+from chantier.core.heads import after_return, same_head
 from chantier.core.records import CrEntry, EventRecord
 from chantier.core.repo import Repo
 
@@ -147,7 +148,13 @@ def _last_findings(folder: Path) -> Path | None:
     return max(names, key=lambda p: p.stat().st_mtime) if names else None
 
 
-def inspector_lines(repo: Repo, c: CrEntry, base: str | None) -> list[str]:
+def _before_return(repo: Repo, batch: str, c: CrEntry, copy: Path) -> bool:
+    """The copy was saved before the CR's last `order return`: the next pass is a whole one."""
+    back = [e.t for e in cr_events(repo, batch, c.id) if e.kind == "return"]
+    return bool(back) and copy.stat().st_mtime < clock.parse(back[-1]).timestamp()
+
+
+def inspector_lines(repo: Repo, batch: str, c: CrEntry, base: str | None) -> list[str]:
     """The inspector's delta block, and the copy of the diff it reviews saved first. Nothing when
     the worktree is not there yet, or no earlier copy exists."""
     try:
@@ -155,7 +162,7 @@ def inspector_lines(repo: Repo, c: CrEntry, base: str | None) -> list[str]:
     except ChantierError:  # no worktree yet: nothing to review, nothing to save
         return []
     previous, current = _save(scratch(repo, c), DIFF, ".patch", diff_under_review(wt, base))
-    if previous is None:
+    if previous is None or _before_return(repo, batch, c, previous):
         return [f"diff under review saved: {current.as_posix()} (the first pass: a whole one)"]
     replies = sorted(
         (p for p in work(repo, c).glob("inspector-r*.json") if p.is_file()),
@@ -200,11 +207,12 @@ def verifier_lines(repo: Repo, batch: str, c: CrEntry, args: argparse.Namespace)
         wt = cr_worktree(c)
     except ChantierError:  # no worktree: no head to compare
         return lines
-    if found is None:
+    events = after_return(cr_events(repo, batch, c.id))
+    judged = not events or events[0].kind != "return" or any(e.kind == "verdict" for e in events)
+    if found is None or not judged:  # nothing judged since a return: a whole pass
         return lines
     head = git("rev-parse", "HEAD", cwd=wt, check=False)
     base = head_base(repo, read_batch(repo, batch), c, wt, head)
-    events = cr_events(repo, batch, c.id)
     old_head = _head_of(found)
     old = (old_head, _verdict_base(events, old_head) if old_head else "")
     new = (head, base.sha if base else "")

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.commands.wait_view import GITLAB_NOTE, wait_line
-from chantier.core import leases, waits
+from chantier.core import handover, leases, waits
 from chantier.core.batch import (
     Batch,
     check_epoch,
@@ -187,6 +187,7 @@ def _in_batch(repo: Repo, args: argparse.Namespace) -> list[str]:
     ):
         check_epoch(b, args.epoch)
         c = b.cr(args.cr)
+        handover.refuse(c)
         unit = leases.unit_for(b.record, c.id, args.lease)
         leases.claim(
             b,

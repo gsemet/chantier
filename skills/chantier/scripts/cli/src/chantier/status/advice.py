@@ -16,7 +16,7 @@ from chantier.core.driver_steps import (
 )
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
-from chantier.core.heads import gate_passed, same_head
+from chantier.core.heads import after_return, gate_passed, same_head
 from chantier.core.ids import normalize_cr
 from chantier.core.no_pr import recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
@@ -93,7 +93,8 @@ def _gated(a: _At) -> bool:
 
 
 def _ci(a: _At) -> bool:
-    seen = any(e.kind == "verdict" and same_head(e.head, a.f.head) for e in a.events)
+    mine = after_return(a.events)
+    seen = any(e.kind == "verdict" and same_head(e.head, a.f.head) for e in mine)
     return a.c.phase == "verifier" or seen
 
 
@@ -130,7 +131,8 @@ def _other(a: _At, s: Step) -> bool:
     """The step's other words: a gate failed or a verdict NOT VERIFIED at the head, no PR, or an
     in-round with no long gate named."""
     if s.name == "gate":
-        return any(e.kind == "gate" and same_head(e.head, a.f.head) for e in a.events)
+        mine = after_return(a.events)
+        return any(e.kind == "gate" and same_head(e.head, a.f.head) for e in mine)
     if s.name == "verdict":
         return last_verdict(a.events, a.f.head) == "NOT VERIFIED"
     return (s.name == "ship" and not a.c.pr) or (s.name == "in-round" and not a.f.gates)

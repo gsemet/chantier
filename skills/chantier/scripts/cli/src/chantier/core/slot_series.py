@@ -17,7 +17,7 @@ from typing import Any
 
 from chantier.core.records import EventRecord
 
-FREEING = {"handback", "hold", "park", "cancel"}
+FREEING = {"handback", "hold", "park", "cancel", "handover"}
 ENDING_ORDERS = {"merged", "accept", "abandon"}
 Step = tuple[str, int, int | None]  # the time a change took effect, then workers and own slots
 Line = tuple[str, int | None, int | None]  # a `config@1` line of `surface.slots`: time, old, new

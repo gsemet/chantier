@@ -2,7 +2,31 @@
 
 from __future__ import annotations
 
+import argparse
+
 from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command
+
+
+def _marks(s: argparse.ArgumentParser) -> None:
+    """`order`'s options that only one kind reads."""
+    s.add_argument("--fix-for", help="add: the release CR this fix is for")
+    s.add_argument(
+        "--unreachable",
+        action="store_true",
+        help="handover: the Driver could not be reached; adds the mark to the open handover "
+        "(--note: the host's words)",
+    )
+    s.add_argument(
+        "--follow-up",
+        help="waive <cr>: the backlog folder (1-inbox, 2-backlog/P*, 3-ready) of the CR that "
+        "runs the long gate on main afterwards",
+    )
+    s.add_argument(
+        "--release",
+        action="store_true",
+        help="add: the folder is a release CR, which waits by default for every CR of the batch "
+        "that has not ended, its fixes aside",
+    )
 
 
 def register(sub: Subparsers) -> None:
@@ -19,7 +43,8 @@ def register(sub: Subparsers) -> None:
         help="add [--release], after (--note replaces, --add/--remove change one), "
         "drop (--note trash|ready|P1..P4; a release too, unless it did what cannot be undone), "
         "merged, accept (a CR handed back with no PR: it ends done; the user's words in "
-        "--note), hold|unhold (a live or queued CR, or a ready CR of a stack, out of the slots "
+        "--note), handover|return (the user takes a CR from its Driver, then gives it back), "
+        "hold|unhold (a live or queued CR, or a ready CR of a stack, out of the slots "
         "and the order, and back), note, rounds, slots, budget, qa, "
         "mode (any mode to any other), delivery (a stack's: continuous-stack|final), "
         "waive stack|<cr> [--follow-up] (the long gate; --note - withdraws); "
@@ -43,15 +68,4 @@ def register(sub: Subparsers) -> None:
     for flag, to in (("--add", "add to"), ("--remove", "take out of")):
         help_ = f"after: the CRs to {to} what it waits for, comma separated; the rest stays"
         s.add_argument(flag, help=help_)
-    s.add_argument("--fix-for", help="add: the release CR this fix is for")
-    s.add_argument(
-        "--follow-up",
-        help="waive <cr>: the backlog folder (1-inbox, 2-backlog/P*, 3-ready) of the CR that "
-        "runs the long gate on main afterwards",
-    )
-    s.add_argument(
-        "--release",
-        action="store_true",
-        help="add: the folder is a release CR, which waits by default for every CR of the batch "
-        "that has not ended, its fixes aside",
-    )
+    _marks(s)

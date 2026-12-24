@@ -26,6 +26,7 @@ from chantier.core.records import (
 )
 from chantier.core.repo import Repo
 from chantier.stack_words import delivery_of, ready_word
+from chantier.status import handover_words
 from chantier.status.gate import gate_view
 from chantier.status.now_next import now_next
 from chantier.status.steps import steps
@@ -100,7 +101,7 @@ def cr_view(
         "title": shown_title(repo.store, c.title, folder),
         "batch": d.id,
         "in_batch": in_batch,
-        "state": c.status,
+        "state": handover_words.published(c),
         "severity": severity(c),
         "step": step(c),
         "phase": phase_text(c),
@@ -120,7 +121,7 @@ def cr_view(
         "worktree": c.worktree,
         "agent": c.agent,
         "notes": [n for n in c.notes if not n.startswith(IN_PROGRESS)],
-        "blocked": c.blocked_reason if c.status == "blocked" else None,
+        "blocked": handover_words.open_block(c),
         "cost_usd": c.cost_usd,
         "cost_unpriced": c.cost_unpriced,
         "final_cost": d.closing,
@@ -129,8 +130,7 @@ def cr_view(
 
 
 def _priced(d: BatchRecord) -> bool:
-    unknown = any(line.startswith("Spent: unknown") for line in d.summary)
-    return d.spent_usd is not None and not unknown
+    return d.spent_usd is not None and not any(x.startswith("Spent: unknown") for x in d.summary)
 
 
 def _row(
@@ -142,7 +142,7 @@ def _row(
     return {
         "cr": c.id,
         "title": shown_title(repo.store, c.title, folder),
-        "state": c.status,
+        "state": handover_words.published(c),
         "severity": severity(c),
         "step": step(c),
         "phase": phase_text(c),
@@ -155,7 +155,7 @@ def _row(
         "gate": gate_view(repo, d, c, events),
         "cost_usd": c.cost_usd,
         "cost_unpriced": c.cost_unpriced,
-        "blocked": c.blocked_reason if c.status == "blocked" else None,
+        "blocked": handover_words.open_block(c),
         "silent_minutes": round(silent) if silent is not None else None,
         # always relative to `.agents/changes/`, whatever `start` is: the board resolves it there
         "folder": _link(folder, repo.changes) if folder else None,
@@ -352,7 +352,7 @@ def batch_figures(repo: Repo, d: BatchRecord, start: Path) -> dict[str, Any]:
         "crs_total": len(d.crs),
         "merged": _batch_merged(repo, d, start),
         "created": d.created,
-        "counts": dict(Counter(c.status for c in d.crs)),
+        "counts": dict(Counter(handover_words.published(c) for c in d.crs)),
     }
 
 

@@ -18,7 +18,7 @@ from chantier.commands.crs import batch_cr, cr_worktree, dirty_files, short_head
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.gate_lock import LongGateLock
 from chantier.commands.gate_run import run_write, stop_asked, stop_gate
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.batch import check_epoch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
@@ -313,6 +313,8 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     repo = Repo.find()
     batch, data, c = batch_cr(repo, args.cr, args.batch)
     refuse_study(c)
+    if not args.stop:  # stopping the gate records no work
+        handover.refuse(c)
     wt = cr_worktree(c)
     if args.first:
         return _gate_first(args, repo, batch)

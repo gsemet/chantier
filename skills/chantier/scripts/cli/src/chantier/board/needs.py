@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from chantier.status.handover_words import RETURNED
+
 KINDS = ("question", "approval", "merge", "blocked")
 _FIELDS = ("pr", "text", "note", "session", "merge_place", "merge_total")
 
@@ -45,6 +47,8 @@ def _waits(
 
 def _of_row(row: dict[str, Any], order: list[str], session: str | None) -> list[dict[str, Any]]:
     cr = row["cr"]
+    if row.get("state") == "handover":  # the user has it: it waits for nobody
+        return []
     out = _waits(row, cr, session, row.get("pr"))
     state_at = (row.get("times") or {}).get("state_at")
     if row.get("to_review"):  # never `updated`: any touch of the record moves it
@@ -61,8 +65,9 @@ def _of_row(row: dict[str, Any], order: list[str], session: str | None) -> list[
                 merge_total=len(order),
             )
         )
-    if row.get("state") == "blocked":
-        reason = row.get("blocked")
+    reason = row.get("blocked")
+    back = str(reason).startswith(RETURNED)  # given back: the steering session owes the take
+    if row.get("state") == "blocked" and not back:
         out.append(_entry("blocked", row, state_at, f"blocked:{cr}:{state_at or ''}", text=reason))
     return out
 

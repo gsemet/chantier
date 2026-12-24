@@ -3,6 +3,7 @@ restacks they owe, and when a CR a release held back is due again."""
 
 from __future__ import annotations
 
+from chantier.core import handover as handed
 from chantier.core.cr_times import ended
 from chantier.core.ended import ABANDONED, ENDED
 from chantier.core.no_pr import is_study
@@ -75,6 +76,13 @@ def done_releases(d: BatchRecord, events: list[EventRecord]) -> list[tuple[str, 
     return list(found.items())
 
 
+def done_restacks(d: BatchRecord, events: list[EventRecord]) -> list[tuple[str, list[str]]]:
+    """`done_releases` as a restack to send: none of a CR the user's handover holds."""
+    waiting = handed.waiting(d)
+    found = ((r, [x for x in ids if x not in waiting]) for r, ids in done_releases(d, events))
+    return [(r, ids) for r, ids in found if ids]
+
+
 def _shipped(events: list[EventRecord], cr_id: str) -> int:
     return max((i for i, e in enumerate(events) if e.kind == "ship" and e.cr == cr_id), default=-1)
 
@@ -82,8 +90,9 @@ def _shipped(events: list[EventRecord], cr_id: str) -> int:
 def moved_restacks(d: BatchRecord, events: list[EventRecord]) -> list[str]:
     """In an ordered batch, one line per CR with a PR that an `order after` moved across a release
     since its last `ship`: its base is the one of its new place."""
-    out = []
-    for c in in_order(d) if d.mode in {"stack", "series"} else []:
+    out, waiting = [], handed.waiting(d)
+    ordered = in_order(d) if d.mode in {"stack", "series"} else []
+    for c in (x for x in ordered if x.id not in waiting):
         shipped = _shipped(events, c.id)
         by = [
             str(e.cr)
@@ -109,8 +118,8 @@ def restacks(d: BatchRecord, events: list[EventRecord]) -> tuple[list[str], str]
         if e.kind == "order" and e.order_kind == "merged" and e.cr in found
     ]
     owed: list[str] = []
-    by = ""
-    for c in chain(d):
+    by, waiting = "", handed.waiting(d)  # nobody restacks these until the return
+    for c in (x for x in chain(d) if x.id not in waiting):
         below = [
             (i, m.id)
             for i, m in merges
@@ -127,8 +136,8 @@ def marked_restacks(d: BatchRecord, order: list[str]) -> list[tuple[str, str]]:
     they are back: the unit and the line. A working CR's branch is its Driver's, who restacks it
     on a note; in a stack the others are the stack driver's."""
     found = {c.id: c for c in d.crs}
-    out = []
-    for c in (found[i] for i in order):
+    out, waiting = [], handed.waiting(d)
+    for c in (found[i] for i in order if i not in waiting):
         marks = marked(c)
         if not marks or is_held(c) or is_parked(c):
             continue

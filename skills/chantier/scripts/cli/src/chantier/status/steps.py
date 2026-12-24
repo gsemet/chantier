@@ -39,6 +39,9 @@ def step_entries(
         "ship": ("Shipped", "", e.pr if e.pr is not None else ""),
         **({"carry": ("Carried", "", _carried_note(e, owes_run(d, c)))} if kind == "carry" else {}),
         **({"order": ("Accepted", "", note)} if e.order_kind == "accept" else {}),
+        "handover": ("Handed over", "", note),
+        "unreachable": ("Driver unreachable", "", note),
+        "return": ("Returned", "", str(e.head_after or "")[:7]),
     }
     if kind in plain:
         return [plain[kind]]

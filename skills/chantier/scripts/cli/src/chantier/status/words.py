@@ -20,6 +20,7 @@ from chantier.stack_words import (
     held_reason,
     ready_word,
 )
+from chantier.status import handover_words
 from chantier.status.takeable import UNHELD, WAIT, Track, ground, tracks_of
 
 ASKING = {"question", "approval", "merge", "fix", "infra", "budget", "refused", "rounds", "waits"}
@@ -35,13 +36,17 @@ def parked_reason(c: CrEntry) -> bool:
 
 def _blocked_step(c: CrEntry) -> str:
     """A blocked CR's step: `Parked`, `Held`, `Unheld`, the asking word of its reason, else
-    `Blocked`."""
+    `Blocked`; `Handover` while the user has it."""
+    if c.handover is not None:
+        return "Handover"
     if parked_reason(c):
         return "Parked"
     if is_held(c):
         return "Held"
     if unheld(c):
         return "Unheld"
+    if handover_words.returned(c):
+        return "Returned"
     word = (c.blocked_reason or "").split(":")[0].split(" ")[0].lower()
     return word.capitalize() if word in ASKING else "Blocked"
 
@@ -72,7 +77,7 @@ def forge_word(links: list[str | None]) -> str:
 
 
 def severity(c: CrEntry) -> str:
-    if c.status == "blocked":
+    if c.status == "blocked" and c.handover is None and not handover_words.returned(c):
         return "red"
     if c.status in {"ready", "merged", ended.DONE}:
         return "green"
@@ -176,6 +181,8 @@ def _blocked_text(c: CrEntry) -> str | None:
         return f"held (order {c.held})" if is_held(c) else None
     if no_pr.is_study(c):  # recorded by an earlier version: no Driver takes it back
         return "waits for the user"
+    if c.handover is not None:
+        return "the user works on it"
     if parked_reason(c):
         mine = open_counted(c)
         return (
@@ -185,7 +192,7 @@ def _blocked_text(c: CrEntry) -> str | None:
         )
     if is_held(c):
         return f"held (order {c.held})"
-    if unheld(c):
+    if unheld(c) or handover_words.returned(c):
         return "to take back"
     return None if waits_on(c) else "waits for the user"
 
@@ -220,7 +227,9 @@ def icon(c: CrEntry, waiting: list[str], free: bool, ready: str | None = None) -
     if status == "queued":
         return "🔴" if is_held(c) else "🟠" if waiting or not free else "⚪"
     if status == "blocked":
-        return "🟠" if waits_on(c) else "🔴"
+        if c.handover is not None:
+            return "🟡"
+        return "🟠" if waits_on(c) or handover_words.returned(c) else "🔴"
     if status == "ready":
         return READY_ICON.get(ready or PR_IN_DRAFT, "🟤")
     return {"working": "🟡", "merged": "✅", ended.DONE: DONE_ICON}.get(status, "⚪")  # dropped
@@ -235,6 +244,8 @@ def label(
 ) -> str:
     """`🔴 blocked CI 1/3`: how a CR's state reads in every table. A ready CR reads its word
     (`ready_word`); a PR in draft is held by what it waits for, as a queued CR is."""
+    if c.handover is not None:
+        return f"{icon(c, [], free)} {handover_words.WORD} {handover_words.marks(c)}"
     state = {"cancelled": "dropped", "ready": ready or PR_IN_DRAFT}.get(c.status, c.status)
     if no_pr.findings_ready(c):
         state = no_pr.findings_words(c)  # `findings ready, NOT VERIFIED` when that is so

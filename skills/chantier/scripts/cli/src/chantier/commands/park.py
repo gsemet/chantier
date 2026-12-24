@@ -10,7 +10,7 @@ import argparse
 from chantier.commands.driver_checks import wait_specs
 from chantier.commands.orders_reorder import chains_kept
 from chantier.commands.waits import add_to_cr
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
@@ -28,6 +28,7 @@ def _refuse(crs: list[CrEntry], c: CrEntry, has_wait: bool) -> None:
     """The five refusals, in the spec's order, the first raised: held, status, release or fix,
     already parked, no outside wait."""
     cr = c.id
+    handover.refuse(c)
     if is_held(c):
         raise ChantierError(
             f"park: {cr} is held (order {c.held}): the user's hold, not a park", EXIT_PRECONDITION

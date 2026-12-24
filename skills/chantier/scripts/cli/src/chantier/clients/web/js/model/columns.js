@@ -10,7 +10,7 @@ export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
 // The buckets of the backlog that can hold an item being grilled: the inbox and the four priorities.
 const FILTERED = ['inbox', ...PRIORITIES];
 
-const PROGRESS = ['blocked', 'working', 'queued'];
+const PROGRESS = ['blocked', 'handover', 'working', 'queued'];
 
 const entries = (backlog, buckets) =>
   buckets.flatMap((bucket) => (backlog?.[bucket] ?? []).map((item) => ({ item, bucket })));
@@ -23,7 +23,7 @@ export const inboxItems = (backlog) => entries(backlog, ['inbox']).filter(at(['r
 // Grill: the items being grilled or specified, from the inbox or the backlog, not yet in 3-ready.
 export const grillItems = (backlog) => entries(backlog, FILTERED).filter(at(['grill', 'spec']));
 
-// In progress: the batch's CRs queued, working or blocked.
+// In progress: the batch's CRs queued, working, blocked or handed over.
 export const progressCrs = (batch) =>
   PROGRESS.flatMap((s) => crsOf(batch).filter((c) => c.state === s));
 

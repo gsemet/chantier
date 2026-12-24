@@ -41,6 +41,11 @@ def local_hhmm(ts: str | None) -> str:
         return "?"
 
 
+def hm(ts: str) -> str:
+    """A stamp's hour and minute, in UTC, as the record's lines name it."""
+    return f"{ts[11:16]} UTC"
+
+
 def age_minutes(ts: str | None) -> float | None:
     if not ts:
         return None

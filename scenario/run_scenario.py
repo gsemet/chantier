@@ -122,9 +122,9 @@ UNITS = {
     ),
     "series-deps": (380, ["github"], ["batch_modes", "dependencies", "early_conflict",
                                       "changes_tree"]),
-    "direct": (220, ["github"], ["direct_batch", "seat_handover", "foreman_in_a_worktree",
+    "direct": (245, ["github"], ["direct_batch", "seat_handover", "foreman_in_a_worktree",
                                  "empty_batch", "running_batch", "no_pr_batch",
-                                 "triage_done"]),
+                                 "triage_done", "handover_return"]),
     "surface-board": (
         780,
         ["github"],
@@ -4878,6 +4878,51 @@ def seat_handover(w: World) -> None:
     check("`seat leave` frees the seat", out == ["seat none"], str(out))
     w.env.pop("CHANTIER_BATCH", None)
     w.reset()
+
+
+def handover_return(w: World) -> None:
+    """CR-678: the user takes a working CR from its Driver, commits and pushes with plain git, and
+    gives it back; a new Driver takes it, owes every proof again and hands it back ready."""
+    note("\n## 16g. A handover: the user takes a Driver's CR, then gives it back (CR-678)")
+    w.reset()
+    item = prepare_cr(w, "Handover probe")[1]
+    w.start(str(item), "--mode", "parallel", *FROM_AGENTS_MD)
+    w.chantier("foreman", "set", "local_foreman_handover", "--epoch", 1)
+    w.env["CHANTIER_BATCH"] = w.name
+    cr = w.batch()["crs"][0]["id"]
+    OPENED.pop(cr, None)
+    f = Foreman(w, epoch=1)
+    f.take(cr)
+    driver_round(w, cr, "handed.py", "HANDED = 1\n")
+    _, out = w.chantier("order", "handover", cr, "--note", "it does not converge")
+    order = re.search(r"order (O-\d+)", out[0]).group(1)
+    code, _ = w.chantier("round", cr, "--note", "one more", expect=2)
+    refused = w.last_stderr
+    lease = w.chantier("lease", cr)[1]
+    check("during a handover the Driver's `round` is refused and its lease reads suspended",
+          code == 2 and "is handed over to the user" in refused
+          and "suspended since" in lease[0] and w.cr(cr)["round"] == 1,
+          f"{refused} {lease}")
+    w.chantier("order", "done", order, "--epoch", 1)
+    c = w.cr(cr)
+    commit(w, cr, "added.py", "ADDED = 1\n", subject="the user's addition")
+    w.sh("git", "push", "--quiet", "origin", c["branch"], cwd=Path(c["worktree"]))
+    folder = w.at(c["path"])
+    (folder / "work" / "handover-20260101-0000.md").write_text("Added `added.py`: asked for.\n")
+    with (folder / "03-change-spec.md").open("a", encoding="utf-8") as spec:
+        spec.write("\n## Amended by the user, 2026-01-01\n\n- `added.py`\n")
+    _, out = w.chantier("order", "return", cr)
+    text = "\n".join(out)
+    check("`order return` reads the user's pushed commit and note, and owes every proof again",
+          "the user's addition" in text and "handover-20260101-0000.md" in text
+          and "owed again" in text and w.cr(cr)["round"] == 1, text)
+    f.take(cr, f"resume: handover {order} returned")
+    w.chantier("ship", cr, w.cr(cr)["pr"])
+    w.chantier("handback", cr, "ready", w.cr(cr)["pr"], expect=2)
+    refused = w.last_stderr
+    code, _ = w.ready(cr, w.cr(cr)["pr"])
+    check("the new Driver's `handback ready` waits for a new gate and verdict, then passes",
+          "gate" in refused and code == 0 and w.cr(cr)["status"] == "ready", refused)
 
 
 def direct_batch(w: World) -> None:
@@ -13665,6 +13710,7 @@ CASES = {
     "launcher_modes": launcher_modes,
     "checkout_build": checkout_build,
     "scenario": scenario,
+    "handover_return": handover_return,
     "close_batch": close_batch,
     "retro_cases": retro_cases,
     "stack_batch": stack_batch,

@@ -14,6 +14,7 @@ from chantier.commands.orders_apply import (
     HANDLERS,
     apply_order,
 )
+from chantier.commands.orders_handover import given, told
 from chantier.commands.orders_merged import stop_before_merge
 from chantier.commands.orders_waive import USAGE as WAIVE_USAGE
 from chantier.commands.orders_word import Word
@@ -33,6 +34,7 @@ from chantier.plugin_files import cli_command
 from chantier.rails import check_budget, check_slot
 
 ORDER_KINDS = {*HANDLERS, "done"}
+HANDOVERS = ("handover", "return")
 
 _cr_arg = normalize_cr  # `order after`'s refs are resolved against the batch, in the lock
 
@@ -59,6 +61,8 @@ def _check_args(args: argparse.Namespace, note: str, new_release: bool) -> None:
     if kind == "qa" and not note.strip():
         raise ChantierError('order qa --note "<what to test>"', EXIT_USAGE)
     _check_after_flags(args)
+    if getattr(args, "unreachable", False) and kind != "handover":
+        raise ChantierError("--unreachable goes with `order handover <cr>` alone", EXIT_USAGE)
     if args.follow_up and kind != "waive":
         raise ChantierError("--follow-up goes with `order waive <cr>` alone", EXIT_USAGE)
     if kind == "waive" and (not args.cr or args.cr == "-"):
@@ -217,6 +221,7 @@ def _word(b: Batch, args: argparse.Namespace, req: _Req) -> Word:
         remove=getattr(args, "remove", None) or "",
         order_id=req.oid,
         stopped=req.stopped,
+        unreachable=getattr(args, "unreachable", False),
     )
 
 
@@ -342,11 +347,15 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
             req.note = note = w.recorded
         cr = req.cr
         oid = _record_order(b, args, req)
+        if args.kind in HANDOVERS:
+            _settle(b, w.pending)
         start = _qa_start(repo, b, qa_row, req) if qa_row else []
-        batch_id = b.id
+        batch_id, record = b.id, b.record
         watch = not_running_line(repo) if args.kind == "qa" and reopened else []
     if w.ended:  # a CR ended: the locks are released, and the batch ends or says why it stays open
         effect += end_of_batch(repo, batch_id, f"order {oid}")
+    if args.kind in HANDOVERS and w.c is not None:
+        effect += told(repo, record, args.kind, w.c, oid)
     if own:
         return [*effect, *fresh, *watch]
     target = f" {cr}" if cr and cr != "-" else ""
@@ -358,6 +367,15 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
         *fresh,
         *watch,
     ]
+
+
+def _settle(b: Batch, pending: bool) -> None:
+    """A handover whose pause is only asked waits for `order done`; one given at once, and a
+    return, are done."""
+    o = b.record.orders[-1]
+    o.applied = not pending
+    if not pending:
+        o.done = now()
 
 
 def _order_done(repo: Repo, args: argparse.Namespace) -> list[str]:
@@ -373,5 +391,9 @@ def _order_done(repo: Repo, args: argparse.Namespace) -> list[str]:
             return [f"{args.cr} already done"]
         o.done = now()
         leases.end(o.lease)
-        b.log("order-done", None, order=args.cr)
-    return [f"{args.cr} done"]
+        said: list[str] = []
+        c = b.cr(o.cr) if o.kind == "handover" else None
+        if c is not None and c.handover and c.handover.order == o.id:
+            said = [given(b, c)]
+        b.log("order-done", c.id if c else None, order=args.cr)
+    return [f"{args.cr} done", *said]

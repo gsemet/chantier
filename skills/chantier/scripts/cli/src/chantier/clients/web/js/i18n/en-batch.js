@@ -203,4 +203,6 @@ export default {
   'delivery.final': 'Final stack',
   'delivery.final.text':
     'You are asked to merge once, when everything that can be merged is ready.',
+  'state.handover': 'handover',
+  'home.handover': '{n} handover',
 };
