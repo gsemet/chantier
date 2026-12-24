@@ -363,7 +363,7 @@ roles:
     description: 'Steers the user''s chantier project: grills, plans and runs its batches. Started by the user.'
     unit: none
     rows: null
-    commands: [init, playbook, brief, open, order, status, asks, note, triage, close, cancel, foreman, next, msg, host, help]
+    commands: [init, playbook, brief, open, order, status, asks, note, file, triage, close, cancel, foreman, next, msg, host, help]
     hosts:
       claude:
         wrapper: null
