@@ -1,9 +1,11 @@
 """`chantier models`: the read of each role's lists with their layers, and `models set`, which
 writes one role's whole list on one host in the surface's project file, or with no surface in the
-code repository's root file, checked as the board's save is."""
+code repository's root file, checked as the board's save is; with `--surface`, in the surface
+root's file, for all its projects."""
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,7 @@ from conftest import Chantier, Surface
 from test_model_lists import BIG, ESCALATED, T3
 
 from chantier.commands.models import TO_COMMIT
-from chantier.core.errors import EXIT_PRECONDITION
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 from chantier.forge import journal as forge_journal
 from chantier.forge import state as forge_state
 from chantier.plugin_files import HOSTS, _by_host
@@ -166,3 +168,97 @@ def test_models_set_in_a_surface_writes_its_project_file_says_the_override_and_n
     code, _, err = chantier("models", "set", "coder", "opus", "--host", "claude")
     assert code == EXIT_PRECONDITION and "models set" in err, err
     assert path.read_bytes() == before
+
+
+SET = ["models", "set", "coder"]
+SHARED = ["--host", "claude", "--surface"]
+ROOT_KEPT = "# shared\nsurface:\n  slots: 4 # drivers\n"
+
+
+def _configs(folder: Path) -> dict[str, bytes]:
+    found = folder.rglob("chantier.y*ml")
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in found}
+
+
+def test_models_set_surface_creates_the_root_file_that_every_project_reads(
+    surface: Surface, chantier: Chantier
+) -> None:
+    code, out, err = chantier(*SET, "--reset", *SHARED)
+    held = "nothing written: chantier.yaml does not exist, so it holds no"
+    assert code == 0 and out[0] == f"{held} hosts.claude.roles.coder.model", err
+    assert _configs(surface.root) == {}
+    code, out, err = chantier(*SET, "opus", "sonnet", *SHARED)
+    assert code == 0, err
+    listed = "coder: claude-opus-5-6, claude-sonnet-5-6 (surface)"
+    assert out[:3] == ["wrote chantier.yaml", listed, APPLIES]
+    assert _configs(surface.root) == {"chantier.yaml": (CLAUDE + PAIR).encode()}
+    other = surface.project.parent / "other"
+    shutil.copytree(surface.project, other)
+    code, out, err = chantier("--project", other, "models", "coder", "--host", "claude")
+    assert code == 0 and out[1] == listed, err
+
+
+def test_models_set_surface_keeps_the_root_file_names_the_strongest_override_and_resets(
+    surface: Surface, chantier: Chantier
+) -> None:
+    root = surface.root / "chantier.yml"
+    root.write_text(ROOT_KEPT, encoding="utf-8")
+    (surface.project / "chantier.yaml").write_text(CLAUDE + "        model: haiku\n", "utf-8")
+    code, out, err = chantier(*SET, "opus", "sonnet", *SHARED)
+    assert code == 0, err
+    assert root.read_text(encoding="utf-8") == ROOT_KEPT + CLAUDE + PAIR
+    assert not (surface.root / "chantier.yaml").exists()
+    assert out[:4] == [
+        "wrote chantier.yml",
+        "coder: claude-haiku-5-5 (surface project)",
+        "overridden by projects/demo/chantier.yaml",
+        APPLIES,
+    ]
+    (surface.clone / "chantier.yaml").write_text(CLAUDE + "        model: sonnet\n", "utf-8")
+    code, out, err = chantier(*SET, "opus", *SHARED)
+    assert out[1:3] == [
+        "coder: claude-sonnet-5-6 (repository)",
+        "overridden by projects/demo/.repo/chantier.yaml",
+    ], err
+    code, out, err = chantier(*SET, "--reset", *SHARED)
+    assert code == 0 and out[0] == "wrote chantier.yml", err
+    assert root.read_text(encoding="utf-8") == ROOT_KEPT
+    code, out, err = chantier(*SET, "--reset", *SHARED)
+    assert out[0] == "nothing written: chantier.yml holds no hosts.claude.roles.coder.model", err
+    assert root.read_text(encoding="utf-8") == ROOT_KEPT
+
+
+SURFACE_REFUSALS = {
+    "read": (["models", "coder", "--surface"], EXIT_USAGE, "--surface go with set"),
+    "unknown model": ([*SET, "nope-model", *SHARED], EXIT_PRECONDITION, '"nope-model" is unknown'),
+    "no planning sync": ([*SET, "opus", *SHARED], EXIT_PRECONDITION, "models set"),
+    "both files": ([*SET, "opus", *SHARED], EXIT_PRECONDITION, "chantier.yml are both present"),
+}
+
+
+@pytest.mark.parametrize("name", SURFACE_REFUSALS)
+def test_a_refused_models_set_surface_leaves_every_configuration_file_unchanged(
+    surface: Surface, chantier: Chantier, name: str
+) -> None:
+    words, exit_code, said = SURFACE_REFUSALS[name]
+    (surface.root / "chantier.yaml").write_text(ROOT_KEPT, encoding="utf-8")
+    (surface.project / "chantier.yaml").write_text(CLAUDE + "        model: haiku\n", "utf-8")
+    if name == "both files":
+        (surface.root / "chantier.yml").write_text(ROOT_KEPT, encoding="utf-8")
+    if name == "no planning sync":
+        forge_state.modify(surface.root / ".git", lambda data: data.pop(forge_state.PLANSYNC, None))
+    before = _configs(surface.root)
+    code, _, err = chantier(*words)
+    assert code == exit_code and said in err, err
+    assert _configs(surface.root) == before
+
+
+def test_models_set_surface_is_refused_in_a_project_that_plans_in_its_own_repository(
+    repo: Path, chantier: Chantier
+) -> None:
+    (repo / "chantier.yaml").write_text(KEPT, encoding="utf-8")
+    before = _tree(repo)
+    code, _, err = chantier(*SET, "opus", *SHARED)
+    said = "models set --surface: this project plans in its own repository"
+    assert code == EXIT_PRECONDITION and f"{said}; it has no planning surface" in err, err
+    assert _tree(repo) == before

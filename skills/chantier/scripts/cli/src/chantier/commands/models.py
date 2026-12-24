@@ -1,8 +1,9 @@
 """`chantier models`: each role's model lists as configured now, with the layer that set them, and
 `models set`, which writes one role's whole list on one host in the user's configuration: the
-surface's project file (the board's), or with no surface the code repository's root file, which
-the user commits. The checks and the write are the board's (`playbook/edit_write.py`); the command
-appends no journal line and records nothing in a batch. Roles are read as data."""
+surface's project file (the board's), or with `--surface` the surface root's file, for all its
+projects, or with no surface the code repository's root file, which the user commits. The checks
+and the write are the board's (`playbook/edit_write.py`); the command appends no journal line and
+records nothing in a batch. Roles are read as data."""
 
 from __future__ import annotations
 
@@ -22,8 +23,11 @@ TO_COMMIT = (
     "checkout may not be fast-forwarded after a merge"
 )
 SET_FORMS = (
-    "`models set <role> <model> [<model> ...] --host <host>`, "
-    "or `models set <role> --reset --host <host>`"
+    "`models set <role> <model> [<model> ...] --host <host> [--surface]`, "
+    "or `models set <role> --reset --host <host> [--surface]`"
+)
+NO_SURFACE = (
+    "models set --surface: this project plans in its own repository; it has no planning surface"
 )
 
 
@@ -34,8 +38,10 @@ def models(args: argparse.Namespace) -> tuple[list[str], int]:
         return _set(args, words[1:])
     if len(words) > 1:
         raise ChantierError(f"models reads one role; to set a list: {SET_FORMS}", EXIT_USAGE)
-    if args.reset or args.escalation:
-        raise ChantierError(f"--reset and --escalation go with set: {SET_FORMS}", EXIT_USAGE)
+    if args.reset or args.escalation or args.surface:
+        raise ChantierError(
+            f"--reset, --escalation and --surface go with set: {SET_FORMS}", EXIT_USAGE
+        )
     return _read(args.host, words[0] if words else None)
 
 
@@ -133,22 +139,37 @@ def _change(args: argparse.Namespace, words: list[str]) -> dict[str, Any]:
     return {"host": args.host, "role": role, "key": key, "value": chosen or None}
 
 
+def _over_the_root(view: dict[str, Any], held: dict[str, Any]) -> str | None:
+    """With `--surface`: the file of the strongest layer above the surface root's that holds the
+    key (the project's own, never another project's), from the row's `layers`."""
+    files = {f["label"]: f["path"] for f in view["files"]}
+    above = (edit.REPOSITORY_LABEL, edit.PROJECT_LABEL)
+    return next((files[label] for label in above if held["layers"][label] is not None), None)
+
+
 def _set(args: argparse.Namespace, words: list[str]) -> tuple[list[str], int]:
     change = _change(args, words)
     repo = Repo.find()
-    edited = edit_write.edit_file(repo, [change])
-    view, key = edited.view, change["key"]
-    shown = view["file"]
+    if args.surface and not repo.external:
+        raise ChantierError(NO_SURFACE, EXIT_PRECONDITION)
+    target = edit.surface_target(repo) if args.surface else edit.command_target(repo)
+    edited = edit_write.edit_file(repo, [change], target)
+    view, key, shown = edited.view, change["key"], edited.shown
     dotted = f"hosts.{change['host']}.roles.{change['role']}.{key}"
     row = next(r for r in view["hosts"][change["host"]]["roles"] if r["role"] == change["role"])
     listed = f"{change['role']}{' escalation' if key == 'escalation' else ''}: {_listed(row[key])}"
     if not edited.written:
-        held = "holds no" if view["sha256"] else "does not exist, so it holds no"
+        held = "holds no" if edited.exists else "does not exist, so it holds no"
         said = f"nothing written: {shown} {held} {dotted}"
         return [said, listed, *view["gone_warnings"], *view["problems"]], 0
     lines = [f"wrote {shown}", listed]
-    if repo.external and key in row["overridden_keys"]:
-        lines.append(f"overridden by {row['overridden_by']}")
+    over = None
+    if args.surface:
+        over = _over_the_root(view, row[key])
+    elif repo.external and key in row["overridden_keys"]:
+        over = row["overridden_by"]
+    if over:
+        lines.append(f"overridden by {over}")
     if not repo.external:
         lines.append(TO_COMMIT.format(file=shown))
     refusal = row["refusal"] if key == "model" else row["escalation"].get("refusal")

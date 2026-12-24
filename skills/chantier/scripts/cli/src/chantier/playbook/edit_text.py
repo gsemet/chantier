@@ -1,5 +1,5 @@
-"""The text of a user's configuration file (the planning surface's project file, or the code
-repository's root file for `models set`), changed in place: a role's `agent`, `model` or
+"""The text of a user's configuration file (the planning surface's project file or root file, or
+the code repository's root file for `models set`), changed in place: a role's `agent`, `model` or
 `escalation` (a model list as a block sequence), or one of the limits (`specifying.parallel`,
 `batch.slots`, `context.autocompact`, `context.maximum`) set or removed, the comments and the other
 keys kept, the file's byte-order mark kept, the line endings LF. The checks and the write are

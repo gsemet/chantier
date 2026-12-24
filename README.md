@@ -39,7 +39,8 @@ To see all of it from outside, without asking an agent, open Chantier Web
   only configuration. Everything
   chantier writes is Markdown and JSON in the planning folder: `.agents/changes/` in your project,
   or the project's folder of an [external planning surface](docs/planning-modes.md) (and, from the
-  board or `chantier models set`, a project's `chantier.yaml` in its planning surface, or, with no
+  board or `chantier models set`, a project's `chantier.yaml` in its planning surface or the
+  surface's root one, or, with no
   surface, your repository's root `chantier.yaml`, which you commit, and the project's
   `chantier.yaml` that `/chantier:configure` edits after your yes); in a planning surface, the surface
   server commits and pushes the plan.

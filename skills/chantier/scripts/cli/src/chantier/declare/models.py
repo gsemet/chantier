@@ -7,8 +7,8 @@ from chantier.plugin_files import HOSTS
 
 USAGE = (
     "chantier models [<role>] [--host <host>]\n"
-    "chantier models set <role> <model> [<model> ...] --host <host> [--escalation]\n"
-    "chantier models set <role> --reset --host <host> [--escalation]"
+    "chantier models set <role> <model> [<model> ...] --host <host> [--escalation] [--surface]\n"
+    "chantier models set <role> --reset --host <host> [--escalation] [--surface]"
 )
 
 
@@ -43,4 +43,9 @@ def register(sub: Subparsers) -> None:
         "--reset",
         action="store_true",
         help="set: remove the key from the file, so the weaker layers apply again",
+    )
+    s.add_argument(
+        "--surface",
+        action="store_true",
+        help="set: the planning surface root's chantier.yaml, for all its projects",
     )

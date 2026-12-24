@@ -186,6 +186,7 @@ those the batch opened with.
 
 To set the lists from the chat, with recommendations from what your host offers, run
 `/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.
+With a planning surface it also asks whether the change is for this project or for all of them.
 
 ### The `models` command
 
@@ -215,10 +216,21 @@ which `--reset` would remove. No model is named `default`: the command refuses i
   checkout, which chantier neither commits nor pushes: commit it yourself, since until it is
   committed the main checkout may not be fast-forwarded after a merge.
 
+With `--surface` (`models set <role> <model>… --host <host> --surface`, with `--escalation` and
+`--reset` too), the file is the planning surface root's `chantier.yaml` (`chantier.yml` when that is
+the one present), created when absent, and the list is for all the surface's projects. It is refused
+on a read, while the planning sync is not running, and for a project that plans in its own
+repository, which has no planning surface. The output names the root file, then the list in effect
+for the current project, with `overridden by <file>` when that project's file or the code
+repository's holds the same key (the strongest is named); other projects' files are not read. A
+setting meant for every project goes in the root file, never copied into each. To drop a project's
+copy, run `models set <role> --reset --host <host>` in that project (with `--escalation` for its
+escalation list): the weaker layers, the surface root's first, apply again.
+
 It keeps the file's comments, its BOM if it has one, and writes LF line endings, a list of several
 as a block sequence. It prints `wrote <file>`, the list now in effect with its layer, `overridden by
-<file>` when a stronger layer (the code repository's file) holds the same key, and `applies at the
-next start`. `--reset` on a key the file does not hold writes nothing and says so. It appends no
+<file>` when a stronger layer (the code repository's file; with `--surface`, the project's too)
+holds the same key, and `applies at the next start`. `--reset` on a key the file does not hold writes nothing and says so. It appends no
 journal line. A list you set replaces the shipped one: later releases' changes to that role's list
 no longer reach it until you `--reset` it. Agents run `models set` only on your word.
 
