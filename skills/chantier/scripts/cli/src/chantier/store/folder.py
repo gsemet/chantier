@@ -335,3 +335,6 @@ class FolderStore:
 
     def take_unpublished(self, asked: bool) -> None:
         """Nothing is published here, so `--unpublished` changes nothing."""
+
+    def take_init(self, rels: list[str]) -> None:
+        """Nothing is published here, so `init` needs no permission."""

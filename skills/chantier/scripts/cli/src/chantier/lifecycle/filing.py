@@ -1,4 +1,5 @@
-"""Filing a request: a path as shown to the user, a slug from a title, a new inbox folder."""
+"""Filing a request: a path as shown to the user, a slug from a title, a new inbox folder; the
+empty stage folders `init` creates."""
 
 from __future__ import annotations
 
@@ -41,3 +42,18 @@ def new_request(
             f"could not finish filing {folder}; preserve it for recovery: {e}", EXIT_EXTERNAL
         ) from e
     return folder
+
+
+def stage_folders(repo: Repo) -> list[Path]:
+    """The folders `init` creates: `batches` is the parent of the three state folders, made with
+    them."""
+    return [f for k, f in stage_layout(repo).items() if k != "batches"]
+
+
+def make_stages(repo: Repo, stages: list[Path]) -> list[str]:
+    lines = []
+    for folder in stages:
+        existed = repo.store.is_dir(repo.rel(folder))
+        repo.store.make_folder(repo.rel(folder), True)
+        lines.append(f"{'exists ' if existed else 'created'} {shown(repo, folder)}")
+    return lines

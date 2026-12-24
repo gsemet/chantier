@@ -61,7 +61,7 @@ What is published and what stays local: the batch's own files (`batch.json`, `ev
 `brief.md`, the STATUS files, locks, `.batch-number`, `seat.json`, `arrivals-told.json`, `issues.json`, `forge-journal.jsonl`, which also holds the board's writes and the planning sync's lines) and the detailed logs
 (`work/gates/`, `*.log`), the scratch folder (`work/scratch/`) and downloaded CI artifacts (any
 `artifacts-*/` folder under a `work/` folder) are ignored by git, by a `.gitignore` the CLI keeps in the planning
-folder. A running CR's documents, reports and evidence are pushed with the surface, by the Chantier Board's planning sync, within 5 minutes; with no planning sync running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, kept on this machine unpublished). A path too
+folder. A running CR's documents, reports and evidence are pushed with the surface, by the Chantier Board's planning sync, within 5 minutes; with no planning sync running, a write to the surface is refused (but the inbox's and the backlog's, written with `--unpublished` by an isolated Griller, and what `init` creates, kept on this machine unpublished). A path too
 long for git blocks the planning sync with the reason `path-too-long`; its line names the file and the
 way out. A CR's folder
 may also hold `prototypes/NN-<idea>/` (prototypes and mocks) and `experiments/`, created only when used and published

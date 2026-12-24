@@ -23,8 +23,8 @@ START = (
 )
 REFUSED = (  # what a `planning sync:` line says while no planning sync runs
     "writes to the surface are refused (but the inbox's and the backlog's, written with "
-    "`--unpublished`, kept on this machine unpublished; for an isolated Griller: `help "
-    "griller-offline`)"
+    "`--unpublished`, and what `init` creates, kept on this machine unpublished; for an "
+    "isolated Griller: `help griller-offline`)"
 )
 HINT = "; an isolated Griller: add `--unpublished` (`help griller-offline`)"
 LIVE_STATES = ("synced", "pending", "syncing")  # the planning sync publishes: P13 is `ok`

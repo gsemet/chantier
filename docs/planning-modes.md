@@ -64,8 +64,9 @@ The project's `AGENTS.md` may hold one optional line in its `chantier` section:
 ```
 
 The Chief of Staff reads it: a session started in the project that finds it, with no checkout of
-the surface, says "this project plans in the surface at …" and plans nothing in the project. You
-write the line.
+the surface, says "this project plans in the surface at …" and plans nothing in the project.
+`chantier init` in the surface prints the line and never writes it: you write it, or the Chief of
+Staff does on your yes.
 
 The CLI reads it too, in this form only (a URL, then `projects/<name>`), when a command is run
 without `--project`:
@@ -88,7 +89,8 @@ documents (`intake/`, `01`–`03`), its `evidence/` and the reports in `work/`, 
 within 5 minutes of a change. The planning sync pushes every local commit of the surface's branch, the
 ones you made by hand included; it never commits the surface's other files (`AGENTS.md`,
 `scripts/`), an ignored path, or the project's clone and worktrees. With no Chantier Board
-running, chantier writes nothing to the surface.
+running, chantier writes nothing to the surface, but what `init` creates and an isolated
+Griller's inbox and backlog, kept on this machine unpublished.
 
 ## Archives, in two places
 
@@ -130,7 +132,8 @@ equivalent of Vercel Board). It runs in the Chantier Board, as long as the serve
   unmerged: it is `blocked (unmerged)` until the file is resolved and added (a file it does not
   publish: added, then unstaged with `git restore --staged`).
 - **writes nothing with no server running:** every command that writes in the surface is
-  refused, with the way to start the board. One exception: an isolated Griller (no planning sync, no
+  refused, with the way to start the board. Two exceptions: `init`, which creates what is missing
+  of a project's files and stage folders and says they are not published; and an isolated Griller (no planning sync, no
   live Chief of Staff on this machine) files, triages and grills with `--unpublished`, which
   writes the inbox and the backlog only, kept on this machine; a server started later commits and
   pushes the same files.
@@ -194,8 +197,14 @@ serve as the interface for outside customers and support.
 
 ## Setting one up
 
-1. In the surface, create `projects/<name>/` with `project.md` and `checkout.yml`.
-2. Clone the project where `checkout.yml` says (`preflight` names the path when it is missing).
+1. Start the Chief of Staff in the surface and say `init`, with the project's name and its
+   repository's URL. It runs `chantier init --project <surface>/projects/<name> --remote <url>`,
+   which creates `projects/<name>/` with `project.md`, `checkout.yml`, `chantier.yaml` and the
+   stage folders. Run again, it completes what is missing and overwrites nothing. With no
+   `--remote`, the repository is the one of the clone at `checkout.yml`'s path, else of
+   `project.md`'s `Remote:` line.
+2. On your yes to each, it runs the printed `git clone` and writes the proposed lines (the
+   project's `planning:` line, the row of the surface's `README.md`, which you commit). Each other
+   `left:` line says what to do.
 3. Let the host write there: the clone and its worktrees are outside the surface's folder (Claude
    Code: additional working directories; unproved, see its reference).
-4. Start the Chief of Staff in the surface and say `init`.

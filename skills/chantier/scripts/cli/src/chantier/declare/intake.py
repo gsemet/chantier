@@ -16,13 +16,18 @@ from chantier.commands.registry import (
 
 def register(sub: Subparsers) -> None:
     """Declare this module's commands."""
-    add_command(
+    s = add_command(
         sub,
         "init",
         "chantier.commands.intake:init",
-        "create the empty stage folders of the planning folder and its .gitignore; changes "
-        "nothing else",
+        "create the empty stage folders of the planning folder and its .gitignore; in a planning "
+        "surface, also the project's project.md, checkout.yml and chantier.yaml when absent, and "
+        "say what is still missing",
         NO_BATCH,
+    )
+    s.add_argument(
+        "--remote",
+        help="in a planning surface: the URL of the project's repository, or its local path",
     )
 
     s = add_command(

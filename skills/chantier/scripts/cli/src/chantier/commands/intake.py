@@ -17,7 +17,7 @@ from chantier.core.records import (
 from chantier.core.repo import Repo
 from chantier.forge import arrivals, journal
 from chantier.lifecycle.backlog import file_idea_at, move_item
-from chantier.lifecycle.filing import shown
+from chantier.lifecycle.filing import make_stages, shown, stage_folders
 from chantier.lifecycle.moveout import folder_taken, remember_cr
 from chantier.lifecycle.running_batch import clear_mark, mark_running_batch
 from chantier.lifecycle.stages import (
@@ -33,9 +33,10 @@ from chantier.status.write import write_dashboard
 
 
 def init(args: argparse.Namespace) -> list[str]:
-    """Create the eight stage folders, empty; leave the ones that exist; write nothing else."""
+    """Create the eight stage folders, empty; leave the ones that exist. In a planning surface,
+    also the project's files (`surface_init.py`); with none, write nothing else."""
     try:
-        repo = Repo.find()
+        repo = Repo.find(readonly=True, new_project=True)  # nothing is written before a refusal
     except ChantierError as e:
         raise ChantierError(
             f"no git repository found ({e}): chantier needs one; run `git init` first",
@@ -44,16 +45,21 @@ def init(args: argparse.Namespace) -> list[str]:
     here = repo.session_checkout()
     if here.linked:  # preflight's P7
         raise ChantierError(repo.linked_text(here, here.top), EXIT_PRECONDITION)
+    if repo.external:
+        from chantier.commands.surface_init import init_project  # noqa: PLC0415 - rare
+
+        return init_project(repo, args.remote)
+    if args.remote is not None:
+        raise ChantierError(
+            "init: --remote goes with a planning surface (--project "
+            "<surface>/projects/<name>): nothing written",
+            EXIT_USAGE,
+        )
     repo.changes.mkdir(parents=True, exist_ok=True)
     repo.ensure_gitignore()
-    lines = []
-    stages = [f for k, f in stage_layout(repo).items() if k != "batches"]
+    stages = stage_folders(repo)
     repo.check_publish(stages)
-    for folder in stages:  # `batches` is the parent of the three state folders, made with them
-        existed = folder.is_dir()
-        repo.store.make_folder(repo.rel(folder), True)
-        lines.append(f"{'exists ' if existed else 'created'} {shown(repo, folder)}")
-    return lines
+    return make_stages(repo, stages)
 
 
 def file_cr(args: argparse.Namespace) -> list[str]:
