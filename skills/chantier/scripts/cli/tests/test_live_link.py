@@ -44,7 +44,7 @@ from chantier.forge import state
 from chantier.forge.feed import Board as WatchBoard
 from chantier.forge.watch_lines import told
 
-T0 = "2030-01-01T00:00:00Z"  # the lease taken at T0 is live until 00:10:00
+T0 = "2030-01-01T00:00:00Z"  # the lease taken at T0 is live until 00:10:00 UTC
 WAIT_S = 10.0
 LIVE_SRC = SKILL / "scripts" / "cli" / "src" / "chantier" / "clients" / "tui"
 ALLOWED = ("chantier.clients.tui", "chantier.core.errors")
@@ -86,7 +86,7 @@ def _batch(work: Path, mp: pytest.MonkeyPatch) -> str:
         mp.delenv(var, raising=False)
     (cr,) = open_batch(work, _cli, mp, "Watched live")
     code, out, err = _cli("take", cr, "--epoch", 1)
-    assert code == 0 and out[0].endswith(", lease 1 until 00:10:00"), err
+    assert code == 0 and out[0].endswith(", lease 1 until 00:10:00 UTC"), err
     return cr
 
 
