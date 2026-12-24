@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pytest
 from conftest import Chantier, sh
-from test_surface_init import bare, bare_template, init, root, starting  # noqa: F401 - fixtures
+from test_surface_init import bare, bare_template, init, root, starting, tree  # noqa: F401
 
 from chantier.commands import surface_remote
+from chantier.core.errors import EXIT_USAGE
+from chantier.core.origin import has_credentials
 from chantier.core.repo import Repo
 
 REMOTE_HEAD = surface_remote.remote_head  # the real read: `conftest.py` stubs it for each test
@@ -70,8 +72,26 @@ def test_a_clone_beside_the_surface_gives_the_remote_on_the_first_run(
             "[x](ssh://git@github.com/acme/other) (GitHub)",
         ),
         ("git:s3cret@github.com:acme/other.git", "git@github.com:acme/other.git"),
+        ("https://u:pa#s3cret@github.com/acme/other", "https://github.com/acme/other"),
+        ("[x](https://u:pa/s3cret@github.com/acme/other)", "[x](https://github.com/acme/other)"),
+        ("ssh://git:pa?s3cret@github.com/acme/other", "ssh://git@github.com/acme/other"),
+        ("git:pa/s3cret@github.com:acme/other.git", "git@github.com:acme/other.git"),
+        ("[x](https://u:pa s3cret@github.com/acme/other)", "[x](https://github.com/acme/other)"),
+        ("https://x.org:8 see https://github.com and mail me@x.org",) * 2,
     ],
-    ids=["link", "link-and-label", "bare", "ssh-link", "no-scheme"],
+    ids=[
+        "link",
+        "link-and-label",
+        "bare",
+        "ssh-link",
+        "no-scheme",
+        "raw-hash",
+        "raw-slash-link",
+        "raw-question-mark-ssh",
+        "raw-slash-no-scheme",
+        "space",
+        "prose-kept",
+    ],
 )
 def test_no_output_carries_a_credential_of_a_remote_line(
     root: Path,  # noqa: F811
@@ -92,6 +112,36 @@ def test_no_output_carries_a_credential_of_a_remote_line(
     (project / "checkout.yml").write_text("repo: .repo\n", encoding="utf-8")
     missing = Repo.find(project=str(project), readonly=True).missing_clone()
     assert missing is not None and "s3" not in "\n".join([*out, missing])
+
+
+@pytest.mark.parametrize("password", ["pa#s3cret", "pa?s3cret", "pa/s3cret", "pa s3cret"])
+def test_a_password_with_a_raw_url_mark_is_refused_and_never_repeated(
+    root: Path,  # noqa: F811
+    chantier: Chantier,
+    bare: str,  # noqa: F811
+    password: str,
+) -> None:
+    url = f"https://u:{password}@github.com/acme/widget"
+    project = root / "projects" / "widget"
+    project.mkdir(parents=True)
+    (project / "project.md").write_text(f"# widget\n\n- Remote: [a/w]({url})\n", encoding="utf-8")
+
+    def refused(*args: str) -> None:
+        before = tree(root)
+        code, out, err = chantier("--project", project, "init", *args)
+        assert (code, out) == (EXIT_USAGE, []) and "holds a user name or a password" in err
+        assert "s3cret" not in err and tree(root) == before
+
+    refused()  # `project.md`'s line
+    refused("--remote", url)
+    (project / "checkout.yml").write_text("repo: .repo\n", encoding="utf-8")
+    sh("git", "init", "--quiet", str(project / ".repo"))
+    sh("git", "remote", "add", "origin", url, cwd=project / ".repo")
+    refused()  # the clone's `origin`
+    out = init(chantier, root, "--remote", bare)
+    assert starting(out, "differs ") and "s3cret" not in "\n".join(out)
+    for accepted in ("git@github.com:a/w.git", "ssh://git@github.com/a/w", "C:/x/a@b"):
+        assert not has_credentials(accepted)
 
 
 @pytest.mark.parametrize(

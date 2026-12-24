@@ -262,8 +262,9 @@ def test_the_remote_s_missing_things(
         ("git@github.com:acme/plan.git", "git@github.com:acme/plan.git"),
         ("forge:acme/plan.git", "ssh://forge/acme/plan.git"),
         ("", None),
+        ("https://u:pa#s3cret@github.com/acme/plan.git", "https://github.com/acme/plan.git"),
     ],
-    ids=["token", "scp", "host-alias", "no-origin"],
+    ids=["token", "scp", "host-alias", "no-origin", "raw-hash-password"],
 )
 def test_the_two_files_init_never_writes_are_proposed_until_they_hold_the_line(
     root: Path, chantier: Chantier, bare: str, origin: str, declared: str | None
