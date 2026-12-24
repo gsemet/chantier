@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from chantier.commands.body_check import body_notes, log_drift, stale_body_shas
-from chantier.commands.carry import _ancestor, base_keys, base_sha_key, head_base, ship_carry
+from chantier.commands.carry import base_keys, base_sha_key, head_base, ship_carry
 from chantier.commands.chain_check import check_chain, rebase_messages, refuse_off_chain
 from chantier.commands.crs import (
     batch_cr,
@@ -20,6 +20,7 @@ from chantier.commands.crs import (
 from chantier.commands.driver import context_line
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.facts import stack_lines
+from chantier.commands.foreign_head import foreign_crs, refuse_foreign
 from chantier.commands.forge_base import read_state
 from chantier.commands.leases import refuse_hold
 from chantier.commands.merge_check import refuse_merge_commit
@@ -169,62 +170,6 @@ def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
     return off
 
 
-def _foreign_crs(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> list[CrEntry]:
-    """The other CRs whose commits the head carries: not merged (a release: its PR), a PR recorded
-    and not handed back with no PR, their recorded head or remote tip an ancestor of the head and
-    not of the remote default branch. Read-only git."""
-    remote = repo.config["remote"]
-    main = git(
-        "rev-parse", "--verify", "--quiet", f"{remote}/{repo.config['default_branch']}",
-        cwd=wt, check=False,
-    )  # fmt: skip
-    found = []
-    for o in (x for x in d.crs if not no_pr.holds_no_place(x)):  # its hand-back named who holds it
-        if o.id == c.id or o.status == "merged" or merged_release(o) or not o.pr:
-            continue
-        refs = [o.head] if o.head else []
-        tip = git("rev-parse", "--verify", "--quiet", f"{remote}/{o.branch}", cwd=wt, check=False)
-        if tip:
-            refs.append(tip)
-        if any(_ancestor(wt, r, head) and not (main and _ancestor(wt, r, main)) for r in refs):
-            found.append(o)
-    return found
-
-
-def _refuse_foreign(
-    d: BatchRecord, foreign: list[CrEntry], c: CrEntry, on: tuple[str, str | None], head: str
-) -> None:
-    """Refuse a PR on the default branch, out of draft, whose head carries other CRs' commits.
-    When the stack driver placed the CR and all of them sit below it in the stack, the message
-    gives the stack's way out."""
-    if not foreign:
-        return
-    pr, base = on  # the PR shipped and its base on the forge
-    order = chain(d)
-    ids = [x.id for x in order]
-    under = order[: ids.index(c.id)] if c.stacked and c.id in ids else []
-    if all(o.id in [x.id for x in under] for o in foreign):
-        way = (
-            f"They are below {c.id} in the stack: first put the PR back to draft on the forge, "
-            f"`stack --draft {c.id}`, and ship again; then `forge-stack rebuild` (`create` when "
-            f"no stack stands) puts it on {under[-1].id}'s branch ({under[-1].branch})"
-        )
-    else:
-        way = (
-            "First put the PR back to draft and ship again (it then reads PR in draft); then, "
-            f"if it is to stay on {base}, rebase it onto {base} without their commits, push, "
-            "and ship again"
-        )
-    raise ChantierError(
-        f"{c.id}: {pr} is on {base} and out of draft, but its head {short_head(head)} carries "
-        + ", ".join(f"{o.id} ({o.pr})" for o in foreign)
-        + f": merging it would merge them too. {way}. If "
-        + ", ".join(o.id for o in foreign)
-        + " is already merged on the forge, ship again once `status` shows it merged",
-        EXIT_PRECONDITION,
-    )
-
-
 def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | None, list[str]]:
     """Whether the head holds the CR's archive (None when none is asked), and what is off if not."""
     where = archive_path(repo, c)
@@ -270,7 +215,7 @@ def ship(args: argparse.Namespace) -> list[str]:
     said, drift = body_notes(repo, c)
     base, draft, shown = read_state(args.pr)  # the PR's base and draft on the forge, one read
     if base == repo.config["default_branch"] and draft is False:
-        _refuse_foreign(d, _foreign_crs(repo, d, c, wt, head), c, (args.pr, base), head)
+        refuse_foreign(d, foreign_crs(repo, d, c, wt, head), c, (args.pr, base), head)
     refuse_off_chain(repo, d, c, wt, head)
     extra: dict[str, object] = {"conflict": True} if args.conflict else {}
     if cleared := cleared_marks(repo, d, c, wt, head):
