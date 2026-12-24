@@ -22,8 +22,8 @@ DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s*" + TARGET + r"\s*$")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 
-def _prose(text: str) -> list[str]:
-    """The lines outside fenced code blocks, with their code spans blanked."""
+def unfenced(text: str) -> list[str]:
+    """The lines of a Markdown text outside its fenced code blocks."""
     lines: list[str] = []
     fence = ""
     for line in text.splitlines():
@@ -34,8 +34,13 @@ def _prose(text: str) -> list[str]:
         elif m:
             fence = m[1]
         else:
-            lines.append(CODE_SPAN.sub(" ", line))
+            lines.append(line)
     return lines
+
+
+def _prose(text: str) -> list[str]:
+    """The lines outside fenced code blocks, with their code spans blanked."""
+    return [CODE_SPAN.sub(" ", line) for line in unfenced(text)]
 
 
 def targets(text: str) -> list[str]:

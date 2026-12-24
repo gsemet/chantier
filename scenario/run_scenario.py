@@ -7568,7 +7568,26 @@ def handback_proofs(w: World) -> None:
     code, _ = w.chantier("verdict", cr, "NOT VERIFIED")
     check("`verdict NOT VERIFIED` is accepted with no note: one event",
           code == 0 and len(log_events("verdict")) == before + 1, w.last_stderr)
-    w.verified(num)
+    # a specification that numbers its points: VERIFIED wants a line of verify.md for each
+    spec = folder / "03-change-spec.md"
+    unnumbered = spec.read_text(encoding="utf-8")
+    spec.write_text(f"{unnumbered}\n## Evidence\n\n- **C1**: a proof.\n- **C2**: another.\n",
+                    encoding="utf-8", newline="\n")
+    head = subprocess.run(["git", "-C", wt_path, "rev-parse", "HEAD"], capture_output=True,
+                          text=True, encoding="utf-8", check=True).stdout.strip()
+    answered = f"Head: {head}\nC1: proved at {head[:7]}: the output\n"
+    verify_note.write_text(answered, encoding="utf-8", newline="\n")
+    code, _ = w.chantier("verdict", cr, "VERIFIED", expect=2)
+    check("`verdict VERIFIED` with a numbered point that has no line in work/verify.md is refused, "
+          "naming its id, and logs no event",
+          code == 2 and "none for C2:" in w.last_stderr
+          and len(log_events("verdict")) == before + 1, w.last_stderr)
+    verify_note.write_text(answered + "C2: UNVERIFIED: no such host here\n",
+                           encoding="utf-8", newline="\n")
+    code, _ = w.chantier("verdict", cr, "VERIFIED")
+    check("with a line for each point, an UNVERIFIED one included, `verdict VERIFIED` is accepted",
+          code == 0 and len(log_events("verdict")) == before + 2, w.last_stderr)
+    spec.write_text(unnumbered, encoding="utf-8", newline="\n")
     w.chantier("verdict", cr, "NOT VERIFIED")
     code, _ = w.chantier("handback", cr, "ready", link, expect=2)
     check("a VERIFIED then a NOT VERIFIED at the same head refuses: the last verdict decides",

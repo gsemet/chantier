@@ -52,6 +52,7 @@ CR-664 raised the Chief of Staff's: its card's words on the retro offer, on top 
 CR-665 raised the Chief of Staff's by its card's start step on the session title and its
 `session title:` fact, and the Foreman's by its `session title:` fact (the machine's code counts at
 most 6 characters).
+CR-668 raised the specification writer's by the sentence on the ids of the points to prove.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -81,7 +82,7 @@ BRIEF_BYTES: dict[str, int] = {
     "inspector": 5_700,
     "investigator": 4_200,
     "verifier": 9_200,
-    "spec-writer": 3_400,
+    "spec-writer": 3_600,
     "spec-critic": 3_000,
     "board-griller": 3_579,
     "retro-critic": 3_000,

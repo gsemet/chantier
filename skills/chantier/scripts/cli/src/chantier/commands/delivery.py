@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 from chantier.commands.body_check import body_notes, log_drift, stale_body_shas
@@ -32,13 +33,20 @@ from chantier.core.heads import gate_passed
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import merged_release
 from chantier.core.repo import Repo
+from chantier.lifecycle.links import unfenced
 from chantier.lifecycle.session import RenderedBatch
+from chantier.lifecycle.stages import cr_directory
 from chantier.plugin_files import archive_path
 from chantier.rails import is_held
 from chantier.stack_apart import refuse_out_of_stack
 from chantier.stacks import chain
 
 VERDICTS = ("VERIFIED", "NOT VERIFIED")
+HEADING = re.compile(r" {0,3}(#{1,6})(?:\s+(.*))?$")
+# a point to prove: a list item of the specification's evidence section that starts with its id
+POINT = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+(?:(?:\*\*|__)C(\d+)(?![0-9A-Za-z])|C(\d+)[:.)](?!\d))")
+# the line of `verify.md` that answers one: its id first, after list, heading, table or bold marks
+ANSWER = re.compile(r"\s*(?:(?:[-*+]|\d+[.)]|#{1,6})\s+|\|\s*)*(?:\*\*|__)?C(\d+)(?![0-9A-Za-z])")
 
 
 def verdict(args: argparse.Namespace) -> list[str]:
@@ -65,20 +73,33 @@ def verdict(args: argparse.Namespace) -> list[str]:
         )
     head = git("rev-parse", "HEAD", cwd=wt)
     if result == "VERIFIED":
-        note = work(repo, c) / "verify.md"
-        reason = _verify_note_gap(note, head)
-        if reason:
-            raise ChantierError(
-                f'{c.id}: verdict VERIFIED needs {note.as_posix()} with a line "Head: <full SHA>" '
-                f"for the head {short_head(head)} it records: {reason}",
-                EXIT_PRECONDITION,
-            )
+        _refuse_unproved(repo, c, head)
     judged_on = base_keys(head_base(repo, d, c, wt, head))
     with RenderedBatch(repo, batch, actor="driver") as b:
         unit = leases.unit_for(b.record, c.id, args.lease)
         leases.claim(b, unit, args.lease, what=f"verdict {c.id}", required=False)
         b.log("verdict", c.id, result=result, head=head, **judged_on)
     return [f"verdict {c.id} {result} at {short_head(head)}"]
+
+
+def _refuse_unproved(repo: Repo, c: CrEntry, head: str) -> None:
+    """Refuse VERIFIED unless the verify note names `head` and has a line for each point."""
+    note = work(repo, c) / "verify.md"
+    reason = _verify_note_gap(note, head)
+    if reason:
+        raise ChantierError(
+            f'{c.id}: verdict VERIFIED needs {note.as_posix()} with a line "Head: <full SHA>" '
+            f"for the head {short_head(head)} it records: {reason}",
+            EXIT_PRECONDITION,
+        )
+    missing = unanswered_points(cr_directory(repo, c) / c.specification, note)
+    if missing:
+        raise ChantierError(
+            f"{c.id}: verdict VERIFIED needs a line in {note.as_posix()} for each point of "
+            f"{c.specification}; none for {', '.join(missing)}: start a line with the id, then "
+            'its proof, "carried from <sha7>: <reason>" or "UNVERIFIED: <reason>"',
+            EXIT_PRECONDITION,
+        )
 
 
 def _verify_note_gap(note: Path, head: str) -> str | None:
@@ -96,6 +117,31 @@ def _verify_note_gap(note: Path, head: str) -> str | None:
     if any(v.lower() == head.lower() for v in values):
         return None
     return f"its Head: line names {values[0][:7]}"
+
+
+def _points(text: str) -> set[int]:
+    """The ids of the points under a specification's evidence headings."""
+    found: set[int] = set()
+    level = 0  # of the evidence heading the line is under, 0 outside one
+    for line in unfenced(text):
+        if heading := HEADING.match(line):
+            if len(heading[1]) <= level:
+                level = 0
+            if not level and re.search(r"\bevidence\b", heading[2] or "", re.IGNORECASE):
+                level = len(heading[1])
+        elif level and (point := POINT.match(line)):
+            found.add(int(point[1] or point[2]))
+    return found
+
+
+def unanswered_points(spec: Path, note: Path) -> list[str]:
+    """The ids of the specification's points that no line of the verify note starts with, in
+    number order; none when there is no specification."""
+    if not spec.is_file():
+        return []
+    matches = map(ANSWER.match, unfenced(read_text(note)))
+    answered = {int(m[1]) for m in matches if m}
+    return [f"C{n}" for n in sorted(_points(read_text(spec, "replace")) - answered)]
 
 
 def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:

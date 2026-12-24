@@ -162,8 +162,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
   gates, qa-driver) (test:
   test_rail_refusals.py::test_order_qa_needs_a_request_and_a_budget_and_its_folder_is_not_opened);
 - `verdict VERIFIED` refused without `work/verify.md` naming the head (no file, a stale `Head:`),
-  `NOT VERIFIED` accepted without it (unit: gates)
-  (test: test_verdict_note.py::test_verified_needs_a_verify_note_naming_the_head);
+  or with a numbered point of the specification that has no line in it, then accepted with one
+  line a point, `NOT VERIFIED` accepted without the note (unit: gates)
+  (test: test_verdict_note.py::test_verified_needs_a_verify_note_naming_the_head,
+  test_verdict_note.py::test_verified_needs_a_line_for_each_point_to_prove);
 - `take` prints the `brief` command and the Driver starts from its output: every scripted Driver's
   start runs the printed `brief:` command, whose short prompt names the brief written in the git
   folder (the card, the floor, the facts, the host rows), a CR Driver's with its `writes:` and
