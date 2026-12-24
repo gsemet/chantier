@@ -7,8 +7,10 @@ from chantier.commands.registry import NO_BATCH, Subparsers, add_also, add_comma
 HELP = (
     "print help topics whole, each under its own header (a topic named twice prints once), the "
     "rare cases a refusal or a line named; one unknown name refuses the whole call; with no topic "
-    "(or `topics`), list them; --for lists one role's; reads only the plugin's cards, needs no "
-    "batch and no project (--batch is accepted and ignored)"
+    "(or `topics`), list them; --for lists one role's; reads the plugin's cards, needs no "
+    "batch and no project (--batch is accepted and ignored); a dev-only reading prints in "
+    "chantier's own dev mode, one line in its place otherwise, and for such a reading only the "
+    "session's project is found, read-only, to know the mode"
 )
 
 

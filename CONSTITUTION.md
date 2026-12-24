@@ -490,9 +490,11 @@ the claim.
 plugin's own cards (`references/topics.json` names each topic's readings, the roles it serves and
 the line that names it; one unknown name refuses the whole call), lists the topics, or one role's
 with `--for`, reading roles only as that data; it needs no batch (`--batch` is accepted and ignored)
-and no project, writes nothing, reads no network and never runs through a profile; the CLI names a
-topic in a refusal or a line where a rare case starts; built on the user's answer simplify-cards-Q18
-(2026-11-24), with no measured cost.
+and no project, writes nothing, reads no network and never runs through a profile; when a requested
+topic has a dev-only reading (`{"dev": ...}`), it still needs no project, but finds the session's
+project, read-only (git reads included), to know the mode, and prints that reading in chantier's own
+dev mode only, one line in its place otherwise; the CLI names a topic in a refusal or a line where a
+rare case starts; built on the user's answer simplify-cards-Q18 (2026-11-24), with no measured cost.
 
 ### `judge`
 

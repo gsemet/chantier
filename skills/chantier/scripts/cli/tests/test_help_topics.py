@@ -50,6 +50,7 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # the `release-notes` and `release-evidence` topics' lines.
 # CR-670 raised the references one by the T3 Code host rows on the write guard.
 # CR-671 raised both, to the next 100 bytes, by the lines on a study or pruning CR in a stack.
+# CR-674's dev-only reading's form in `topics.json` fits within that references figure: no raise.
 TOPICS_TOTAL = 385_700
 REFERENCES_TOTAL = 730_900
 
@@ -69,7 +70,9 @@ def test_every_topic_resolves_on_every_host(host: str) -> None:
     for t in topics.values():
         assert t.trigger.strip() and set(t.roles) <= set(ROLES), t.name
         for reading in t.readings:
-            form = reading[host] if isinstance(reading, dict) else reading
+            form = reading
+            if isinstance(reading, dict):
+                form = reading["dev"] if "dev" in reading else reading[host]
             file, _, heading = form.partition("#")
             body = (
                 section(REFERENCES / file, heading)

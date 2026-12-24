@@ -68,7 +68,7 @@ chantier is four things in one repository:
    `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
    and `griller.md` for the board's Griller); `topics/` (the pieces read at their moment, with
    `chantier help <name>`, each listed in `topics.json`); `status-layout.md`, `sync-checkout.md` (the
-   dev-mode sync), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is
+   dev-mode sync, which `help sync` prints in dev mode only), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is
    the default PR description a CR Driver writes, `pr-audit.md` the list the Driver
    audits it against; `release-template.md` is the
    default release notes and announcement thread the release Driver writes when the project has none of
