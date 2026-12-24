@@ -493,6 +493,9 @@ The mode (`<mode> · <steering>`, its sentence in a tooltip at every width), the
 legend and the Stack / Series / Parallel switch sit in the title row, built by
 `js/views/batch-head.js` and styled under `.bmode` (the title row is outside `.batch`).
 
+- The mode pill of a stack that records a delivery names it ("Continuous stack", "Final stack"),
+  its sentence followed by the delivery's; a stack that records none, a closed record included,
+  reads "Stack", as the switch always does.
 - No full-width band or legend line sits between the figures and the view switch.
 - On a phone the switch and the legend's hint are hidden; the two pills stay.
 - On a phone a tip anchors at the slot's left edge, no wider than the slot, so it stays within the

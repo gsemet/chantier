@@ -120,6 +120,8 @@ def _batch(repo: Repo, d: BatchRecord, folder: Path, events: list[EventRecord]) 
     return {
         "id": d.id,
         **{k: view[k] for k in VIEW_KEYS},
+        # As recorded, not `delivery_of`: a stack that names none is drawn as a plain stack.
+        "delivery": d.delivery if d.mode == "stack" else None,
         "created": d.created,
         "default_branch": repo.config["default_branch"],
         "max_rounds": (d.settings or BatchSettings()).max_rounds,
