@@ -2,11 +2,15 @@
 
 `foreman transcript` records this session's own id whole when it ends with `:` followed by the
 value given (T3 Code's `mcp:<uuid>` for `<uuid>`), so that the watcher's key and the record
-agree."""
+agree.
+
+On T3 Code, `foreman set` records this session's own thread id, whatever value is typed, and
+says so when the two differ. A command a Board runs for a profile records the typed value."""
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 from pathlib import Path
 
@@ -18,6 +22,7 @@ from chantier.core.clock import now
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import write_json
 from chantier.core.records import ClaimRecord, SeatRecord, chief_sessions
+from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.forge import state
@@ -55,15 +60,29 @@ def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
             f"Foreman n°{current}; stop now",
             EXIT_CONFLICT,
         )
-    b.record.foreman = args.value
+    session = _claimed(args.value)
+    b.record.foreman = session
     b.record.foreman_epoch = args.epoch
     b.record.foreman_transcript = None
-    b.log("foreman", None, session=args.value, epoch=b.record.foreman_epoch)
+    b.log("foreman", None, session=session, epoch=b.record.foreman_epoch)
     epoch = b.record.foreman_epoch
-    return [
-        f"foreman {args.value} epoch {epoch}",
-        f"next: $CHANTIER brief foreman --batch {b.id} --epoch {epoch}",
-    ]
+    out = [f"foreman {session} epoch {epoch}"]
+    if session != args.value:
+        out.append(f"recorded this session's own thread id ($T3CODE_THREAD_ID), not {args.value}")
+    return [*out, f"next: $CHANTIER brief foreman --batch {b.id} --epoch {epoch}"]
+
+
+def _claimed(typed: str) -> str:
+    """The id `foreman set` records: on T3 Code, this session's own thread id when the host gives
+    one, else `typed`. Under a Board (a profile's command) the environment is not the typing
+    session's: `typed`."""
+    if os.environ.get(VIA_SERVER):
+        return typed
+    try:
+        host = detect_host()
+    except ChantierError:  # no host known (a bare terminal): nothing to compare with
+        return typed
+    return (own_transcript(host) if host == "t3code" else None) or typed
 
 
 def _whole_id(value: str, claimed: str | None) -> str:

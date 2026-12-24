@@ -43,7 +43,7 @@ def leased(repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch) -> L
     crs = stack_of(one, repo, chantier, monkeypatch)
     ids = [c["id"] for c in crs]
     cli = cast(Cli, chantier)
-    assert TAKEN[0][0].endswith(", lease 1 until 00:10:00"), TAKEN[0][0]
+    assert TAKEN[0][0].endswith(", lease 1 until 00:10:00 UTC"), TAKEN[0][0]
     return repo, cli, ids
 
 
@@ -63,15 +63,15 @@ def test_take_refuses_a_live_or_not_confirmed_lease_and_reclaim_starts_the_next(
     at(5)
     before = record(repo)
     code, _, err = chantier.bare(*resume)
-    assert code == EXIT_CONFLICT and "is held: lease 1 live until 00:10:00" in err
+    assert code == EXIT_CONFLICT and "is held: lease 1 live until 00:10:00 UTC" in err
     assert "--reclaim ...` only on the user's word" in err and record(repo) == before
     at(11)
     code, _, err = chantier.bare(*resume)
-    assert code == EXIT_CONFLICT and "lease 1 not confirmed since 00:10 (1 min ago)" in err
+    assert code == EXIT_CONFLICT and "lease 1 not confirmed since 00:10 UTC (1 min ago)" in err
     assert "Driver ended, then `take" in err and "--reclaim --note" in err
     code, out, err = chantier.bare(*resume, "--reclaim")
     assert code == 0, err
-    assert out[0].endswith(", lease 2 until 00:21:00") and "lease: 2 (" in "\n".join(out)
+    assert out[0].endswith(", lease 2 until 00:21:00 UTC") and "lease: 2 (" in "\n".join(out)
     lease = cr_of(repo, one)["lease"]
     assert lease["n"] == SECOND and lease["ended"] is None
     assert next(e for e in events(repo) if e["kind"] == "reclaim")["lease"] == 1
@@ -118,7 +118,7 @@ def test_a_not_confirmed_current_lease_is_accepted_late_and_a_handback_ends_it(
     assert code == 0, err
     assert cr_of(repo, one)["lease"]["ended"] == "2030-01-01T00:15:00Z"
     code, _, err = chantier.bare("note", one, "more", "--lease", 1)
-    assert code == EXIT_CONFLICT and "ended at 00:15" in err
+    assert code == EXIT_CONFLICT and "ended at 00:15 UTC" in err
 
 
 def test_a_ship_of_a_cr_whose_lease_ended_needs_no_number(
@@ -172,20 +172,24 @@ def test_the_stack_drivers_writing_forms_need_its_lease_and_its_reading_forms_no
 def test_the_lease_command_shows_renews_and_holds_and_runs_nothing(leased: Led) -> None:
     repo, chantier, (one, _) = leased
     code, out, _ = chantier.bare("lease", one)
-    assert code == 0 and out == [f"lease 1 of {one}: live until 00:10:00 (renewed 00:00:00)"]
+    assert code == 0 and out == [
+        f"lease 1 of {one}: live until 00:10:00 UTC (renewed 00:00:00 UTC)"
+    ]
     at(4)
     code, out, _ = chantier.bare("lease", one, "renew", "--lease", 1)
-    assert code == 0 and out == [f"lease 1 of {one}: live until 00:14:00 (renewed 00:04:00)"]
+    assert code == 0 and out == [
+        f"lease 1 of {one}: live until 00:14:00 UTC (renewed 00:04:00 UTC)"
+    ]
     assert chantier.bare("lease", one, "renew", "--lease", 9)[0] == EXIT_CONFLICT
     at(30)
-    assert "not confirmed since 00:14 (16 min ago)" in chantier.bare("lease", one)[1][0]
+    assert "not confirmed since 00:14 UTC (16 min ago)" in chantier.bare("lease", one)[1][0]
     hold = ("lease", one, "hold", "--lease")
     before = cr_of(repo, one)["lease"]
     assert chantier.bare(*hold, 9)[0] == EXIT_CONFLICT  # a stale number holds nothing
     assert cr_of(repo, one)["lease"] == before
     code, out, err = chantier.bare(*hold, 1)  # 45 minutes by default
     assert code == 0, err
-    assert out == [f"lease 1 of {one}: live until 01:15:00 (renewed 00:30:00)"]
+    assert out == [f"lease 1 of {one}: live until 01:15:00 UTC (renewed 00:30:00 UTC)"]
     lapsed = [e for e in events(repo) if e["kind"] == "lease-late"]
     assert len(lapsed) == 1 and lapsed[0]["minutes"] == HOLD_LATE  # it was not confirmed
     last = [e for e in events(repo) if e["kind"] == "lease"][-1]
@@ -197,7 +201,7 @@ def test_the_lease_command_shows_renews_and_holds_and_runs_nothing(leased: Led) 
     assert chantier.bare("lease", one, "renew", "--lease", 1)[0] == 0
     assert cr_of(repo, one)["lease"]["expires"] == "2030-01-01T01:30:00Z"
     code, out, _ = chantier.bare(*hold, 1, "--minutes", 90)
-    assert code == 0 and out[0].endswith("live until 02:50:00 (renewed 01:20:00)")
+    assert code == 0 and out[0].endswith("live until 02:50:00 UTC (renewed 01:20:00 UTC)")
     assert not list(changes(repo).glob(".lease-hold.*"))  # nothing is written but the record
 
 
@@ -223,7 +227,7 @@ def test_a_long_gate_a_queue_ticket_or_a_hold_keeps_an_expired_lease_live(
     at(30)
     assert "not confirmed" in chantier.bare("lease", one)[1][0]
     assert chantier.bare("lease", one, "hold", "--lease", 1)[0] == 0
-    assert "live until 01:15:00" in chantier.bare("lease", one)[1][0]  # a hold keeps it live
+    assert "live until 01:15:00 UTC" in chantier.bare("lease", one)[1][0]  # a hold keeps it live
 
 
 def test_a_qa_orders_lease_starts_with_the_order_and_a_restart_needs_it_free(
@@ -286,12 +290,12 @@ def test_status_names_a_lease_that_is_not_confirmed_and_handoff_prints_its_line(
     assert "lease not confirmed" not in "\n".join(chantier.bare("status")[1])
     at(13)
     rows = "\n".join(chantier.bare("status")[1])
-    assert "lease not confirmed since 00:10 (3 min ago)" in rows
+    assert "lease not confirmed since 00:10 UTC (3 min ago)" in rows
     shown = "\n".join(chantier.bare("handoff", one)[1])
-    assert f"lease 1 of {one}: not confirmed since 00:10" in shown
+    assert f"lease 1 of {one}: not confirmed since 00:10 UTC" in shown
 
 
-HOLDS = "{agent} ({cr}) holds lease 1 until 00:10:00"
+HOLDS = "{agent} ({cr}) holds lease 1 until 00:10:00 UTC"
 NO_LEASE = "{agent} ({cr}): not measured (no lease)"
 BEAT = "Foreman n°1: heartbeat 5 min ago (under 10 min)"
 # (label, host, mode, minutes after the take, the CR's lease kept, heartbeat minutes ago, causes)
@@ -329,7 +333,7 @@ def test_copilot_close_causes_come_from_leases_and_the_foremans_heartbeat(
 
 # (label, the unit's lease kept, minutes after the take, causes)
 UNIT_CASES = [
-    ("live", True, 5, ["{agent} ({unit}) holds lease 1 until 00:10:00"]),
+    ("live", True, 5, ["{agent} ({unit}) holds lease 1 until 00:10:00 UTC"]),
     ("not confirmed", True, 15, []),
     ("no lease", False, 5, ["{agent} ({unit}): not measured (no lease)"]),
 ]
@@ -370,7 +374,7 @@ def test_claude_close_shows_a_live_lease_beside_the_transcripts_and_it_is_no_cau
     repo, _, (one, _) = leased
     d = batch_of(repo)
     shown = _live_lease_lines(Repo.find(), d)
-    assert shown and f"lease 1 of {one}: live until 00:10:00" in shown[0]
+    assert shown and f"lease 1 of {one}: live until 00:10:00 UTC" in shown[0]
     assert not any("lease" in x for x in running(Repo.find(), d)[0])
     at(15)
     assert _live_lease_lines(Repo.find(), d) == []

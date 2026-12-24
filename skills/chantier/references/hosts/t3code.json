@@ -412,7 +412,7 @@
       ],
       "means": [
         "With `isolation: \"shared\"`, a Driver starts in the parent checkout; it creates and works in the CR's git worktree as its card directs.",
-        "No write-guard hook moves its start folder (see `write-guard`)."
+        "A Driver is a `delegate_task` child: the write guard does not move its start folder (see `write-guard`)."
       ],
       "mark": "proved"
     },
@@ -822,8 +822,10 @@
         "verifier"
       ],
       "means": [
-        "T3 Code has no chantier PreToolUse hook: no guard refuses a write outside the `writes:` folders.",
-        "The `writes:` line is advisory there; the card's rule alone covers a worker's writes."
+        "A Claude-provider thread on a machine with the chantier plugin loaded guards an `Agent` worker: it starts in the first `writes:` folder (`worktree:` wins).",
+        "As on Claude Code, a write outside the folders is refused: `refused: <path> is outside the folders this agent may write in (...); write there`.",
+        "`writes:` paths must exist on the worker's machine: paths of another machine refuse every write there. Report the refusal, never work around it.",
+        "No guard for a `delegate_task` child, another provider or a machine without the plugin: `writes:` is advisory, the card's rule alone covers it."
       ],
       "mark": "untested"
     },
