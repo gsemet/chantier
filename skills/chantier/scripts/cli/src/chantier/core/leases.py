@@ -23,6 +23,7 @@ from chantier.core.errors import (
     ChantierError,
 )
 from chantier.core.files import rel_in
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, Lease
 from chantier.core.repo import Repo
 
@@ -299,9 +300,10 @@ def require(  # noqa: PLR0913 - the record, the unit and the command's words
     CR handed back needs none)."""
     held = lease_of(d, unit)
     if number is None and held is not None and not (ended_ok and held.ended):
+        study = any(c.id == unit and is_study(c) for c in d.crs)  # `take` refuses a study
         raise ChantierError(
             f"{what} needs --lease <n> (the number take printed); `lease {unit}` prints it"
-            + (_late_ship_tail(repo, unit, held) if ended_ok else "")
+            + (_late_ship_tail(repo, unit, held) if ended_ok and not study else "")
             + " (`help lease`)",
             EXIT_PRECONDITION,
         )

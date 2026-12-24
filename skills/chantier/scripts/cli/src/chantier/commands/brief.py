@@ -29,6 +29,7 @@ from chantier.commands.brief_once import check_pass_args, inspector_lines, verif
 from chantier.commands.brief_parts import card_files, host_rows, read_text
 from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
+from chantier.commands.brief_researcher import RESEARCHER, researcher_facts
 from chantier.commands.brief_start import own_contract, start_block
 from chantier.commands.carry import head_base
 from chantier.commands.crs import batch_cr, cr_worktree
@@ -43,6 +44,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.files import write_file
 from chantier.core.git import git
 from chantier.core.ids import normalize_cr
+from chantier.core.no_pr import refuse_recorded_study
 from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
 from chantier.driver_prompt import (
@@ -69,14 +71,7 @@ from chantier.stack_final import shape
 from chantier.status.views import shown_title
 
 STEERING_ROLES = ("foreman", "chief-of-staff")
-DRIVERS = (
-    "cr-driver",
-    "release-driver",
-    "stack-driver",
-    "qa-driver",
-    "study-driver",
-    "pruning-driver",
-)
+DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver", "pruning-driver")
 ORDER, STACK, FOLDER, NONE = "order", "stack", "folder", "none"
 
 
@@ -157,10 +152,11 @@ def _cr_roles(
         batch, d, c = batch_cr(repo, args.unit, args.batch)
     except ChantierError as e:
         raise _refuse(str(e)) from e
+    refuse_recorded_study(c)
     host = d.host or host or detect_host()
     folder = cr_directory(repo, c)
     if role.name in DRIVERS:
-        row = driver_row(host, "take <cr>", c.kind, c.study_pr)
+        row = driver_row(host, "take <cr>", c.kind)
         if row.role != role.name:
             raise _refuse(f"{c.id} is a {c.kind} CR: its Driver is the {row.role}, not {role.name}")
         lease = leases.lease_of(d, c.id)
@@ -299,6 +295,12 @@ def _facts(
     """`(facts, batch, host, folder)` for the role and its unit; a role-only brief when no unit
     is given."""
     unit = args.unit
+    if role.name == RESEARCHER:  # its folder is optional, and no issue Griller's
+        batch = _named_batch(repo, args)
+        host = read_batch(repo, batch).host if batch else detect_host()
+        lines, titles, folder = researcher_facts(repo, unit, host)
+        fill = {"<root>": repo.root.as_posix()}
+        return Facts([*_base(repo, None), *lines], fill, titles=titles), batch, host, folder
     if role.unit == FOLDER and unit:
         # a session of its own on a folder is the issue's Griller; an agent is a spec role
         found, folder = (_issue_role if role.kind == "steering" else _spec_role)(repo, args)
@@ -328,10 +330,10 @@ def _facts(
         griller = role.name == "griller"
         title = session_title(repo, "💬", "Griller") if griller else chief_title(repo)
         lines = [*_chief_lines(repo, host), f"session title: {title}"]
-        return Facts(lines, fill), batch, host, None
-    lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
-    lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
-    lines += option_lines(repo, role, args)
+    else:
+        lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
+        lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
+        lines += option_lines(repo, role, args)
     return Facts(lines, fill), batch, host, None
 
 

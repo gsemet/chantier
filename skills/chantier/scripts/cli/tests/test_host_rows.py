@@ -19,7 +19,7 @@ from chantier.playbook.models import MODELS, WORKER_EFFORT
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
-EXTRA_ROLES = {"chief-of-staff", "foreman", "griller", "issue-griller"}
+EXTRA_ROLES = {"chief-of-staff", "foreman", "griller", "issue-griller", "researcher"}
 HISTORY = re.compile(
     r"\d{4}-\d{2}-\d{2}|batch-\d+|CR-\d+|PR \d+|#\d+"
     r"|\b(proved|unproved|documented|untested|trial)\b",
@@ -28,7 +28,7 @@ HISTORY = re.compile(
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
 MIN_WAY_MEANS = 1
-KNOWN = 58
+KNOWN = 59
 
 
 def _raw(host_name: str) -> dict[str, object]:
@@ -61,7 +61,7 @@ def test_the_models_rows_list_what_the_host_offers_and_the_skills_rows_name_conf
     (named,) = re.findall(r"`(skills/[^`]*copilot-models\.json)`", means["copilot"]["models"])
     assert (PLUGIN_ROOT / named).is_file()
     assert all("configure" in means[name]["skills"] for name in HOSTS)
-    assert all("five" in means[name]["skills"] for name in ("copilot", "t3code"))
+    assert all("six" in means[name]["skills"] for name in ("copilot", "t3code"))
     assert {r.mark for r in load_rows("t3code") if r.capability == "skills"} == {"untested"}
 
 

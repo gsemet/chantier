@@ -7,11 +7,11 @@ import argparse
 from pathlib import Path
 
 from chantier.core.errors import EXIT_CONFLICT, EXIT_USAGE, ChantierError
-from chantier.core.no_pr import says_pr, says_pruning, says_study
+from chantier.core.no_pr import STUDY_OUT, says_pr, says_pruning, says_study
 from chantier.core.repo import Repo
 from chantier.lifecycle.layout_check import Finding, Severity, placement, shape, stage_crs
 from chantier.lifecycle.links import broken_links
-from chantier.lifecycle.stages import PRIORITIES, stage_layout
+from chantier.lifecycle.stages import PRIORITIES, cr_stage, stage_layout
 from chantier.playbook.long_gate import load_long_gate
 from chantier.summaries.format import summary_findings
 from chantier.summaries.gaps import gap_line, gap_of
@@ -30,9 +30,10 @@ def _planning_folder() -> Repo:
     return repo
 
 
-def _pr_line_findings(repo: Repo, cr: Path) -> list[Finding]:
-    """A `pr: yes` line in a specification that is no study: it has no effect; both kinds on one
-    specification are a gap."""
+def _pr_line_findings(repo: Repo, cr: Path, past: bool) -> list[Finding]:
+    """A `kind: study` line, which no batch takes, and a `pr: yes` line, which has no effect;
+    both kinds on one specification are a gap. A `past` CR (done, archived or trashed) keeps the
+    study lines it was recorded with."""
     spec = repo.rel(cr / "03-change-spec.md")
     if not repo.store.is_file(spec):
         return []
@@ -41,17 +42,17 @@ def _pr_line_findings(repo: Repo, cr: Path) -> list[Finding]:
     found = []
     if study and pruning:
         found.append(Finding("gap", spec, "`kind: pruning` and `kind: study` on one specification"))
-    if says_pr(text) and pruning and not study:
-        found.append(
-            Finding(
-                "gap",
-                spec,
-                "`pr: yes` has no effect with a `kind: pruning` line (a pruning CR opens its PR "
-                "without it)",
-            )
+    if study and past:
+        return found
+    if study:
+        found.append(Finding("gap", spec, "`kind: study`: " + STUDY_OUT.format(folder=cr.name)))
+    if says_pr(text):
+        why = (
+            "with a `kind: pruning` line (a pruning CR opens its PR without it)"
+            if pruning
+            else "on any CR"
         )
-    elif says_pr(text) and not study:
-        found.append(Finding("gap", spec, "`pr: yes` has no effect without a `kind: study` line"))
+        found.append(Finding("gap", spec, f"`pr: yes` has no effect {why}"))
     return found
 
 
@@ -75,7 +76,8 @@ def findings(repo: Repo) -> tuple[list[Finding], int]:
         if gap and gap.kind not in ("unreadable", "no heading", "long title"):
             path, _, text = gap_line(repo, gap).partition(": ")
             found.append(Finding("gap", path, text))
-        found += _pr_line_findings(repo, cr)
+        past = cr_stage(paths, cr) in ("done", "archives", "trash")
+        found += _pr_line_findings(repo, cr, past)
     for shown in load_long_gate(repo).ignored:  # a surface's file: the root file alone names it
         found.append(
             Finding(

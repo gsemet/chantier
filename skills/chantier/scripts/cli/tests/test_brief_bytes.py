@@ -54,6 +54,8 @@ CR-665 raised the Chief of Staff's by its card's start step on the session title
 most 6 characters).
 CR-668 raised the specification writer's by the sentence on the ids of the points to prove.
 CR-671 raised the Pruning Driver's by the line on its PR once a stack driver places its CR.
+CR-676 replaced the study Driver's figure by the Researcher's, and raised the study reviewer's by
+its hyper critical card.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -75,7 +77,6 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 8_000,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
-    "study-driver": 5_000,
     "pruning-driver": 11_100,
     "coder": 4_400,
     "conflict-resolver": 4_200,
@@ -87,11 +88,12 @@ BRIEF_BYTES: dict[str, int] = {
     "spec-critic": 3_000,
     "board-griller": 3_579,
     "retro-critic": 3_000,
-    "study-reviewer": 2_400,
+    "study-reviewer": 3_000,
     "demo-driver": 6_200,
     "issue-griller": 5_700,
     "chief-of-staff": 12_900,
     "griller": 9_100,
+    "researcher": 5_300,
     "foreman": 8_300,
 }
 

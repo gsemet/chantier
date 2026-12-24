@@ -420,9 +420,9 @@ worker's whole, the other roles' by name) in the git folder and prints the short
 at it, then the `=== start` block (the agent, models, escalation models and effort of this start,
 read from the configuration now; never part of the prompt), choosing from each list what `--offered
 <provider>/<model>` and `--provider` say the host offers (T3 Code only; the CLI queries no host);
-the Chief of Staff passes `--offered` limited to one entry of the study reviewer's list when the
-user picked that entry at a study's review ask, the pick being the yes for that model and that
-review; it reads the record, the configuration, the planning folder and, for the Retro critic, the
+the Researcher passes `--offered` limited to one entry of the study reviewer's list when the
+user names that entry asking it for a study's review, the naming being the yes for that model and
+that review; it reads the record, the configuration, the planning folder and, for the Retro critic, the
 points file `--points` names (in the planning folder or the working folder, or at its absolute
 path), and records nothing and runs no git write, but for the copies it saves in a CR's
 `work/scratch/` (never published): at `brief inspector`, the diff under review
@@ -503,12 +503,13 @@ rare case starts; built on the user's answer simplify-cards-Q18 (2026-11-24), wi
 
 `judge`: it words the steering session's ask to the user for a CR handed back, from the record only
 (its readiness word, gaps, gate exemption or waiver, local gate clause, open waits and owed items,
-the facts of the `handed back:` line, and, for a study with a PR, its report's path and the paths
-its specification in the planning folder delivers), and prints the facts with no ask for a blocked
-hand-back or a CR of a stack that is not alone; it reads no forge and runs no git, and it writes
-nothing but, with `--record`, the ask that `asks` records, with the steering session's one sentence;
-it decides no merge and no take-back; built on the user's answers simplify-cards-Q11 and Q22 (F7),
-with no measured cost.
+the facts of the `handed back:` line, and, for a study with a PR that an earlier version recorded
+in a batch, its report's path and the paths its specification in the planning folder delivers), and
+prints the facts with no ask for a blocked hand-back (of a recorded study, its way out) or a CR of a
+stack that is not alone; it reads no forge and runs no git, and it writes nothing but, with
+`--record`, the ask that `asks` records, with the steering session's one sentence; it decides no
+merge and no take-back; built on the user's answers simplify-cards-Q11 and Q22 (F7), with no
+measured cost.
 
 ### `retro draft`
 

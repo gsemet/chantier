@@ -13,7 +13,6 @@ from conftest import Chantier
 from test_driver_prompt import brief_of
 from test_no_pr_readers import FOUND, batch, entry
 from test_place_base import REPO
-from test_study import JOIN
 
 from chantier.board.crs import _open_after as board_open_after
 from chantier.board.crs import base_of
@@ -24,7 +23,9 @@ from chantier.stacks import _open_after, chain, stack_base, start_base
 from chantier.status.judge_words import _study_part, findings_ask
 
 REPORT = "x/1-slug/04-pruning-report.md"
-JOINED = JOIN.replace("a study (kind: study", "a pruning (kind: pruning")
+JOINED = (
+    "refused: {cr} is a pruning (kind: pruning in its specification); it cannot join as a {kind}"
+)
 
 
 def pruning(repo: Path, chantier: Chantier, title: str, extra: str = "") -> Path:

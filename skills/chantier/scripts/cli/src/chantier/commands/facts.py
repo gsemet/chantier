@@ -105,7 +105,7 @@ def cr_facts(
         *facts[:at],
         *_archive_rule(facts[at - 1 : at], c),
         *facts[at:],
-        *([_workers_line(batch, c)] if no_pr.opens_pr(c) else []),  # a plain study: no child
+        *([] if no_pr.is_study(c) else [_workers_line(batch, c)]),  # nothing starts a study
     ]
 
 
@@ -146,13 +146,8 @@ def unit_facts(
 
 
 def _workers_line(batch: str, c: CrEntry) -> str:
-    """The `brief` command for the roles `roles.yaml` says a Driver starts, in the file's order;
-    for a study with a PR, those of them it marks `study_pr`."""
-    started = ", ".join(
-        r.name
-        for r in load_roles()
-        if "driver" in r.started_by and (r.study_pr or not no_pr.is_study(c))
-    )
+    """The `brief` command for the roles `roles.yaml` says a Driver starts, in the file's order."""
+    started = ", ".join(r.name for r in load_roles() if "driver" in r.started_by)
     return f"workers: $CHANTIER brief <role> {c.id} --batch {batch} (roles: {started})"
 
 
@@ -196,10 +191,10 @@ def _cr_facts_head(
 
 
 def _worktree_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str]) -> str:
-    """The CR's `worktree:` line: its branch and base; a plain study's is a detached worktree, its
-    Driver's own, with no branch."""
+    """The CR's `worktree:` line: its branch and base; a recorded study with no PR had a detached
+    worktree, with no branch."""
     if not no_pr.opens_pr(c):
-        return f"worktree: {c.worktree} (detached, the study Driver's own, removed at its end)"
+        return f"worktree: {c.worktree} (detached: a study has no branch)"
     line = f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
     return (
         line if Path(c.worktree).is_dir() else f"{line}; not created yet: a Driver creates it first"

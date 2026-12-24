@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import holds_no_place
+from chantier.core.no_pr import holds_no_place, is_study, recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm, open_counted, what
@@ -106,6 +106,9 @@ def parked_lines(b_data: BatchRecord) -> list[str]:
         deps = dependents(b_data.crs, c, b_data.mode)
         with_it = f"; waiting with it: {', '.join(x.id for x in deps)}" if deps else ""
         if not open_counted(c):
+            if is_study(c):  # nothing takes it back
+                cleared.append(f"parked: {study_way_out(c)}")
+                continue
             cleared.append(
                 f"parked: {c.id} wait cleared: take it back before any queued CR "
                 f'(`take {c.id} --note "wait cleared: <what>" --epoch <n>`)'
@@ -128,6 +131,9 @@ def held_lines(b_data: BatchRecord, repo: Repo) -> list[str]:
     lines = []
     for c in sorted(b_data.crs, key=lambda x: x.order):
         if not is_held(c):
+            continue
+        if recorded_study(c):  # no `order unhold` brings it anywhere
+            lines.append(f"held: {c.id} (order {c.held}): {study_way_out(c)}")
             continue
         if c.status == "ready" and b_data.mode == "stack":
             lines.append(

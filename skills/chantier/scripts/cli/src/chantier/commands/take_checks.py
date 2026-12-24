@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from chantier.commands.driver_checks import check_release_branch
 from chantier.core import leases, surface_slots
+from chantier.core.no_pr import refuse_recorded_study
 from chantier.core.records import BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import cr_directory, stage_layout
@@ -25,6 +26,7 @@ def check_take_all(
     first refusal raised; returns the last lease for `--reclaim` to end. The batch and the
     epoch, checked before it, are `take`'s own (a check added before this one is not answered
     by `access`)."""
+    refuse_recorded_study(c)
     refuse_held(c)
     refuse_parked_waiting(c)
     check_take(d, c, note)

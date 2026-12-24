@@ -14,6 +14,20 @@
       "mark": "untested"
     },
     {
+      "capability": "start-researcher",
+      "name": "Start a Researcher's session",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "`create_session`: `model` of `brief researcher <folder>`'s start block, `workspace` the repository, `worktree: false`, `title:` its title.",
+        "Its first message is `/chantier:researcher <slug>`.",
+        "Refused: give the owner one block to paste: open a new session on the main checkout and type `/chantier:researcher <slug>`."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
@@ -33,7 +47,8 @@
       "roles": [
         "chief-of-staff",
         "foreman",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "When the host offers a way, the session sets its own title (the Foreman first); else the title stays.",
@@ -50,7 +65,7 @@
         "griller"
       ],
       "means": [
-        "The same five skills, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/status`.",
+        "The same six skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
         "Declared in `.github/plugin/plugin.json`; how Copilot passes `foreman`, `direct`, `factory`, batch words or `reload`, or shows `argument-hint`, is not known."
       ],
       "mark": "untested"
@@ -65,7 +80,7 @@
       ],
       "means": [
         "Not recorded on this host: which tool loads another skill.",
-        "The five skills are declared in `.github/plugin/plugin.json`."
+        "The six skills are declared in `.github/plugin/plugin.json`."
       ],
       "mark": "untested"
     },
@@ -118,7 +133,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -137,7 +151,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -157,9 +170,9 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "None: chantier has no means on this host to start an agent with an effort.",
@@ -177,8 +190,8 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
-        "release-driver"
+        "release-driver",
+        "researcher"
       ],
       "means": [
         "`task`, `mode: background`, the generic agent (`agent_type: general-purpose`), `model:` the start value of `brief`'s `model:` line.",
@@ -196,7 +209,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -264,12 +276,13 @@
       "capability": "start-study-reviewer",
       "name": "Start the Study reviewer",
       "roles": [
-        "chief-of-staff"
+        "researcher"
       ],
       "means": [
         "`task` with `agent_type: chantier-study-reviewer`; no model, no effort: its file's, Fable 5.2, is the list's first.",
         "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
-        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead."
+        "`brief`'s start block names the agent; when it prints `agent: (generic)`, use `start-generic-agent` instead.",
+        "A model of that list the owner names: pass it as `model:`."
       ],
       "mark": "untested"
     },
@@ -319,7 +332,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -336,7 +348,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -392,11 +403,11 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
         "verifier",
         "demo-driver",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "The host's stop of a background shell, within the agent's `execute` tool set.",
@@ -488,7 +499,8 @@
       "name": "Ask the user a series of questions",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "The host's question tool, at most 5 questions per call, at most 4 options per question.",
@@ -606,7 +618,8 @@
       "roles": [
         "foreman",
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "The host's background shell with the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is: no `--stream`.",
@@ -663,7 +676,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -716,7 +728,8 @@
       "name": "Compacting",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "Name no compacting command or setting to the user.",
@@ -729,7 +742,8 @@
       "name": "Reload after a compaction",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "Not done on this host: Copilot has no mod (its manifest names no hooks).",

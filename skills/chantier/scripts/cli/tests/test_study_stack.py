@@ -75,6 +75,9 @@ def test_a_release_in_an_ordered_batch_waits_for_the_merge_of_a_study_with_a_pr(
         c = entry("CR-1", "ready", kind="study", order=1, **SHIPPED)
         with pytest.raises(ChantierError, match=r"CR-1 is a study with a PR.*merge it first"):
             check_release_branch(found, batch(mode, c, *under, release), release)
+        c = entry("CR-1", "blocked", kind="study", order=1, **SHIPPED)  # not ready: its drop
+        with pytest.raises(ChantierError, match=r"CR-1 is a study.*`order drop CR-1 "):
+            check_release_branch(found, batch(mode, c, *under, release), release)
 
 
 @pytest.mark.parametrize("kind", ["study", "pruning"])

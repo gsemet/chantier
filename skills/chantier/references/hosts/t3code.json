@@ -16,6 +16,20 @@
       "mark": "proved"
     },
     {
+      "capability": "start-researcher",
+      "name": "Start a Researcher's session",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "`t3_thread_launch`: `title:` of `brief researcher <folder>`, `message: /chantier:researcher <slug>`, `workspaceStrategy: {\"type\": \"root\"}`.",
+        "`modelSelection`: the `<provider>/<model>` of its start block, effort in `options`; keep the returned `threadId` and `link`.",
+        "Refused: give the owner one block to paste: open a new session on the main checkout and type `/chantier:researcher <slug>`."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
@@ -37,7 +51,8 @@
       "roles": [
         "chief-of-staff",
         "foreman",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "`t3_thread_update` with `action: \"rename\"` and `title: \"<title>\"` (omit `threadId` for the current thread).",
@@ -54,7 +69,7 @@
         "griller"
       ],
       "means": [
-        "The same five skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/status`.",
+        "The same six skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
         "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root.",
         "How T3 Code passes a skill's arguments, and whether it shows `argument-hint`, is not known."
       ],
@@ -123,7 +138,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -164,7 +178,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -185,9 +198,9 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "A printed effort goes in the provider's reasoning option of `orchestrator_capabilities`: `effort` (Claude), `thought_level` (Antigravity).",
@@ -207,8 +220,8 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
-        "release-driver"
+        "release-driver",
+        "researcher"
       ],
       "means": [
         "A generic worker: `Agent` with `subagent_type: \"general-purpose\"` on the Claude provider, `run_in_background: false`, the brief's prompt unchanged.",
@@ -226,7 +239,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -292,12 +304,12 @@
       "capability": "start-study-reviewer",
       "name": "Start the Study reviewer",
       "roles": [
-        "chief-of-staff"
+        "researcher"
       ],
       "means": [
         "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt.",
         "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
-        "The model the user picked: `brief study-reviewer <CR folder> --offered <provider>/<model>`.",
+        "A model the owner names: `brief study-reviewer <CR folder> --offered <provider>/<model>`.",
         "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
       ],
       "mark": "untested"
@@ -351,7 +363,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -368,7 +379,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -424,11 +434,11 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
         "verifier",
         "demo-driver",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "A child whose provider is Claude stops a background `Bash` or `PowerShell` task, or a `Monitor`, with `TaskStop` and the id the start returned.",
@@ -485,9 +495,9 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "`orchestrator_capabilities` lists enabled providers (`providerInstanceId`), their `models` and `options`, plus the inherited provider and model.",
@@ -527,7 +537,8 @@
       "name": "Ask the user a series of questions",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "Send the full question text first with `send_to_user` (4,000-character limit per call), then call `ask_question` with up to 5 questions and 4 options each.",
@@ -646,7 +657,8 @@
         "foreman",
         "chief-of-staff",
         "griller",
-        "issue-griller"
+        "issue-griller",
+        "researcher"
       ],
       "means": [
         "Use the first way below whose tool is in this session's own tool list; with none, the last.",
@@ -733,7 +745,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -787,7 +798,8 @@
       "name": "Compacting",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "Name no compacting command or setting to the user.",
@@ -800,7 +812,8 @@
       "name": "Reload after a compaction",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "Not automatic on T3 Code: chantier has no compaction hook on this host.",

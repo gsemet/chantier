@@ -37,7 +37,6 @@ ROLES = (
     "stack-driver",
     "qa-driver",
     "release-driver",
-    "study-driver",
     "investigator",
     "coder",
     "inspector",

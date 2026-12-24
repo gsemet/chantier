@@ -113,7 +113,6 @@ class PreparedCR:
     specification: Path
     title: str
     marked: str = ""  # `study` or `pruning`: the kind its specification marks
-    study_pr: bool = False
 
 
 def prepared_cr(repo: Repo, item: str, paths: dict[str, Path]) -> PreparedCR:
@@ -137,7 +136,7 @@ def prepared_cr(repo: Repo, item: str, paths: dict[str, Path]) -> PreparedCR:
     specification = _specification(store, specification, directory, supplied, in_ready)
     text = _spec_text(store, specification)
     title = subject(markdown_title(text)) or directory.name
-    return PreparedCR(directory, specification, title, *no_pr.study_marks(text))
+    return PreparedCR(directory, specification, title, no_pr.marked_kind(text))
 
 
 def _check_place(directory: Path, paths: dict[str, Path]) -> bool:

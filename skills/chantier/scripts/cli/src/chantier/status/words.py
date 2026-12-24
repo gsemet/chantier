@@ -149,8 +149,10 @@ def takeable(d: BatchRecord, events: list[EventRecord]) -> list[Takeable]:
     back: list[Takeable] = []
     queued: list[Takeable] = []
     for c in sorted(d.crs, key=lambda x: x.order):
+        if no_pr.is_study(c):  # `take` refuses a study an earlier version recorded
+            continue
         if c.status == "queued":
-            if not is_held(c) and not waits(d, c) and not over_amount(d, c):
+            if not (is_held(c) or waits(d, c) or over_amount(d, c)):
                 queued.append(Takeable(c.id, "queued", None))
         elif c.status == "blocked" and (t := _cleared(d, c, tracks.get(c.id) or Track(c.id))):
             back.append(t)
@@ -172,6 +174,8 @@ def _blocked_text(c: CrEntry) -> str | None:
     for the Foreman), waiting for the user, or None when a thing already on its way is awaited."""
     if c.status == "queued":
         return f"held (order {c.held})" if is_held(c) else None
+    if no_pr.is_study(c):  # recorded by an earlier version: no Driver takes it back
+        return "waits for the user"
     if parked_reason(c):
         mine = open_counted(c)
         return (

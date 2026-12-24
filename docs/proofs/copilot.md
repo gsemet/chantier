@@ -10,6 +10,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
 
+## start-researcher
+
+Mark: untested (no start of a Researcher's session was seen)
+
+No trial recorded on this host.
+
 ## own-session-id
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

@@ -20,6 +20,7 @@ from chantier.board.crs import link_of
 from chantier.connectors import gitlab as gitlab_connector
 from chantier.connectors.base import Facts, Place
 from chantier.core import clock, waits
+from chantier.core.no_pr import recorded_study
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.forge import batch_prs
@@ -138,7 +139,7 @@ class Waits:
                 meta=(w["type"], w["ref"]),
             )
             for c, w in split(repo, d)[0]
-            if link_of(w["link"])
+            if link_of(w["link"]) and not recorded_study(c)  # only its drop ends it
         ]
 
     def judge(

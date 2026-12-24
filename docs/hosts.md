@@ -45,7 +45,7 @@ native `Agent` subagents of the plugin's agent types (`chantier:<role>`); each r
 list of models in `config/chantier.defaults.yml` (Claude first, then Gemini, then OpenAI), and a
 start takes the first one the session says is offered ([the role's
 list](agents-and-models.md#the-roles-list)). Under `hosts.t3code.roles` in `chantier.yaml` an entry is
-`<model>` or `<provider>/<model>`, and `model: inherit` runs the parent's model, a worker's too. Expose the five skills in `~/.agents/skills/` with
+`<model>` or `<provider>/<model>`, and `model: inherit` runs the parent's model, a worker's too. Expose the six skills in `~/.agents/skills/` with
 `just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by
 leases (like Copilot); the cost of a batch is read for threads on the Claude provider; a thread of
 another provider is shown as unknown; the headless board Griller is not implemented on T3 Code

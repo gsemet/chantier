@@ -37,6 +37,7 @@ from chantier.commands.orders_word import Word, target
 from chantier.commands.release_waits import arrive, leave_waits
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
+from chantier.core.no_pr import is_study
 from chantier.core.records import read_events
 from chantier.core.releases import own_grant
 from chantier.gate_slots import slot_of
@@ -132,7 +133,7 @@ def _note(w: Word) -> list[str]:
         c.append("notes", w.note.strip())
         b.touch(c)
     out = [f"noted{' on ' + cr_id if c else ''}: the Foreman reads it in `status`"]
-    if c and c.status in ("ready", "blocked"):
+    if c and c.status in ("ready", "blocked") and not is_study(c):
         out.append(
             f"{c.id} is {c.status}: no Driver works on it until the Foreman "
             f'takes it back (take {c.id} --note "<why>")'

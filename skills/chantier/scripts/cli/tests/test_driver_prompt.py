@@ -14,7 +14,7 @@ from test_plugin_files import DRIVERS, _front, agent_file
 from chantier.commands.brief_start import MARK
 from chantier.core import files
 from chantier.core.errors import EXIT_PRECONDITION
-from chantier.driver_prompt import BACKTICKED, PR_CELL, driver_table
+from chantier.driver_prompt import BACKTICKED, driver_table
 from chantier.roles_data import load_roles
 
 COMMAND_ARGUMENTS = {"<command>", "<role>", "<cr>", "<crs>", "<name>", "<rule>", "<n>"}
@@ -25,26 +25,23 @@ def test_the_drivers_prompt_table_names_each_driver_card_and_start_once(host: st
     table = driver_table()
     assert sorted(cells[0].strip("`") for cells in table) == sorted(DRIVERS)
     started = [BACKTICKED.findall(cells[1]) for cells in table]
-    assert sorted(t[0] for t in started) == ["order qa", *["take <cr>"] * 4, "take stack"]
+    assert sorted(t[0] for t in started) == ["order qa", *["take <cr>"] * 3, "take stack"]
     assert sorted(k for t in started if t[0] == "take <cr>" for k in t[1:]) == [
         "change",
         "fix",
         "pruning",
         "release",
-        "study",
     ]
     for cells in table:
         role = cells[0].strip("`")
         card = cells[2].strip("`")
         assert card == next(r.card for r in load_roles() if r.name == role)
         assert (SKILL / "references" / card).is_file()
-        plain, _, with_pr = zip(*(c.partition(PR_CELL) for c in cells[3:6]), strict=True)
-        assert bool(any(with_pr)) == (role == "study-driver")
-        assert plain[0].strip("`") == "none" or role in {"cr-driver", "pruning-driver"}
-        assert plain[1] in {"yes", "none"} and with_pr[1] in {"yes", ""}
-        assert (plain[2] == "none") == (role in {"qa-driver", "study-driver"})
-        assert plain[2] in {"own branch", "batch branches", "none"}
-        assert with_pr[2] in {"own branch", ""}
+        writes, team, rewrites = cells[3:6]
+        assert writes.strip("`") == "none" or role in {"cr-driver", "pruning-driver"}
+        assert team in {"yes", "none"}
+        assert (rewrites == "none") == (role == "qa-driver")
+        assert rewrites in {"own branch", "batch branches", "none"}
         head = _front(agent_file(role, host))[0]["description"]
         assert "Started by the steering session" in head
         assert f"Prompt starts with: `chantier {role} for " in head

@@ -183,7 +183,7 @@ def test_a_chantier_yaml_that_sets_the_old_role_loads_with_one_warning_and_the_n
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host(monkeypatch, "claude")
-    assert gone_roles() == {"demo-explorer": "demo-driver"}
+    assert gone_roles()["demo-explorer"] == "demo-driver"
     path = repo / "chantier.yaml"
     path.write_text(OLD, encoding="utf-8")
     (changes(repo) / "5-archives" / ARCHIVED).mkdir(parents=True)

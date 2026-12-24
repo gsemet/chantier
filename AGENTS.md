@@ -144,7 +144,7 @@
   agent. A role's `model` and `escalation` are ordered lists, shipped or written by the user in a
   `chantier.yaml`; the next entry is taken only when the host does not offer the model before, or
   refuses it as unavailable or unknown, or for a limit; or, for a study's review, the entry the
-  user picked at the ask (on T3 Code only, by `--offered`). No look-alike model, tool or agent chosen
+  user names when asking the Researcher for it (on T3 Code by `--offered`). No look-alike model, tool or agent chosen
   by chantier and no workaround in the skill or the CLI; an agent judges freely within what it has.
 - Repository text in English. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

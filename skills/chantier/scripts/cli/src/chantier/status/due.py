@@ -33,7 +33,7 @@ from chantier.status.words import Takeable, takeable
 
 
 class Due(NamedTuple):
-    kind: str  # take, judge, gate, order, restack, reclaim
+    kind: str  # take, drop, judge, gate, order, restack, reclaim
     unit: str
     text: str  # the line, without its `due: `
 
@@ -125,10 +125,11 @@ def _stack_pieces(d: BatchRecord) -> list[CrEntry]:
 
 def owed_runs(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """Each ready CR whose carried long gate pass came across CRs it did not hold, and that runs
-    the gate: the take-back that runs it."""
+    the gate: the take-back that runs it (none of a study, which `take` refuses: its ask says what
+    is owed)."""
     out = []
     for c in sorted(d.crs, key=lambda c: c.order):
-        if c.status != "ready" or not c.head or no_pr.findings_ready(c):
+        if c.status != "ready" or not c.head or no_pr.findings_ready(c) or no_pr.is_study(c):
             continue
         g = gate_view(repo, d, c, events, live=False)
         if not g["owes_run"]:
@@ -289,7 +290,9 @@ def _restacks(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
 
 def _reclaims(repo: Repo, d: BatchRecord) -> list[Due]:
     units: list[tuple[str, Lease | None]] = [
-        (c.id, c.lease) for c in sorted(d.crs, key=lambda c: c.order) if c.status == "working"
+        (c.id, c.lease)
+        for c in sorted(d.crs, key=lambda c: c.order)
+        if c.status == "working" and not no_pr.is_study(c)  # `take` refuses it: no `--reclaim`
     ]
     if d.stack_agent:
         units.append(("stack", d.stack_lease))
@@ -307,11 +310,21 @@ def _reclaims(repo: Repo, d: BatchRecord) -> list[Due]:
     return out
 
 
+def _studies(d: BatchRecord) -> list[Due]:
+    """Each study an earlier version recorded that is not ready: its way out."""
+    return [
+        Due("drop", c.id, no_pr.study_way_out(c))
+        for c in sorted(d.crs, key=lambda c: c.order)
+        if no_pr.recorded_study(c)
+    ]
+
+
 def due(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The steering session's due items, in order: a free slot to take (and the first stack), a
     CR handed back with no ask, an order not done, a restack owed, a lease not confirmed. The
     commands carry the batch's own `--epoch`."""
     found = [
+        *_studies(d),
         *_takes(repo, d, events),
         *_judges(repo, d, events),
         *_orders(d),

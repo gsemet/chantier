@@ -24,8 +24,8 @@ import type {
 const PANE = 'chantier-pane'
 const TITLE = 'Chantier Pane'
 const COMMAND = 'chantier-pane'
-const ROLE_SKILLS = ['chantier', 'chief-of-staff', 'griller']
-const WHO: Record<string, string> = { 'chief-of-staff': 'the Chief of Staff', griller: 'the Griller' }
+const ROLE_SKILLS = ['chantier', 'chief-of-staff', 'griller', 'researcher']
+const WHO: Record<string, string> = { 'chief-of-staff': 'the Chief of Staff', griller: 'the Griller', researcher: 'the Researcher' }
 const reloadLine = (role: string) => {
   const known = role in WHO
   return `You are ${known ? `${WHO[role]} in` : 'in'} a chantier session; after this compaction, run ${known ? 'your' : "your role's"} brief again (\`brief ${known ? role : '<role>'}\` through your skill's \`$CHANTIER\` command; the Foreman with \`--epoch <n>\`) and read the file it names whole; the floor, in that brief, holds.`
@@ -1071,7 +1071,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // A skill load records a chantier role skill (the router, the Chief of Staff, a Griller) for the
+  // A skill load records a chantier role skill (the router, the Chief of Staff, a Griller, a Researcher) for the
   // reload after a compaction and opens nothing: the pane opens on `/chantier-pane` only. The
   // prompt is returned unchanged.
   on('skill.prompt', async ($, e, next) => {

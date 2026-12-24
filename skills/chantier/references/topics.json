@@ -12,10 +12,10 @@
         "release-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "chief-of-staff",
         "foreman",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's"
     },
@@ -84,7 +84,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
         "foreman",
         "chief-of-staff"
@@ -101,7 +100,6 @@
         "pruning-driver",
         "stack-driver",
         "release-driver",
-        "study-driver",
         "foreman",
         "chief-of-staff"
       ],
@@ -139,8 +137,7 @@
         "cr-driver",
         "pruning-driver",
         "stack-driver",
-        "release-driver",
-        "study-driver"
+        "release-driver"
       ],
       "trigger": "a message from or to the steering session"
     },
@@ -215,8 +212,7 @@
         "cr-driver",
         "pruning-driver",
         "stack-driver",
-        "release-driver",
-        "study-driver"
+        "release-driver"
       ],
       "trigger": "CI runs on the pushed head"
     },
@@ -336,8 +332,7 @@
       "roles": [
         "cr-driver",
         "pruning-driver",
-        "chief-of-staff",
-        "study-driver"
+        "chief-of-staff"
       ],
       "trigger": "writing `pr-body.md` from the shipped template"
     },
@@ -348,8 +343,7 @@
       "roles": [
         "inspector",
         "cr-driver",
-        "pruning-driver",
-        "study-driver"
+        "pruning-driver"
       ],
       "trigger": "auditing `pr-body.md`"
     },
@@ -405,19 +399,9 @@
       ],
       "roles": [
         "cr-driver",
-        "pruning-driver",
-        "study-driver"
+        "pruning-driver"
       ],
       "trigger": "your path: workers, a round, a review step, the commit, the PR and `ship`, the closing, the ready hand-back"
-    },
-    "study-pr": {
-      "readings": [
-        "topics/study-pr.md"
-      ],
-      "roles": [
-        "study-driver"
-      ],
-      "trigger": "a specification with `pr: yes`: its worktree, its rounds, the reviews and the PR"
     },
     "commits": {
       "readings": [
@@ -1132,7 +1116,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "filing, moving, triaging or grouping a CR; the backlog's labels"
     },
@@ -1232,7 +1217,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "a session's first turn, a failed P6 or P7"
     },
@@ -1242,7 +1228,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "no `--project`, a `planning:` pointer in AGENTS.md"
     },
@@ -1252,7 +1239,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "`seat` output, a role question, 'become chief of staff' or 'griller'"
     },
@@ -1262,7 +1250,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "a session's first message to the user"
     },
@@ -1272,7 +1261,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "'chantier reload', a skill argument `reload`, a host reload"
     },
@@ -1282,7 +1272,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "a role set or changed, a session to rename"
     },
@@ -1292,7 +1283,8 @@
       ],
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "a `planning sync:` line, a journal `sync-*` line"
     },
@@ -1301,7 +1293,8 @@
         "topics/griller-offline.md"
       ],
       "roles": [
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "the planning sync not running or stopped, in a Griller"
     },
@@ -1915,7 +1908,8 @@
       "roles": [
         "foreman",
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "trigger": "a compaction, a compacting setting"
     },

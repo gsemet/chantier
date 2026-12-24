@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.core import waits
+from chantier.core.no_pr import recorded_study
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
@@ -68,5 +69,7 @@ def status_segment(repo: Repo, c: CrEntry) -> str:
 
 
 def open_keys(d: BatchRecord) -> frozenset[tuple[str, str]]:
-    """`(cr, wait id)` of every open wait that counts, for `status`'s `wait-cleared@1` lines."""
-    return frozenset((c.id, w["id"]) for c in d.crs for w in open_counted(c))
+    """`(cr, wait id)` of every open wait that counts, for `status`'s `wait-cleared@1` lines,
+    which say to take the CR back: none of a study not ready, which only its drop ends."""
+    crs = [c for c in d.crs if not recorded_study(c)]
+    return frozenset((c.id, w["id"]) for c in crs for w in open_counted(c))

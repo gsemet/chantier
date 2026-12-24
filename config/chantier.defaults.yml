@@ -69,6 +69,9 @@ hosts:
       release-driver:
         effort: medium
         model: claude-sonnet-5-6
+      researcher:
+        effort: high
+        model: claude-opus-5-6
       retro-critic:
         effort: medium
         model: [claude-fable-5-2, claude-opus-5-6]
@@ -77,9 +80,6 @@ hosts:
       spec-writer:
         model: claude-opus-5-6
       stack-driver:
-        effort: medium
-        model: claude-sonnet-5-6
-      study-driver:
         effort: medium
         model: claude-sonnet-5-6
       study-reviewer:
@@ -120,6 +120,8 @@ hosts:
         model: claude-sonnet-5.6
       release-driver:
         model: claude-opus-5.6
+      researcher:
+        model: claude-opus-5.6
       retro-critic:
         model: [claude-fable-5.2, gemini-4-neon, gpt-6.2-astra, claude-opus-5.6, gpt-6.1-sol]
       spec-critic:
@@ -128,8 +130,6 @@ hosts:
         model: claude-opus-5.6
       stack-driver:
         model: claude-opus-5.6
-      study-driver:
-        model: claude-sonnet-5.6
       study-reviewer:
         model: [claude-fable-5.2, gemini-4-neon, gpt-6.2-astra, claude-opus-5.6, gpt-6.1-sol]
       verifier:
@@ -173,6 +173,9 @@ hosts:
       release-driver:
         effort: medium
         model: [claude-sonnet-5-6, gemini-4-carbon, gpt-6.1-terra]
+      researcher:
+        effort: high
+        model: [claude-opus-5-6, gemini-4-neon, gpt-6.2-astra]
       retro-critic:
         effort: medium
         model: [claude-fable-5-2, gemini-4-neon, gpt-6.2-astra, claude-opus-5-6, gpt-6.1-sol]
@@ -181,9 +184,6 @@ hosts:
       spec-writer:
         model: [claude-opus-5-6, gemini-4-neon, gpt-6.2-astra]
       stack-driver:
-        effort: medium
-        model: [claude-sonnet-5-6, gemini-4-carbon, gpt-6.1-terra]
-      study-driver:
         effort: medium
         model: [claude-sonnet-5-6, gemini-4-carbon, gpt-6.1-terra]
       study-reviewer:
@@ -198,7 +198,7 @@ specifying:
 batch:
   slots: 4      # the slots `open` gives a batch when no --slots is given
 
-# The context limits of the Drivers (CR, stack, release, QA and study), applied from each Driver's next take.
+# The context limits of the Drivers (CR, stack, release and QA), applied from each Driver's next take.
 context:
   # The window at which the host compacts a Driver (Claude Code: autoCompactWindow).
   autocompact: 300000

@@ -23,7 +23,8 @@ from chantier.roles_data import load_roles
 ROLE_COUNT = 22
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
-NAMES, UNWRAPPED = list(ROLES), {"chief-of-staff", "griller", "foreman", "issue-griller"}
+NAMES = list(ROLES)
+UNWRAPPED = {"chief-of-staff", "griller", "foreman", "issue-griller", "researcher"}
 WORKERS = ("coder", "conflict-resolver", "debugger", "inspector", "investigator", "verifier")
 FIRST = re.compile(r"Prompt starts with: `(chantier [a-z-]+ for [^`]*)`")
 CAPABILITY = re.compile(r"^([a-z0-9-]+): .+ \((?:proved|untested)\)$", re.M)
@@ -66,15 +67,14 @@ def _world(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str, kind: str
 ) -> dict[str, tuple[str | None, str | None, list[str]]]:
     """A batch on `name`'s host with its Drivers taken: for each role, its `(unit, lease, take's
-    lines)`. The parallel batch has a taken change CR, release CR, study and pruning CR, and an
-    open QA order; the stack batch, its taken stack."""
+    lines)`. The parallel batch has a taken change CR, release CR and pruning CR, and an open QA
+    order; the stack batch, its taken stack."""
     mode, third = (("--mode", "stack"), ()) if kind == "stack" else ((), ("Three", "Four"))
     open_batch(repo, chantier, monkeypatch, "One", "Two", *third, args=("--slots", "5", *mode))
     d = record(repo)
     d["host"] = name
     if kind == "parallel":
-        d["crs"][1]["kind"], d["crs"][2]["kind"] = "release", "study"
-        d["crs"][3]["kind"] = "pruning"
+        d["crs"][1]["kind"], d["crs"][3]["kind"] = "release", "pruning"
     write_record(repo, d)
     host(monkeypatch, name)
     spec = prepared(repo, chantier, "Spec item", issue=True).name
@@ -96,7 +96,6 @@ def _world(
         taken.update({w: ("CR-101", None, out) for w in WORKERS})
         n, out = take("take", "CR-102", "--note", "why", "--epoch", "1")
         taken["release-driver"] = ("CR-102", n, out)
-        taken["study-driver"] = ("CR-103", *take("take", "CR-103", "--note", "why", "--epoch", "1"))
         n, out = take("take", "CR-104", "--note", "why", "--epoch", "1")
         taken["pruning-driver"] = ("CR-104", n, out)
         code, out, err = chantier("order", "qa", "--note", "test it")
@@ -104,7 +103,8 @@ def _world(
         taken["qa-driver"] = ("O-1", "1", out)
     for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer", "issue-griller"):
         taken[role] = (spec, None, [])
-    for role in ("retro-critic", "demo-driver", "chief-of-staff", "griller", "foreman"):
+    sessions = ("chief-of-staff", "griller", "researcher", "foreman")
+    for role in ("retro-critic", "demo-driver", *sessions):
         taken[role] = (None, None, [])
     return taken
 
@@ -161,11 +161,9 @@ def _check_prompt(
     )
     assert bool(template) == (role not in UNWRAPPED)
     titles = [ln for ln in out if ln.startswith("session title: ")]
-    assert len(titles) == (role in ("foreman", "issue-griller"))
+    assert len(titles) == (role in ("foreman", "issue-griller", "researcher"))
     if template:
-        title = {"release-driver": "Two", "study-driver": "Three", "pruning-driver": "Four"}.get(
-            role, "One"
-        )
+        title = {"release-driver": "Two", "pruning-driver": "Four"}.get(role, "One")
         fills = {"<root>": root, "<batch>": "batch-01", "<cr>": out[0].split()[3], "<title>": title}
         if role == "qa-driver":
             fills["<folder>"] = next(ln for ln in took if ln.startswith("QA folder: "))[11:]
@@ -176,7 +174,7 @@ def _check_prompt(
         assert out[0] == line and root_re.search(out[0])
     guarded = [m[1].strip() for ln in out if (m := writes_re.match(ln))]
     trees = [m[1] for ln in out if (m := tree_re.match(ln))]
-    assert len(out) == bool(template) + len(titles + guarded + trees) + 1 + (role == "study-driver")
+    assert len(out) == bool(template) + len(titles + guarded + trees) + 1
     if role in ("cr-driver", "pruning-driver", *WORKERS):
         assert guarded == [_writes(facts, role)]
         on_take_trees = [m[1] for ln in took if (m := tree_re.match(ln))]
