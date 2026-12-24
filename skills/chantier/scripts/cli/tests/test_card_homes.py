@@ -284,8 +284,8 @@ def test_the_configure_card_names_what_the_session_reads_asks_and_writes() -> No
 
 
 def test_the_rules_name_the_configure_session_and_no_page_says_four_skills() -> None:
-    agents = " ".join((ROOT / "AGENTS.md").read_text(encoding="utf-8").split())
-    assert "`/chantier:configure` session's own edit of the project's `chantier.yaml`" in agents
+    rules = " ".join((ROOT / "CONSTITUTION.md").read_text(encoding="utf-8").split())
+    assert "`/chantier:configure` session's own edit of the project's `chantier.yaml`" in rules
     for name in ("README.md", "docs/tutorial-claude-code.md", "docs/hosts.md", "CONTRIBUTING.md"):
         text = " ".join((ROOT / name).read_text(encoding="utf-8").lower().split())
         assert "four skills" not in text, name
@@ -365,7 +365,7 @@ def test_an_eval_launch_is_a_sync_moment_and_its_build_check_the_one_uvx_excepti
         "check before an eval's launch ([evals/README.md](evals/README.md)), which runs no "
         "chantier command, only `python` in the served build"
     )
-    for name, copies in (("AGENTS.md", 1), ("CONTRIBUTING.md", 2)):
+    for name, copies in (("CONSTITUTION.md", 1), ("CONTRIBUTING.md", 2)):
         text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
         assert text.count(moment) == copies, name
         assert text.count(exception) == copies, name

@@ -520,7 +520,8 @@ run when the skill, the CLI and the agents disagree, so every file must move tog
    a commit pushed after the merge never gets the tag.
 
    Its `main checkout: ...` line says when `uv.lock` changed. In chantier's own checkout, the sync
-   then follows (after a merge that changes `uv.lock`, as AGENTS.md says).
+   then follows (after a merge that changes `uv.lock`, as `CONSTITUTION.md`,
+   "The package and how it runs", says).
 
 5. Publish the reviewed notes as they are, with the images attached:
 

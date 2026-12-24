@@ -1,8 +1,9 @@
 """The plugin's launcher (`skills/chantier/scripts/chantier.py`, run as `uv run --script`): it
-picks the mode (dev or plugin) by the one rule, then runs the CLI by the one method AGENTS.md
-describes, the argument list unchanged (`--skill` added in the plugin mode when absent). With
-`--print` first it prints that launch form and runs nothing; with `--sync` first it runs the dev
-mode's checked sync (`references/sync-checkout.md`, steps 1 to 4) and never stops a process.
+picks the mode (dev or plugin) by the one rule, then runs the CLI by the one method
+`CONSTITUTION.md`, "The package and how it runs", describes, the argument list unchanged (`--skill`
+added in the plugin mode when absent). With `--print` first it prints that launch form and runs
+nothing; with `--sync` first it runs the dev mode's checked sync (`references/sync-checkout.md`,
+steps 1 to 4) and never stops a process.
 Standard library only: it runs in uv's own script environment, never the checkout's `.venv`."""
 
 from __future__ import annotations

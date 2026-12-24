@@ -324,7 +324,8 @@ in this section is `untested` today, and a run puts each to the test.
 
   The first command must exit 0: a non-zero exit means the checkout's environment is outdated,
   and it is a stop, which the operator says (the report's note names the exit and the text uv
-  printed). Who syncs it, and when, is AGENTS.md's rule.
+  printed). Who syncs it, and when, is the rule of
+  `CONSTITUTION.md`, "The package and how it runs".
 
   It scores a T3 Code run as a Claude Desktop one, but for the rows
   [`SCORECARD.md`](SCORECARD.md) names (J1's agent-type half and J17 `not seen` for a

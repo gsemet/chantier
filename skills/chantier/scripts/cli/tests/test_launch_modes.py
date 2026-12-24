@@ -158,13 +158,13 @@ def test_the_shipped_docs_state_the_dev_mode_rule_and_the_checkout_build() -> No
     plugin mode runs."""
     refs = SKILL / "references"
     for path in (
-        PLUGIN_ROOT / "AGENTS.md",
+        PLUGIN_ROOT / "CONSTITUTION.md",
         PLUGIN_ROOT / "CONTRIBUTING.md",
         SKILL / "SKILL.md",
         refs / "hosts" / "claude-code.md",
     ):
         assert "when the session's project is chantier" in _flat(path), path.name
-    for name in ("AGENTS.md", "CONTRIBUTING.md"):
+    for name in ("CONSTITUTION.md", "CONTRIBUTING.md"):
         assert _flat(PLUGIN_ROOT / name).count(CHECKOUT_BUILD) == 1, name
     assert (
         "A board started from another project's session runs that session's build for every "
