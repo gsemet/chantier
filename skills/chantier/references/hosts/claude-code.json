@@ -8,7 +8,7 @@
         "chief-of-staff"
       ],
       "means": [
-        "`mcp__ccd_session__start_session` with `initiation: \"user_asked\"`, `title:` the brief's session title, `context: \"fresh\"`, no `cwd`, no `preset`, `use_worktree: false`.",
+        "`mcp__ccd_session__start_session`: `initiation: \"user_asked\"`, `title:` the brief's session title, `context: \"fresh\"`, no `cwd`/`preset`, `use_worktree: false`.",
         "`model`, `effort`: the `model:` and `effort:` lines of `brief foreman`'s start block; the user's permission mode; leave the session linked.",
         "A stopped last Foreman on that model may be reused at epoch 1: first tell the user its old context has a cost, and recommend `/compact` (never `/clear`).",
         "Never tell the user that a message wakes a closed session."
