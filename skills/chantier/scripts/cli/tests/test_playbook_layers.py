@@ -31,6 +31,7 @@ RESET_LINE = (
 )
 PORT = 8123
 SESSION = "foreman"  # a session with a configured model
+SESSIONS = (SESSION, "researcher")  # no agent file declares their model
 
 
 def plain(result: tuple[int, list[str], str]) -> tuple[int, list[str], str]:
@@ -69,13 +70,13 @@ def test_the_shipped_defaults_give_each_role_the_model_its_agent_file_declares(
     held = tree.value["hosts"][1].value[host_name][1].value
     assert set(held) == {"roles", "timing"}
     roles = held["roles"][1].value
-    # one per agent file, plus the session's, which no agent file declares
+    # one per agent file, plus the sessions', which no agent file declares
     assert sorted(ALL_ROLES) == sorted(plugin_roles(host_name))
-    assert sorted(roles) == sorted([*ALL_ROLES, SESSION])
+    assert sorted(roles) == sorted([*ALL_ROLES, *SESSIONS])
     for role, (_, node) in roles.items():
         assert set(node.value) - {"escalation", "effort"} == {"model"}
         assert not any(is_reset(n) for _, n in node.value.values())  # no reset
-        if role != SESSION:
+        if role not in SESSIONS:
             front = _front(agent_file(role, host_name))[0]
             declared = front["model"].strip("[]").split(", ")[-1]
             assert items(node.value["model"][1])[0].value == declared, role
@@ -97,7 +98,8 @@ def test_the_shipped_effort_is_medium_for_the_foreman_drivers_two_critics_and_th
     medium = dict.fromkeys(
         [*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer", "demo-driver"], "medium"
     )
-    assert held == {"claude": medium, "copilot": {}, "t3code": medium}
+    shipped = medium | {"researcher": "high"}
+    assert held == {"claude": shipped, "copilot": {}, "t3code": shipped}
     for host_name in ("claude", "copilot"):
         assert not [r for r in ALL_ROLES if "effort" in _front(agent_file(r, host_name))[0]]
 
@@ -147,7 +149,7 @@ def test_playbook_and_a_batch_read_each_effort_now_and_no_team_line_carries_it(
     host(monkeypatch)
     shipped = dict.fromkeys(
         [*DRIVER_ROLES, SESSION, "retro-critic", "study-reviewer", "demo-driver"], "medium"
-    )
+    ) | {"researcher": "high"}
     assert _efforts(plain(chantier("playbook"))[1]) == shipped
     own = surface.project / "chantier.yaml"
     put(own, "effort: low")

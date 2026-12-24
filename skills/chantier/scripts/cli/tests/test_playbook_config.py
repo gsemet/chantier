@@ -14,7 +14,7 @@ from chantier.core.errors import EXIT_PRECONDITION
 from chantier.playbook.lists import Starts
 from chantier.plugin_files import contract_lines
 
-PROMPTERS = ("demo-driver", "retro-critic", "spec-critic", "spec-writer", "study-reviewer")
+PROMPTERS = ("demo-driver", "retro-critic", "spec-critic", "spec-writer")
 ESCALATE = "escalate: " + "; ".join(
     f"{role} opus (claude-opus-5-6, Claude Opus 5.6)"
     for role in ("coder", "conflict-resolver", "debugger")

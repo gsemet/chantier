@@ -42,7 +42,6 @@ DRIVER_ROLES = (
     "stack-driver",
     "release-driver",
     "qa-driver",
-    "study-driver",
     "pruning-driver",
 )
 CLAUDE_RANGE = (100_000, 1_000_000)  # the host's documented autoCompactWindow range

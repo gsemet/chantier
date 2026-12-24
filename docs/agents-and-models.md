@@ -236,7 +236,7 @@ no longer reach it until you `--reset` it. Agents run `models set` only on your 
 
 ## The Drivers' context limits
 
-Two settings say how large a Driver's context grows (the CR, stack, release, QA, study and pruning Drivers alike):
+Two settings say how large a Driver's context grows (the CR, stack, release, QA and pruning Drivers alike):
 
 ```yaml
 context:
@@ -313,13 +313,13 @@ under the table:
 | Stack and release drivers | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.6 |
 | CR driver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | QA driver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
-| Study driver | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | Pruning driver (mutation testing) | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | Demo driver | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | Coder | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
 | Investigator | Sonnet 5.6 | Gemini 4 Hydrogen | GPT-5.6 Luna | GPT-5.6 Luna |
 | Inspector | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Sol | GPT-6.1 Sol |
 | Verifier, Debugger, Conflict resolver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | GPT-6.1 Terra |
+| Researcher (a study's session) | Opus 5.6, effort high | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.6 |
 | Spec-writer | Opus 5.6 | Gemini 4 Neon | GPT-6.2 Astra | Claude Opus 5.6 |
 | Spec critic | Fable 5.2 | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
 | Retro critic | Fable 5.2, effort medium | Gemini 4 Neon | GPT-6.2 Astra | Claude Fable 5.2 |
@@ -339,14 +339,14 @@ The board's Griller runs only the plugin's own agent: its models are yours to se
 **Effort** is a key beside the model, per role and per host:
 `hosts.<host>.roles.<role>.effort`, one of `low`, `medium`, `high`, `xhigh` or `max`; `default`
 takes a layer's value back and passes none. The shipped defaults set `medium` for the Foreman, the
-six Drivers (CR, stack, QA, study, pruning and release), the Retro critic and the Study reviewer on Claude Code and T3 Code; every other
-role keeps its host's default. The effort applies to whichever model of the list runs. `brief`'s
+five Drivers (CR, stack, QA, pruning and release), the Retro critic and the Study reviewer on Claude Code and T3 Code, and `high` for the
+Researcher there; every other role keeps its host's default. The effort applies to whichever model of the list runs. `brief`'s
 start block prints each worker's effort, that default included, for the Driver to pass, so its own
 effort does not lower its workers. Claude Code and T3 Code apply it at the agent's start
 (`chantier host effort-at-start`), and the board's Griller run gets it too. Copilot refuses the key.
 The board's Configuration page neither shows nor changes the efforts.
 
-By default the Spec-writer and the board's Griller run Opus 5.6 on Claude Code, the Spec critic and
+By default the Spec-writer, the board's Griller and a Researcher another session starts run Opus 5.6 on Claude Code, the Spec critic and
 the Retro critic and the Study reviewer run Fable 5.2, and every other role Sonnet 5.6. On Claude Code
 the shipped Claude models need Claude Code 2.1.354 or later. The roles that judge
 keep cards with goals and boundaries, not procedures. On a named trouble a coding task goes to a new

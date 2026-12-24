@@ -16,6 +16,20 @@
       "mark": "untested"
     },
     {
+      "capability": "start-researcher",
+      "name": "Start a Researcher's session",
+      "roles": [
+        "chief-of-staff",
+        "griller"
+      ],
+      "means": [
+        "`mcp__ccd_session__start_session`: `initiation: \"user_asked\"`, `title:` the brief's session title, `context: \"fresh\"`, `use_worktree: false`.",
+        "Its first message is `/chantier:researcher <slug>`; `model`, `effort`: the lines of `brief researcher <folder>`'s start block.",
+        "Refused: give the owner one block to paste: open a new session on the main checkout and type `/chantier:researcher <slug>`."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
@@ -35,7 +49,8 @@
       "roles": [
         "chief-of-staff",
         "foreman",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "`set_session_title` renames the session itself (the Chief of Staff, a Griller, the Foreman).",
@@ -52,9 +67,9 @@
         "griller"
       ],
       "means": [
-        "`/chantier:chantier` (the router), `/chantier:chief-of-staff`, `/chantier:configure`, `/chantier:griller`, `/chantier:status`.",
+        "`/chantier:chantier` (the router), `/chantier:chief-of-staff`, `/chantier:configure`, `/chantier:griller`, `/chantier:researcher`, `/chantier:status`.",
         "`/chantier:chief-of-staff [foreman|direct|factory] [parallel|series|stack|continuous-stack|final-stack]`: steering, next batch.",
-        "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of both role skills reloads the rules."
+        "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of the three role skills reloads the rules."
       ],
       "mark": "untested"
     },
@@ -121,7 +136,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -140,7 +154,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -160,9 +173,9 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "`brief`'s start block printed `effort: <value>`: pass it as the `effort` parameter of `Agent`; none printed: none.",
@@ -180,8 +193,8 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
-        "release-driver"
+        "release-driver",
+        "researcher"
       ],
       "means": [
         "Not on this host as a separate start: a configured model goes through the `model` parameter of `Agent` (see `model-at-start`).",
@@ -199,7 +212,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -267,12 +279,13 @@
       "capability": "start-study-reviewer",
       "name": "Start the Study reviewer",
       "roles": [
-        "chief-of-staff"
+        "researcher"
       ],
       "means": [
         "`Agent` with `subagent_type: chantier:study-reviewer`; `effort`: see `effort-at-start`.",
         "The prompt is the output of `$CHANTIER brief study-reviewer <CR folder>` above `=== start`, unchanged.",
-        "The `model` parameter from `brief`'s start block: `fable`, then `opus`, with the shipped list."
+        "The `model` parameter from `brief`'s start block: `fable`, then `opus`, with the shipped list.",
+        "A model of that list the owner names goes there in its place."
       ],
       "mark": "untested"
     },
@@ -322,7 +335,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -341,7 +353,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -397,11 +408,11 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver",
         "verifier",
         "demo-driver",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "`TaskStop` with the id the start returned (`Bash` or `PowerShell` with `run_in_background: true`, or `Monitor`).",
@@ -493,7 +504,8 @@
       "name": "Ask the user a series of questions",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "The host's question tool (`AskUserQuestion`): at most 4 questions per call, at most 4 options per question, plus its own free answer (\"Other\").",
@@ -615,7 +627,8 @@
       "roles": [
         "foreman",
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "`Monitor`, with its longest timeout (30 minutes), running the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is.",
@@ -672,7 +685,6 @@
         "pruning-driver",
         "stack-driver",
         "qa-driver",
-        "study-driver",
         "release-driver"
       ],
       "means": [
@@ -726,7 +738,8 @@
       "name": "Compacting",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "chief-of-staff",
+        "researcher"
       ],
       "means": [
         "`/compact` continues the same conversation; connected devices follow it, `$CHANTIER cost` keeps the transcript, and `/clear` may replace it.",
@@ -740,7 +753,8 @@
       "name": "Reload after a compaction",
       "roles": [
         "chief-of-staff",
-        "griller"
+        "griller",
+        "researcher"
       ],
       "means": [
         "The plugin's mod hooks `session.compact`: after each compaction of a session that loaded a chantier role skill, it adds one reload message.",
@@ -766,7 +780,7 @@
         "The plugin's mod reads the `writes: <folder>; <folder>` line of a spawn's prompt and starts the agent in the first folder (a `worktree:` line wins).",
         "That agent's Write, Edit or NotebookEdit outside every folder is refused: `refused: <path> is outside the folders this agent may write in (...); write there`.",
         "Its shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `Set-Content`, `Out-File`) follow the same rule; `git`, `gh`, `glab` and the chantier CLI pass.",
-        "Not guarded: the main session, the Release, stack, QA and study Drivers, the Spec agents, the Griller, the Demo driver, any agent with no `writes:` line."
+        "Not guarded: the main session, the Release, stack and QA Drivers, the Spec agents, the Griller, the Demo driver, any agent with no `writes:` line."
       ],
       "mark": "untested"
     },

@@ -4,6 +4,7 @@ says, and its words. One definition, for every reader."""
 from __future__ import annotations
 
 import re
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from chantier.core.ended import DONE, ENDED
@@ -21,7 +22,13 @@ NOT_VERIFIED = "NOT VERIFIED"
 NO_VERDICT = "no verdict"
 FINDINGS_READY = "findings ready"  # a CR handed back ready with no PR, in every ready CR's place
 WARNING = "warning: "
-STUDY = "study"  # the kind of a CR whose result is a report; it opens a PR only with `pr: yes`
+# The kind of a CR whose result is a report. No batch runs one now (`study_join_refusal`): the
+# readers below serve the studies an earlier version recorded.
+STUDY = "study"
+STUDY_OUT = (  # the way out of a specification marked a study, by its folder
+    "a batch runs no study: run it in a Researcher session (/chantier:researcher {folder}), or "
+    "remove the line if it is a change"
+)
 STUDY_REPORT = "04-study-report.md"  # a study's report, in its CR's folder
 STUDY_LINE = re.compile(r"^kind:[ \t]*study[ \t\r]*$", re.MULTILINE)
 PRUNING = "pruning"  # the kind of a CR that runs a pruning campaign on a project's test suite
@@ -49,19 +56,13 @@ def says_pruning(text: str) -> bool:
 
 
 def says_pr(text: str) -> bool:
-    """A `pr: yes` line under the title. It has an effect on a study only (`says_study_pr`)."""
+    """A `pr: yes` line under the title. It has no effect on any CR."""
     return PR_LINE.search(_header(text)) is not None
 
 
-def says_study_pr(text: str) -> bool:
-    """A study that ends with a PR: its `kind: study` and `pr: yes` lines."""
-    return says_study(text) and says_pr(text)
-
-
-def study_marks(text: str) -> tuple[str, bool]:
-    """The kind a specification marks (`study`, else `pruning`, else none) and `says_study_pr`."""
-    marked = STUDY if says_study(text) else PRUNING if says_pruning(text) else ""
-    return marked, says_study_pr(text)
+def marked_kind(text: str) -> str:
+    """The kind a specification marks: `study`, else `pruning`, else none."""
+    return STUDY if says_study(text) else PRUNING if says_pruning(text) else ""
 
 
 def delivered_by_pr(text: str) -> list[str]:
@@ -77,6 +78,15 @@ def delivered_by_pr(text: str) -> list[str]:
             quoted = re.search(r"`([^`]+)`", bullet[1])
             paths.append(quoted[1] if quoted else bullet[1].partition(":")[0].strip())
     return paths
+
+
+def study_join_refusal(folder: str) -> ChantierError:
+    """No batch takes a study: `open`, `order add` and a release's fix file."""
+    return ChantierError(
+        f"refused: {folder} is a study (kind: study in its specification); "
+        + STUDY_OUT.format(folder=folder),
+        EXIT_PRECONDITION,
+    )
 
 
 def is_study(c: CrEntry) -> bool:
@@ -101,6 +111,36 @@ def opens_pr(c: CrEntry) -> bool:
 def none_opened(c: CrEntry) -> str:
     """The warning of a study that asked for a PR and was handed back with none."""
     return f'{c.id}\'s specification asks for a PR ("pr: yes"); handed back with none'
+
+
+def study_way_out(c: CrEntry) -> str:
+    """The way out of a study an earlier version recorded in a batch, which nothing starts or
+    advances: handed back ready, its merge or its acceptance; else its drop."""
+    why = f"{c.id} is a study, and a batch runs no study: "
+    if findings_ready(c):
+        return f"{why}handed back with no PR, it ends with the user's `order accept {c.id}`"
+    if c.status == "ready":
+        return (
+            f"{why}handed back with its PR {c.shown_pr() or '-'}, it ends with the user's merge "
+            f"(`judge {c.id}`, then `order merged {c.id}`)"
+        )
+    folder = PurePosixPath(c.path or c.id).name
+    return (
+        f"{why}`order drop {c.id} --note P1..P4` on the "
+        f"user's word, then run it in a Researcher session (/chantier:researcher {folder})"
+    )
+
+
+def recorded_study(c: CrEntry) -> bool:
+    """A study an earlier version recorded, neither over nor handed back ready: its way out is its
+    drop. A ready one keeps a ready CR's words: its merge, or its `order accept` with no PR."""
+    return is_study(c) and c.status not in ENDED and c.status != "ready"
+
+
+def refuse_recorded_study(c: CrEntry) -> None:
+    """Refuse a step that starts or advances a study."""
+    if is_study(c) and c.status not in ENDED:
+        raise ChantierError(f"refused: {study_way_out(c)}", EXIT_PRECONDITION)
 
 
 def refuse_study(c: CrEntry) -> None:

@@ -33,9 +33,10 @@ from chantier.status.judge_words import (
 from chantier.status.ready_line import ready_line
 
 DECIDE = (
-    'decide: send it with `judge {cr} --record ["<one sentence>"] --epoch {n}`, or take it back '
-    'with `take {cr} --note "…" --epoch {n}`; the merge is the user\'s'
+    'decide: send it with `judge {cr} --record ["<one sentence>"] --epoch {n}`{back}; the merge '
+    "is the user's"
 )
+TAKE_BACK = ', or take it back with `take {cr} --note "…" --epoch {n}`'
 
 
 def _cr(d: BatchRecord, cr: str) -> CrEntry:
@@ -51,6 +52,8 @@ def _no_ask(
     repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord], local_gate: bool
 ) -> tuple[str, list[str]]:
     """(why, the facts) of a CR that gets no ask."""
+    if no_pr.recorded_study(c):
+        return "a study", [f"no ask: {no_pr.study_way_out(c)}"]
     if c.status == "blocked":
         notes = [e for e in events if e.cr == c.id and e.kind == "handback" and e.result != "ready"]
         why = (
@@ -143,7 +146,9 @@ def judge(args: argparse.Namespace) -> list[str]:
 
 
 def _decide(c: CrEntry, args: argparse.Namespace) -> str:
-    decide = DECIDE.format(cr=args.cr, n=args.epoch)
+    # `take` refuses a study
+    back = "" if no_pr.is_study(c) else TAKE_BACK.format(cr=args.cr, n=args.epoch)
+    decide = DECIDE.format(cr=args.cr, n=args.epoch, back=back)
     if no_pr.findings_ready(c):  # no merge: the user's `order accept` ends it
         decide = decide.replace("the merge is the user's", "the acceptance is the user's")
     return decide

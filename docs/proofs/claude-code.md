@@ -11,6 +11,12 @@ Mark: untested (card: the start: proved, every batch started from Claude Desktop
 Card row: Start the Foreman's session. The model and effort are those of `playbook`'s `foreman:`
 line; a start given its start value (the alias `sonnet`) is not seen yet.
 
+## start-researcher
+
+Mark: untested (no start of a Researcher's session was seen. Trial: the first one the Chief of Staff or the Griller starts, its transcript showing the skill loaded, and the model and effort)
+
+Card row: Start a Researcher's session.
+
 ## own-session-id
 
 Mark: proved (card: proved, same)
@@ -25,7 +31,7 @@ Card row: Set a session's own title (the Chief of Staff, a Griller, the Foreman)
 
 ## skills
 
-Mark: untested (card: documented: <https://code.claude.com/docs/en/plugins-reference> (skills); the argument's handling of `chief-of-staff` (the first word, `factory` included, and the batch words after it) is unproved until a session shows it, the `argument-hint` completion until it is seen on Claude Code, Copilot and T3 Code, and the reload's until a reload runs; the argument `reload` of the two role skills is unproved until seen, its trial the one of "Reload after a compaction"; trial: type `/chantier:chantier reload` after a `/compact`, see the one line and no introduction)
+Mark: untested (card: documented: <https://code.claude.com/docs/en/plugins-reference> (skills); the argument's handling of `chief-of-staff` (the first word, `factory` included, and the batch words after it) is unproved until a session shows it, the `argument-hint` completion until it is seen on Claude Code, Copilot and T3 Code, and the reload's until a reload runs; the argument `reload` of the role skills is unproved until seen, its trial the one of "Reload after a compaction"; trial: type `/chantier:chantier reload` after a `/compact`, see the one line and no introduction)
 
 Card row: The skills.
 
@@ -109,9 +115,9 @@ Card row: Start the Retro critic (Foreman, Chief of Staff).
 
 ## start-study-reviewer
 
-Mark: untested (card: the agent: unproved until a study's report is reviewed this way. Trial: the first study CR a batch holds, the Chief of Staff's transcript showing the agent and its model)
+Mark: untested (card: the agent: unproved until a study's report is reviewed this way. Trial: the first review a Researcher asks for, its transcript showing the agent and its model)
 
-Card row: Start the Study reviewer (Chief of Staff).
+Card row: Start the Study reviewer (Researcher).
 
 ## start-issue-griller
 

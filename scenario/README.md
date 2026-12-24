@@ -265,9 +265,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
   listed with that CR named in a warning that refuses nothing; `status` reads it `findings ready`
   and no PR above waits for it to leave draft; `take stack` lists the chain without it
   (unit: stack);
-- a study in a stack (CR-671): a study a stack driver placed stays in the chain (`stack`, `push --unit
-  stack`, `forge-stack create` of every PR, its readiness), a `ship` of a CR below it says the way
-  out, `stack` names the study it cannot place, and a stack left unplaced is not told overdue again
+- a study in a stack (CR-671): a study an earlier version recorded, that a stack driver placed, stays
+  in the chain (`stack`, `push --unit stack`, `forge-stack create` of every PR, its readiness), a
+  `ship` of a CR below it says the way out, `stack` names the study it cannot place, and a stack left
+  unplaced is not told overdue again
   (unit: stack) (test: test_study_stack.py::test_a_study_or_pruning_cr_the_stack_driver_placed_stands_in_the_chain)
   (test: test_stack_due.py::test_a_stack_a_stack_driver_left_unplaced_is_overdue_only_after_something_new)
 - `order hold` of a live CR in every batch mode: the CR is blocked and held, its slot is left to the Foreman, `status` prints the `held:` line, `unhold` brings it back blocked (unit: stack) (test: test_hold_live.py::test_a_working_cr_is_held_in_every_mode_and_comes_back_blocked)

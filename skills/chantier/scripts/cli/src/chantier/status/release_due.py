@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from chantier.core.cr_times import ended
 from chantier.core.ended import ABANDONED, ENDED
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import fix_apart, marked, ranked, releases
 from chantier.rails import is_held, is_parked
@@ -130,6 +131,8 @@ def marked_restacks(d: BatchRecord, order: list[str]) -> list[tuple[str, str]]:
     for c in (found[i] for i in order):
         marks = marked(c)
         if not marks or is_held(c) or is_parked(c):
+            continue
+        if is_study(c) and not (d.mode == "stack" and c.status == "ready"):  # `take` refuses it
             continue
         head = f"restack owed: {c.id} carries {', '.join(marks)}'s changes"
         if d.mode == "stack" and c.status != "working":

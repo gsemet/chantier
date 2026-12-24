@@ -279,11 +279,9 @@ def check_driver_start(w, target: str, out: list[str]) -> None:
     line, the `Read` line) and writes the brief it names in the git folder (the card, the floor, the
     facts, the host rows). The stack driver gets no `writes:` line and the stack's rows, a release
     driver no `writes:` line; a CR Driver's `writes:` line names the CR folder, then the absolute
-    archive path when `take` printed an `archive:` line, and its `Rewrites:` line the branch. A
-    study driver gets no `writes:` line either."""
+    archive path when `take` printed an `archive:` line, and its `Rewrites:` line the branch."""
     kind = "stack" if target == "stack" else w.cr(target).get("kind", "change")
-    role = {"stack": "stack-driver", "release": "release-driver",
-            "study": "study-driver"}.get(kind, "cr-driver")
+    role = {"stack": "stack-driver", "release": "release-driver"}.get(kind, "cr-driver")
     prompt, text = brief_start(w, out)
     facts = brief_facts(text)
     writes = [ln for ln in prompt if ln.startswith("writes: ")]
@@ -307,7 +305,7 @@ def check_driver_start(w, target: str, out: list[str]) -> None:
               len(prompt) == 2 and not writes and bool(rows) and all(ln in facts for ln in rows),
               f"{prompt} {facts}")
         return
-    if role in ("release-driver", "study-driver"):  # roles that write nothing by their role
+    if role == "release-driver":
         check(f"{label} has the worktree line and no `writes:` line",
               not writes and prompt[-2:-1] != [] and prompt[-2].startswith("worktree: "),
               str(prompt))
@@ -1083,15 +1081,12 @@ def driver_round(w: World, cr_id: str, filename: str, content: str, base: str | 
     ship(w, cr_id, f"feat: {filename.removesuffix('.py')}", base)
 
 
-def prepare_cr(w: World, title: str, priority: str = "P1", header: str = "") -> tuple[Path, Path]:
-    """File, specify and triage a CR; `header` stands under the specification's title (`kind: …`
-    lines and the sections a kind owes)."""
+def prepare_cr(w: World, title: str, priority: str = "P1") -> tuple[Path, Path]:
     _, out = w.chantier("file", title)
     inbox = w.work / out[0].removeprefix("filed ").split(";", 1)[0]
     (inbox / "01-intent.md").write_text(f"# {title}\n\nThe original request is in intake.\n")
     (inbox / "02-answers.md").write_text("# Decisions\n\nNo open questions.\n")
-    head = f"{header}\n\n" if header else ""
-    (inbox / "03-change-spec.md").write_text(f"# {title}\n\n{head}Implement {title}.\n")
+    (inbox / "03-change-spec.md").write_text(f"# {title}\n\nImplement {title}.\n")
     _, out = w.chantier("triage", inbox, "--priority", priority)
     backlog = w.work / out[0].removeprefix("triaged ").rsplit(" (", 1)[0]
     return inbox, backlog
@@ -13451,12 +13446,12 @@ def no_pr_stack(w: World) -> None:
 def study_stack(w: World) -> None:
     """CR-671: a study with a PR that the stack driver places stays in the stack, and the CR above
     it stands on its branch; an unplaced one is listed; a fix placed below a ready PR on the
-    default branch is refused with the stack's way out, and following it ships the PR."""
+    default branch is refused with the stack's way out, and following it ships the PR. No batch
+    takes a study now: the record's edit makes the one an earlier version recorded."""
     note("\n## 13o. A stack: a study placed in the chain stays in it (CR-671)")
     w.reset()
     b_item = prepare_cr(w, "Study base")[1]
-    s_item = prepare_cr(w, "Study probe", header="kind: study\npr: yes\n\n## Delivered by the "
-                                                 "PR\n\n- `probe.py`: the probe")[1]
+    s_item = prepare_cr(w, "Study probe")[1]
     t_item = prepare_cr(w, "Study top")[1]
     depends_on(s_item, b_item.name)
     w.start(str(b_item), str(s_item), str(t_item), "--mode", "stack", *FROM_AGENTS_MD)
@@ -13483,7 +13478,6 @@ def study_stack(w: World) -> None:
     w.ready(b, link(b))
     f.take(s)
     driver_round(w, s, "study_probe.py", "PROBE = 1\n", base=branch(b))
-    (w.at(w.cr(s)["path"]) / "04-study-report.md").write_text("# Study report\n\nThe probe runs.\n")
     w.ready(s, link(s))
     f.take(t)
     driver_round(w, t, "study_top.py", "TOP = 1\n", base=branch(s))
@@ -13495,6 +13489,9 @@ def study_stack(w: World) -> None:
     driver_round(w, a, "study_fix.py", "FIX = 1\n", base="main")
     w.ready(a, link(a))
     w.ready(t, link(t))
+    d = w.batch()  # the record's own edit: a study with a PR, handed back ready
+    next(c for c in d["crs"] if c["id"] == s).update(kind="study", study_pr=True)
+    (w.folder() / "batch.json").write_text(json.dumps(d, indent=2))
 
     _, stacked = w.chantier("take", "stack", "--epoch", 1)
     unplaced = (f"not in the chain: {s} (study, PR {link(s)} on {branch(b)}): name it in "

@@ -30,7 +30,8 @@ CRITICS = ("retro-critic", "spec-critic", "study-reviewer")
 T3 = {
     **dict.fromkeys(["spec-writer", "board-griller"], BIG),
     **dict.fromkeys(["foreman", "cr-driver", "stack-driver", "release-driver"], STEER),
-    **dict.fromkeys(["study-driver", "pruning-driver"], STEER),
+    **dict.fromkeys(["pruning-driver"], STEER),
+    "researcher": BIG,
     **dict.fromkeys(["qa-driver", "conflict-resolver", "debugger", "verifier"], STEER),
     **dict.fromkeys(["demo-driver"], STEER),
     **dict.fromkeys(["coder", "inspector"], CODE),
@@ -38,8 +39,8 @@ T3 = {
     **{r: CRITIC for r in CRITICS},
 }
 COPILOT = {
-    "claude-opus-5.6": "board-griller spec-writer release-driver stack-driver",
-    "claude-sonnet-5.6": "cr-driver foreman pruning-driver qa-driver study-driver demo-driver",
+    "claude-opus-5.6": "board-griller spec-writer release-driver researcher stack-driver",
+    "claude-sonnet-5.6": "cr-driver foreman pruning-driver qa-driver demo-driver",
     "gpt-6.1-sol": "coder inspector",
     "gpt-6.1-terra": "conflict-resolver debugger verifier",
     "gpt-5.6-luna": "investigator",

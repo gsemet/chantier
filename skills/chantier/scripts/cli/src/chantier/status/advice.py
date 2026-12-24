@@ -12,19 +12,15 @@ from chantier.commands.crs import carried_pass, carry_at, cr_events, last_verdic
 from chantier.core.driver_steps import (
     DRIVER_STEPS,
     HANDED_BACK,
-    STUDY_HANDBACK,
-    STUDY_PR_STEPS,
-    STUDY_WRITE,
     Step,
 )
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
 from chantier.core.ids import normalize_cr
-from chantier.core.no_pr import STUDY_REPORT, is_study
+from chantier.core.no_pr import recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
-from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.long_gate import load_long_gate
 from chantier.stack_parts import owes_run, waived_gate
 from chantier.status.due import due
@@ -163,23 +159,11 @@ def fields(d: BatchRecord, c: CrEntry, f: Facts) -> dict[str, str]:
     }
 
 
-def driver_step(
-    d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts, report: str = ""
-) -> str:
-    """The words of the first step of `DRIVER_STEPS` not done, of a study with a PR (`report`:
-    its report's path) of `STUDY_PR_STEPS`."""
+def driver_step(d: BatchRecord, c: CrEntry, events: list[EventRecord], f: Facts) -> str:
+    """The words of the first step of `DRIVER_STEPS` not done."""
     a = _At(d, c, events, f)
-    steps = STUDY_PR_STEPS if c.study_pr else DRIVER_STEPS
-    s = next((s for s in steps if not DONE[s.name](a)), steps[-1])
-    return _words(a, s).format(**fields(d, c, f), report=report)
-
-
-def study_step(repo: Repo, d: BatchRecord, c: CrEntry) -> str:
-    """A working study's next step: its report, then the `--no-pr` hand-back; never a round."""
-    report = cr_directory(repo, c) / STUDY_REPORT
-    words = STUDY_HANDBACK if repo.store.is_file(repo.rel(report)) else STUDY_WRITE
-    n = str(c.lease.n) if c.lease else "<n>"
-    return words.format(cr=c.id, n=n, name=STUDY_REPORT, report=report.as_posix(), to=to_whom(d))
+    s = next((s for s in DRIVER_STEPS if not DONE[s.name](a)), DRIVER_STEPS[-1])
+    return _words(a, s).format(**fields(d, c, f))
 
 
 def cr_step(
@@ -187,14 +171,13 @@ def cr_step(
 ) -> str:
     """A CR's next step: a working CR's from the steps; the release's and any other's from the
     sentences its view shows (`now_next`), which name who acts."""
+    if recorded_study(c):  # an earlier version recorded it
+        return study_way_out(c)  # nothing advances it
     if c.status != "working":
         return now_next(repo, d, c, waits(d, c))[1]
     if c.kind == "release":
         return now_next(repo, d, c, waits(d, c))[0]
-    if is_study(c) and not c.study_pr:
-        return study_step(repo, d, c)
-    report = (cr_directory(repo, c) / STUDY_REPORT).as_posix() if c.study_pr else ""
-    return driver_step(d, c, events, f or read_facts(repo, c, d), report)
+    return driver_step(d, c, events, f or read_facts(repo, c, d))
 
 
 NOTHING_DUE = "nothing due: wait"

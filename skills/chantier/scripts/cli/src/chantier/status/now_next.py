@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from chantier.core.no_pr import opens_pr
+from chantier.core.no_pr import recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted
@@ -52,6 +52,8 @@ def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:
 
 def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tuple[str, str]:
     pr = c.pr or f"its {forge_word([])}"
+    if recorded_study(c):  # first: a held, parked or unheld one comes back to no Driver either
+        return (study_way_out(c), "The user's word.")
     if (apart := _apart_now_next(d, c)) is not None:
         return apart
     if waits_on(c):
@@ -68,15 +70,12 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
         )
     if c.status == "ready":
         return notify(repo, d, c, pr)
-    if c.status == "working" and not opens_pr(c):
-        return ("The study Driver is at work.", "Its report, then a hand-back with no PR.")
-    working = "The study Driver" if c.study_pr else "A coder"
     return {
         "Queued": (
             f"Waits for {', '.join(waiting)}." if waiting else no_start(d, c),
             "A Driver starts it.",
         ),
-        "Round": (f"{working} and its reviews are working.", "The long gate, then the ship."),
+        "Round": ("A coder and its reviews are working.", "The long gate, then the ship."),
         "CI": (
             f"{pr} is open: CI, then the verifier at the pushed head (it records `verdict`).",
             "The hand-back.",

@@ -27,7 +27,6 @@ DRIVERS = (
     "stack-driver",
     "qa-driver",
     "release-driver",
-    "study-driver",
     "pruning-driver",
 )
 
@@ -48,7 +47,7 @@ CHIEF_ROLES = (
     "spec-critic",
     "retro-critic",
     "study-reviewer",
-)  # started by the Chief of Staff or the Foreman; its card is its own file
+)  # started by a steering session or a Researcher; its card is its own file
 
 ROLES = DRIVERS + WORKERS + CHIEF_ROLES
 BOARD_ROLES = ("board-griller",)  # started by the Chantier Board, headless; its own contract
@@ -214,7 +213,7 @@ def test_each_host_gives_a_role_its_own_frontmatter(role: str) -> None:
     assert (
         ("Agent" in claude["tools"])
         == ('"agent"' in copilot["tools"])
-        == (role in ("cr-driver", "stack-driver", "study-driver", "pruning-driver"))
+        == (role in ("cr-driver", "stack-driver", "pruning-driver"))
     )
     assert (claude.get("background") == "true") == (role in DRIVERS)
 
@@ -314,8 +313,8 @@ def test_skill_and_references_links_resolve() -> None:
                 assert (page.parent / link).exists(), f"{page.name}: {link}"
 
 
-def test_five_skills_the_router_and_four_thin_ones_listed_by_copilot() -> None:
-    names = ("chantier", "chief-of-staff", "configure", "griller", "status")
+def test_six_skills_the_router_and_five_thin_ones_listed_by_copilot() -> None:
+    names = ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status")
     for name in names:
         front, _ = _front(PLUGIN_ROOT / "skills" / name / "SKILL.md")
         assert front["name"] == name

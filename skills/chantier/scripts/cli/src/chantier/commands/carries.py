@@ -8,6 +8,7 @@ from collections.abc import Iterable
 
 from chantier.core.batch import Batch
 from chantier.core.ended import ENDED
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.release_records import Carry
 from chantier.core.releases import HEAD_EVENTS, fix_apart, has_started, ranked
@@ -87,7 +88,7 @@ def _stack_route(d: BatchRecord, r: CrEntry, marked_: list[CrEntry], why: str) -
 def _in_route(c: CrEntry) -> bool:
     """A held or parked marked CR gets no step: its mark stands, and `ship` refuses it once it is
     back until its head is clean."""
-    return c.held is None and c.parked is None
+    return c.held is None and c.parked is None and not is_study(c)  # a study: no step either
 
 
 def _series_route(r: CrEntry, marked_: list[CrEntry], why: str, prefix: str) -> list[str]:

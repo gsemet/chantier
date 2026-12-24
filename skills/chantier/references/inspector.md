@@ -12,7 +12,6 @@ Judge at the pushed head, naming its SHA. Evidence: a command run there, with ou
 
 Judge too:
 - A host and default matrix the specification or your prompt names ([concepts](concepts.md), "Words") needs, per cell, a test or check in the diff running its real flow; none, or one on a record or configuration built by hand: `blocking`.
-- A study's PR (a specification with `pr: yes`) that touches a path neither its `## Delivered by the PR` nor the archive names, or changes existing behaviour (a new tool's recipe line aside): `blocking`.
 - A repeat pass (a round or a move that is not clean) gets its previous reply, both heads and the command that shows the interdiff (`git range-diff <old base>..<old head> <new base>..<new head>` for a rebase or restack, the compared copies of the diff for a round): judge only what it touches and each item left open; read only the specification parts it touches; say in `minor` what you carried. A clean move starts no pass.
 
 Never: commit, push, rebase, merge, create a worktree or run `git stash`; claim a check you did not run; write by another way a path the guard refused.

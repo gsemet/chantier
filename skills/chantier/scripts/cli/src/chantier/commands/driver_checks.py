@@ -28,11 +28,16 @@ from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
-from chantier.core.no_pr import STUDY_REPORT, holds_no_place, in_no_chain, is_study
+from chantier.core.no_pr import (
+    holds_no_place,
+    in_no_chain,
+    is_study,
+    refuse_recorded_study,
+    study_way_out,
+)
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
 from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
-from chantier.lifecycle.stages import cr_directory
 from chantier.rails import ENDED
 from chantier.stack_parts import validating_cr, waived_gate
 from chantier.stacks import top_cr
@@ -42,11 +47,12 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     """A release in an ordered batch with CRs open under it starts only once one branch holds all
     the work it ships: the branch of the highest CR under it holds the recorded head of every
     other open CR it waits for. A study with a PR it waits for that the stack driver has not
-    placed stands in no chain, so it must be merged first. A release whose PR is merged stands on
-    the default branch. Read only (`git merge-base --is-ancestor`); the CLI changes nothing."""
+    placed stands in no chain, so it must be merged first, or dropped when it is not ready. A
+    release whose PR is merged stands on the default branch. Read only
+    (`git merge-base --is-ancestor`); the CLI changes nothing."""
     if d.mode not in {"stack", "series"} or c.kind != "release" or merged_release(c):
         return
-    _check_studies_merged(d, c)
+    _check_studies_out(d, c)
     top = top_cr(d, c)
     if top is None:
         return
@@ -84,16 +90,16 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
             )
 
 
-def _check_studies_merged(d: BatchRecord, c: CrEntry) -> None:
+def _check_studies_out(d: BatchRecord, c: CrEntry) -> None:
     """A study with a PR the release waits for, not placed, neither ended nor handed back with
-    none: only its merge puts its work under the release."""
+    none: only its merge puts its work under the release; one not ready has no way there but its
+    drop."""
     for x in sorted(d.crs, key=lambda x: x.order):
         waited = x.id in c.after and x.status not in ENDED and not holds_no_place(x)
         if x.study_pr and waited and in_no_chain(x):
-            raise ChantierError(
-                f"{c.id}: {x.id} is a study with a PR, merged apart from the stack: merge it first",
-                EXIT_PRECONDITION,
-            )
+            merge = f"{x.id} is a study with a PR, merged apart from the stack: merge it first"
+            said = merge if x.status == "ready" else study_way_out(x)
+            raise ChantierError(f"{c.id}: {said}", EXIT_PRECONDITION)
 
 
 def handback_args(args: argparse.Namespace, note: str) -> str | None:
@@ -164,13 +170,15 @@ def handback_blocked(
     b.log("handback", cr, result="blocked", note=note, **waits)
     b.touch(c, status="blocked", blocked_reason=note)
     c.clear_phase()
-    if added:
+    if added and not is_study(c):
         kinds = ", ".join(f"{w['id']} {w['type']}" for w in added)
         return [
             f"{line}; waits: {kinds}",
             f"{cr} waits; the Foreman takes it back when that lands",
             *outside,
         ]
+    if is_study(c):
+        return [line, study_way_out(c)]
     if note.lower().startswith("waits:"):
         return [line, f"{cr} waits; the Foreman takes it back when that lands"]
     if note.lower().startswith("context: closing"):
@@ -309,19 +317,6 @@ class GateBasis:
         }
 
 
-def _report_missing(repo: Repo, c: CrEntry) -> list[str]:
-    """A study with a PR hands its report back with the PR: the file must be there."""
-    if not c.study_pr:
-        return []
-    report = cr_directory(repo, c) / STUDY_REPORT
-    if repo.store.is_file(repo.rel(report)):
-        return []
-    return [
-        f"refused: {c.id}'s report {report.as_posix()} is missing: write it, or "
-        f"`handback {c.id} blocked <reason>`"
-    ]
-
-
 def handback_refusals(
     repo: Repo, b: Batch, c: CrEntry, said: tuple[str, str | None, bool]
 ) -> GateBasis:
@@ -367,7 +362,7 @@ def handback_refusals(
         text, basis.verdict_carried = _verdict_missing(repo, b, c, events)
         if text:
             missing.append(text)
-    missing += text_missing(repo, c, note) + _report_missing(repo, c)
+    missing += text_missing(repo, c, note)
     if missing:
         raise ChantierError("\n".join(missing), EXIT_PRECONDITION)
     return basis
@@ -382,6 +377,7 @@ def live_cr(b: Batch, cr: str, result: str = "") -> CrEntry:
     if c.status == "blocked" and result == "ready" and c.agent and c.kind != "release":
         return c
     if c.status in ("ready", "blocked"):
+        refuse_recorded_study(c)
         raise ChantierError(
             f"{c.id} is {c.status}: no Driver holds it until the steering "
             f'session takes it back (take {c.id} --note "<why>"), then hand '

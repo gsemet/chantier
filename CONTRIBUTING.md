@@ -58,16 +58,16 @@ under your project's own rules (`AGENTS.md` and what it links rank above chantie
 
 chantier is four things in one repository:
 
-1. **Five skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
+1. **Six skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
    which role the session takes), the cards, the CLI and the assets; the entries
    [`skills/chief-of-staff/`](skills/chief-of-staff/), [`skills/configure/`](skills/configure/),
-   [`skills/griller/`](skills/griller/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
+   [`skills/griller/`](skills/griller/), [`skills/researcher/`](skills/researcher/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
    `floor.md` (the ten rules no role, card, order or message overrides) and `concepts.md` (the shared
    words); one card per role (`chief-of-staff.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
-   `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `study-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
+   `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
    `coder.md`, `inspector.md`, `debugger.md`, `verifier.md`, `conflict-resolver.md` and
    `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
-   and `griller.md` for the board's Griller); `topics/` (the pieces read at their moment, with
+   `griller.md` for the board's Griller, and `researcher.md` for a study's session); `topics/` (the pieces read at their moment, with
    `chantier help <name>`, each listed in `topics.json`); `status-layout.md`, `sync-checkout.md` (the
    dev-mode sync, which `help sync` prints in dev mode only), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is
    the default PR description a CR Driver writes, `pr-audit.md` the list the Driver
@@ -233,6 +233,7 @@ skills/chief-of-staff/      ← the Chief of Staff's entry point (thin: it loads
 pyproject.toml, uv.lock       ← the CLI's package: the only declaration of its dependencies, and their lock
 skills/configure/           ← `/chantier:configure`, the models by questions in the chat (thin: it loads configure.md)
 skills/griller/             ← the Griller's entry point (thin)
+skills/researcher/          ← the Researcher's entry point: a study's own session (thin)
 skills/status/              ← `/chantier:status`, the progress report (thin: it loads status-layout.md)
 skills/chantier/
 ├── SKILL.md                ← the router: asks which role this session takes

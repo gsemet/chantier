@@ -204,7 +204,7 @@ const words = async (ui: any) =>
     ...(await ui.findAll({ type: 'Markdown' })).map((m: any) => m.props.text),
   ].join('\n')
 
-for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:griller', 'chantier:status', 'another']) {
+for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:griller', 'chantier:researcher', 'chantier:status', 'another']) {
   test(`loading the ${name} skill opens no pane and returns its prompt unchanged`, async ($, on) => {
     mock.clock(on)
     const w = world(on)
@@ -1099,6 +1099,7 @@ const reload = (who: string, brief: string, role: string) =>
 const RELOAD = {
   cos: reload('the Chief of Staff ', 'your', 'chief-of-staff'),
   griller: reload('the Griller ', 'your', 'griller'),
+  researcher: reload('the Researcher ', 'your', 'researcher'),
   router: reload('', "your role's", '<role>'),
 }
 
@@ -1128,6 +1129,7 @@ for (const [loads, expected] of [
   [['chantier', 'griller'], RELOAD.griller],
   [['griller', 'chief-of-staff', 'griller'], RELOAD.griller],
   [['chantier'], RELOAD.router],
+  [['chantier', 'researcher'], RELOAD.researcher],
 ] as const) {
   test(`a compaction after loading ${loads.join(', ')} names the last role`, async ($, on) => {
     mock.clock(on)

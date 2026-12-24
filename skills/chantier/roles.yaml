@@ -11,7 +11,6 @@
 # .tools. Optional: session_model (true: a session, not an agent, whose model and effort a
 # chantier.yaml sets and `playbook` prints), models_of (a role with no lists of its own: it reads
 # that role's model and escalation lists and effort, per host; not with session_model),
-# study_pr (true: of the roles a Driver starts, one a study with a PR starts too),
 # orchestration (true: a Driver whose own spend counts in the batch's orchestration share),
 # brief_options (the facts `brief` takes for this role only, each a required option of `brief`
 # the role alone may give: kind -> --kind, crs -> --crs, commit -> --commit, record-cr ->
@@ -21,6 +20,7 @@
 version: 1
 gone:
   demo-explorer: demo-driver
+  study-driver: researcher
 roles:
   - name: cr-driver
     kind: driver
@@ -116,24 +116,6 @@ roles:
       copilot:
         wrapper: com.github.copilot/agents/chantier-qa-driver.agent.md
         tools: [execute, read, edit, search, read_agent, write_agent, list_agents]
-  - name: study-driver
-    kind: driver
-    started_by: [foreman, chief-of-staff]
-    writes: none
-    reply: 'study-driver.md#Study Driver'
-    card: study-driver.md
-    first: 'chantier study-driver for <cr> "<title>" of batch <batch>, in the project <root>.'
-    description: 'Answers one chantier study CR''s question with throwaway prototypes in its own worktree and hands back a report; opens a PR only when its specification asks for one. Started by the steering session (the Foreman, or the Chief of Staff in direct mode).'
-    unit: cr
-    rows: [driver-messages-steering-direct, driver-hand-back, start-driver, start-generic-agent, effort-at-start, end-turn-background, stop-own-background-task, compact]
-    commands: [round, note, phase, gate, push, ship, handback, handoff, lease, wait, msg, next, host, help]
-    hosts:
-      claude:
-        wrapper: agents/study-driver.md
-        tools: [Agent, Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop]
-      copilot:
-        wrapper: com.github.copilot/agents/chantier-study-driver.agent.md
-        tools: [agent, execute, read, edit, search, read_agent, write_agent, list_agents]
   - name: coder
     kind: worker
     started_by: [driver]
@@ -194,7 +176,6 @@ roles:
     writes: worktree
     reply: 'inspector.md#Inspector'
     card: inspector.md
-    study_pr: true
     first: 'chantier inspector for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Reviews one chantier round''s diff and returns a JSON verdict; read-only. Started by a Driver.'
     unit: cr
@@ -231,7 +212,6 @@ roles:
     writes: worktree
     reply: 'verifier.md#Verifier'
     card: verifier.md
-    study_pr: true
     first: 'chantier verifier for <cr> "<title>" of batch <batch>, in the project <root>.'
     description: 'Proves at the pushed head that a chantier CR does what its specification says. Started by a Driver.'
     unit: cr
@@ -318,12 +298,12 @@ roles:
         tools: [execute, read, search]
   - name: study-reviewer
     kind: critic
-    started_by: [chief-of-staff]
+    started_by: [researcher]
     writes: none
     reply: 'study-reviewer.md#Study reviewer'
     card: study-reviewer.md
-    first: 'chantier study-reviewer for the Chief of Staff, in the project <root>.'
-    description: 'Reviews one chantier study''s whole report (method, measures, conclusion, findings); read-only. Started by the Chief of Staff.'
+    first: 'chantier study-reviewer for the Researcher, in the project <root>.'
+    description: 'Reviews one chantier study''s whole report (method, measures, conclusion, findings); read-only. Started by a Researcher.'
     unit: folder
     rows: [end-turn-background]
     commands: [help]
@@ -380,8 +360,27 @@ roles:
     first: null
     description: 'Grills one chantier CR with the user until its specification can be written. Started by the user.'
     unit: none
-    rows: [set-own-title, start-spec-critic, effort-at-start, end-turn-background, compact, reload-after-compact]
+    rows: [set-own-title, start-spec-critic, start-researcher, effort-at-start, end-turn-background, compact, reload-after-compact]
     commands: [seat, access, rules, file, triage, summary, host, help]
+    hosts:
+      claude:
+        wrapper: null
+        tools: []
+      copilot:
+        wrapper: null
+        tools: []
+  - name: researcher
+    kind: steering
+    session_model: true
+    started_by: [user, chief-of-staff, griller]
+    writes: none
+    reply: none
+    card: researcher.md
+    first: null
+    description: 'Answers one question with the owner in an exploratory session of its own, in worktrees, and writes a study report; no batch. Started by the user, or on their word.'
+    unit: folder
+    rows: [set-own-title, ask-questions, start-generic-agent, start-study-reviewer, effort-at-start, stop-own-background-task, run-watcher, compact, reload-after-compact]
+    commands: [seat, access, rules, file, triage, summary, brief, models, host, help]
     hosts:
       claude:
         wrapper: null

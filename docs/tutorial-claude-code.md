@@ -30,7 +30,7 @@ claude plugin marketplace add gsemet/chantier
 claude plugin install chantier@chantier
 ```
 
-This installs five skills (the router `chantier`, `chief-of-staff`, `configure`, `griller` and `status`) and fifteen
+This installs six skills (the router `chantier`, `chief-of-staff`, `configure`, `griller`, `researcher` and `status`) and seventeen
 agents (`chantier:cr-driver`, `chantier:coder`, …). Restart the Desktop app so it loads them. There is nothing else to install
 and nothing to configure.
 

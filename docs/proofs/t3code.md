@@ -19,6 +19,12 @@ real-foreman run 6):
 - The Foreman claimed epoch 1, read its brief and sent `ready batch-01`; it steered the batch to
   `final` over about 2 h 30 min on that one thread.
 
+## start-researcher
+
+Untested: no start of a Researcher's session was seen. Intended path: `t3_thread_launch` on the root
+workspace, its first message `/chantier:researcher <slug>`; whether that message loads the skill on
+a launched thread is not known.
+
 ## own-session-id
 
 Proved (2026-11-29, macOS, T3 Code on Antigravity):

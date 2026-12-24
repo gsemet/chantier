@@ -117,6 +117,8 @@ def unhold(w: Word) -> list[str]:
     c.unset("held")
     placed = place_on_top(b, c, deps)
     b.log("unhold", cr_id, order=w.order_id)
+    if no_pr.recorded_study(c) and c.status != "blocked":
+        return [f"{cr_id} unheld (order {w.order_id}): {no_pr.study_way_out(c)}"]
     if c.status == "queued":
         return [
             f"{cr_id} unheld (order {w.order_id}): queued again{placed}; takeable once its "
@@ -127,6 +129,8 @@ def unhold(w: Word) -> list[str]:
             f"{cr_id} back in the stack, on top: the Foreman takes the stack driver to place it"
         ]
     b.touch(c, blocked_reason=f"unheld: order {w.order_id}")
+    if no_pr.is_study(c):  # nothing takes it back
+        return [f"{cr_id} unheld (order {w.order_id}): {no_pr.study_way_out(c)}"]
     where = "back in the series after its started CRs" if mode == "series" else "back on top"
     then = ", then the stack driver places it" if mode == "stack" else ""
     above = [x.id for x in sorted(deps, key=lambda x: x.order)]

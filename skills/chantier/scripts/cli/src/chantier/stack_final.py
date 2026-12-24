@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from chantier.core.no_pr import is_study
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import holding, marked, over_amount, ranked
 from chantier.core.repo import Repo
@@ -81,7 +82,11 @@ def _cleared(d: BatchRecord, events: list[EventRecord]) -> set[str]:
 def moving(d: BatchRecord, events: list[EventRecord]) -> bool:
     """Some CR is working, can start or comes back: the batch can still move."""
     cleared = _cleared(d, events)
-    return any(c.status == "working" or can_start(d, c) or comes_back(c, cleared) for c in d.crs)
+    return any(
+        c.status == "working" or can_start(d, c) or comes_back(c, cleared)
+        for c in d.crs
+        if not is_study(c)  # nothing advances a recorded study
+    )
 
 
 def complete(d: BatchRecord, events: list[EventRecord]) -> bool:

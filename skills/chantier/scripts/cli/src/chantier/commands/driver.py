@@ -35,7 +35,11 @@ from chantier.core import leases, surface_slots, surface_words
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
-from chantier.core.no_pr import refuse_study
+from chantier.core.no_pr import (
+    recorded_study,
+    refuse_recorded_study,
+    refuse_study,
+)
 from chantier.core.records import LIVE, BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.core.waits import hhmm
@@ -208,7 +212,7 @@ def take(args: argparse.Namespace) -> list[str]:
         c = b.cr(args.cr)
         new_slot = c.status != "working"
         old = check_take_all(repo, d, c, note=args.note, reclaim=bool(args.reclaim))
-        row = driver_row(d.host, "take <cr>", c.kind, c.study_pr)  # before any state changes
+        row = driver_row(d.host, "take <cr>", c.kind)  # before any state changes
         reopened = _reopen(b)
         leases.reclaim(b, c.id, old)
         lease = leases.start(d, c.id)
@@ -242,7 +246,7 @@ def round_(args: argparse.Namespace) -> list[str]:
     fresh = refresh_for_check(repo, batch, "driver")  # the budget is checked on the real spend
     with changes_lock(repo), RenderedBatch(repo, batch, actor="driver") as b:
         c = b.cr(args.cr)
-        refuse_study(c)
+        refuse_recorded_study(c)
         if c.status not in LIVE:
             raise ChantierError(f"{args.cr} is {c.status}: no Driver to run a round")
         leases.claim(b, c.id, args.lease, what=f"round {c.id}", required=True)
@@ -251,8 +255,7 @@ def round_(args: argparse.Namespace) -> list[str]:
         seen = worktree_print(wt)
         check_stray_round(cr_events(repo, batch, c.id), c, seen)  # then a stray round
         repo.check_publish([work(repo, c)])
-        phase = "study" if c.study_pr else "coder"  # a study's round has no Coder
-        b.touch(c, round=c.round + 1, phase=phase, phase_at=now())
+        b.touch(c, round=c.round + 1, phase="coder", phase_at=now())
         c.unset("phase_detail")
         b.log("round", c.id, round=c.round, note=args.note, **seen)
         repo.store.make_folder(repo.rel(work(repo, c)), True)
@@ -278,6 +281,8 @@ def handback(args: argparse.Namespace) -> list[str]:
 def _check_not_held(c: CrEntry) -> None:
     """A held or parked CR does not hand back: a blocked CR hands back with no lease check, so
     not out of its hold."""
+    if recorded_study(c) and (is_held(c) or is_parked(c)):
+        refuse_recorded_study(c)  # its way out, not an `order unhold` or a `take`
     if is_held(c):
         raise ChantierError(
             f"handback: {c.id} is held (order {c.held}): only the user's "

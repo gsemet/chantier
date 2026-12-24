@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from chantier.core.ended import ABANDONED, DONE
+from chantier.core.no_pr import recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import done_actions
 from chantier.core.waits import open_counted, what
@@ -80,6 +81,8 @@ def left(d: BatchRecord) -> list[CrEntry]:
 
 def way_back(d: BatchRecord, c: CrEntry) -> str:
     """One CR's way back: the text `close` and `left_open` give."""
+    if recorded_study(c):
+        return study_way_out(c)
     take = f'`take {c.id} --note "wait cleared: <what>" --epoch <n>`'
     if is_parked(c):
         mine = open_counted(c)

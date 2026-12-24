@@ -31,7 +31,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of", "study_pr", "orchestration", "brief_options")
+OPTIONAL = ("session_model", "models_of", "orchestration", "brief_options")
 BRIEF_OPTIONS = ("kind", "crs", "commit", "record-cr")  # the facts `brief` may take for a role
 OUT_OF_STEP = "the plugin files are out of step"
 
@@ -53,7 +53,7 @@ class Role:
     runs, spelled as `chantier --help` prints them, which `help --for` lists; `session_model` a
     session, not an agent, whose model and effort a `chantier.yaml` sets; `models_of` the role
     whose model and escalation lists (and effort) this one reads, having none of its own;
-    `study_pr` a Driver's role that a study with a PR starts too; `orchestration` a Driver whose
+    `orchestration` a Driver whose
     own spend counts in the batch's orchestration share; `brief_options` the facts `brief` takes
     for this role alone (each one of `BRIEF_OPTIONS`), all of them required."""
 
@@ -71,7 +71,6 @@ class Role:
     hosts: dict[str, HostSpec]
     session_model: bool = False
     models_of: str | None = None
-    study_pr: bool = False
     orchestration: bool = False
     brief_options: tuple[str, ...] = ()
 
@@ -177,7 +176,6 @@ def _role(index: int, raw: Any) -> Role:
         hosts={h: _host(where, h, hosts[h]) for h in HOSTS},
         session_model=session,
         models_of=models_of,
-        study_pr=_flag(where, raw, "study_pr"),
         orchestration=_orchestration(where, raw),
         brief_options=_brief_options(where, raw),
     )
