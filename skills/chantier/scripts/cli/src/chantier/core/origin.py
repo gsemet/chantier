@@ -12,9 +12,16 @@ from chantier.core.git import git
 
 _URL = re.compile(r"^[a-z][a-z0-9+.-]*://(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.*)$", re.I)
 _SCP = re.compile(r"^(?:[^@/:\\]+@)?([^/:\\]{2,}):(?!//)(.*)$")
-# the user info of every URL in a text, and the `user:password@host` written with no scheme
-_URL_AUTH = re.compile(r"\b([a-z][a-z0-9+.-]*)://([^/?#]*)@", re.I)
-_SCP_AUTH = re.compile(r"(?<![^\s\[\]()<>`'\"*])([\w.+-]*):[^\s/\\]*@(?=[\w.-])")
+# every URL in a text: it holds no space, and it ends before a Markdown link's `](scheme://`
+_URL_IN_TEXT = re.compile(r"\b([a-z][a-z0-9+.-]*)://((?:(?!\]\(<?[a-z][a-z0-9+.-]*://)\S)*)", re.I)
+# a password with a space: only after a `scheme://user:password` word, so prose is not taken for one
+_SPACED_AUTH = re.compile(
+    r"\b([a-z][a-z0-9+.-]*://)[^\s/?#@:]*:(?!\d+(?:[/?#\s]|$))[^\s/?#@]*\s[^/?#@]*@", re.I
+)
+# `user:password@host` with no scheme; a password that holds a `/` only before a `host:`
+_SCP_AUTH = re.compile(
+    r"(?<![^\s\[\]()<>`'\"*])([\w.+-]*):(?:[^\s/\\]*@(?=[\w.-])|(?![/\\])[^\s\\]*@(?=[\w.-]+:))"
+)
 
 
 def normalize_origin(url: str | None) -> str | None:
@@ -38,14 +45,20 @@ def host_of(url: str) -> str | None:
 
 def public_url(text: str) -> str:
     """A URL, or a line that holds some, with no credentials: an http(s) URL loses its user name
-    and password, any other URL and a `user:password@host` their password."""
+    and password, any other URL and a `user:password@host` their password. A password may hold a
+    raw `/`, `?` or `#`, so a URL's user info is read up to its last `@`."""
 
     def bare(found: re.Match[str]) -> str:
-        scheme, auth = found[1], found[2]
-        user = "" if scheme.lower() in ("http", "https") else auth.split(":", 1)[0]
-        return f"{scheme}://{user}@" if user else f"{scheme}://"
+        scheme, rest = found[1], found[2]
+        web = scheme.lower() in ("http", "https")
+        auth, at, host = rest.rpartition("@")
+        if not at or (not web and (rest.startswith("/") or ":" not in auth)):
+            return found[0]  # no user info, or a user name alone outside http(s)
+        user = "" if web else auth.split(":", 1)[0]
+        return f"{scheme}://{user}@{host}" if user else f"{scheme}://{host}"
 
-    return _SCP_AUTH.sub(r"\1@", _URL_AUTH.sub(bare, text))
+    text = _URL_IN_TEXT.sub(bare, _SPACED_AUTH.sub(r"\1", text))
+    return _SCP_AUTH.sub(r"\1@", text)
 
 
 def has_credentials(url: str) -> bool:
