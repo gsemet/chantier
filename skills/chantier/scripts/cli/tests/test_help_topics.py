@@ -43,8 +43,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # and the Retro layout.
 # CR-665 raised both by the lines on the session title: the Chief of Staff's start step and the
 # `first-turn`, `foreman-start` and `titles` topics.
+# CR-667 raised `REFERENCES_TOTAL` by the Inspector card's rule to try to refute the change.
 TOPICS_TOTAL = 385_100
-REFERENCES_TOTAL = 726_900
+REFERENCES_TOTAL = 727_000
 
 
 def _run(
