@@ -49,8 +49,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-669 raised both by the release template's lines on a feature item and on performance, and by
 # the `release-notes` and `release-evidence` topics' lines.
 # CR-670 raised the references one by the T3 Code host rows on the write guard.
-TOPICS_TOTAL = 385_200
-REFERENCES_TOTAL = 730_100
+# CR-671 raised both, to the next 100 bytes, by the lines on a study or pruning CR in a stack.
+TOPICS_TOTAL = 385_700
+REFERENCES_TOTAL = 730_900
 
 
 def _run(

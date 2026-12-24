@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import open_batch
+from batch_helpers import events, open_batch, record, write_record
 from conftest import Chantier
 
 from chantier.core.records import AskRecord, BatchRecord, CrEntry, EventRecord
@@ -121,3 +121,16 @@ def test_take_stack_is_accepted_with_every_slot_held_and_with_none(
     code, out, err = chantier("take", "stack", "--epoch", 1)
     assert code == 0, err
     assert any(x.strip().startswith("lease: stack 1 (") for x in out)
+
+
+def test_take_stack_records_the_crs_it_finds_due(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = open_batch(repo, chantier, monkeypatch, "A", "B", args=("--mode", "stack"))
+    data = record(repo)
+    for n, c in enumerate(data["crs"], start=1):
+        c.update(status="ready", pr=f"{PR}{n}")
+    write_record(repo, data)
+    code, _, err = chantier("take", "stack", "--epoch", 1)
+    assert code == 0, err
+    assert events(repo)[-1]["crs"] == ids  # what `stack not formed` may name (CR-671)

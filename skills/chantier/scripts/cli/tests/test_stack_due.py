@@ -84,7 +84,12 @@ def test_a_stack_is_due(crs: list[CrEntry], extra: dict[str, Any], due: list[str
     assert due != ["CR-1", "CR-2"] or step == [LINE]
 
 
-TAKE = ev("take", None, T1, lease=1)
+def take(*found: int) -> EventRecord:
+    """A `take stack` that found the CRs of `found` due."""
+    return ev("take", None, T1, lease=1, crs=[f"CR-{n}" for n in found])
+
+
+TAKE = take(1, 2)
 DRIVER = {"stack_agent": "agent-s"}
 
 
@@ -146,6 +151,91 @@ def test_a_stack_is_overdue_thirty_minutes_after_it_fell_due(
 ) -> None:
     got = overdue(batch(crs, **extra), events, now)
     assert (None if got is None else ([c.id for c in got[0]], got[1])) == want
+
+
+T3 = "2026-12-01T10:30:00Z"
+LEFT = [back(1, T0), back(2, T1), TAKE, CLEARED]  # the stack driver left the two unplaced
+TWO, THREE = [cr(1), cr(2)], [cr(1), cr(2), cr(3)]
+WAITS = [*TWO, cr(3, after=["CR-4"]), cr(4, status="cancelled")]
+ONE_GONE = [cr(1), cr(2, status="cancelled"), cr(3)]
+HELD_3 = [back(3, T0), ev("hold", "CR-3", T0)]  # held when the stack driver was taken
+UNHELD_3 = ev("unhold", "CR-3", T3)
+HELD_2 = [ev("hold", "CR-2", T1), ev("unhold", "CR-2", T1)]
+
+
+@pytest.mark.parametrize(
+    ("crs", "events", "since"),
+    [
+        (TWO, LEFT, None),
+        (TWO, [*LEFT, ev("ship", "CR-1", T3)], T3),
+        (TWO, [*LEFT, back(2, T3)], T3),
+        (THREE, [*LEFT, back(3, T3), ev("ship", "CR-3", at(T3, 9))], T3),
+        (THREE, [*HELD_3, *LEFT, UNHELD_3], T3),
+        (WAITS, [back(3, T0), *LEFT, ev("cancel", "CR-4", T3)], T3),
+        (THREE, [back(3, T0), *LEFT, ev("ship", "CR-3", T3)], T3),
+        (ONE_GONE, [*HELD_3, *LEFT, UNHELD_3], T3),
+        (THREE, [*HELD_3, *LEFT[:3], ev("unhold", "CR-3", T1), CLEARED], T2),
+        (TWO, [*LEFT[:3], *HELD_2, CLEARED], None),
+        (TWO, [back(1, T0), back(2, T1), ev("take", None, T1), CLEARED], T2),
+    ],
+    ids=[
+        "nothing new",
+        "a new ship",
+        "a new ready hand-back",
+        "a CR newly ready",
+        "held at the take, unheld",
+        "a dependency cancelled since",
+        "a ship of one not due at the take",
+        "one left cancelled, another unheld",
+        "unheld while the driver ran",
+        "due at the take, held and unheld before the clearing",
+        "a take that recorded nothing",
+    ],
+)
+def test_a_stack_a_stack_driver_left_unplaced_is_overdue_only_after_something_new(
+    crs: list[CrEntry], events: list[EventRecord], since: str | None
+) -> None:
+    d = batch(crs)
+    due = [c.id for c in stack_due(d)]
+    early = overdue(d, events, at(since or T3, 29))
+    got = overdue(d, events, at(since or T3, 30))
+    assert early is None
+    assert (None if got is None else ([c.id for c in got[0]], got[1])) == (
+        (due, since) if since else None
+    )
+    said = [x for x in status_lines(REPO, d, events, at(T3, 30)) if x.startswith("stack not")]
+    line = (
+        f"stack not formed: {named(due)} left unplaced by the stack driver taken at "
+        f"{clock.local_hhmm(T1)}; read its hand-back"
+    )
+    assert said == ([] if since else [line])
+
+
+@pytest.mark.parametrize(
+    ("crs", "more", "since"),
+    [
+        (TWO, [], T2),
+        ([cr(1), cr(2, **STACKED), cr(3)], [], T2),
+        (TWO, [ev("hold", "CR-1", T2), ev("unhold", "CR-1", T3)], T3),
+    ],
+    ids=["both placed", "one placed back, one left", "unheld after the clearing"],
+)
+def test_a_cr_the_stack_driver_placed_then_held_and_unheld_is_overdue_again(
+    crs: list[CrEntry], more: list[EventRecord], since: str
+) -> None:
+    order = ev("stack-order", None, T2, crs=["CR-1", "CR-2"])
+    events = [back(1, T0), back(2, T1), back(3, T1), take(1, 2, 3), order, CLEARED, *more]
+    d = batch(crs)
+    got = overdue(d, events, at(since, 30))
+    due = [c.id for c in stack_due(d)]
+    assert got is not None and ([c.id for c in got[0]], got[1]) == (due, since)
+    assert not [x for x in status_lines(REPO, d, events, at(T3, 30)) if x.startswith("stack not")]
+
+
+def test_a_take_before_the_stack_fell_due_leaves_the_overdue_rule_as_it_was() -> None:
+    events = [back(1, T0), take(), back(2, T1), CLEARED]
+    got = overdue(batch([cr(1), cr(2)]), events, at(T2, 30))
+    assert got is not None and got[1] == T2
 
 
 def test_status_prints_the_overdue_line_after_the_step_in_local_time() -> None:

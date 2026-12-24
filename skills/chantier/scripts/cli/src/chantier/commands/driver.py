@@ -55,7 +55,7 @@ from chantier.rails import (
 )
 from chantier.rails_round import check_stray_round, worktree_print
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
-from chantier.stacks import start_on_for
+from chantier.stacks import stack_due, start_on_for
 from chantier.status.views import shown_title
 
 
@@ -118,7 +118,7 @@ def _take_stack(
     leases.reclaim(b, "stack", old)
     lease = leases.start(d, "stack")
     record_limits(repo, d)  # the context limits apply from this take
-    b.log("take", None, note=note, lease=lease.n)
+    b.log("take", None, note=note, lease=lease.n, crs=[x.id for x in stack_due(d)])
     block, [head, *rows] = stack_block(repo, batch, d, lease.n, note)
     watch = not_running_line(repo) if reopened else []
     assert block.lease is not None

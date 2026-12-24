@@ -28,7 +28,7 @@ from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.heads import gate_passed, same_head
-from chantier.core.no_pr import STUDY_REPORT, holds_no_place, is_study
+from chantier.core.no_pr import STUDY_REPORT, holds_no_place, in_no_chain, is_study
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord, GateWaiver
 from chantier.core.releases import is_change, merged_release
 from chantier.core.repo import Repo
@@ -41,9 +41,9 @@ from chantier.stacks import top_cr
 def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     """A release in an ordered batch with CRs open under it starts only once one branch holds all
     the work it ships: the branch of the highest CR under it holds the recorded head of every
-    other open CR it waits for. A study with a PR it waits for stands in no chain, so it must be
-    merged first. A release whose PR is merged stands on the default branch. Read only
-    (`git merge-base --is-ancestor`); the CLI changes nothing."""
+    other open CR it waits for. A study with a PR it waits for that the stack driver has not
+    placed stands in no chain, so it must be merged first. A release whose PR is merged stands on
+    the default branch. Read only (`git merge-base --is-ancestor`); the CLI changes nothing."""
     if d.mode not in {"stack", "series"} or c.kind != "release" or merged_release(c):
         return
     _check_studies_merged(d, c)
@@ -58,7 +58,7 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
     for x in sorted(d.crs, key=lambda x: x.order):
         if x.id == top.id or x.id not in c.after or x.status in ENDED or not is_change(d.crs, x):
             continue
-        if holds_no_place(x) or is_study(x):  # no PR to stack: nothing to ship, no head
+        if holds_no_place(x) or (is_study(x) and in_no_chain(x)):  # nothing to ship, no head
             continue
         if not x.head:
             raise ChantierError(
@@ -85,10 +85,11 @@ def check_release_branch(repo: Repo, d: BatchRecord, c: CrEntry) -> None:
 
 
 def _check_studies_merged(d: BatchRecord, c: CrEntry) -> None:
-    """A study with a PR the release waits for, neither ended nor handed back with none: only
-    its merge puts its work under the release."""
+    """A study with a PR the release waits for, not placed, neither ended nor handed back with
+    none: only its merge puts its work under the release."""
     for x in sorted(d.crs, key=lambda x: x.order):
-        if x.study_pr and x.id in c.after and x.status not in ENDED and not holds_no_place(x):
+        waited = x.id in c.after and x.status not in ENDED and not holds_no_place(x)
+        if x.study_pr and waited and in_no_chain(x):
             raise ChantierError(
                 f"{c.id}: {x.id} is a study with a PR, merged apart from the stack: merge it first",
                 EXIT_PRECONDITION,
