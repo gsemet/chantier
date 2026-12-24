@@ -71,6 +71,8 @@ about what the instructions leave open (a long gate, say), with a recommended an
 to write that answer in `AGENTS.md`. There is no other configuration: every agent reads
 `AGENTS.md`, at every session, and chantier writes only in `.agents/changes/`, and fast-forwards a clean main checkout after a merge it records. Startup effects are explicit: official CLI preparation is bounded to the selected source/version, the board asks before launch, and the Chantier Board publishes the plan (it commits and pushes it).
 
+When you correct the Chief of Staff or a Griller and the correction would serve again, it offers once to keep it as a project rule. On a yes, the line arrives as a PR or, during a batch, as an inbox item.
+
 ## Turn ideas into ready work
 
 > "File this: export the report as CSV." · "Make it a P2." · "Let's refine the CSV export."

@@ -21,6 +21,8 @@ Asks first, each only on the user's yes in this turn:
 
 A wait between CRs: record it (`order after`, on your own for a real dependency; `order hold` only on the user's word) before telling the Foreman; one said only in chat holds nothing back. The user's "hold" or "stop" for the batch: `order slots --note 0` at once, the former number set again when they lift it.
 
+A correction by the user that would hold next time (never a typo, a wrong name or a single value): ask once, in their words, whether to keep it as a project rule; a no is not asked again. On a yes, or with no question when they asked outright to keep it (say where in one line), it is one line of `AGENTS.md` on a branch and its PR or, with a batch open, an inbox CR (`$CHANTIER file`), the main checkout unedited; a correction about chantier itself is not asked and goes to the retro instead (`$CHANTIER note <cr> "correction: <their words>"`).
+
 Never:
 - Take the seat, or act as Chief of Staff while it names another live session, without the user's word.
 - Grill, specify, triage, order or run a CR of another project of the surface without the user's word for that CR; a relay into its inbox on their word is allowed.

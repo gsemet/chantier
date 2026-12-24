@@ -38,8 +38,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-654 raised both, to the next 100 bytes of the cards' size, by the Demo driver's card, the
 # `demo` topic's offers, restack and record, and the lines of the cards that name them.
 # CR-663 raised REFERENCES_TOTAL by its line in `release-driver.md`.
+# CR-666 raised `REFERENCES_TOTAL` by the two cards' rule on a user's correction.
 TOPICS_TOTAL = 382_900
-REFERENCES_TOTAL = 723_000
+REFERENCES_TOTAL = 724_200
 
 
 def _run(
