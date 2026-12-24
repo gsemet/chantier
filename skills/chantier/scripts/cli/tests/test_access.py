@@ -293,8 +293,14 @@ def test_claim_is_allowed_with_its_facts(
 
 # (id, the change, minutes after T0, the CR, what the refusal says)
 REFUSED = [
-    ("live-lease", _unchanged, 5, "CR-101", "CR-101 is held: lease 1 live until 00:10:00"),
-    ("lease-not-confirmed", _unchanged, 11, "CR-101", "CR-101: lease 1 not confirmed since 00:10"),
+    ("live-lease", _unchanged, 5, "CR-101", "CR-101 is held: lease 1 live until 00:10:00 UTC"),
+    (
+        "lease-not-confirmed",
+        _unchanged,
+        11,
+        "CR-101",
+        "CR-101: lease 1 not confirmed since 00:10 UTC",
+    ),
     ("no-slot", _slots(1), 0, "CR-102", "no free slot for CR-102"),
     ("dependency", _set(1, after=["CR-103"]), 0, "CR-102", "CR-102 waits for CR-103"),
     ("budget", _budget(1, 2), 0, "CR-102", "budget spent"),
@@ -333,7 +339,7 @@ def test_claim_says_what_the_epoch_needs_and_a_lapsed_lease_is_not_confirmed(
     assert len(ask("claim", "CR-102", "--epoch", 1)) == WITH_EPOCH_LINE - 1  # the current one
     assert ask("claim", "CR-102")[2] == needs and ask("claim", "CR-102", "--epoch", 7)[2] == needs
     clock.fix(clock.after(11 * 60, T0))
-    assert "not confirmed since 00:10" in ask("claim", "CR-101", "--epoch", 1)[1]
+    assert "not confirmed since 00:10 UTC" in ask("claim", "CR-101", "--epoch", 1)[1]
 
 
 def _branch(world: Path) -> str:
@@ -346,13 +352,13 @@ def _branch(world: Path) -> str:
         (_unchanged, 5, 1, "push: allowed: lease 1 of CR-101 is live; push {b} without force; "),
         (_unchanged, 5, None, "push: refused: no --lease given (lease 1 is current)"),
         (_unchanged, 5, 2, "push: refused: claim lost (lease 1 is current)"),
-        (_ended, 5, 1, "push: refused: claim lost (lease 1 is current), ended at 00:00"),
+        (_ended, 5, 1, "push: refused: claim lost (lease 1 is current), ended at 00:00 UTC"),
         (
             _unchanged,
             11,
             1,
-            "push: allowed: lease 1 of CR-101 not confirmed since 00:10, not taken again; renew "
-            "it first (lease CR-101 renew --lease 1), then push {b} without force; ",
+            "push: allowed: lease 1 of CR-101 not confirmed since 00:10 UTC, not taken again; "
+            "renew it first (lease CR-101 renew --lease 1), then push {b} without force; ",
         ),
         (_set(0, status="ready"), 5, 1, "push: refused: CR-101 is ready"),
         (_no_lease, 5, None, "push: allowed: CR-101 is working; no lease in this batch; push {b} "),

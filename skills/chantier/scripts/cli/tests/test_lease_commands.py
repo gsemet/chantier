@@ -58,14 +58,14 @@ def test_a_cr_refusal_and_the_ship_with_no_lease_name_their_commands(leased: Led
     assert f"`agents set {one} - --epoch <n>` ends it; `take {one} --reclaim ...` only on" in live
     code, _, err = chantier.bare("ship", one, "https://example.invalid/pr/1")
     assert code == EXIT_PRECONDITION and f"ship {one} needs --lease <n>" in err
-    assert f"{one}'s lease 1 is live until 00:10:00: its Driver ships it" in err
+    assert f"{one}'s lease 1 is live until 00:10:00 UTC: its Driver ships it" in err
     assert f"`agents set {one} - --epoch <n>` ends the lease and `ship` with no --lease" in err
     at(11)
     late = chantier.bare(*resume)[2]
     reclaim = f'`take {one} --reclaim --note "resume: lease not confirmed" --epoch <n>`'
     assert f"check with the host that its Driver ended, then {reclaim}" in late
     _, _, err = chantier.bare("ship", one, "https://example.invalid/pr/1")
-    assert f"{one}'s lease 1 not confirmed since 00:10 (1 min ago)" in err
+    assert f"{one}'s lease 1 not confirmed since 00:10 UTC (1 min ago)" in err
     assert f"{reclaim} starts a new Driver, which ships it" in err
     at(5)
     assert chantier.bare("agents", "set", one, "-", "--epoch", 1)[0] == 0
@@ -169,7 +169,7 @@ def test_the_stacks_number_on_a_drivers_command_and_any_other_number(stacked: St
     assert code == EXIT_PRECONDITION and stop in err, err
     assert cli.bare("access", "push", one, "--lease", 1)[1][-1] == (
         f"push: refused: lease 1 is the stack's; it was also {one}'s lease, ended at "
-        f"{T0[11:16]}: stop if it was yours"
+        f"{T0[11:16]} UTC: stop if it was yours"
     )
 
 

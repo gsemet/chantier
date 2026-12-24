@@ -230,7 +230,7 @@ def dry_environment(tmp: Path):
         launcher.chmod(0o755)
     (bin_dir / "recorder.py").write_bytes(RECORDER.encode("utf-8"))
     for name in ("VIRTUAL_ENV", "SHELF_DATA", "CHANTIER_ROOT", "CHANTIER_BATCH", "CHANTIER_PLUGIN_ROOT",
-                 "COPILOT_AGENT_SESSION_ID"):
+                 "COPILOT_AGENT_SESSION_ID", "T3CODE_THREAD_ID"):  # `foreman set` records it on T3 Code
         os.environ.pop(name, None)
     os.environ.update({
         "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", ""),

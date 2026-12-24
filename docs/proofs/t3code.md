@@ -529,7 +529,14 @@ Untested. Chantier ships no compaction hook for T3 Code; manual "chantier reload
 
 ## write-guard
 
-Untested. Chantier ships no PreToolUse write-guard hook for T3 Code.
+Untested: one refusal reported on an older plugin is no proof of the whole row.
+
+- Seen on 2026-12-19 on a Mac, plugin 0.15.0, as reported by the session of a trial run (the Griller
+  did not see it): a Coder was refused with the guard's own text, `refused: <path> is outside the
+  folders this agent may write in (…); write there`, on the paths of the Board's Windows machine.
+- Read from `hooks/register.tsx` only, not seen run: the guard is the plugin's mod and hooks
+  `agent.spawn`, so it covers a worker started with `Agent`, not a `delegate_task` child, which is a
+  thread of its own.
 
 ## griller-in-worktree
 

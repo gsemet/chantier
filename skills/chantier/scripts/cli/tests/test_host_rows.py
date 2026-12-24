@@ -194,6 +194,16 @@ def test_the_t3code_turn_never_ends_on_a_background_wait_and_its_proof_says_what
     assert all(w in story for w in (*told, "while its parent is still in", "t3_background_wait"))
 
 
+def test_the_t3code_write_guard_rows_say_where_the_guard_runs() -> None:
+    rows = {r.capability: r for r in load_rows("t3code")}
+    guard = " ".join(rows["write-guard"].means)
+    refusal = "is outside the folders this agent may write in"
+    assert f"`refused: <path> {refusal} (...); write there`" in guard
+    assert "`delegate_task` child" in guard and rows["write-guard"].mark == "untested"
+    both = f"{guard} {' '.join(rows['driver-start-folder'].means)}"
+    assert not re.search(r"\bno\b[^.:]*\bhook\b", both, re.I), both
+
+
 def test_the_t3code_driver_starts_by_delegate_task_and_its_worker_by_agent() -> None:
     """A worker is never a full thread on T3 Code but for another provider's model (CR-575)."""
     rows = {r.capability: r for r in load_rows("t3code")}

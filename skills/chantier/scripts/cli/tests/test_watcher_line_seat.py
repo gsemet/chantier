@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import FROM_AGENTS_MD, host, open_batch, prepared, record, write_seat
+from batch_helpers import FROM_AGENTS_MD, events, host, open_batch, prepared, record, write_seat
 from conftest import Chantier
 from watch_fakes import FakeBoard, served, serving
 
+from chantier.core.errors import EXIT_CONFLICT
+from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
 from chantier.forge import autostart, feed, journal
 from chantier.forge.watch import END, SEAT, Watch
@@ -161,6 +163,49 @@ def test_foreman_transcript_records_the_session_s_own_id_whole(
     got = [w.poll(0.0), w.poll(600.0)]
     w.close()
     assert SEAT not in got and END not in got
+
+
+NOT_OWN = "recorded this session's own thread id ($T3CODE_THREAD_ID), not s-typed"
+# (case, host, this session's own id, the value given to `foreman set`, the value recorded)
+SETS = [
+    ("the-same", "t3code", f"mcp:{UUID}", f"mcp:{UUID}", f"mcp:{UUID}"),
+    ("another", "t3code", f"mcp:{UUID}", "s-typed", f"mcp:{UUID}"),
+    ("no-own-id", "t3code", "", "s-typed", "s-typed"),
+    ("under-a-board", "t3code", f"mcp:{UUID}", "s-typed", "s-typed"),  # a profile's command
+    ("claude", "claude", UUID, "s-typed", "s-typed"),
+    ("copilot", "copilot", UUID, "s-typed", "s-typed"),
+    ("no-host", None, None, "s-typed", "s-typed"),
+]
+
+
+def _foremen(repo: Path) -> list[str]:
+    """The sessions of the batch's `foreman` events."""
+    return [e["session"] for e in events(repo) if e["kind"] == "foreman"]
+
+
+@pytest.mark.parametrize("case", SETS, ids=[c[0] for c in SETS])
+def test_foreman_set_records_the_t3code_thread_id(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: tuple[str | None, ...]
+) -> None:
+    name, hosted, own, given, recorded = case
+    open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)
+    for var in ("CHANTIER_HOST", "CLAUDE_CODE_ENTRYPOINT", *OWN_VARS.values()):
+        monkeypatch.delenv(var, raising=False)
+    if hosted is not None and own is not None:
+        monkeypatch.setenv("CHANTIER_HOST", hosted)
+        monkeypatch.setenv(OWN_VARS[hosted], own)
+    if name == "under-a-board":
+        monkeypatch.setenv(VIA_SERVER, "1")
+    code, out, err = chantier("foreman", "set", given, "--epoch", 2)
+    assert code == EXIT_CONFLICT and not out, err
+    assert record(repo)["foreman"] is None and not _foremen(repo)
+    code, out, err = chantier("foreman", "set", given, "--epoch", 1)
+    assert code == 0, err
+    said = [] if recorded == given else [NOT_OWN]
+    assert out[: len(said) + 1] == [f"foreman {recorded} epoch 1", *said]
+    assert out[len(said) + 1].startswith("next: ")
+    assert record(repo)["foreman"] == recorded
+    assert _foremen(repo) == [recorded]
 
 
 def test_a_record_that_holds_the_bare_id_is_left_as_it_is(

@@ -6,7 +6,8 @@ sets the expiry ahead, 45 minutes by default and 90 at most), or a long gate of 
 waits in the queue. Else it is **not confirmed**
 (it expired: its holder may only be waiting for its worker, and can still renew it as long as
 nobody took the unit again) or **ended**. In the code an expired lease is `not confirmed`, the
-words every text uses. Every time in a text is UTC. Every "now" goes through `core/clock.py`."""
+words every text uses. Every time in a text is UTC and says so. Every "now" goes through
+`core/clock.py`."""
 
 from __future__ import annotations
 
@@ -59,11 +60,11 @@ def minute_seconds() -> float:
 
 
 def hms(ts: str) -> str:
-    return ts[11:19]
+    return f"{ts[11:19]} UTC"
 
 
 def hm(ts: str) -> str:
-    return ts[11:16]
+    return f"{ts[11:16]} UTC"
 
 
 def minutes_ago(ts: str) -> int:
