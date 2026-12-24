@@ -54,6 +54,9 @@ def _no_ask(
     """(why, the facts) of a CR that gets no ask."""
     if no_pr.recorded_study(c):
         return "a study", [f"no ask: {no_pr.study_way_out(c)}"]
+    if c.handover is not None:
+        why = f"{c.id} is handed over to the user: only their `order return {c.id}` gives it back"
+        return "handover", [f"no ask: {why}"]
     if c.status == "blocked":
         notes = [e for e in events if e.cr == c.id and e.kind == "handback" and e.result != "ready"]
         why = (

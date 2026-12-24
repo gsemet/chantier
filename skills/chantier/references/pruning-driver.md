@@ -40,6 +40,7 @@ Add the obvious tests for surviving mutants: each new test kills the mutant it w
 ## Delivery
 
 - Your PR sits on the default branch unless a stack driver places your CR: then `note rebase: stacked on <cr below>` applies, as `help retake-stack` says.
+- On a `pause handover:` message (the user takes your CR), `$CHANTIER help cr-handover-driver`.
 - You may split a lot between several parallel Coders delivering orthogonal test changes (no shared file). A lot is one `round`, whatever the number of its Coders.
 - The campaign's runs are yours, as host background tasks polled within your turn (`help ci`, `host end-turn-background`), with your lease held (`lease hold`, `help lease`); a Coder never runs a full campaign. Edit no file of a scope's code or tests while a run of that scope works; the before and after measures use the same scope and the same command.
 - Each lot is pushed, waits for its CI, and is proved by a Verifier at its exit before the next lot builds on it. Between lots the Verifier runs the project's check and the marker check and reads the threshold from the run's raw report, which you keep in the work folder; at the final head it runs the scope's measure itself. Your evidence plan names these claims. A `NOT VERIFIED` lot is a new round.

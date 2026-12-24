@@ -10,6 +10,7 @@ from chantier.commands.crs import short_head
 from chantier.commands.facts import _place_base
 from chantier.commands.forge_base import is_stacked
 from chantier.commands.stack_rows import branch_ref
+from chantier.core import handover as handed
 from chantier.core.batch import read_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git, is_ancestor, run
@@ -167,9 +168,9 @@ def rebase_messages(repo: Repo, d: BatchRecord, crs: list[str]) -> list[str]:
     """After `stack <crs>`: the ready-made note for each named `working` CR whose worktree's head
     lacks the recorded head of the CR now below it (`off_chain`, on the record just written),
     for the steering session to send to its Driver. Sends and records nothing."""
-    out = []
+    out, waiting = [], handed.waiting(d)
     for cr in crs:
-        c = next((x for x in d.crs if x.id == normalize_cr(cr)), None)
+        c = next((x for x in d.crs if x.id == normalize_cr(cr) and x.id not in waiting), None)
         off = off_chain(repo, d, c) if c is not None else None
         if c is not None and off is not None and off.case == "lacks":
             out.append(

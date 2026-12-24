@@ -71,6 +71,13 @@ def _apart_line(
     return f"{head}: {tail}"
 
 
+def stop_driver(c: CrEntry) -> list[str]:
+    """A handed-over CR that ends keeps its Driver's agent: the steering session stops it."""
+    if c.handover is None or not c.agent:
+        return []
+    return [f"stop its Driver if it still runs ({c.agent}), then `agents set {c.id} - --epoch <n>`"]
+
+
 def drop(w: Word) -> list[str]:
     """`order drop <cr> --note <folder>`: the CR leaves the batch for `6-trash`, the backlog
     (`2-backlog/P<n>`) or the next batch (`3-ready`), its work kept; a live CR only records where,
@@ -98,6 +105,7 @@ def drop(w: Word) -> list[str]:
             *out,
             *told,
         ]
+    out += stop_driver(c)
     lost = leave_batch(b, c)
     b.touch(c, status="cancelled")
     w.ended = True  # `end_of_batch` pauses the batch, or says what keeps it open

@@ -168,7 +168,8 @@ def tasks_height(models: list[Model]) -> int:
     rows = [r for m in models for _, r in m.rows()]
     working = sum(1 for r in rows if r.get("state") == "working")
     blocked = sum(1 for r in rows if r.get("state") == "blocked")
-    return 2 * working + blocked or 1
+    handed = sum(1 for r in rows if r.get("state") == "handover")
+    return 2 * working + blocked + handed or 1
 
 
 def footer(models: Model | list[Model], view: View | None = None) -> Any:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from chantier.core import handover as handed
 from chantier.core.batch import Batch
 from chantier.core.ended import ENDED
 from chantier.core.no_pr import is_study
@@ -112,15 +113,17 @@ def route(b: Batch, r: CrEntry, marked_: list[CrEntry], why: str) -> list[str]:
     if not marked_:
         return []
     d = b.record
+    waiting = handed.waiting(d)  # the user has them: their notes wait for the return
     drafts = [
         f"turn the PR of {c.id} back to draft first: {c.pr}"
         for c in marked_
         if c.pr and c.pr_draft is not True
     ]
     ids = ", ".join(c.id for c in marked_)
+    free = [c for c in marked_ if c.id not in waiting]
     if d.mode == "stack":
-        steps = _stack_route(d, r, marked_, why)
+        steps = _stack_route(d, r, free, why)
     else:
         prefix = "series, bottom up: " if d.mode == "series" else ""
-        steps = _series_route(r, marked_, why, prefix)
+        steps = _series_route(r, free, why, prefix)
     return [f"{ids} carry {r.id}'s changes: do not merge them until it is out", *drafts, *steps]

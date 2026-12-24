@@ -24,6 +24,8 @@ class Word:
     follow_up: str | None = None
     order_id: str = ""
     stopped: list[str] | None = None  # `order merged`: the line of a gate stopped before the locks
+    unreachable: bool = False  # `order handover --unreachable`
+    pending: bool = False  # set by the handler: the order waits for `order done`
     ended: bool = False  # set by the handler: this order ended the batch's last CR
     unchanged: bool = False  # set by the handler: nothing to change, so no order is recorded
     add: str = ""  # `order after --add`: the refs to add

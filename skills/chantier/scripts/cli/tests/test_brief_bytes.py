@@ -56,6 +56,8 @@ CR-668 raised the specification writer's by the sentence on the ids of the point
 CR-671 raised the Pruning Driver's by the line on its PR once a stack driver places its CR.
 CR-676 replaced the study Driver's figure by the Researcher's, and raised the study reviewer's by
 its hyper critical card.
+CR-678 raised the CR Driver's and the Pruning Driver's by the line on `pause handover:` and the
+`message-paused-driver` row their briefs name.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -73,11 +75,11 @@ FLOOR_BYTES = 1200
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 8_200,
+    "cr-driver": 8_300,
     "release-driver": 8_000,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
-    "pruning-driver": 11_100,
+    "pruning-driver": 11_300,
     "coder": 4_400,
     "conflict-resolver": 4_200,
     "debugger": 4_000,

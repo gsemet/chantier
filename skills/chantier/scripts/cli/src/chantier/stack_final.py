@@ -26,7 +26,7 @@ from chantier.stack_words import (
     is_final,
 )
 from chantier.stacks import chain, forming, needed
-from chantier.status.release_due import done_releases, marked_restacks, moved_restacks, restacks
+from chantier.status.release_due import done_restacks, marked_restacks, moved_restacks, restacks
 from chantier.status.words import parked_reason, takeable, unheld, waits, waits_on
 
 NOT_DUE = "delivery final, not due"
@@ -42,7 +42,7 @@ def _restacks_owed(d: BatchRecord, events: list[EventRecord]) -> bool:
     owed, _ = restacks(d, events)
     ranks = [c.id for c in ranked(d.crs)]
     return bool(
-        owed or moved_restacks(d, events) or marked_restacks(d, ranks) or done_releases(d, events)
+        owed or moved_restacks(d, events) or marked_restacks(d, ranks) or done_restacks(d, events)
     )
 
 
@@ -68,7 +68,7 @@ def comes_back(c: CrEntry, cleared: set[str]) -> bool:
     """A blocked CR that comes back with nobody's word: a `waits:` reason or an open pipeline wait,
     an `unheld:` CR to take back, a parked CR whose wait is cleared, or a cleared CR of any ground
     (`words.takeable`: `cleared` holds their ids)."""
-    if c.status != "blocked" or is_held(c):
+    if c.status != "blocked" or is_held(c) or c.handover is not None:
         return False
     pipeline = any(w["type"] == "pipeline" for w in open_counted(c))
     parked = parked_reason(c) and not open_counted(c)
@@ -182,7 +182,8 @@ def _after(d: BatchRecord, part: list[CrEntry]) -> list[tuple[str, list[CrEntry]
 def _not_ready(d: BatchRecord, c: CrEntry) -> str:
     """Why a CR of the chain is not ready, from the record."""
     if c.status == "blocked":
-        return f"blocked: {' '.join((c.blocked_reason or 'no reason recorded').split())[:80]}"
+        said = f"blocked: {' '.join((c.blocked_reason or 'no reason recorded').split())[:80]}"
+        return f"with the user (order {c.handover.order})" if c.handover else said
     if c.status == "working":
         return "still working"
     if why := waits(d, c):

@@ -129,6 +129,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
 
+## message-paused-driver
+
+Mark: untested
+
+No trial recorded on this host; a message from the user's session to a Driver was never tried.
+
 ## message-chief
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

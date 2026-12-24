@@ -289,6 +289,11 @@ brief's session title and the model and effort of `brief issue-griller`'s start 
 
 Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")`.
 
+## message-paused-driver
+
+Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")` from
+the user's session, a thread that did not start the Driver, and the Driver's answer the same way.
+
 ## message-chief
 
 Untested. Intended path: `t3_thread_send(threadId=<chiefThreadId>, message=..., mode="auto")`.

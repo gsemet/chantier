@@ -31,7 +31,7 @@ from chantier.commands.park import unpark
 from chantier.commands.permissions import project_remote
 from chantier.commands.take_checks import check_take_all
 from chantier.commands.waits import add_to_cr
-from chantier.core import leases, surface_slots, surface_words
+from chantier.core import handover, leases, surface_slots, surface_words
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
@@ -247,6 +247,7 @@ def round_(args: argparse.Namespace) -> list[str]:
     with changes_lock(repo), RenderedBatch(repo, batch, actor="driver") as b:
         c = b.cr(args.cr)
         refuse_recorded_study(c)
+        handover.refuse(c)
         if c.status not in LIVE:
             raise ChantierError(f"{args.cr} is {c.status}: no Driver to run a round")
         leases.claim(b, c.id, args.lease, what=f"round {c.id}", required=True)
@@ -305,6 +306,7 @@ def _handback_locked(
         changes_lock(repo),
         RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b,
     ):
+        handover.refuse(b.cr(args.cr))
         c = live_cr(b, args.cr, args.result)
         _check_not_held(c)
         if args.result == "ready" and not getattr(args, "no_pr", False):

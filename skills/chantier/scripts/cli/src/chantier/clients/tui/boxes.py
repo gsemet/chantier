@@ -18,7 +18,7 @@ from chantier.clients.tui.parts import (
 from chantier.clients.tui.times import lease_left
 from chantier.clients.tui.view import View
 
-STATE_W = 7
+STATE_W = 8
 
 
 def project_lines(models: list[Model]) -> int:
@@ -83,9 +83,9 @@ def _row_holds(text: str, m: Model, project: str, r: dict[str, Any]) -> bool:
 
 
 def tasks(models: Model | list[Model], view: View | None = None, rows: int | None = None) -> Any:
-    """The working CRs with their lease time left, then the blocked ones with their reason; only
-    those the filter keeps, `rows` lines of them from the view's offset (all when None). The CRs
-    to review are in Ready."""
+    """The working CRs with their lease time left, then the blocked ones with their reason, then
+    the handed-over ones; only those the filter keeps, `rows` lines of them from the view's offset
+    (all when None). The CRs to review are in Ready."""
     models, view = models_of(models), view or View()
     t = table(("State", STATE_W), ("Task", None))
     every = [(m, p, r) for m in models for p, r in m.rows()]
@@ -100,6 +100,10 @@ def tasks(models: Model | list[Model], view: View | None = None, rows: int | Non
                 (coloured("blocked", "blocked"), f"{cr_cell(m, r)}  {r.get('title') or ''}")
             )
             lines.append(("", str(r.get("blocked") or "blocked")))
+    for m, _, r in kept:
+        if r.get("state") == "handover":
+            named = f"{cr_cell(m, r)}  {r.get('title') or ''}"
+            lines.append((coloured("handover", "waits"), named))
     if not every:
         lines.append(("", "no running batch"))
     elif view.text and not lines:

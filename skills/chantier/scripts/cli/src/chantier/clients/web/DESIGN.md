@@ -953,6 +953,19 @@ mode switch follows the window's 760px):
   the batch Kanban's `3-done` column with the merged CRs, after them (it has no `merged_at`), under
   the subtitle "merged or done, last merged first" (`batch.kanban_done_sub`).
 
+## A handed-over CR
+
+- A CR the user took over (`order handover`) shows the state `handover` (`state.handover`, the same
+  word in French) on its card, its row and its graph node until `order return`, with a ring-and-person
+  icon. It has no colour of its own and takes the waits one (amber), tint included, and on Home's
+  meter the same, counted apart (`home.handover`).
+- It is not a blocked CR: it is in no blocked count, in no "waiting for you" figure and has no
+  Notifications entry. Triage draws it among the batch's CRs in progress, and the graph in the In
+  progress band.
+- Once given back (`order return`, `returned: order O-n`) the CR shows `blocked`, but it is the
+  steering session's to take: with no open wait it is not in Home's "waiting for you" figure and
+  has no `blocked` Notifications entry.
+
 ## Waits on a card
 
 A CR with an open wait (a row's or an item's `open_waits`: answer, approval, pipeline, merge) shows

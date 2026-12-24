@@ -7,6 +7,7 @@ from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted
 from chantier.rails import is_held
+from chantier.status import handover_words
 from chantier.status.words import (
     forge_word,
     no_start,
@@ -18,8 +19,11 @@ from chantier.status.words import (
 )
 
 
-def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:
-    """A CR parked, held or unheld: what it is doing now and what comes next; None for any other."""
+def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:  # noqa: PLR0911
+    """A CR handed over, returned, parked, held or unheld: what it is doing now and what comes
+    next; None for any other."""
+    if c.handover is not None:
+        return (handover_words.NOW, handover_words.NEXT)
     if parked_reason(c):
         if open_counted(c):
             return (
@@ -30,16 +34,18 @@ def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:
             "Parked: its wait is cleared.",
             "The Foreman takes it back, before any queued CR.",
         )
-    if c.status == "queued" and is_held(c):
+    if c.status in {"queued", "blocked"} and is_held(c):
+        where = " and the stack" if d.mode == "stack" else ""
+        out = "queued, out of the order" if c.status == "queued" else f"out of the slots{where}"
         return (
-            f"Held by the user (order {c.held}): queued, out of the order.",
+            f"Held by the user (order {c.held}): {out}.",
             "The user's `order unhold`, through the Chief of Staff.",
         )
-    if c.status == "blocked" and is_held(c):
-        where = " and the stack" if d.mode == "stack" else ""
+    if handover_words.returned(c):
         return (
-            f"Held by the user (order {c.held}): out of the slots{where}.",
-            "The user's `order unhold`, through the Chief of Staff.",
+            f"Returned by the user ({(c.blocked_reason or '').removeprefix('returned: ')}): to "
+            "take back.",
+            "The steering session takes it with a new Driver, before any queued CR.",
         )
     if unheld(c):
         return (

@@ -155,8 +155,8 @@ button.tag {
   --c: var(--state-local);
 }
 
-.si.waits,
-.sb.waits {
+.si:is(.waits, .handover),
+.sb:is(.waits, .handover) {
   --c: var(--state-waits);
 }
 
@@ -197,7 +197,7 @@ button.tag {
   background: var(--state-local-tint);
 }
 
-.tag.st.waits {
+.tag.st:is(.waits, .handover) {
   background: var(--state-waits-tint);
 }
 
@@ -261,7 +261,7 @@ button.tag {
   background: var(--state-local-tint);
 }
 
-.sb.waits {
+.sb:is(.waits, .handover) {
   background: var(--state-waits-tint);
 }
 

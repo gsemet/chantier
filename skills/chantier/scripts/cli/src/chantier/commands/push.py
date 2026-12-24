@@ -12,7 +12,7 @@ from pathlib import Path
 from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, short_head
 from chantier.commands.driver_notes import record_own_phase
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.errors import EXIT_CONFLICT, EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
 from chantier.core.no_pr import refuse_study
@@ -28,6 +28,9 @@ def push(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
     refuse_study(c)
+    if args.unit == "stack":
+        handover.refuse_stack_push(d, c)
+    handover.refuse(c)
     what = f"push {c.id}"
     unit = _unit(d, c, args.unit)
     _refuse_branch(repo, c)

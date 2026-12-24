@@ -8,8 +8,9 @@ import argparse
 from chantier.board import running
 from chantier.board.projects import project_name
 from chantier.commands.take_checks import check_take_all
-from chantier.core import lease_stack, leases
+from chantier.core import handover, lease_stack, leases
 from chantier.core.batch import find_cr_batch, read_batch
+from chantier.core.clock import hm
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry, Lease
@@ -146,8 +147,9 @@ def _push_lines(
     if isinstance(found, str):
         return [f"push: refused: {found}"]
     c = found[1]
-    if c.status != "working":
-        return [f"push: refused: {c.id} is {c.status}"]
+    if c.handover or c.status != "working":
+        why = handover.refusal_text(c) if c.handover else f"{c.id} is {c.status}"
+        return [f"push: refused: {why}"]
     lease = c.lease
     if lease is None:
         return [
@@ -160,7 +162,7 @@ def _push_lines(
     if leases.liveness(repo, c.id, lease).state == leases.LIVE:
         return [f"push: allowed: lease {lease.n} of {c.id} is live; {push}"]
     return [
-        f"push: allowed: lease {lease.n} of {c.id} not confirmed since {leases.hm(lease.expires)}, "
+        f"push: allowed: lease {lease.n} of {c.id} not confirmed since {hm(lease.expires)}, "
         f"not taken again; renew it first (lease {c.id} renew --lease {lease.n}), then {push}"
     ]
 
@@ -170,7 +172,7 @@ def _lease_lost(d: BatchRecord, c: CrEntry, lease: Lease, given: int | None) -> 
     if given is None:
         return f"no --lease given (lease {lease.n} is current)"
     if given != lease.n or lease.ended:
-        ended = f", ended at {leases.hm(lease.ended)}" if lease.ended else ""
+        ended = f", ended at {hm(lease.ended)}" if lease.ended else ""
         if lease_stack.stacks_number(d, c.id, given):  # no claim of the CR's is lost
             stacks = f"lease {given} is the stack's"
             if lease.ended and given == lease.n:  # also the CR's own: its old Driver stops

@@ -12,7 +12,7 @@ from typing import Any
 from chantier.commands.crs import Across, across_of, carried_pass
 from chantier.core import no_pr
 from chantier.core.ended import DONE
-from chantier.core.heads import gate_passed, same_head
+from chantier.core.heads import after_return, gate_passed, same_head
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import gate_state
@@ -145,7 +145,7 @@ def gate_view(
         g.update(state="carried", head=found.origin[:7])
         g.update(owed_across=list(found.across.crs), across_unread=found.across.unread or None)
         g["owes_run"] = bool(found.across) and owes_run(d, c)
-    elif c.head and any(e.kind == "gate" and same_head(e.head, c.head) for e in mine):
+    elif c.head and any(e.kind == "gate" and same_head(e.head, c.head) for e in after_return(mine)):
         g.update(state="failed", head=c.head[:7])
     g["text"] = gate_text(g)
     return g

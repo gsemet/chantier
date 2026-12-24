@@ -260,7 +260,10 @@ def do_not_merge(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
 
 def state_word(d: BatchRecord, c: CrEntry, repo: Repo) -> str:
     """The state as a person reads it: the CR's status, a ready CR by its word (a CR handed back
-    with no PR followed by `NOT VERIFIED` or `no verdict` when that is so)."""
+    with no PR followed by `NOT VERIFIED` or `no verdict` when that is so; `handover` while the
+    user has it)."""
+    if c.handover is not None:
+        return "handover"
     if no_pr.findings_ready(c):
         return no_pr.findings_words(c)
     return ready_word(d, c, repo) or c.status

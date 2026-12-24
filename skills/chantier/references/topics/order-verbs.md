@@ -6,6 +6,8 @@ Orders are the user's word. Each is one `$CHANTIER order`, applied to the state 
 - `order drop <cr> --note trash|ready|P1..P4`: where it goes, with its work; never the inbox; a release or fix CR too (`help order-drop`)
 - `order abandon <release-cr> --note "<the user's words>"`: on the user's explicit word, a release that did what cannot be undone ends as abandoned, in the batch; refused while it works (`help order-drop`)
 - `order note <cr> --note "<one line: a change, an answer, a priority>"`
+- `order handover <cr> [--note "<why>"]`: on the user's word only, they take a `working` or `blocked` CR from its Driver to work on it; print them the block to paste in their session. `--unreachable` marks a Driver that cannot answer (`help cr-handover`)
+- `order return <cr>`: on their word, they give it back, proofs all owed again
 
 - `order merged <cr>`: the user merged its PR, to `3-done`; on a CR already merged nothing is recorded and there is no line to send
 - `order accept <cr> --note "<the user's words>"`: a CR handed back `findings ready` (no PR) ends done, to `3-done`, after the user saw its verdict and warnings (`help no-pr-accept`); `order merged` and `order accept` each refuse the other's CR

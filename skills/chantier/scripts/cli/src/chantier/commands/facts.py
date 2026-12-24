@@ -31,6 +31,7 @@ from chantier.rails import ENDED
 from chantier.roles_data import load_roles
 from chantier.stack_words import state_word
 from chantier.stacks import stack_base, start_base
+from chantier.status import handover_words
 from chantier.status.views import shown_title
 
 
@@ -182,6 +183,7 @@ def _cr_facts_head(
         f"rounds: {c.round} of {round_limit(d, c)}",
     ]
     lines += _status_lines(d, c)
+    lines += handover_words.handoff_lines(c, cr_events(repo, batch, c.id))
     if wait_text := wait_view.wait_line(repo, d, c):
         lines.append(wait_text)
     if c.kind != "release" and no_pr.opens_pr(c):
@@ -215,7 +217,7 @@ def _external_lines(repo: Repo, c: CrEntry) -> list[str]:
 def _status_lines(d: BatchRecord, c: CrEntry) -> list[str]:
     """What sets the CR apart: blocked, release grant, dependencies, fix, drafts, orders, notes."""
     lines = []
-    if c.status == "blocked":
+    if c.status == "blocked" and c.handover is None:
         lines.append(f"blocked: {c.blocked_reason}")
     if c.no_pr is not None:  # handed back with no PR: what its hand-back saw
         lines.append(f"no PR ({c.status}): {no_pr.summary(c)}")

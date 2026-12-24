@@ -805,6 +805,26 @@
       ],
       "trigger": "a wake, a note, a watcher line"
     },
+    "cr-handover": {
+      "readings": [
+        "topics/cr-handover.md"
+      ],
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "trigger": "a CR the user takes from its Driver, or gives back"
+    },
+    "cr-handover-driver": {
+      "readings": [
+        "topics/cr-handover-driver.md"
+      ],
+      "roles": [
+        "cr-driver",
+        "pruning-driver"
+      ],
+      "trigger": "a `pause handover:` note"
+    },
     "handover": {
       "readings": [
         "topics/handover.md"

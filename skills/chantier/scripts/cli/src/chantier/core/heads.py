@@ -13,11 +13,18 @@ def same_head(recorded: str | None, head: str | None) -> bool:
     return recorded == head or head.startswith(recorded) or recorded.startswith(head)
 
 
+def after_return(events: list[EventRecord]) -> list[EventRecord]:
+    """Without what each CR did before its last `order return`: no long gate pass, verdict or
+    review carries over a return."""
+    last = {e.cr: i for i, e in enumerate(events) if e.kind == "return"}
+    return [e for i, e in enumerate(events) if i >= last.get(e.cr, 0)] if last else events
+
+
 def gate_passed(events: list[EventRecord], head: str | None) -> bool:
     """A long gate passed at a head: the last `gate` invocation at that head passed every command
     it was given. The events of one invocation share a `run`; it stops at its first failure, so
     its last event says. An event with no `run` (an older record) is an invocation by itself."""
-    here = [e for e in events if e.kind == "gate" and same_head(e.head, head)]
+    here = [e for e in after_return(events) if e.kind == "gate" and same_head(e.head, head)]
     if not here:
         return False
     run = here[-1].run

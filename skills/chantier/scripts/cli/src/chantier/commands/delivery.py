@@ -25,7 +25,7 @@ from chantier.commands.forge_base import read_state
 from chantier.commands.leases import refuse_hold
 from chantier.commands.merge_check import refuse_merge_commit
 from chantier.commands.release_rail import cleared_marks, refuse_held_draft, refuse_wrong_side
-from chantier.core import leases, no_pr
+from chantier.core import handover, leases, no_pr
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import read_text
@@ -66,6 +66,7 @@ def verdict(args: argparse.Namespace) -> list[str]:
         batch, d, c = batch_cr(repo, args.cr, args.batch)
     except ChantierError as e:
         raise ChantierError(str(e), EXIT_PRECONDITION) from e
+    handover.refuse(c)
     wt = cr_worktree(c)
     if git("status", "--porcelain", "--untracked-files=normal", cwd=wt):
         raise ChantierError(
@@ -185,14 +186,14 @@ def _archive_seen(repo: Repo, c: CrEntry, wt: Path, head: str) -> tuple[bool | N
 
 
 def ship(args: argparse.Namespace) -> list[str]:
-    """Record the PR the Driver pushed at the worktree's head and say what is off (uncommitted
-    change, head not pushed, no long gate). Refuse, recording nothing: an out-of-draft PR on the
-    default branch carrying another CR's commits (draft it first); a head that lacks the recorded
-    head of the CR below (`chain_check.py`), holds its own merge commit (`merge_check.py`) or a
-    left or abandoned release's changes (`release_rail.py`). No flag skips any."""
+    """Record the PR the Driver pushed at the worktree's head and say what is off. Refuse,
+    recording nothing, no flag skipping any: an out-of-draft PR on the default branch carrying
+    another CR's commits (draft it first); a head lacking the recorded head of the CR below
+    (`chain_check.py`), with a merge commit (`merge_check.py`) or a left release's changes."""
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
     no_pr.refuse_study(c)
+    handover.refuse(c)
     what = f"ship {c.id}"
     refuse_hold(c.id, what, args.lease, args.hold)
     leases.require(repo, d, c.id, args.lease, what, ended_ok=True)

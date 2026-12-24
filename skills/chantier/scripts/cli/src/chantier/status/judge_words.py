@@ -9,7 +9,7 @@ from pathlib import Path
 
 from chantier.commands.crs import CarriedPass, carried_pass
 from chantier.core import no_pr
-from chantier.core.heads import gate_passed, same_head
+from chantier.core.heads import after_return, gate_passed, same_head
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted, what
@@ -61,7 +61,7 @@ def _local_result(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventReco
         return "passed"
     if found := carried_pass(mine, c.head, handed[-1] if handed else None):
         return _carried_result(d, c, found)
-    if any(e.kind == "gate" and same_head(e.head, c.head) for e in mine):
+    if any(e.kind == "gate" and same_head(e.head, c.head) for e in after_return(mine)):
         return "failed"
     if c.status == "ready" and handed and handed[-1].no_gate is not None:
         return "not run (handed back --no-gate)" if owes_local_run(repo, d, c, events) else None

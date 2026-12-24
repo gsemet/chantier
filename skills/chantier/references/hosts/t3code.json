@@ -342,6 +342,21 @@
       "mark": "proved"
     },
     {
+      "capability": "message-paused-driver",
+      "name": "Message a paused Driver from the user's session",
+      "roles": [
+        "cr-driver",
+        "pruning-driver"
+      ],
+      "means": [
+        "`t3_thread_send` with `mode: \"auto\"` to the Driver's thread (its `childThreadId`; `t3_thread_list` shows it by its title).",
+        "On another linked environment, pass the thread's `environmentId` too.",
+        "Start the message `[handover→driver <cr>]` and name your own thread (`$T3CODE_THREAD_ID`).",
+        "The Driver answers there, `[driver <cr>→handover]`, the same way."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "message-chief",
       "name": "Message the Chief of Staff",
       "roles": [

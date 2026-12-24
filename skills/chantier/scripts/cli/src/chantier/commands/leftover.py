@@ -93,6 +93,8 @@ def way_back(d: BatchRecord, c: CrEntry) -> str:
         return f"{c.id} is parked ({shown}): its wait cleared ({clear}), then {take}"
     if is_held(c):
         return f"{c.id} is held (order {c.held}): the user's `order unhold {c.id}`"
+    if c.handover is not None:
+        return f"{c.id} is with the user (order {c.handover.order}): their `order return {c.id}`"
     if c.status == "blocked":
         why = c.blocked_reason or "no reason recorded"
         return f'{c.id} is blocked ({why}): take it back (`take {c.id} --note "<why>" --epoch <n>`)'

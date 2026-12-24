@@ -62,6 +62,8 @@ The orders of Foreman mode that act on the batch itself work the same: drop a CR
 "I merged #42", more rounds, slots or budget, and a hold ("Hold" sets the slots to 0, "Resume"
 gives a number back), and holding one CR, live or queued, out of the order (`order hold`, then `order unhold`). `order qa` does not, as above.
 
+You can also take one CR from its Driver and work on it yourself: "I take CR-105 from here" is `order handover`, "Give CR-105 back" is `order return`. The Chief of Staff pauses the Driver, you work from the printed block in your own session, and a new Driver takes the CR back and proves everything again. It runs on your word only.
+
 ## When the batch is paused, and when you close it
 
 When every CR has ended (merged, done, cancelled or abandoned), the CLI removes the merged and done CRs' worktrees and

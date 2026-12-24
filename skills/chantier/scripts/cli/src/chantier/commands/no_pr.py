@@ -15,7 +15,7 @@ from chantier.core.batch import Batch
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import default_branch, git, is_ancestor
-from chantier.core.heads import same_head
+from chantier.core.heads import after_return, same_head
 from chantier.core.no_pr_record import NoPr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
@@ -136,7 +136,7 @@ def _verdict(events: list[EventRecord], head: str) -> tuple[str, str | None]:
     older = next(
         (
             e.head
-            for e in reversed(events)
+            for e in reversed(after_return(events))
             if e.kind == "verdict" and e.result == no_pr.VERIFIED and not same_head(e.head, head)
         ),
         None,

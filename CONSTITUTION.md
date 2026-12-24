@@ -446,7 +446,9 @@ classifier refusals of force pushes in 12 days, each one a lost Driver, and 4 qu
 push` is the one way a Driver publishes its branch; it is never run as a retry after a refused `git
 push`, and a refused `chantier push` is not followed by a raw push from the Driver; the refused-push
 route of answer 8 (the steering session runs a refused `--force-with-lease` push of a batch CR
-branch alone and reports) stays.
+branch alone and reports) stays. During a handover (`order handover`) the user's own `git push` of
+the CR's branch is theirs, not chantier's: `chantier push` of that CR, and of a stack over it, stays
+refused.
 
 ### `lease`
 
@@ -454,7 +456,12 @@ branch alone and reports) stays.
 hold`), a Driver's, the stack driver's and a QA driver's short lease on their unit, renewed by their
 commands, built on the user's answer of 2026-11-20 ("tout": all five of Board's ideas); `lease hold`
 runs nothing: it keeps a lease live for a bounded time (45 minutes by default, 90 at most), and the
-forge reader writes nothing for leases.
+forge reader writes nothing for leases. A handed-over CR's lease is `suspended` until `order
+return`, a drop or a merge ends it: no expiry, never `not confirmed`, and the CR's recording
+commands are refused whatever number they give (CR-678, on the user's answer Q5). `order handover`,
+its `order done` and `order return` read the CR's worktree with git, read-only (`rev-parse`,
+`status`, `diff`, `ls-files`, and for `order return` `log`, `rev-list` and `merge-base`), and write
+only the record; chantier gains no git write and no forge call by them.
 
 ### `interests` and `journal add`
 
@@ -478,6 +485,9 @@ transcript, the line's audience is `role:steering`, a value no watcher subscribe
 batch's events; no message goes to the user, to a CR or to another project, and the board and the
 Board send nothing to an agent; built on the user's answers simplify-cards-Q7 and Q22 (F8), with no
 measured cost.
+`order handover` and `order return` append one `msg@1` line the same way, addressed to the steering
+session and waking its watcher, since they may run in another session; with no watcher they print
+the `not delivered` words and the line to send by hand (CR-678).
 
 ### `login` and `logout`
 

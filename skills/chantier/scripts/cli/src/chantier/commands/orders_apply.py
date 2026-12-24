@@ -18,7 +18,8 @@ from chantier.commands.opening import declare_dependencies
 from chantier.commands.orders_abandon import abandon
 from chantier.commands.orders_accept import accept
 from chantier.commands.orders_after import after
-from chantier.commands.orders_drop import drop
+from chantier.commands.orders_drop import drop, stop_driver
+from chantier.commands.orders_handover import give_back, handover
 from chantier.commands.orders_hold import hold, unhold
 from chantier.commands.orders_merged import (
     chain_above,
@@ -35,6 +36,7 @@ from chantier.commands.orders_waive import (
 )
 from chantier.commands.orders_word import Word, target
 from chantier.commands.release_waits import arrive, leave_waits
+from chantier.core import handover as handed
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.no_pr import is_study
@@ -67,6 +69,8 @@ CR_ORDERS = {
     "confirm",
     "hold",
     "unhold",
+    "handover",
+    "return",
 }
 
 
@@ -133,7 +137,9 @@ def _note(w: Word) -> list[str]:
         c.append("notes", w.note.strip())
         b.touch(c)
     out = [f"noted{' on ' + cr_id if c else ''}: the Foreman reads it in `status`"]
-    if c and c.status in ("ready", "blocked") and not is_study(c):
+    if c and c.handover is not None:
+        out.append(f"{c.id} is with the user: its note is read at `handoff {c.id}`")
+    elif c and c.status in ("ready", "blocked") and not is_study(c):
         out.append(
             f"{c.id} is {c.status}: no Driver works on it until the Foreman "
             f'takes it back (take {c.id} --note "<why>")'
@@ -152,6 +158,9 @@ def _merged(w: Word) -> list[str]:
     above = chain_above(b.record, c)  # read before the CR is marked merged
     if c.kind != "release":
         c.unset("held")  # merged on the default branch: no longer held
+        stopped = [*stopped, *stop_driver(c)]
+        handed.close(b.record, c)  # a merge ends a handover
+        above = [x for x in above if x not in handed.waiting(b.record)]
         lines = merge_done(b, c)
         w.ended = True  # `end_of_batch` pauses the batch, or says what keeps it open
         return [lines[0], *restack_line(b.record, cr_id, above), *stopped, *lines[1:]]
@@ -359,6 +368,8 @@ HANDLERS: dict[str, Callable[[Word], list[str]]] = {
     "qa": _qa,
     "hold": hold,
     "unhold": unhold,
+    "handover": handover,
+    "return": give_back,
 }
 
 

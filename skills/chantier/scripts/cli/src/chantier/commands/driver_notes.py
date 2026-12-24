@@ -10,7 +10,7 @@ from chantier.commands.carry import move_state
 from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import driver_context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.batch import Batch, check_epoch, find_cr_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -30,6 +30,7 @@ def note(args: argparse.Namespace) -> list[str]:
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
         check_epoch(b, args.epoch)
         c = b.cr(args.cr)
+        handover.refuse(c)
         leases.claim(b, c.id, args.lease, what=f"note {c.id}", required=False)
         if args.draft:
             path = Path(args.draft).expanduser()
@@ -101,6 +102,7 @@ def phase(args: argparse.Namespace) -> list[str]:
         raise ChantierError("phase <cr> <phase> --note <text>", EXIT_USAGE)
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
         c = b.cr(args.cr)
+        handover.refuse(c)
         if c.status not in LIVE:
             raise ChantierError(
                 f"{c.id} is {c.status}: no Driver to record a step", EXIT_PRECONDITION

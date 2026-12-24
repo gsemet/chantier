@@ -185,6 +185,9 @@
   height: 14px;
 }
 
+.batch .spark.handover {
+  color: var(--state-waits);
+}
 .batch .spark.blocked {
   color: var(--state-blocked);
 }

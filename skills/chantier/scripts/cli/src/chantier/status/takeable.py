@@ -2,9 +2,10 @@
 its replay over time (`core/idle_slots.py`): one `Track` per CR, fed event by event, and the one
 `ground` function that tells a blocked CR the Foreman can take back at once (a cleared CR).
 
-The grounds, in the table's order: a round granted after the latest blocked hand-back, a wait
-cleared after it, an `order unhold` of a CR held while working, a `context:` end (a second end of
-the same kind with nothing new since the first is a question to the Chief of Staff, not a take)."""
+The grounds, in the table's order: an `order return` of a CR the user had taken over, a round
+granted after the latest blocked hand-back, a wait cleared after it, an `order unhold` of a CR held
+while working, a `context:` end (a second end of the same kind with nothing new since the first is a
+question to the Chief of Staff, not a take). A CR still handed over is never cleared."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from typing import NamedTuple
 from chantier.core.records import EventRecord
 
 ROUND, WAIT, UNHELD, CONTEXT = "round granted", "wait cleared", "unheld", "out of context"
+RETURNED = "returned by the user"
 EXCEPTION = "rounds exception:"
 GONE = {"cancel"}  # the events that end a CR with no other word
 ORDER_ENDS = {"merged": "merged", "accept": "done", "abandon": "cancelled", "drop": "cancelled"}
@@ -21,7 +23,7 @@ NEWS = {"round", "ship", "push", "verdict", "gate", "carry"}  # a head or a roun
 
 
 class Ground(NamedTuple):
-    word: str  # `ROUND`, `WAIT`, `UNHELD` or `CONTEXT`
+    word: str  # `RETURNED`, `ROUND`, `WAIT`, `UNHELD` or `CONTEXT`
     note: str  # the `--note` of the take, without the wait's words (the caller adds them)
 
 
@@ -45,6 +47,8 @@ class Track:
     after: list[str] = field(default_factory=list)
     held: bool = False
     parked: bool = False
+    handed: bool = False  # the user has taken it over (`order handover`)
+    returned: str | None = None  # the handover an `order return` ended, not taken since
     unheld: bool = False  # an `order unhold` of a CR held while working, not taken since
     open_waits: set[str] = field(default_factory=set)
     clears: int = 0  # waits cleared since the latest blocked hand-back
@@ -67,11 +71,13 @@ class Track:
         elif k == "take":
             self.status, self.granted, self.exception = "working", False, None
             self.parked = self.unheld = False
-            self.context = None
+            self.context = self.returned = None
         elif k == "handback":
             self._handback(e)
         elif k in {"hold", "unhold", "park"}:
             self._held(e)
+        elif k in {"handover", "return"}:
+            self._handed(e)
         elif k == "wait":
             self._wait(e)
         elif k == "order":
@@ -94,6 +100,11 @@ class Track:
         else:
             self.status, self.parked, self.context = "blocked", True, None
             self.open_waits = {str(x) for x in (e.waits or [])}
+
+    def _handed(self, e: EventRecord) -> None:
+        self.status, self.context = "blocked", None
+        self.handed = e.kind == "handover"
+        self.returned = None if self.handed else str(e.handover)
 
     def _news_of(self, e: EventRecord) -> None:
         """Something new since the latest end: a round, a note, a head."""
@@ -164,15 +175,15 @@ def ground(  # noqa: PLR0913 - keyword-only reads of the record, named at the ca
     """The ground a blocked CR is cleared on, else None. `held`, `open_waits` (how many), `cleared`
     (a wait cleared after the latest hand-back, from the record or the events), `unheld`, the CR's
     `rounds` (done, limit) and `context` (its block is a context end) are read by the caller; the
-    rest is the track's. A CR held, or with a wait open, is never cleared."""
-    if held or open_waits:
+    rest is the track's. A CR held, handed over, or with a wait open is never cleared."""
+    if held or open_waits or t.handed:
         return None
+    if t.returned:  # whatever its rounds: the new Driver starts with the user's commits
+        return Ground(RETURNED, f"resume: handover {t.returned} returned")
     if t.granted and rounds[0] < rounds[1]:
         return Ground(ROUND, t.exception or "escalate: rounds")
-    if cleared:
-        return Ground(WAIT, "wait cleared")
-    if unheld:
-        return Ground(UNHELD, "unhold")
+    if cleared or unheld:
+        return Ground(WAIT, "wait cleared") if cleared else Ground(UNHELD, "unhold")
     if context and t.context and not t.repeated:
         return Ground(CONTEXT, "resume: closing" if t.context == "closing" else "resume: context")
     return None

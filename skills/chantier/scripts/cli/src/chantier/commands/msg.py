@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from chantier.board.projects import project_name
-from chantier.core import leases
+from chantier.core import handover, leases
 from chantier.core.batch import check_epoch, find_cr_batch, require_epoch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
@@ -24,7 +24,7 @@ from chantier.forge import autostart, journal, lock, state
 from chantier.lifecycle.session import RenderedBatch
 
 TEXT_MAX = 300  # as `forge/journal_add.py`'s
-WAKES = ("anomaly", "blocked")
+WAKES = ("anomaly", "blocked", "handover", "return")  # the last two are an order's
 NOT_DELIVERED = (
     "not delivered: no watcher subscribed; the steering session reads it with inbox; reach it by "
     "your host's means (`chantier host driver-messages-steering-direct`) or hand back"
@@ -65,6 +65,23 @@ def delivered(repo: Repo, key: str) -> bool:
     )
 
 
+def tell(repo: Repo, d: BatchRecord, unit: str, kind: str, text: str) -> int:
+    """One `msg@1` line to the batch's steering session, appended once the record is saved (the
+    lock is not nested): its sequence number."""
+    word, key = steering_of(d)
+    event: dict[str, Any] = {
+        "type": "msg@1",
+        "audience": [f"session:{key}" if key else "role:steering"],
+        "batch": d.id,
+        "unit": unit,
+        "kind": kind,
+        "text": text,
+        "wakes": kind in WAKES,
+        "steering": word,
+    }
+    return int(journal.append(repo, [event], "cli")[0]["seq"])
+
+
 def msg(args: argparse.Namespace) -> tuple[list[str], int] | list[str]:
     repo = Repo.find()
     text, kind = _text(args.text), args.kind
@@ -79,21 +96,12 @@ def msg(args: argparse.Namespace) -> tuple[list[str], int] | list[str]:
                 "instead",
                 EXIT_PRECONDITION,
             )
+        handover.refuse_unit(b.record, unit)
         leases.claim(b, unit, args.lease, what=f"msg {unit}", required=True)
         b.log("msg", unit, msg_kind=kind, note=text)
-        word, key = steering_of(b.record)
-        batch = b.id
-    event: dict[str, Any] = {
-        "type": "msg@1",
-        "audience": [f"session:{key}" if key else "role:steering"],
-        "batch": batch,
-        "unit": unit,
-        "kind": kind,
-        "text": text,
-        "wakes": kind in WAKES,
-        "steering": word,
-    }
-    seq = journal.append(repo, [event], "cli")[0]["seq"]
+        record, batch = b.record, b.id
+    word, key = steering_of(record)
+    seq = tell(repo, record, unit, kind, text)
     whom = "the Chief of Staff (direct)" if word == "direct" else f"the Foreman ({batch})"
     head = f"msg: seq {seq} {kind} from {unit} to {whom}"
     if not delivered(repo, key):

@@ -19,9 +19,15 @@ class Msg1(Payload):
 
 
 def msg_text(e: dict[str, Any]) -> str:
-    """The line a `msg@1` event is told by: a Driver's message to the batch's steering session."""
+    """The line a `msg@1` event is told by: a Driver's message to the batch's steering session, or
+    the word of an `order handover` or `order return`."""
+    kind, unit, seq = e.get("kind"), e.get("unit"), e.get("seq")
+    said = (
+        f"the user's {kind} of {unit} (seq {seq})"
+        if kind in ("handover", "return")
+        else f"message from {unit}'s Driver ({kind}, seq {seq})"
+    )
     return (
-        f"message from {e.get('unit')}'s Driver ({e.get('kind')}, seq {e.get('seq')}): "
-        f'"{e.get("text")}"; for the steering session: act on it, then inbox --read {e.get("seq")} '
+        f'{said}: "{e.get("text")}"; for the steering session: act on it, then inbox --read {seq} '
         "--epoch <n>"
     )

@@ -53,8 +53,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-674's dev-only reading's form in `topics.json` fits within that references figure: no raise.
 # CR-675 raised both by `models set --surface` in the `config` topic, and the references one by
 # `configure.md`'s question on which projects a change is for.
-TOPICS_TOTAL = 385_800
-REFERENCES_TOTAL = 731_400
+# CR-678 raised both by its two handover topics and cards' lines, the references one by host rows.
+TOPICS_TOTAL = 391_500
+REFERENCES_TOTAL = 739_600
 
 
 def _run(

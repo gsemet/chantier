@@ -204,4 +204,6 @@ export default {
   'delivery.final': 'Stack final',
   'delivery.final.text':
     "La demande de merge arrive une seule fois, quand tout ce qui peut l'être est prêt.",
+  'state.handover': 'handover',
+  'home.handover': '{n} handover',
 };

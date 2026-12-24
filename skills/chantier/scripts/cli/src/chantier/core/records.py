@@ -18,6 +18,7 @@ from pydantic import Field, ValidationError, field_validator
 from chantier.core import newer_data
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
+from chantier.core.handover_record import Handover
 from chantier.core.no_pr_record import NoPr
 from chantier.core.record_base import Record
 from chantier.core.release_records import Carry, ReleaseGrant
@@ -65,6 +66,8 @@ class Lease(Record):
     renewed: str
     expires: str
     ended: str | None = None
+    suspended: str | None = None  # since when a handover (`suspended_by`) holds it
+    suspended_by: str | None = None
 
 
 TRASH = "6-trash"  # where `order drop --note trash` sends a CR, and where an older drop went
@@ -132,6 +135,7 @@ class CrEntry(Record):
     phase_detail: str | None = None
     phase_at: str | None = None
     lease: Lease | None = None
+    handover: Handover | None = None  # set while the user has taken the CR over
     # what the CR waits for, as typed facts (`core/waits.py`); local, with the rest of the entry
     waits: list[dict[str, Any]] = Field(default=[])
     # a release CR's own grant, what it did that cannot be undone (each `go`, its merged PR, each

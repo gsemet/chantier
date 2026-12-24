@@ -204,10 +204,11 @@ function gauge(spent: number | null, budget: number | null): string {
 const PRIORITIES = ['3-ready', 'inbox', 'P1', 'P2', 'P3', 'P4']
 // Waits for the user: a blocked CR, a PR the user can merge, or findings the user accepts (a CR
 // handed back with no PR, `order accept`). A PR in draft waits for what is under it, a CR ready
-// locally has no PR yet: neither waits for the user.
+// locally has no PR yet: neither waits for the user, nor does a CR the user gave back.
 const FINDINGS = 'findings ready'
 const isWaiting = (r: ChantierRow) =>
-  r.state === 'blocked' || (r.state === 'ready' && (r.readiness === 'ready to merge' || r.readiness === FINDINGS))
+  (r.state === 'blocked' && !r.blocked?.startsWith('returned:')) ||
+  (r.state === 'ready' && (r.readiness === 'ready to merge' || r.readiness === FINDINGS))
 
 // ---- the tables: Markdown, so a surface draws them as it draws a table in a reply ----
 

@@ -18,6 +18,7 @@ from chantier.core.repo import Repo
 from chantier.forge import journal
 from chantier.rails import all_merged, held, spent_text, waits_all
 from chantier.stack_words import state_word
+from chantier.status import handover_words
 from chantier.status.gate import gate_view
 from chantier.status.words import phase_text, shape_word, steering_word
 
@@ -79,7 +80,9 @@ def _cr_row(
     row += wait_view.status_segment(repo, c)
     if c.status == "working":
         row += _working_tail(repo, d, c, stopped)
-    if c.status == "blocked" and c.blocked_reason:
+    if c.handover is not None:
+        row += f" | {handover_words.WORD} {handover_words.marks(c)}"
+    elif c.status == "blocked" and c.blocked_reason:
         row += f" | blocked: {c.blocked_reason[:70]}"
     elif c.notes and (notes or c.status == "queued"):
         row += f" | {c.notes[-1][:60]}"

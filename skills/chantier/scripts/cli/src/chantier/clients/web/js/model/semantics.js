@@ -6,6 +6,7 @@ import { t } from './words.js';
 const CLOSED = ['merged', 'done', 'cancelled', 'abandoned'];
 export const STATE_ORDER = [
   'blocked',
+  'handover',
   'working',
   'ready',
   'findings',
@@ -214,15 +215,20 @@ export function counts(batch) {
   };
 }
 
-// "Waiting for you": the blocked CRs. The Foreman's unread asks to the Chief of Staff are not the
-// user's to answer: they stay in the Batch view.
-export const waitingForYou = (batch) => byState(batch, 'blocked').length;
+// A CR the user gave back (`returned: order O-n`, no wait since): the steering session owes its
+// take, so it waits for nobody else.
+const givenBack = (c) => Boolean(c.blocked?.startsWith('returned:')) && !c.open_waits?.length;
+
+// "Waiting for you": the blocked CRs, but one given back. The Foreman's unread asks to the Chief of
+// Staff are not the user's to answer: they stay in the Batch view.
+export const waitingForYou = (batch) =>
+  byState(batch, 'blocked').filter((c) => !givenBack(c)).length;
 
 // The CRs that wait for the user, the one rule of the Batch page's paused banner and of the Triage
 // lane's fourth counter: the open CRs of the batch with an open wait of type `answer` or `approval`
 // (`open_waits`), each once, with its reasons (the types, in the order of its waits). A blocked CR
 // with no such wait is not in it; only the "blocked" counter shows it. Not `waitingForYou`, which
-// counts the blocked CRs for the Home page.
+// counts the blocked CRs (but one given back) for the Home page.
 const USER_WAITS = ['answer', 'approval'];
 export const crsAwaitingUser = (batch) =>
   crsOf(batch)

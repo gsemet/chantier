@@ -55,7 +55,7 @@ def ended(own: list[EventRecord], c: CrEntry) -> str | None:
 
 
 END = "end"
-STATE_KINDS = {"take", "round", "handback", "pr-draft", "cancel"}
+STATE_KINDS = {"take", "round", "handback", "handover", "return", "pr-draft", "cancel"}
 ENDING_ORDERS = {"merged", "accept", "drop", "abandon"}
 
 
@@ -65,8 +65,8 @@ def _moves(e: EventRecord) -> bool:
 
 def _state_after(e: EventRecord) -> str | None:
     """The state that holds from this event, `END` where the bar ends, `None` if none changes."""
-    if e.kind in {"take", "round"}:
-        return "working"
+    if e.kind in {"take", "round", "handover", "return"}:
+        return {"handover": "handover", "return": "blocked"}.get(e.kind, "working")
     if e.kind == "handback":
         return {"blocked": "blocked", "ready": "draft", "merged": END}.get(e.result or "")
     if e.kind == "pr-draft":
