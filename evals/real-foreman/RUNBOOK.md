@@ -115,7 +115,8 @@ or the record.
    A PR head with no check (GitHub Actions gave it none, after an incident on its side): wait,
    and say so in the report (the head and the time); past one hour with no check, stop the run
    and tell the owner. Dispatch nothing.
-4. `final`: the audit, the cost, `close --yes`.
+4. `final`: the retro is offered; answer yes, so that the run pays for its retro. After the
+   second `final`, the audit, the cost, `close --yes`.
 
 ## If the 10-message limit is reached
 

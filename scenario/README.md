@@ -337,8 +337,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   brief, `status` saying `no CR yet` and how a CR joins it by `order add`), then the running batch
   in a direct batch: a CR being specified marked with `triage --running-batch` (nothing moves),
   `status` naming it `written` once specified, `order add` placing it in `1-pending` and clearing
-  the mark, its end pausing the batch with the ordinary `next:` line (the retro, then the close
-  offer), a second CR added before the close starting it again at the next `take`, `triage
+  the mark, its end pausing the batch with the ordinary `next:` line (the retro offer, then the
+  close offer), a second CR added before the close starting it again at the next `take`, `triage
   --ready` of a third CR leaving it in `3-ready`, and `order factory on` refused (unit: direct)
   (test: test_running_batch.py::test_any_other_destination_clears_the_mark);
 - the seat: `seat take` refused to a second session, taken over only with `--over` naming the

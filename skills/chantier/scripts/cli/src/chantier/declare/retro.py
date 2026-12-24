@@ -5,10 +5,10 @@ from __future__ import annotations
 from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command
 
 HELP = (
-    "draft: the retro's draft points from the batch's events (asks, blocks, refusals, Driver "
-    "restarts, red gates, cost outliers), each with `home:`, `count:` and `why not code:` for the "
-    "author; printed, or appended to `retro.md` with `--write` when it has no draft section; it "
-    "files no point"
+    "draft: the draft points of a retro, drafted only on the user's yes, from the batch's "
+    "events (asks, blocks, refusals, Driver restarts, red gates, cost outliers), each with "
+    "`home:`, `count:` and `why not code:` for the author; printed, or appended to `retro.md` "
+    "with `--write` when it has no draft section; it files no point"
 )
 
 

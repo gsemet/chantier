@@ -1,7 +1,7 @@
 """`chantier retro draft`: the retro's draft points from prepared events, each with the three
 fields left for the author; the window of the current pause; the cost lines; nothing written
 without `--write`; `--write` appends after the author's text once. No git, no network, no
-transcript."""
+transcript. Then the cards: a retro is drafted on the user's yes only."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from batch_helpers import changes
-from conftest import Chantier
+from conftest import SKILL, Chantier
 
 from chantier.commands import retro as retro_command
 from chantier.commands.retro_draft import END_LINE, FIELDS, OPEN_LINE, draft_points
@@ -20,6 +20,7 @@ from chantier.core.records import EventRecord
 
 H1, H2 = "abc1234" + "0" * 33, "def5678" + "0" * 33
 LONG = "x" * 170
+REFS = SKILL / "references"
 
 
 def ev(kind: str, cr: str | None = "CR-1", **kw: Any) -> EventRecord:
@@ -271,3 +272,26 @@ def test_a_missing_or_stale_epoch_is_refused(
     folder = put(STORY, repo)
     assert run(chantier, "--write", *epoch)[0] == code
     assert not (folder / "retro.md").exists()
+
+
+# card -> what it says, and what it no longer says, of the retro the user asks for (CR-664)
+RETRO_ON_YES = [
+    (
+        "foreman.md",
+        "Only on `[chief-of-staff→foreman] retro <batch>` (the user's yes)",
+        "retro draft",
+    ),
+    ("topics/release-end.md", "facts only, no proposed fix", "retro.md"),
+    ("release-driver.md", "`problem:` notes", "retro.md"),
+    ("topics/factory.md", "The close waits for the user's word", "retro waits"),
+    ("topics/retro-route.md", "File only the user's picks", None),
+]
+
+
+@pytest.mark.parametrize(("card", "says", "no_longer"), RETRO_ON_YES)
+def test_a_retro_is_drafted_on_the_users_yes_and_only_their_picks_are_filed(
+    card: str, says: str, no_longer: str | None
+) -> None:
+    text = (REFS / card).read_text(encoding="utf-8")
+    assert says in text
+    assert no_longer is None or no_longer not in text

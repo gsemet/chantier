@@ -22,8 +22,8 @@ PAUSE = "`chantier pause --epoch <n>`"
 
 def _next_line() -> str:
     return (
-        "next: the retro (with its critic), then offer the close (`chantier close`, then "
-        "`close --yes` on the user's yes)"
+        "next: the retro is offered to the user, drafted only on their yes; then offer the "
+        "close (`chantier close`, then `close --yes` on the user's yes)"
     )
 
 

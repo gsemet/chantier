@@ -62,15 +62,22 @@ On a `stack-ready-to-merge` with nothing `to come` but release CRs, end the repo
 
 ## Completion
 
-On the `final` message (Foreman mode) or right after your own `pause` (direct mode): the same skeleton, with `cost` and `cost --explain` both run at the pause (the cost to date), and these differences:
+On the pause's `final` message (Foreman mode; the `final` after a retro order is answered by "Retro" below) or right after your own `pause` (direct mode): the same skeleton, with `cost` and `cost --explain` both run at the pause (the cost to date), and these differences:
 
 - the header line has the batch, who steers it and its shape, the CRs merged out of how many, the spend and the budget (no slots);
 - the CR table has the columns CR, subject, result, PR, rounds, cost;
 - after **Cost notes**, in this order:
   - **What the batch did not prove:** each CR handed back with `--no-gate` and its reason (its "Long gate" step shows `exempt: <reason>`), and each CR handed back under a waiver (`order waive`) with its validating CR, or its follow-up folder when nothing in the batch validates it (`waived (O-<k>): validated by CR-<k> (#<n>)` or `follow-up <folder>`); `carried from <sha7>` is a pass carried over a clean rebase (a `carry` event at `ship`, before the hand-back, with the "Carried" step; or the hand-back's), not a gap, and neither is a verdict carried that way; a carry across a CR that owes the run (`run owed`) is a gap;
-  - the **Retro**: the points of `4-batch/retro.md` written at this pause (and of the release's `work/retro.md`, each point once), one numbered line each, `<n>. [<tag>] <problem>: <long-term fix>`, one numbering across both tags so the user answers by number; the points the retro critic kept, then one line `<d> points dropped by the critic; the list is on request.`, or, when it kept none, `Retro: nothing worth changing (<d> points dropped by the critic; the list is on request).`; a `project` point that matches an inbox or backlog item names that item, a `chantier` point that matches an open issue on chantier's repository names its link;
-  - **For you:** the batch is paused; which `project` points to file as inbox items (by number), which `chantier` points to draft as an issue (by number; several may go in one issue); the inbox ideas ready for a grill (each by its slug); if it fits, an invitation to add other CRs to this batch later; and the close, which the Chief of Staff offers next, unprompted ("close the batch?"). The Retro is offered before the close, which writes `4-batch/retro.md` into `5-archives/batches/batch-NN.md`.
+  - **For you:** the batch is paused; the retro offer, "Do you want a retro of this batch?", saying it adds to the batch's cost (`help batch-pause`); the inbox ideas ready for a grill (each by its slug); if it fits, an invitation to add other CRs to this batch later; and that the close is offered once the retro offer is settled (`help batch-close`; a factory batch closes on the user's word only). `close` writes `4-batch/retro.md`, when there is one, into `5-archives/batches/batch-NN.md`.
  The Completion report also offers the demo of the CRs delivered since the last release and not yet shown, when there are some (`help demo`).
+
+## Retro
+
+Given after the critic, on the user's yes to a retro (`help retro-route`), in the user's language:
+
+- the kept points of this retro's section of `4-batch/retro.md`, a release's included, each point once, one numbered line each, `<n>. [<tag>] <problem>: <long-term fix>`, one numbering across both tags so the user answers by number; under each, its evidence, then the ideas of what could be done with it;
+- then one line `<d> points dropped by the critic; the list is on request.`, or, when it kept none, `Retro: nothing worth changing (<d> points dropped by the critic; the list is on request).`;
+- a `project` point that matches an inbox or backlog item names that item, a `chantier` point that matches an open issue on chantier's repository names its link.
 
 ## Cost
 

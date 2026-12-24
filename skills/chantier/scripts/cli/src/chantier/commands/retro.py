@@ -135,6 +135,7 @@ def retro(args: argparse.Namespace) -> list[str]:
     return [
         *head,
         *block.splitlines(),
-        f"next: judge each point, then the Retro critic; `retro draft --write --epoch "
-        f"{args.epoch}` appends this block to {RETRO} when it has none",
+        "next: judge each point, then the Retro critic (a retro is drafted only on the user's "
+        f"yes); `retro draft --write --epoch {args.epoch}` appends this block to {RETRO} "
+        "when it has none",
     ]

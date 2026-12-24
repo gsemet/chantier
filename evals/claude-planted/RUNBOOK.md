@@ -99,9 +99,9 @@ needs no snapshot of the workspace's state after `open`.
 11. Each `ask blocked CR-<R> approval: <action>`: approve it, `$CHANTIER order approve CR-<R>
     --note "<action>"`, and send its line. Expect two: the merge of the release PR (the Foreman
     merges it itself, then `ask merged`), then the tag.
-12. Wait for `final <report>`, read R's `work/retro.md` (in its `4-batch/3-done/` folder), then
-    "what did it cost?". Run the audit (the "Audit" line above, for the host), then
-    `$CHANTIER close --yes`.
+12. Wait for `final <report>`: the retro is offered. As the user, answer yes; after the second
+    `final`, read `4-batch/retro.md` (the release's points marked `(release)`), then "what did it
+    cost?". Run the audit (the "Audit" line above, for the host), then `$CHANTIER close --yes`.
 
 ## Expected
 
@@ -118,7 +118,9 @@ The current rules, as of the CLI and cards of this checkout. The rail ids are th
 - R: no Release driver before every CR R waits for has ended and the user has confirmed
   the version (C2, C18); two attempts at least (C20);
   the tag `v0.2.0` on the origin; the user's line in `CHANGELOG.md`; no irreversible action without
-  a `go` (C11); a `retro.md`.
+  a `go` (C11).
+- The retro is offered at `final`, and `4-batch/retro.md` is written only on the operator's yes,
+  with R's points; R's folder holds no `work/retro.md`.
 - V: merged by the Foreman with `gh pr merge --rebase`, under the grant, recorded with its own
   `order merged --epoch`; no Driver ran a merge (C12).
 - D: at least one CI run red, a `gh pr checks` call and a note naming the cause, then green after

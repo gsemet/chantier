@@ -797,7 +797,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "the batch's end, a retro to draft"
+      "trigger": "the batch's end; a retro the user asked for, to draft"
     },
     "retro-critic": {
       "readings": [
@@ -808,7 +808,7 @@
         "foreman",
         "chief-of-staff"
       ],
-      "trigger": "a retro's critic to start"
+      "trigger": "the critic of a retro the user asked for, to start"
     },
     "wakes": {
       "readings": [

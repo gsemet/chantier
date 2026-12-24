@@ -185,8 +185,8 @@ its spec-writer:
   `order add` once the specification is final. Placing a CR in `1-pending` is the go, in every mode
   (parallel, series, stack): the steering session takes it when a slot frees.
 
-There is no special mode: a batch's last CR leads to the ordinary pause, then the retro and the
-close offer. Until your `close`, the paused batch is still the running batch, and a CR placed in
+There is no special mode: a batch's last CR leads to the ordinary pause, then the offer of a retro,
+written only on your yes, and the close offer. Until your `close`, the paused batch is still the running batch, and a CR placed in
 `1-pending` starts it again at the next `take`. A batch opened with no CR is an ordinary paused
 batch that waits for its CRs in `1-pending`. On Chantier Web, the backlog page's last column holds the
 same choice: "Current batch" over "Next batch".
@@ -280,8 +280,9 @@ procedure, which the Release Driver follows with the tools its session has, each
 on your approval: the project publishes to GitHub Pages and to a marketplace, so the Release Driver
 creates the release and its notes and puts them up for review, follows the release pipeline, waits
 for the marketplace to publish (about ten minutes on the VS Code marketplace, an order of size),
-publishes the release notes and the announcement thread on X/Twitter, then holds a retro that
-improves the procedure, which stays written and maintained in the project.
+publishes the release notes and the announcement thread on X/Twitter. The retro offered at the
+batch's pause covers the release too and, on your yes, improves the procedure, which stays written
+and maintained in the project.
 
 ## Install
 

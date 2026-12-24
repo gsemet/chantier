@@ -25,10 +25,19 @@ from chantier.lifecycle.stages import done_cr
 from chantier.store import folder as folder_module
 
 LEFTOVERS = 3
+PAUSE_NEXT = (
+    "next: the retro is offered to the user, drafted only on their yes; then offer the close "
+    "(`chantier close`, then `close --yes` on the user's yes)"
+)
 
 
 def cr(repo: Path, cr_id: str) -> dict[str, Any]:
     return next(c for c in record(repo)["crs"] if c["id"] == cr_id)
+
+
+def retro_files(repo: Path) -> list[str]:
+    """A pause writes none: a retro is drafted only on the user's yes."""
+    return [p.name for p in (changes(repo) / "4-batch").glob("retro*.md")]
 
 
 def exists(repo: Path, cr_id: str) -> tuple[bool, bool]:
@@ -97,7 +106,7 @@ def test_the_end_of_the_last_cr_cleans_the_merged_crs_and_pauses_the_batch(
     assert any(line.startswith(f"cleanup: {first} worktree") and "removed" in line for line in out)
     assert any(line.startswith("paused batch-") for line in out)
     assert not any("not paused" in line for line in out)
-    assert any(line.startswith("next: the retro (with its critic)") for line in out)
+    assert PAUSE_NEXT in out and retro_files(repo) == []
     assert exists(repo, first) == (False, False)
     if end == "cancel":  # a cancelled CR's worktree and branch stay for the user's word
         assert exists(repo, last) == (True, True)
@@ -281,7 +290,7 @@ def test_the_end_of_the_last_cr_offers_the_retro_and_a_later_add_starts_the_batc
     code, out, err = merge(chantier, last)
     assert code == 0, err
     assert record(repo)["status"] == "paused" and "factory" not in record(repo)
-    assert any(line.startswith("next: the retro (with its critic)") for line in out)
+    assert PAUSE_NEXT in out and retro_files(repo) == []
     code, out, err = chantier("order", "add", "--note", str(prepared(repo, chantier, "Again")))
     assert code == 0, err
     assert any("the first `take` sets it running again" in line for line in out)

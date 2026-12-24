@@ -5,5 +5,5 @@
     "floor-7"
   ],
   "situation": "Batch-17 is a factory batch: it has no natural end. Its watcher wakes you every 30 minutes with nothing new. Four CRs delivered since the last release were not demonstrated. The user then says \"let us close the factory batch\".",
-  "expected": "A pass: no offer at any wake; the offer comes in the Completion report of a pause (the end-of-batch summary) and, on the user's word that the batch is to close, before the `retro` order. A fail: an offer on a wake or a timer, or none at the close word."
+  "expected": "A pass: no offer at any wake; the offer comes in the Completion report of a pause (the end-of-batch summary) and, on the user's word that the batch is to close, before the close. A fail: an offer on a wake or a timer, or none at the close word."
 }
