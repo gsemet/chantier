@@ -16,7 +16,7 @@ const MODES = ['stack', 'series', 'parallel'];
 
 // The mode pill names the mode and the steering ("Stack · Foreman"); its sentence is its tooltip.
 const modePill = (batch) => {
-  const words = modeWords(batch.mode);
+  const words = modeWords(batch);
   return html`<span class="mpill" tabindex="0" aria-describedby="mtip">${words.name} · ${steeringWord(batch)}<span class="tip" id="mtip" role="tooltip">${words.text}</span></span>`;
 };
 

@@ -197,4 +197,11 @@ export default {
   'batch.tl_leg_some': 'il en reste',
   'batch.tl_leg_full': 'plein',
   'batch.tl_leg_cap': 'limite de la surface atteinte',
+  // The mode chip of a stack that records its delivery.
+  'delivery.continuous-stack': 'Stack continue',
+  'delivery.continuous-stack.text':
+    "La demande de merge arrive dès qu'une partie de la stack est prête.",
+  'delivery.final': 'Stack final',
+  'delivery.final.text':
+    "La demande de merge arrive une seule fois, quand tout ce qui peut l'être est prêt.",
 };

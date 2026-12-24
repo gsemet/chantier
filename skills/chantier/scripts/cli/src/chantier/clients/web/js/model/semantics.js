@@ -262,8 +262,14 @@ export function heartbeat(batch, nowIso) {
 export const steeringWord = (batch) =>
   batch.steering === 'direct' ? t('steering.direct') : t('steering.foreman');
 
-// The mode's words: its name and its sentence.
-export const modeWords = (mode) => ({ name: t(`mode.${mode}`), text: t(`mode.${mode}.text`) });
+// The mode's words: its name and its sentence. A stack whose record names a delivery takes that
+// delivery's name, and its sentence follows the stack's.
+const DELIVERIES = ['continuous-stack', 'final'];
+export function modeWords({ mode, delivery }) {
+  const text = t(`mode.${mode}.text`);
+  if (mode !== 'stack' || !DELIVERIES.includes(delivery)) return { name: t(`mode.${mode}`), text };
+  return { name: t(`delivery.${delivery}`), text: `${text} ${t(`delivery.${delivery}.text`)}` };
+}
 
 // The hint over the PRs to review, by mode and by whether the whole stack is ready to merge.
 export function reviewHint(batch) {
