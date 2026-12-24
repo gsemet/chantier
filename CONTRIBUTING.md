@@ -385,8 +385,9 @@ screenshot of it is taken.
   agent file's model; a model GitHub no longer lists that an agent file names makes `just check`
   fail until the agent file changes.
 - `main` is protected: every change goes through a pull request, merged by rebase once CI
-  (`just check` on Linux, macOS and Windows, the macOS and Windows checks each in two shards,
-  `just scenario` on Linux, and `just eval-dry-run` on Linux and Windows) is green.
+  (`just check` on Linux and Windows, the Windows check in two shards, `just scenario` on Linux,
+  and `just eval-dry-run` on Linux and Windows) is green. macOS runs apart, in
+  `.github/workflows/macos.yml`, after the merge or on demand, and is not waited for.
 
 ## Code standards
 

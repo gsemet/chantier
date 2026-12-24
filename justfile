@@ -103,8 +103,9 @@ tools:
 install-t3code-skills *args:
     {{run-cli}} scripts/install_t3code_skills.py {{args}}
 
-# The macOS and Windows jobs of .github/workflows/ci.yml run the parts of `check` one by one, in
-# two shards: a recipe added to `check` is added there too.
+# The Windows jobs of .github/workflows/ci.yml and the macOS jobs of .github/workflows/macos.yml
+# run the parts of `check` one by one, in two shards: a recipe added to `check` is added in both
+# files.
 # Everything a change must pass
 check: lint test release-notes
 
