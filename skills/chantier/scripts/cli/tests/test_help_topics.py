@@ -235,7 +235,7 @@ def test_the_cards_stay_within_their_totals() -> None:
     assert not grown, "\n".join(grown)
 
 
-AGENTS_LINES, AGENTS_BYTES = 500, 18_000
+AGENTS_LINES, AGENTS_BYTES = 500, 10_000
 
 
 def test_agents_md_stays_short() -> None:
