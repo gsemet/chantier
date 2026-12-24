@@ -24,7 +24,7 @@ from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_facts import check_words, option_lines
 from chantier.commands.brief_folder import cr_folder
-from chantier.commands.brief_issue import issue_facts, session_title
+from chantier.commands.brief_issue import issue_facts
 from chantier.commands.brief_once import check_pass_args, inspector_lines, verifier_lines
 from chantier.commands.brief_parts import card_files, host_rows, read_text
 from chantier.commands.brief_parts import refuse as _refuse
@@ -36,6 +36,7 @@ from chantier.commands.declared_surface import surface_warning
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.orders import qa_block, qa_default_branch
+from chantier.commands.session_title import chief_title, foreman_title, session_title
 from chantier.core import leases
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
@@ -88,7 +89,7 @@ class Facts:
     fill: dict[str, str] = field(default_factory=dict)
     writes: str | None = None
     worktree: str | None = None
-    title: str | None = None  # the title of the session the brief starts, in the short prompt
+    titles: list[str] = field(default_factory=list)  # the `session title` lines of the prompt
 
 
 def _role(name: str) -> Role:
@@ -252,7 +253,20 @@ def _issue_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
     found = issue_facts(repo, args.unit)
     lines = [*_base(repo, None), *found.lines]
     fill = {"<root>": repo.root.as_posix()}
-    return Facts(lines, fill, found.folder.as_posix(), title=found.title), found.folder
+    titles = [f"session title: {found.title}"]
+    return Facts(lines, fill, found.folder.as_posix(), titles=titles), found.folder
+
+
+def _foreman_titles(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
+    """The Foreman's title; in direct mode the reader may be the Chief of Staff steering the
+    batch or about to start a Foreman, so both are labelled."""
+    foreman = foreman_title(repo, batch)
+    if d.steering != "direct":
+        return [f"session title: {foreman}"]
+    return [
+        f"session title (the Chief of Staff, steering): {chief_title(repo)}",
+        f"session title (a Foreman you start): {foreman}",
+    ]
 
 
 def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) -> list[str]:
@@ -307,11 +321,13 @@ def _facts(
     if unit is None and role.unit != NONE:
         return Facts(_base(repo, batch), fill), batch, host, None
     if role.name == "foreman" and d and batch:
-        return Facts(_foreman_lines(repo, batch, d, args.epoch), fill), batch, host, None
+        titles = _foreman_titles(repo, batch, d)
+        lines = [*_foreman_lines(repo, batch, d, args.epoch), *titles]
+        return Facts(lines, fill, titles=titles), batch, host, None
     if role.name in ("chief-of-staff", "griller"):
-        lines = _chief_lines(repo, host)
-        if role.name == "griller":
-            lines.append(f"session title: {session_title(repo, '💬', 'Griller')}")
+        griller = role.name == "griller"
+        title = session_title(repo, "💬", "Griller") if griller else chief_title(repo)
+        lines = [*_chief_lines(repo, host), f"session title: {title}"]
         return Facts(lines, fill), batch, host, None
     lines = [*_base(repo, batch), *([f"batch: {batch}"] if batch else [])]
     lines += [f"planning folder: {repo.changes.as_posix()}"] if role.name == CRITIC else []
@@ -373,7 +389,6 @@ def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:
         out.append(f"writes: {facts.writes}")
     if facts.worktree:
         out.append(facts.worktree)
-    if facts.title:
-        out.append(f"session title: {facts.title}")
+    out += facts.titles
     out.append(f"Read {path.as_posix()} whole, first.")
     return out

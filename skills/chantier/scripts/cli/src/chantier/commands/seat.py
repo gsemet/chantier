@@ -7,10 +7,12 @@ agree."""
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 from chantier.commands.arrival_line import arrival_lines
 from chantier.commands.plansync_line import plansync_lines
+from chantier.commands.session_title import chief_title
 from chantier.core.batch import check_epoch, read_batch, require_epoch, resolve_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -20,6 +22,7 @@ from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.forge import state
 from chantier.forge.autostart import holds_seat, no_seat_line, not_running_line
+from chantier.host_rows import load_rows
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
 from chantier.plugin_files import detect_host, is_dev_mode, own_transcript
@@ -162,6 +165,48 @@ def _set_chief(b: RenderedBatch, transcript: str) -> None:
     b.log("chief", None, transcript=transcript)
 
 
+_BARE = re.compile(r"[\w./:-]+")  # a word neither a POSIX shell nor PowerShell reads into
+# each ends a single-quoted PowerShell string
+_APOSTROPHES = "'\u2018\u2019\u201a\u201b"
+# each is read, by one of the two shells, between double quotes
+_READ_IN_DOUBLE = '"$`\\!\u201c\u201d\u201e'
+
+
+def _pieces(value: str) -> list[str]:
+    """`value` as the quoted pieces of one word that a POSIX shell and PowerShell read alike:
+    double quotes when nothing is read between them, else single quotes with each run of
+    apostrophes between double quotes."""
+    if _BARE.fullmatch(value):
+        return [value]
+    if not set(value) & set(_READ_IN_DOUBLE):
+        return [f'"{value}"']
+    parts = re.split(f"([{_APOSTROPHES}]+)", value)
+    return [f'"{p}"' if i % 2 else f"'{p}'" for i, p in enumerate(parts) if p]
+
+
+def _option(flag: str, value: str) -> str:
+    """PowerShell joins several quoted pieces into one argument only after a bare start."""
+    pieces = _pieces(value)
+    return flag + ("=" if len(pieces) > 1 else " ") + "".join(pieces)
+
+
+def _title_lines(repo: Repo, host: str, args: argparse.Namespace) -> list[str]:
+    """A `seat take` with no title: the exact one, the host's means to rename, and the same take
+    with it (`--env` and `--link` kept: a take writes the whole record)."""
+    title = chief_title(repo, args.env)
+    (row,) = [r for r in load_rows(host) if r.capability == "set-own-title"]
+    words = ["".join(_pieces(args.session))]
+    words += [_option("--env", args.env)] if args.env else []
+    words += [_option("--title", title)]
+    # Windows PowerShell 5.1 drops a `"` it passes to a program: a markdown link reads `&quot;`
+    words += [_option("--link", args.link.replace('"', "&quot;"))] if args.link else []
+    return [
+        f'title: none given; this session\'s title is "{title}"',
+        "rename it now ($CHANTIER host set-own-title): " + row.means[0].replace("<title>", title),
+        f"then: $CHANTIER seat take {' '.join(words)}",
+    ]
+
+
 def _take(repo: Repo, path: Path, args: argparse.Namespace) -> list[str]:
     held = read_seat(repo)
     if held and held.session not in (args.session, args.over):
@@ -171,12 +216,13 @@ def _take(repo: Repo, path: Path, args: argparse.Namespace) -> list[str]:
             f"user's word, with --over {held.session}",
             EXIT_PRECONDITION,
         )
-    transcript = own_transcript(detect_host())
+    host = detect_host()
+    transcript = own_transcript(host)
     record = SeatRecord(
         session=args.session,
         transcript=transcript,
         env=args.env,
-        title=args.title,
+        title=args.title or None,
         link=args.link,
         **({"build": state.build_source()} if is_dev_mode(repo) else {}),
     )
@@ -184,6 +230,7 @@ def _take(repo: Repo, path: Path, args: argparse.Namespace) -> list[str]:
     return [
         f"seat {args.session}",
         *(_record_transcript(repo, transcript) if transcript else []),
+        *([] if args.title else _title_lines(repo, host, args)),
         *_own_watch_line(repo, transcript),
         *plansync_lines(repo),
     ]
