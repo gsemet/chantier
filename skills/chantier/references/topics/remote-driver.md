@@ -15,6 +15,7 @@ Its session, worktree, workers, tests, gate and push are on that machine; the Bo
 - Both takes print a line for the user: send it with `$CHANTIER asks "<line>"`.
 - A stack batch: only when the main machine can build and test the project, since the stack is put together and tested there; work it cannot build runs in a parallel or series batch. The Foreman judges it, the CLI compares nothing. Say so at the batch's start.
 - A Driver there not heard past its lease is an item of `next --epoch`: message it; refused or no answer at the next wake, it is lost: `help lost-restart` (`take` with `--environment <name>` keeps it there, without brings it to the main machine). One that waits is not lost.
+- Its CR's cost reads `at least $X (<machine>, figures of HH:MM)`: what that machine last sent, a floor; `unknown: … no figures from <machine>` is not $0.00. Neither blocks anything.
 - At the batch's end and at `close`, a `cleanup:` line names what is left on that machine: give it to the user. chantier removes nothing there.
 
 **The CR Driver there**

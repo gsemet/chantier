@@ -15,10 +15,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from chantier.core.driver_roles import agent_unit
+from chantier.core import observation, places
+from chantier.core.driver_roles import CR_DRIVER, KIND_ROLES, agent_unit
 from chantier.core.errors import ChantierError
 from chantier.core.record_base import Record
-from chantier.core.records import BatchRecord
+from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.playbook.context import agent_window, role_agents
 from chantier.playbook.models import HOST_NAMES
@@ -72,9 +73,11 @@ def _shown(value: int | None) -> str:
     return "not set" if value is None else str(value)
 
 
-def limits_text(repo: Repo, d: BatchRecord, agent: str | None, tokens: int | None) -> str:
-    """The limits part of the `context:` line, after `; `."""
-    role, rec = agent_unit(d, agent)
+def limits_text(
+    repo: Repo, d: BatchRecord, agent: str | None, tokens: int | None, cr: CrEntry | None = None
+) -> str:
+    """The limits part of the `context:` line, after `; `; `cr`'s own when it is given."""
+    role, rec = (KIND_ROLES.get(cr.kind, CR_DRIVER), cr) if cr else agent_unit(d, agent)
     held = getattr(rec, KEY, None) if rec is not None else None
     limits = held if isinstance(held, dict) else current_limits(repo)
     current = " (current settings)" if held is None else ""
@@ -122,10 +125,17 @@ def context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
     return f"{head}; {limits_text(repo, d, agent, n)}"
 
 
-def driver_context_line(repo: Repo, d: BatchRecord, agent: str | None) -> str:
-    """The line of a Driver's `round`, `note` and `phase`: on a host that gives no per-agent
-    record nothing is measured, so no limit could apply and the line is `context: not measured`
-    alone (`playbook --context` reads the limits); elsewhere `context_line`."""
+def driver_context_line(
+    repo: Repo, d: BatchRecord, agent: str | None, cr: CrEntry | None = None
+) -> str:
+    """The line of a Driver's `round`, `note` and `phase`: the size its machine sent, for a
+    Driver elsewhere that sent one; on a host that gives no per-agent record nothing is
+    measured, so no limit could apply and the line is `context: not measured` alone (`playbook
+    --context` reads the limits); elsewhere `context_line`."""
+    sent = observation.sent_context()
+    if cr is not None and sent is not None and places.served_to(cr):
+        who = f" (agent {agent})" if agent else ""
+        return f"context: {sent} tokens{who}; {limits_text(repo, d, agent, sent, cr)}"
     if d.host in ("copilot", "t3code"):
         return "context: not measured"
     return context_line(repo, d, agent)

@@ -75,9 +75,28 @@ def _observe(wt: Path, cr: str, remote: str) -> observation.Observation:
     )
 
 
-def caller(args: argparse.Namespace, profile: Profile, remote: str) -> dict[str, Any]:
-    """The `caller` of a command's request: the machine's name, and the observation of the CR the
-    command names when its worktree is here."""
+def _spend(args: argparse.Namespace, extra: list[str], root: Path) -> dict[str, Any]:
+    """What a Driver on T3 Code adds to some commands, read from its own thread: its spend (with
+    `round`, the gate's end, `ship` and `handback`) and its context (with a `context:` line)."""
+    thread = os.environ.get("T3CODE_THREAD_ID")
+    ending = args.cmd == "gate" and "end" in extra
+    spending = args.cmd in ("round", "ship", "handback") or ending
+    measuring = args.cmd in ("round", "note", "phase", "brief")
+    if not thread or not (spending or measuring):
+        return {}
+    from chantier.commands.cost import sent  # noqa: PLC0415 - not at start-up
+
+    return {
+        **({"spend": sent.read(root, thread)} if spending else {}),
+        **({"context": sent.context_size(root, thread)} if measuring else {}),
+    }
+
+
+def caller(
+    args: argparse.Namespace, profile: Profile, remote: str, extra: list[str], root: Path
+) -> dict[str, Any]:
+    """The `caller` of a command's request: the machine's name, the observation of the CR the
+    command names when its worktree is here, and what a Driver's thread spent (`_spend`)."""
     cr = getattr(args, "cr", None)
     if args.cmd == "brief" and (unit := normalize_cr(args.unit)) and re.fullmatch(r"CR-\d+", unit):
         cr = unit
@@ -95,7 +114,12 @@ def caller(args: argparse.Namespace, profile: Profile, remote: str) -> dict[str,
                 f"({why}): the Board answers from what it was told before",
                 file=sys.stderr,
             )
-    found = observation.Caller(environment=profile.environment, observation=seen, at=now())
+    found = observation.Caller(
+        environment=profile.environment,
+        observation=seen,
+        at=now(),
+        **_spend(args, extra, root),
+    )
     return found.model_dump(mode="json")
 
 

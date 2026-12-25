@@ -272,6 +272,18 @@ def with_notes(lines: list[str]) -> list[str]:
     return [*lines[:at], *notes, *lines[at:]]
 
 
+def _keep_figures(args: argparse.Namespace, *, accepted: bool = False) -> None:
+    """The spend a Driver's machine sent with the command, recorded before it runs and, once it
+    is `accepted`, put on its CR."""
+    from chantier.core import observation  # noqa: PLC0415 - pydantic, not at start-up
+
+    if observation.figures() is None:
+        return
+    from chantier.commands.cost.sent_rows import keep  # noqa: PLC0415 - not at start-up
+
+    keep(args, accepted=accepted)
+
+
 def main(argv: list[str] | None = None) -> int:
     # Output holds `→` and paths: UTF-8 everywhere, not the Windows code page of a pipe.
     for stream in (sys.stdout, sys.stderr):
@@ -302,7 +314,9 @@ def main(argv: list[str] | None = None) -> int:
         sent = client.forward(args, argv, parser)
         if sent is not None:  # a profile's server ran it
             return sent
+        _keep_figures(args)  # kept whatever the command then says
         result: Any = args.fn(args)
+        _keep_figures(args, accepted=True)
         if observation.environment():  # a Driver's machine gets the CR's files with the answer
             from chantier.commands.holder import answer  # noqa: PLC0415 - not at start-up
 

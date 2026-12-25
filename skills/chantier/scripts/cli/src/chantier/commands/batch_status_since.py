@@ -29,6 +29,7 @@ QUIET = {
     "heartbeat",
     "heartbeat_stopped",
     "cost",
+    "figures",
     "order",
     "order-done",
     "ask",

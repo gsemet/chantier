@@ -46,6 +46,31 @@ class Observation(_Model):
     tips: list[Tip] = Field(default=[])
 
 
+# one call of a sent agent: the model (its place in `Figures.models`), the time (epoch seconds, None
+# when the record has none), the tokens (input, 5-min write, 1-h write, cache read, output) and
+# whether it woke the agent
+Call = tuple[int, float | None, int, int, int, int, int, bool]
+
+
+class SentAgent(_Model):
+    """One transcript of an agent, as figures: ids, a type and numbers, never a text of it."""
+
+    agent: str = Field(max_length=200)
+    parent: str = Field(default="", max_length=200)  # empty: the sending thread's own
+    type: str = Field(default="", max_length=200)
+    compactions: int = 0
+    calls: list[Call] = []
+    unread: list[str] = []  # `<whose thread>: <cause>`, with no path or id
+
+
+class Figures(_Model):
+    """The spend of a Driver's thread and of the agents it started, read on its machine."""
+
+    thread: str = Field(min_length=1, max_length=200)
+    models: list[str] = []
+    agents: list[SentAgent] = []
+
+
 class Caller(_Model):
     """The machine a command comes from, when it logged in under a name."""
 
@@ -53,6 +78,8 @@ class Caller(_Model):
     observation: Observation | None = None
     files: dict[str, str] = {}  # the CR's files carried with the command: base64, by place
     at: str = ""  # the machine's UTC time, to compare the clocks: no record or lease uses it
+    spend: Figures | None = None  # with `round`, `gate` (its end), `ship` and `handback`
+    context: int | None = None  # the Driver's context, in tokens, with a `context:` command
 
 
 _caller: Caller | None = None
@@ -91,6 +118,15 @@ def environment() -> str | None:
 def carried() -> dict[str, str]:
     """The CR's files this command's caller sent with it."""
     return {} if _caller is None else _caller.files
+
+
+def figures() -> Figures | None:
+    """The spend this command's caller sent with it."""
+    return None if _caller is None else _caller.spend
+
+
+def sent_context() -> int | None:
+    return None if _caller is None else _caller.context
 
 
 def command_cr() -> str | None:

@@ -205,7 +205,7 @@ def round_(args: argparse.Namespace) -> list[str]:
         b.log("round", c.id, round=c.round, note=args.note, **seen)
         repo.store.make_folder(repo.rel(work(repo, c)), True)
         facts = cr_facts(repo, batch, b.record, c)
-        context = driver_context_line(repo, b.record, c.agent)
+        context = driver_context_line(repo, b.record, c.agent, c)
     off = off_chain_lines(repo, b.record, c)  # a CR placed in the stack while it works hears it
     return [f"round {c.round} of {limit} for {c.id}", *facts, *off, context, *fresh]
 

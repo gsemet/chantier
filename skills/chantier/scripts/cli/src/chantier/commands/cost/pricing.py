@@ -9,7 +9,7 @@ from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, chief_sessions
 from chantier.core.repo import Repo
 from chantier.plugin_files import read_playbook
-from chantier.rails import UNKNOWN_PART, unknown_only, usd_text
+from chantier.rails import NOT_MODELS, SENT_PART, unknown_only, usd_text
 
 TO_DATE = "To date: it grows if the batch runs again; `close` prices the final cost"
 
@@ -52,6 +52,12 @@ def sum_unpriced(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def left_out(un: dict[str, Any]) -> dict[str, Any]:
+    """What a figure does not count: calls not priced and parts not read. The time of a machine's
+    figures is neither: a share is measured over figures received in full."""
+    return {m: n for m, n in un.items() if not m.startswith(SENT_PART)}
+
+
 def minus(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     return {m: n - b.get(m, 0) for m, n in a.items() if n - b.get(m, 0) > 0}
 
@@ -68,7 +74,7 @@ def hints(models: Iterable[str]) -> list[str]:
     return [
         f"{m} has no price: add it under prices: in chantier.yaml (exact id: {m})"
         for m in models
-        if not m.startswith(UNKNOWN_PART)
+        if not m.startswith(NOT_MODELS)
     ]
 
 

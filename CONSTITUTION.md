@@ -22,6 +22,7 @@ another way or change its package. A new exception is written here, not in `AGEN
   - Third exception: a configuration save
   - Fourth exception: the board's Griller
   - Fifth exception: a client's command
+- The cost of a Driver on another machine
 - The forge reader
 - The watchers
 - The planning sync (the Chantier Board's planning sync)
@@ -80,7 +81,10 @@ recorded on T3 Code the commands that price its spend (`cost`, `close`, and
 the Claude transcript of each of the batch's threads, and write nothing there (the user's answer
 budget-Q1, 2026-12-01; `issues budget` and `issues --spend` read it too, with or without a batch,
 for the issue Griller's threads, and also read, read-only, those sessions' Claude Code transcripts
-and Copilot's session data), and chantier writes only in the planning folder (`.agents/changes/`, or
+and Copilot's session data; on the machine of a Driver that runs elsewhere, its client's `round`,
+`gate` (at its end), `ship`, `handback`, `note`, `phase` and `brief` read that machine's store and
+its Driver's transcripts, read-only, and send the Board figures, see "The cost of a Driver on
+another machine"), and chantier writes only in the planning folder (`.agents/changes/`, or
 the project's folder of an external planning surface), as plain JSON and Markdown (among them the
 project's `issues.json`, written by `issues on|off`, its `issues` entries by `issues assign`,
 `claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Chief of Staff's, or the issue
@@ -135,7 +139,9 @@ with the replacement P10 names, and nothing else there.
 With a Driver on another machine (see "Fifth exception: a client's command"), the Board keeps the
 machines that logged in under a name, and when each of them and each CR there was last heard, in
 `chantier/environments.json` in its git folder, under `chantier/environments.lock` (never published,
-it holds no key), and saves in the CR's folder the files that machine sends. On the Driver's machine,
+it holds no key), in the batch's local record (`batch.json`) the last figures each Driver's thread
+there sent (see "The cost of a Driver on another machine"), and saves in the CR's folder the files
+that machine sends. On the Driver's machine,
 chantier writes the CR's files folder (`<worktrees folder>/<batch>-<CR>-files/`, outside the clone,
 the gate logs in its `work/gates/`) and, in the clone's git folder, the CR's brief
 (`chantier/briefs/`), what it received (`chantier/elsewhere/<CR>.json`), the long gate's slots and
@@ -335,7 +341,41 @@ It never opens a path of that machine, and the read-only key reads none.
 A gate result whose `end` call did not record it is kept there and sent again by `gate <cr>
 --resend`, which runs no gate; the Board records a run once, by its run id, and refuses one whose
 lease was taken over. The request also says that machine's UTC time, used only to say its clock
-differs: every stamp and lease decision uses the Board's (CR-682).
+differs: every stamp and lease decision uses the Board's (CR-682). On T3 Code, the request of some
+commands also carries the figures of the Driver's thread, or the size of its context, as arguments
+of `cli.run` (see "The cost of a Driver on another machine").
+
+## The cost of a Driver on another machine
+
+A Driver on another machine (see "Fifth exception: a client's command") leaves its spend in files the
+Board cannot read. That machine reads them and sends figures, never the text of a session.
+
+What is read there, only when the command runs in a T3 Code thread (`$T3CODE_THREAD_ID`): with
+`round`, `gate` (at its end), `ship` and `handback`, T3 Code's store, opened read-only, and the
+Claude transcripts of the Driver's thread, of its subagents and of the tasks it started, as the main
+machine reads its own; with `round`, `note`, `phase` and `brief`, the prompt size of the thread's
+last call. Nothing is written there, and a part that cannot be read never fails the command: its
+cause is sent instead.
+
+What is sent, in the request's `caller`: `spend`, which holds the thread's T3 id, the model names,
+and for each agent its id, its parent's id, its type, the number of compactions of its transcript,
+for each model call its model, time, input, 5-minute cache write, 1-hour cache write, cache read and
+output tokens and whether it woke an expired cache, and the causes of the parts not read; and
+`context`, one number of tokens. No message, prompt, title or path. Figures above 2,000,000 bytes
+are not sent, only that cause.
+
+What the Board keeps: the last figures of each thread of each machine that had the CR, with the
+machine's name and the time by the Board's clock, in the batch's local record (`batch.json`, never
+published); the older calls the new figures do not hold stay. It keeps them before the command's own
+checks, so a refused command keeps them too; a thread's figures move to another CR only with a
+command that is accepted. `cost` and whatever reads it (`status`,
+the budget check, `close`) price them with the batch's prices on the CR's line: what was sent is a
+floor (`at least`, with the machine and the time of its figures), a machine that sent none is
+`unknown`, and neither ever reads $0.00. The closed record keeps the amount and the cause, with no
+path of that machine. The Board opens no store and no path there.
+
+Built on the user's answers Q6 and Q52 of `run-drivers-on-other-t3-code-environment`, with no
+measured cost.
 
 ## The forge reader
 

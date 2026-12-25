@@ -10,6 +10,7 @@ from chantier.commands.cost.pricing import (
     steering_windows,
     sum_unpriced,
 )
+from chantier.commands.cost.sent_rows import with_sent
 from chantier.commands.cost.t3rows import (
     T3Unknown,
     TaskWalk,
@@ -121,13 +122,8 @@ def cost_rows(repo: Repo, d: BatchRecord, host: str, uuids: list[str]) -> list[d
     chiefs = chief_sessions(d)
     # a Driver is an agent the log ties to a CR, the stack or a QA order; any other agent with no
     # parent is the steering session's own subagent
-    drivers = list(
-        dict.fromkeys(
-            e.agent
-            for e in read_events(repo.store, repo.batch_dir(d.id))
-            if e.kind == "agent" and e.agent
-        )
-    )
+    events = read_events(repo.store, repo.batch_dir(d.id))
+    drivers = list(dict.fromkeys(e.agent for e in events if e.kind == "agent" and e.agent))
     rows: list[dict[str, Any]] = []
     if host == "t3code":
         rows = _t3_rows(repo, d, uuids, prices, drivers)
@@ -139,6 +135,7 @@ def cost_rows(repo: Repo, d: BatchRecord, host: str, uuids: list[str]) -> list[d
             path = transcript_path(repo.session_root, uuid)
             got = session_costs(path, scope=_scope(d, uuid, steering, prices, len(uuids) > 1))
         rows += _mark(got, steering, drivers)
+    rows = with_sent(d, rows, events, prices)
     if not any(r["calls"] for r in rows):
         text = f"no priced calls in the {_transcripts(d)}"
         raise ChantierError(text, EXIT_EXTERNAL, text)

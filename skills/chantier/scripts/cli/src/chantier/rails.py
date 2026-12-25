@@ -252,21 +252,26 @@ def usd_text(amount: float, unpriced: dict[str, Any] | None, places: int = 2) ->
 
 
 UNKNOWN_PART = "unknown: "  # an `unpriced` key that is a part not read (T3 Code), not a model
+SENT_PART = "figures: "  # a key of figures a machine sent (a floor): `<machine>, figures of HH:MM`
+NO_FIGURES = f"{UNKNOWN_PART}a Driver's thread: no figures from "  # then the machine's name
+NOT_MODELS = (UNKNOWN_PART, SENT_PART)
 
 
 def not_priced(unpriced: dict[str, Any]) -> str:
     """`3 calls of <model> not priced`, one `N calls of <model>` per model; a part that could not
-    be read at all (an `unknown: <who>: <cause>` key) is named as it is, with no count."""
-    models = {m: n for m, n in unpriced.items() if not m.startswith(UNKNOWN_PART)}
+    be read at all (an `unknown: <who>: <cause>` key) is named as it is, with no count, and the
+    time of a machine's figures (`Mac, figures of 14:32`) comes first."""
+    models = {m: n for m, n in unpriced.items() if not m.startswith(NOT_MODELS)}
     parts = [", ".join(f"{n} calls of {m}" for m, n in models.items()) + " not priced"] * bool(
         models
     )
-    return "; ".join(parts + [m for m in unpriced if m.startswith(UNKNOWN_PART)])
+    sent = [m.removeprefix(SENT_PART) for m in unpriced if m.startswith(SENT_PART)]
+    return "; ".join(sent + parts + [m for m in unpriced if m.startswith(UNKNOWN_PART)])
 
 
 def unknown_only(un: dict[str, Any]) -> bool:
     """Only parts that could not be read, no call of a model left unpriced."""
-    return bool(un) and all(m.startswith(UNKNOWN_PART) for m in un)
+    return bool(un) and all(m.startswith(NOT_MODELS) for m in un)
 
 
 def group_usd(group: list[Any]) -> float | None:

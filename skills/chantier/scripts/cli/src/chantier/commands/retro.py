@@ -8,7 +8,7 @@ import argparse
 
 from chantier.commands.cost.breakdown import cost_groups
 from chantier.commands.cost.command import batch_rows
-from chantier.commands.cost.pricing import sum_unpriced
+from chantier.commands.cost.pricing import left_out, sum_unpriced
 from chantier.commands.retro_draft import (
     OPEN_MARK,
     Numbered,
@@ -59,7 +59,7 @@ def _costs(repo: Repo, d: BatchRecord) -> tuple[dict[str, float] | None, list[st
     except ChantierError as e:
         return None, [f"cost: not read ({e})"]
     un = sum_unpriced(rows)
-    if un:
+    if left_out(un):
         return None, [f"cost: not all priced ({not_priced(un)}); no outlier judged"]
     groups = cost_groups(repo, d.id, rows, "cr")
     return {k: v[1] for k, v in groups.items() if k not in {"foreman", "other"}}, []

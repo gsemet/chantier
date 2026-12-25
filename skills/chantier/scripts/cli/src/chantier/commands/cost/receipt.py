@@ -13,11 +13,11 @@ from chantier.commands.cost.breakdown import (
     wake_figures,
 )
 from chantier.commands.cost.chief import _Chief, chief_outside
-from chantier.commands.cost.pricing import sum_unpriced, unpriced_of
+from chantier.commands.cost.pricing import left_out, sum_unpriced, unpriced_of
 from chantier.commands.cost.shares import chief_share, orchestration_share, share, shares
 from chantier.core.records import BatchRecord
 from chantier.core.steering import NO_SESSION, never_steered
-from chantier.rails import UNKNOWN_PART
+from chantier.rails import NOT_MODELS, UNKNOWN_PART
 
 
 def _shares(
@@ -41,7 +41,7 @@ def _shares(
             out["outside"],
             out.get("outside_unknown"),
             total,
-            not sum_unpriced(rows),
+            not left_out(sum_unpriced(rows)),
             isinstance(chief, _Chief) and bool(chief.missed),
         ),
     )
@@ -131,7 +131,7 @@ def _models(rows: list[dict[str, Any]], total: float) -> list[dict[str, Any]]:
             e["calls"] += v["calls"]
             e["usd"] += v["usd"]
         for m, n in unpriced_of(r).items():
-            if m.startswith(UNKNOWN_PART):  # a part not read is no model: under `unknown`
+            if m.startswith(NOT_MODELS):  # a part not read is no model: under `unknown`
                 continue
             found.setdefault(m, {"calls": 0, "usd": 0.0, "unpriced": 0})["unpriced"] += n
     ids = sorted(found, key=lambda m: (not found[m]["calls"], -found[m]["usd"], m))

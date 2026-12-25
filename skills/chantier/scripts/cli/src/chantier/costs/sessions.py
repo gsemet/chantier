@@ -316,7 +316,7 @@ def _line_context(raw: bytes) -> int | None:
     return None
 
 
-def _tail_context(path: Path) -> int | None:
+def tail_context(path: Path) -> int | None:
     """The last call's prompt size, read from the end of the file, never the whole of it."""
     with path.open("rb") as f:
         size = f.seek(0, os.SEEK_END)
@@ -342,7 +342,7 @@ def agent_context(root: Path, sessions: list[str], agent: str) -> int | None:
         if not path.is_file():
             continue
         try:
-            found = _tail_context(path)
+            found = tail_context(path)
         except OSError:
             continue
         if found is not None:

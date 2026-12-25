@@ -199,7 +199,7 @@ opens on).
 | `project` | the project's id; omitted, the server's `home` |
 | `env` | the client's `CHANTIER_BATCH`, `CHANTIER_HOST`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_ENTRYPOINT`, `COPILOT_AGENT_SESSION_ID`, `COPILOT_CLI` and `AI_AGENT`, and no other name |
 | `stdin` | text for the command's standard input (`journal add --json -`); omitted, empty |
-| `caller` | from a machine logged in under a name, else omitted: `environment` (its name), `observation` (what git says of the CR's worktree there), `files` (the CR's files the command carries, base64) and `at` (that machine's UTC time) |
+| `caller` | from a machine logged in under a name, else omitted: `environment` (its name), `observation` (what git says of the CR's worktree there), `files` (the CR's files the command carries, base64), `at` (that machine's UTC time) and, from a T3 Code thread, `spend` (with `round`, `gate` at its end, `ship` and `handback`: `thread`, `models` and `agents`, each with `agent`, `parent`, `type`, `compactions`, `calls` as `[model index, time, input, 5-minute cache write, 1-hour cache write, cache read, output, woke]`, and `unread`, the causes) and `context` (with `round`, `note`, `phase` and `brief`: the thread's prompt size in tokens); figures and ids only, no text of the session |
 
 The answer (200, whatever the command's exit code) is `{code, stdout, stderr, version, launch}`:
 `launch` is the server's own form of the command line that runs chantier, which a client replaces

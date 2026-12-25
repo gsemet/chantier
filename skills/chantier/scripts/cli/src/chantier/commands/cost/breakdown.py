@@ -6,7 +6,14 @@ import re
 from collections import defaultdict
 from typing import Any
 
-from chantier.commands.cost.pricing import add_unpriced, hints, spend, sum_unpriced, unpriced_of
+from chantier.commands.cost.pricing import (
+    add_unpriced,
+    hints,
+    left_out,
+    spend,
+    sum_unpriced,
+    unpriced_of,
+)
 from chantier.commands.cost.t3rows import UNTIED, unknown
 from chantier.core.batch import read_batch
 from chantier.core.records import BatchRecord, read_events
@@ -64,7 +71,9 @@ def cost_groups(
                 if r["agent"] == "main" or r.get("own")
                 else UNTIED  # a T3 Code task the record ties to no CR: never guessed onto one
                 if r.get("untied")
-                else cr_of(r["agent"]) or (named.group(0) if named else "other")
+                else r.get("cr")  # sent by a Driver's machine for this CR
+                or cr_of(r["agent"])
+                or (named.group(0) if named else "other")
             )
         else:  # "driver": the type of the agent a chain of parents leads back to
             root = _driver_root(r, by_agent)
@@ -189,7 +198,7 @@ def explain_line(entry: dict[str, Any], restarted: set[str]) -> str:
         shares = apportion(kinds, 100) if total else [0] * 4
         parts.append(
             "cost"
-            + (" of the priced calls" if entry["unpriced"] else "")
+            + (" of the priced calls" if left_out(entry["unpriced"]) else "")
             + ": "
             + ", ".join(
                 f"{name} {s}%"
@@ -330,6 +339,6 @@ def _split(rows: list[dict[str, Any]], steer: str, total: float, un: dict[str, A
     """The spend by kind, as printed."""
     return ", ".join(
         f"{p['name']} {usd_text(p['usd'], p['unpriced'])} "
-        f"({'not measured' if un else str(p['share']) + '%'})"
+        f"({'not measured' if left_out(un) else str(p['share']) + '%'})"
         for p in split_parts(rows, steer, total, un)
     )

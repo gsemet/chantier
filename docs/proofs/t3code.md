@@ -211,6 +211,10 @@ checkout's file, so it can only be measured after the merge, on the next real ba
 Untested: no Driver was started on another machine through `delegate_task` with `target.environmentId`
 (CR-681; the trial on two machines is owed).
 
+The figures of a Driver there (CR-684) are untested on a real second machine: what its T3 Code store
+holds for a thread delegated across environments, and that its figures reach a Board and match
+`cost` run there, were not seen (made-up stores only).
+
 ## model-at-start
 
 Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`
