@@ -244,7 +244,7 @@ export function setZoom(text) {
   if (!zoomPage(place)) return;
   const next = href({ ...place, z: text });
   if (next === location.search) return;
-  history.replaceState(history.state, '', next);
+  history.replaceState(history.state, '', `${next}${location.hash || ''}`);
   here = location.href;
 }
 

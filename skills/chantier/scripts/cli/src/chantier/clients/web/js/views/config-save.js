@@ -171,6 +171,11 @@ async function saveBoth() {
   if (own && (await write(true, { sha, hold: true }))) return;
   if (own) draft.saved.push(t('config.saved_project'));
   if (draft.base.surface?.sha256 === sha) return;
+  // the project's refusal stopped the save before the surface's was sent: ask it, to say it moved too
+  if (!own) {
+    const res = await send(true, draft.surface, true, sha);
+    if (!accepted(res)) draft.lines.push(refusalOf(res));
+  }
   const said = draft.lines;
   await judgeFile(true, draft.surface);
   draft.lines = [...said, ...draft.lines];

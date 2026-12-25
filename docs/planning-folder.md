@@ -162,7 +162,7 @@ checks an audience value's form, never what it names.
 | `wait-cleared@1` | the forge reader | yes |
 | `surface-slot@1` | a CLI command or the board's Configuration page, in the journal of the project a freed surface slot is reserved for | yes (the Foreman's watcher reads it) |
 | `config@1` | the board's Configuration page | yes |
-| `newest@1` | `brief`, when a `newest-<family>` entry starts on a newer model than the last one recorded for its host (none on Claude Code) | when `wakes`: true for a newer model, false for the first record of a family, which no watcher prints |
+| `newest@1` | `brief`, when a `newest-<family>` entry starts on a newer model than the last one recorded for its host (none on Claude Code) | when `wakes`: true for a newer model, false for the first record of a family, which is told to no one |
 | `board@1` | the board's backlog writes and its Griller's turns (action `grill`) | when `wakes`: true for `new`, `move`, `edit` and `running-batch` |
 | `arrived@1` | the planning sync (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Chief of Staff's) | yes |
 | `issue@1` | an outside poller, through `chantier journal add`, only for an issue a CR's `issue:` line names | when `wakes` (default true) |
@@ -185,6 +185,7 @@ one and is named by `status`.
 
 `chantier watch` receives, from the Chantier Board's `events` topic, the lines for it: `project`, its own `session:<key>` and each `--for`
 value (repeatable; none is the default command). A line for another audience moves its cursor and
-is never printed. So does the first record of a `newest-` family (`newest@1` with `wakes` false):
-the journal keeps it, and no watcher nor `watch --once` prints it. The watcher ends 20 s after the
+is never printed. The first record of a `newest-` family (`newest@1` with `wakes` false) stays in the
+journal: the `events` topic does not send it, so no watcher, `chantier live` or web page shows it,
+and `watch --once` does not print it. The watcher ends 20 s after the
 last new event for it that wakes, and no sooner than `events.wake_every` (`chantier.yaml`, default `20s`, 20 s or more) after its start.

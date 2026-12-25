@@ -16,7 +16,7 @@ from chantier.board.projects import Project
 from chantier.core import clock
 from chantier.core.files import rel_in
 from chantier.forge import journal as forge_journal
-from chantier.forge import schemas
+from chantier.forge import schemas, schemas_newest
 
 Reading = tuple[str, dict[str, Any] | None] | None
 Read = Callable[[Context, Any, str | None], Reading]
@@ -135,7 +135,8 @@ def _events(ctx: Context, project: Project, a: Any, last: str | None) -> Reading
     rev = str(lines[-1]["seq"] if lines else cursor)
     if last is not None and not lines:
         return rev, None
-    return rev, {"lines": [_told(e) for e in lines]}
+    # an untold line moves the rev and is sent to no one: not to a watcher, `live` or the web page
+    return rev, {"lines": [_told(e) for e in lines if not schemas_newest.untold(e)]}
 
 
 def _seq(entry: dict[str, Any]) -> int:

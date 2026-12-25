@@ -559,7 +559,7 @@ same with or without it. When a start reads a model through a `newest-<family>` 
 is newer than the last one recorded for its host and family (none on Claude Code, which picks a
 family's version itself), `brief` appends one `newest@1` line to the project's `forge-journal.jsonl`
 and prints it on stderr, never in the prompt; the Chief of Staff's watcher wakes on a newer model,
-and no watcher prints the first record of a family; a journal that cannot be written gives a `warning:` line and
+and the first record of a family is told to no one (no watcher, `chantier live` or web page shows it); a journal that cannot be written gives a `warning:` line and
 never stops the start (CR-677).
 
 ### `open`, `preflight`, `brief`: a declared planning surface

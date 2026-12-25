@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from batch_helpers import host, open_batch, points_for
 from conftest import PLUGIN_ROOT, Chantier
 from test_driver_prompt import brief_path, prompt_of
 
+from chantier.board.api import protocol, topics
 from chantier.commands.brief_start import MARK
 from chantier.core.errors import EXIT_PRECONDITION
 from chantier.core.repo import Repo
@@ -185,6 +187,16 @@ def test_a_start_through_newest_records_its_model_once_and_tells_a_newer_one(
         assert code == 0 and MARK in out and "newer model" not in err, err
         assert ("agent: (generic)" in out) == generic, out
         assert [(e["old"], e["new"], e["wakes"]) for e in moves()] == [(None, newest, False)]
+
+    def pushed() -> tuple[str, list[str]]:  # the `events` topic, which `live` and the web page read
+        project = SimpleNamespace(repo=Repo.find())
+        projects = SimpleNamespace(refresh=lambda: None, get=lambda _: project)
+        ctx: Any = SimpleNamespace(journal_seen={}, projects=projects)
+        read = topics.read(ctx, "events", protocol.EventsArgs(project="p", after=0), None)
+        assert read is not None and read[1] is not None
+        return read[0], [e["text"] for e in read[1]["lines"] if e["type"] == "newest@1"]
+
+    assert pushed() == ("1", [])  # sent to no one, the cursor past it
     pull = ("watch", "--once", "--after", "0")
     assert not any("newer model" in line for line in chantier(*pull)[1])  # told to no one
     path.write_text(path.read_text("utf-8").replace(newest, "claude-sonnet-4.5"), "utf-8")
@@ -195,6 +207,7 @@ def test_a_start_through_newest_records_its_model_once_and_tells_a_newer_one(
     assert not any("newer model" in line for line in out)  # never in the prompt
     told = [line for line in chantier(*pull)[1] if "newer model" in line]
     assert len(told) == 1 and " claude-sonnet-4.5 -> " in told[0], told
+    assert pushed() == ("2", told)
 
 
 def test_a_newest_entry_that_a_release_made_equal_to_a_pinned_one_warns_and_blocks_no_save(
