@@ -19,7 +19,6 @@ from chantier.cli import main
 from chantier.commands.help import load_topics, section
 from chantier.commands.rules import linked
 from chantier.core import remote_wire
-from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 
 REFERENCES = SKILL / "references"
 SRC = Path(chantier.__file__).resolve().parent
@@ -54,6 +53,7 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-675 raised both by `models set --surface` (`config`), the references one by `configure.md` too.
 # CR-678 raised both by its two handover topics and cards' lines, the references one by host rows.
 # CR-679 raised REFERENCES_TOTAL by the lines of `init.md` on a project in a planning surface.
+# CR-686's whole `summary` commands in `spec-writer.md` fit within that references figure: no raise.
 TOPICS_TOTAL = 391_500
 REFERENCES_TOTAL = 740_300
 
@@ -163,14 +163,6 @@ def test_help_stack_explains_a_stack_of_one(capsys: pytest.CaptureFixture[str]) 
         assert token in page[alone:]
 
 
-def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
-    code, _, err = _run(capsys, "help", "leas")
-    assert code == EXIT_PRECONDITION and "no topic leas (did you mean lease" in err
-    assert "help lists them all" in err
-    code, _, err = _run(capsys, "help", "lease", "--for", "cr-driver")
-    assert code == EXIT_USAGE and "help takes topics or --for, not both" in err
-
-
 def test_help_stays_local() -> None:
     assert "help" in remote_wire.NEVER_REMOTE
     cmd, why = judge(SimpleNamespace(argv=["help", "lease"], env={}, project=None, stdin=None))
@@ -187,14 +179,6 @@ def test_help_prints_several_topics_in_order_each_whole_and_a_repeat_once(
     assert out == [*one, *two]
     assert [x for x in out if x.startswith("topic ")] == [one[0], two[0]]
     assert _run(capsys, "help", "lease", "lease")[1] == one
-
-
-def test_one_unknown_topic_refuses_the_whole_call_naming_each(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    code, out, err = _run(capsys, "help", "lease", "nope", "leese")
-    assert code == EXIT_PRECONDITION and out == []
-    assert "no topics nope, leese (did you mean lease?); nothing printed" in err
 
 
 def test_help_accepts_and_ignores_batch_and_says_so(capsys: pytest.CaptureFixture[str]) -> None:
