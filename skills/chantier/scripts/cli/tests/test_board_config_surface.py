@@ -1,5 +1,6 @@
 """The Configuration page's surface group: a save writes the surface root's file, appends its
-`config@1` line, and a raise of `surface.slots` tells the project that waits for the slot."""
+`config@1` line, and a raise of `surface.slots` tells the project that waits for the slot. And
+every reader of the configuration with `environments` described in that file."""
 
 from __future__ import annotations
 
@@ -10,9 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Surface
-from test_board_config import BAD, CONFLICT, MINE_FILE, OK, _on_surface, _put_file
+from batch_helpers import host
+from conftest import Chantier, Surface
+from test_board_config import BAD, CONFLICT, MINE_FILE, OK, _board, _on_surface, _put_file
+from test_environments import EXAMPLE
 
+from chantier.board import griller_host
+from chantier.board.projects import Projects
 from chantier.core.repo import Repo
 from chantier.forge import journal as forge_journal
 from chantier.forge.schemas_config import config_text
@@ -114,3 +119,38 @@ def test_a_raised_surface_limit_tells_the_project_that_waits_for_the_slot(
     assert reserved["project"] == "other"
     _surface_save(call, [{"key": "surface.slots", "value": 1}])  # a lowering frees nothing
     assert len(_surface_lines(surface.root, "other", "surface-slot@1")) == 1
+
+
+@pytest.mark.parametrize("shared", [True, False], ids=["surface", "own-repository"])
+def test_the_configuration_is_read_and_written_with_environments_described(
+    request: pytest.FixtureRequest,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    shared: bool,
+) -> None:
+    at = request.getfixturevalue("surface" if shared else "repo")
+    host(monkeypatch, "claude")  # after the fixture, which clears the host
+    described = (at.root if shared else at) / "chantier.yaml"
+    described.write_text(EXAMPLE, encoding="utf-8")
+    assert chantier("models", "coder")[0] == 0
+    for extra in [[], ["--surface"]] if shared else [[]]:
+        sets = ("models", "set", "coder", "claude-sonnet-5", "--host", "claude", *extra)
+        code, out, err = chantier(*sets)
+        assert code == 0 and out[0].startswith("wrote "), err
+    found = Repo.find(project="demo" if shared else None, readonly=True)
+    call = _board(found, monkeypatch)
+    code, view = call("GET")
+    assert code == OK, view
+    assert not [o for o in view["others"] if o["path"].startswith("environments")]
+    one = {"host": "claude", "role": "coder", "key": "model", "value": "claude-opus-5-6"}
+    code, saved = call("PUT", {"changes": [one], "base_sha256": view["sha256"]})
+    assert code == OK if shared else "read-only" in saved["error"], saved
+    if shared:  # the other file a save writes: the surface root's, which holds the key
+        code, saved = _surface_save(call, [{"key": "surface.slots", "value": 4}])
+        assert code == OK, saved
+    assert described.read_text("utf-8").startswith(EXAMPLE)
+    projects = Projects(found, found.surface, [])
+    home = projects.get(projects.home_id)
+    assert home is not None
+    offered = griller_host.availability(home)
+    assert offered["available"], offered["reason"]
