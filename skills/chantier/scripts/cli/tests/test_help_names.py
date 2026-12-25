@@ -66,6 +66,7 @@ def test_help_answers_a_command_name_with_its_help(  # noqa: PLR0913, PLR0917 - 
     after: list[str],
 ) -> None:
     monkeypatch.chdir(tmp_path)  # no project
+    monkeypatch.setenv("CHANTIER_HOST", "claude")  # `ci` has a reading per host; CI has none
     with pytest.raises(SystemExit):
         main([command, "--help"])
     own = capsys.readouterr().out.rstrip("\n").split("\n")
