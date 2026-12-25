@@ -1298,10 +1298,19 @@ it. A value overridden by a stronger layer says so (`.over`).
 ### The settings
 
 `js/views/config-settings.js` (`css/views/config-settings.css`): one row per setting, its words on
-the left, its value and unit on the right, in the groups Batches, Driver context, All projects (only
-with a planning surface) and "Waiting, on <host>" (read-only). A field shows the value in effect; an
-emptied field removes the key; a unit shown never changes the value written; an untouched field is
-never written.
+the left, its value and unit on the right, in the groups Batches, Driver context, All projects and
+Environments (both only with a planning surface) and "Waiting, on <host>" (read-only). A field shows
+the value in effect; an emptied field removes the key; a unit shown never changes the value written;
+an untouched field is never written.
+
+"Environments" (`js/views/config-environments.js`, rows in `js/model/environments.js`) is the one
+group that is a list: one `.envrow` per machine, in the file's order, with Name, Tags (words with
+commas), Slots, Note, the "Runs the Board" box and "Remove" (none on the marked row), then "+ Add an
+environment" (`.addc`) and a line that says the file is published. The columns are named once above
+the rows; on a phone each row stacks and each field has its name above it. A renamed row says that
+its machine logs in again. With no machine, one sentence stands in place of the rows; a list that is
+wrong in the file is not shown, only where to correct it. A wholly empty added row is not a machine
+yet; a row of the file emptied is refused, since only "Remove" takes a machine away.
 
 ### The Save bar
 
@@ -1309,7 +1318,11 @@ never written.
 one, a sticky bar at the bottom (`.savebar`, `--shadow-float`) that counts and names the changes,
 says when they apply, and holds "Cancel" and "Save". Every control is judged by a dry run before it
 is held; after a refusal the bar shows the server's text and the control goes back to the value the
-page holds. A save writes the project's file, then the surface's; if the second is refused, or its
+page holds. The environments are the exception: a refused list stays as typed, the server's words
+stand under the row they are about, none of the list is held, and "Save" is disabled until it is
+accepted or cancelled (a failure no row is about leaves "Save" to ask again). When a save of both
+files finds that another writer changed the list, the rows show the new list with the user's changes
+put on it, before anything is written over it. A save writes the project's file, then the surface's; if the second is refused, or its
 file changed since the page read it, the bar says what was saved, shows the refusal and keeps the
 rest pending. A project file that changed loses its pending changes, with the refusal; the surface's
 stay pending, and the bar also shows the surface's refusal when its file changed too.

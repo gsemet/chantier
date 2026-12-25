@@ -131,7 +131,9 @@ a stack batch only when your main machine can build and test the project.
 ### Describing your machines
 
 To let the Foreman choose, describe each machine that can run Drivers, in the planning surface's
-root `chantier.yaml` (in a project that plans in its own repository, that repository's root file):
+root `chantier.yaml` (in a project that plans in its own repository, that repository's root file).
+With a planning surface, the board's Configuration page edits the list too, under **Settings** >
+**Environments** ([Chantier Web](chantier-web.md)). By hand it reads:
 
 ```yaml
 environments:

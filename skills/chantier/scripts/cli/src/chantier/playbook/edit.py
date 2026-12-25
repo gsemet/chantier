@@ -10,6 +10,7 @@ refusal)."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,8 @@ from chantier.core.files import retry
 from chantier.core.repo import Repo
 from chantier.playbook import (
     config,
+    edit_environments,
+    edit_text,
     edit_views,
     effort,
     escalation,
@@ -309,7 +312,7 @@ def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
     if ".".join(path) in LIMIT_KEYS or path[:1] == ("surface",):
         return []  # the page shows it under Settings, or for all projects
     if path[:1] == ("environments",):
-        return []  # a list of machines, not a value: the page has no section for it
+        return []  # a list of machines, not a value: the page shows it under Settings
     value = ", ".join(n.value for n in node.value) if node.kind == "list" else node.value
     return [{"path": ".".join(path), "value": str(value), "layer": node.layer}] if value else []
 
@@ -323,11 +326,16 @@ def _batch(repo: Repo) -> str | None:
 
 
 def _surface(user: list[layers.Layer], defaults: Node | None, target: Target | None) -> Any:
-    """The surface group: its two keys, the file they are saved in and that file's hash; None
-    with no planning surface."""
+    """The surface group: its two keys and the `environments`, the file they are saved in and that
+    file's hash; None with no planning surface."""
     if target is None:
         return None
-    return edit_views.surface_view(user, defaults, target.shown, _sha(_read_bytes(target.path)))
+    data = _read_bytes(target.path)
+    machines = None
+    if not target.both:
+        with contextlib.suppress(UnicodeDecodeError):  # the view's problems name the file
+            machines = edit_environments.listed(edit_text.decoded(data), target.shown)[0]
+    return edit_views.surface_view(user, defaults, target.shown, _sha(data), machines)
 
 
 def _view(

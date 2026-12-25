@@ -6,7 +6,7 @@ import { shortDate } from '../core/format.js';
 import { choiceOf, describe, effectiveList, isParent, listOf, replaced } from '../model/choices.js';
 import { t, tn } from '../model/words.js';
 import { roleName } from './config-flows.js';
-import { draft } from './config-save.js';
+import { draft, ENVIRONMENTS, unheld } from './config-save.js';
 import { FIELDS } from './config-settings.js';
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -80,6 +80,7 @@ export function everyChanges(view, hostId, from, to) {
 
 function names(view, hostId, changes) {
   const name = (change) => {
+    if (change.key === ENVIRONMENTS) return t('config.group_environments');
     if (!change.host) return t(`config.set_${FIELDS[change.key].id}`);
     const role = roleName(change.role);
     return change.host === hostId ? role : `${role} (${view.hosts[change.host].name})`;
@@ -109,11 +110,14 @@ function footer(view) {
 
 export function dock(view, hostId, writable) {
   const changes = [...draft.pending, ...draft.surface];
+  // a list not held is still a change the bar names; a refused one keeps Save waiting
+  const list = draft.refused ? { key: ENVIRONMENTS } : unheld();
+  if (list && !changes.some((c) => c.key === ENVIRONMENTS)) changes.push(list);
   const saved = draft.saved.map((l) => html`<p class="note ok">${l}</p>`);
   const refused = draft.lines.map((l) => html`<p class="note bad">${l}</p>`);
   const shown = names(view, hostId, changes);
   const bar = changes.length
-    ? html`<div class="savebar"><div class="what"><b>${tn('config.changes', shown.length)}: ${shown.join(', ')}</b><span>${applies(changes)}</span></div><button class="btn" type="button" data-cancel data-key="cancel">${t('config.cancel')}</button><button class="btn pri" type="button" data-save data-key="save" ${writable ? '' : 'disabled'}>${t('config.save')}</button></div>`
+    ? html`<div class="savebar"><div class="what"><b>${tn('config.changes', shown.length)}: ${shown.join(', ')}</b><span>${applies(changes)}</span></div><button class="btn" type="button" data-cancel data-key="cancel">${t('config.cancel')}</button><button class="btn pri" type="button" data-save data-key="save" ${writable && !draft.refused ? '' : 'disabled'}>${t('config.save')}</button></div>`
     : footer(view);
   const stuck = changes.length || refused.length ? ' on' : '';
   return html`<div class="dock${stuck}" role="status">${saved}${refused}${bar}</div>`;

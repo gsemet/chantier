@@ -95,11 +95,11 @@ mode, uv's sync of chantier's own checkout's `.venv`, and the project's `chantie
 external planning surface's project folder, from the board's Configuration page and from `chantier
 models set`, and, there too, the `project.md`, `checkout.yml` and `chantier.yaml` that `init`
 creates, and the planning surface's root `chantier.yaml`, which the board's Configuration page
-writes for its `surface` key alone (`surface.slots`, the limit on the Drivers across the surface,
-and `surface.reservation`, how long a freed slot waits for its project), and `chantier models set
---surface` for one role's list, with the same reading, checks and writing as the project's file
-(that root file, or the root file of a project that plans in its own repository, also holds the
-`environments` key, written by hand only, see "`environments`"), and, after the user's yes, a `/chantier:configure` session for all the surface's projects (an
+writes for its `surface` key (`surface.slots`, the limit on the Drivers across the surface,
+and `surface.reservation`, how long a freed slot waits for its project) and its `environments` key
+(the machines that run Drivers, see "`environments`") alone, and `chantier models set
+--surface` for one role's list, with the same reading, checks and writing as the project's file,
+and, after the user's yes, a `/chantier:configure` session for all the surface's projects (an
 agent's file edit, not the CLI's), and which the surface's planning sync publishes, being a
 published path, and, with no external planning surface, the code repository's root `chantier.yaml`,
 from `chantier models set`, which chantier neither commits nor pushes (through a profile, the same
@@ -272,7 +272,8 @@ to an agent).
 A third, from a configuration save (the web client's Configuration page, or any client's
 `config.put`): a save appends one `config@1` line to the same journal (`source: board`) for each key
 whose effective value it changes (the limits, and each role's agent, effort and its model and
-escalation lists, a list's whole entries joined), which `status` and the watcher carry to the Chief of Staff;
+escalation lists, a list's whole entries joined; for `environments` the machines' names only), which `status`
+and the watcher carry to the Chief of Staff;
 and each write it makes to the backlog also appends one `board@1` line to that project's
 `forge-journal.jsonl`, which the Chief of Staff's watcher reads; a drop of a `3-ready` CR on the
 running batch writes no file in the CR's folder and appends only its journal lines (its `board@1`
@@ -630,9 +631,12 @@ study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its weighted tokens)
 
 `environments`: the `environments` key of the surface root's `chantier.yaml` (of the code
 repository's root file in a project that plans for itself) describes the machines that run Drivers:
-`name`, `slots`, and optionally `tags`, `about` and `main: yes`. It is written by hand only, the
-shipped defaults set none of it, a project's file on a surface refuses it, and with none described
-chantier behaves as without the key. `chantier environments` is read-only: it prints each
+`name`, `slots`, and optionally `tags`, `about` and `main: yes`. It is written by hand, or by the
+board's Configuration page in the surface root's file (the whole list in one `config.put`, checked
+as a hand-written one, the comments of untouched entries kept, a list that is wrong in the file not
+written; a project that plans in its own repository is written by hand only). The shipped defaults
+set none of it, a project's file on a surface refuses it, and with none described chantier behaves
+as without the key. `chantier environments` is read-only: it prints each
 environment's tags, slots held and free, sentence and whether it logged in for this project; it
 reads the configuration, the record of every open batch of the surface and the machines that logged
 in (`chantier/environments.json` in the Board's git folder), and writes nothing; `next --epoch` ends

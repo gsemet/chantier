@@ -38,10 +38,17 @@ def _applies(changes: list[dict[str, Any]]) -> list[str]:
     return [f"{kind}: {line}" for kind, line in found] if len(found) > 1 else [f[1] for f in found]
 
 
+def _names(machines: list[dict[str, Any]] | None) -> str | None:
+    """The names of the machines, joined; None with none."""
+    return ", ".join(m["name"] for m in machines) if machines else None
+
+
 def _word(change: dict[str, Any], view: dict[str, Any]) -> str:
     """One change as the journal says it: `coder.model = gpt-6.1-terra (copilot)` (a list's
     entries joined by ", "), and where the code repository's file overrides it, `, overridden by
     <path>`."""
+    if change["key"] == "environments":  # the names only
+        return f"environments = {_names(view['surface']['environments']) or 'none'}"
     value = change["value"] if change["value"] is not None else "inherited"
     if isinstance(value, list):
         value = ", ".join(value)
@@ -79,6 +86,8 @@ def _shown(value: Any) -> str:
 def _limit_line(key: str, old: Any, new: Any, batch: tuple[str, int] | None) -> str:
     """What happens next for a limit that changed, role-free."""
     move = f"{_shown(old)} -> {_shown(new)}"
+    if key == "environments":
+        return f"environments changed ({_shown(new)}): from the next take"
     if key in SURFACE_CHANGES:
         return f"{key} {move}: from the next take"
     if key == "specifying.parallel":
@@ -102,6 +111,8 @@ def _held(view: dict[str, Any], change: dict[str, Any]) -> Any:
     """The effective value the view shows for a change's key (a role's `agent`, `model`,
     `escalation` or `effort`, or a limit), printable, a list of several joined by ", "; None when
     nothing applies."""
+    if change["key"] == "environments":
+        return view["surface"]["environments"]
     if change["key"] in SURFACE_CHANGES:
         return view["surface"][change["key"].partition(".")[2]]["effective"]
     if "host" not in change:
@@ -132,7 +143,9 @@ def _config_changes(
         if any(o[0] == key for o in out):
             continue
         old, new = _held(before, c), _held(after, c)
-        if old != new:
+        if old != new:  # a machine's slots move the key; the line holds names only
+            if key == "environments":
+                old, new = _names(old), _names(new)
             out.append((key, old, new))
     return out
 

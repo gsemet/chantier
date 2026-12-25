@@ -359,6 +359,8 @@ def execute(
         refusal: dict[str, Any] = {"ok": False, "error": str(e)}
         if e.code == EXIT_CONFLICT:
             refusal["stale"] = True
+        if e.rows:
+            refusal["rows"] = e.rows
         return refusal, STATUS.get(e.code, 500)
     except OSError as e:
         return {"ok": False, "error": f"not written: {e}"}, 500

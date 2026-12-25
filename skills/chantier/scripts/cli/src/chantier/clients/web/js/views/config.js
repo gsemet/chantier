@@ -14,6 +14,7 @@ import { frozen } from '../model/newer.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
 import { editor } from './config-editor.js';
+import { environmentHandlers } from './config-environments.js';
 import { flows } from './config-flows.js';
 import { banner, dock, everyChanges, everywhere } from './config-page.js';
 import { cancel, draft, judge, load, reset, save, shownView } from './config-save.js';
@@ -270,6 +271,11 @@ export function mount(root, state) {
     ...menuHandlers(root),
     ...editorHandlers(root),
     ...pageHandlers(root),
+    ...environmentHandlers(
+      root,
+      (ask) => act(root, ask),
+      () => redraw(root),
+    ),
     // the host selector stands in the title row, outside the view
     delegate(document.body, 'click', '[data-host-pick]', (_, el) => {
       ui.host = el.dataset.hostPick;

@@ -14,7 +14,8 @@ from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE, C
 from chantier.core.files import write_bytes
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import changes_lock
-from chantier.playbook import config, edit, edit_text, layers, lists, models
+from chantier.playbook import config, edit, edit_text, edit_views, layers, lists, models
+from chantier.playbook import edit_environments as env
 from chantier.playbook.edit import KEYS, LABELS, PROJECT_LABEL, SURFACE_LABEL, Target
 from chantier.playbook.limits_check import LIMIT_KEYS
 from chantier.playbook.role_models import TWICE
@@ -28,10 +29,11 @@ DEFAULT_TEXT = (
     "(the key is removed from the file)"
 )
 LISTED = ("model", "escalation")  # the keys whose value may be a list
-SURFACE_CHANGES = ("surface.slots", "surface.reservation")  # the keys of the surface group
+# the keys of the surface root's file
+SURFACE_CHANGES = ("surface.slots", "surface.reservation", env.KEY)
 SURFACE_ALONE = (
-    "surface.slots and surface.reservation are written in the surface root's file: "
-    "save them alone, apart from the other changes"
+    "surface.slots, surface.reservation and environments are written in the surface root's "
+    "file: save them alone, apart from the other changes"
 )
 
 
@@ -55,6 +57,32 @@ def _limit_one(one: dict[str, Any]) -> None:
         )
 
 
+def _field(value: object) -> bool:
+    if isinstance(value, list):
+        return all(isinstance(word, str) for word in value)
+    return value is None or isinstance(value, (bool, int, float, str))
+
+
+def _machines_shape(one: dict[str, Any]) -> None:
+    """The `environments` list's shape; its values are for the file's own checks, so that the
+    words are those of a file written by hand. An entry with nothing in it cannot be written."""
+    value = one.get("value")
+    if value is None:
+        return
+    if not isinstance(value, list) or not all(
+        isinstance(e, dict) and all(_field(v) for v in e.values()) for e in value
+    ):
+        raise ChantierError(
+            "'value' of environments is a list of {name, tags, slots, about, main}, or null",
+            EXIT_USAGE,
+        )
+    empty = [i for i, entry in enumerate(value) if not env.cleaned(entry)]
+    if empty:
+        refused = ChantierError(env.EMPTY, EXIT_PRECONDITION)
+        refused.rows = [{"row": i, "text": env.EMPTY} for i in empty]
+        raise refused
+
+
 def _value_shape(one: dict[str, Any]) -> None:
     value = one.get("value")
     if isinstance(value, list) and one["key"] in LISTED:
@@ -75,7 +103,7 @@ def _one(one: object) -> None:
         and "role" not in one
         and one.get("key") in (*LIMIT_KEYS, *SURFACE_CHANGES)
     ):
-        _limit_one(one)
+        (_machines_shape if one["key"] == env.KEY else _limit_one)(one)
         return
     if one.get("host") not in HOSTS:
         raise ChantierError(f"'host' is one of {', '.join(HOSTS)}", EXIT_USAGE)
@@ -181,6 +209,22 @@ def _candidate(
     return user, problems, elsewhere
 
 
+def _refuse_broken(old: bytes | None, target: Target, wanted: list[dict[str, Any]]) -> None:
+    """A list the file holds and the checks refuse is never written over: what it describes would
+    be lost."""
+    if any("host" not in c and c["key"] == env.KEY for c in wanted):
+        problems = env.listed(edit_text.decoded(old), target.shown)[1]
+        if problems:
+            raise ChantierError("\n".join(problems), EXIT_PRECONDITION)
+
+
+def _refusal(text: str, target: Target, problems: list[str]) -> ChantierError:
+    """The candidate's problems, those of an `environments` entry also by its place (`rows`)."""
+    refused = ChantierError("\n".join(problems), EXIT_PRECONDITION)
+    refused.rows = env.rows(text, target.shown, problems)
+    return refused
+
+
 def _refuse_early(target: Target | None) -> Target:
     if target is None:
         raise ChantierError(READ_ONLY, EXIT_PRECONDITION)
@@ -217,20 +261,26 @@ def _edit(
             raise ChantierError(
                 f"{target.shown} changed since you read it: reload it", EXIT_CONFLICT
             )
+        edit_text.check_utf8(old, target.shown)
         if not any(c["value"] is not None or edit_text.holds(old, c) for c in wanted):
             user, found = layers.read_user(repo, roles_by_host)
             view = edit._view(repo, user, defaults, found, (target, old))
             return Edited(view, False, target.shown, old is not None)
+        _refuse_broken(old, target, wanted)
         text = edit_text.new_text(old, target.shown, wanted)
         shipped = (roles_by_host, defaults)
         user, problems, elsewhere = _candidate(repo, target, text, wanted, shipped)
         if problems:
-            raise ChantierError("\n".join(problems), EXIT_PRECONDITION)
+            raise _refusal(text, target, problems)
         data = old
         if not dry_run:
             data = edit_text.file_bytes(text, old)
             _write(repo, target, data)
     view = edit._view(repo, user, defaults, elsewhere, (target, data))
+    if dry_run and target.label == SURFACE_LABEL:  # the file's list is read from disk
+        view["surface"]["environments"] = edit_views.machines_view(
+            env.listed(text, target.shown)[0]
+        )
     return Edited(view, not dry_run, target.shown, data is not None)
 
 
@@ -239,7 +289,8 @@ def edit_surface_file(
 ) -> dict[str, Any]:
     """Set (a text, or a model list) or remove (None) each role's `agent`, `model`, `escalation`
     or `effort` for a host, or a limit (`LIMIT_KEYS`: a whole number), in the surface's project
-    file (a surface key, `SURFACE_CHANGES`, in the surface root's file instead, by itself), and
+    file (a surface key, `SURFACE_CHANGES`, the whole `environments` list among them, in the
+    surface root's file instead, by itself), and
     return the view it then gives. Refuses, writing nothing, with a reason: no surface,
     a file changed since read, both file names, a value the checks refuse (the problem lines, the
     file, the new text's line numbers). With `dry_run` it writes nothing."""

@@ -166,6 +166,13 @@ def make_surface(parent: Path) -> Path:
         "hosts:\n  copilot:\n    roles:\n      debugger:\n        model: gpt-6.1-terra\n",
         encoding="utf-8",
     )
+    # The surface's own file describes made-up machines: the Configuration page lists them.
+    (surface / "chantier.yaml").write_text(
+        "environments:\n"
+        "  - name: Workstation\n    main: yes\n    tags: [linux, fast]\n    slots: 3\n"
+        "  - name: Laptop\n    tags: [mac]\n    slots: 1\n    about: often closed in the evening\n",
+        encoding="utf-8",
+    )
     run(*git, "init", "-q", "-b", "main", cwd=surface)
     run(*git, "add", "-A", cwd=surface)
     run(*git, "commit", "-q", "-m", "demo", cwd=surface)
@@ -555,12 +562,19 @@ def dashboard(project: str, name: str, spending: bool = False) -> Step:
 
 
 def config_settings(page: Page, url: str, size: str) -> None:
-    """Configuration opened on its Settings (the page from its top is `config`)."""
+    """Configuration opened on its Settings (the page from its top is `config`), in a taller view
+    so that all of it is in the picture."""
     goto(page, url, "config", "shop-api")
     page.wait_for_selector('.config[data-key="config"]')
+    tall = Cfg.widths is None  # the audit keeps its window's height
+    if tall:
+        height = {"pc": 1250, "phone": 1900}[size]
+        page.set_viewport_size({"width": SIZES[size]["width"], "height": height})
     page.locator('[data-jump="settings"]').click()
     settle(page)
     shot(page, "config-settings", size)
+    if tall:
+        page.set_viewport_size(SIZES[size])
 
 
 STEPS = {
