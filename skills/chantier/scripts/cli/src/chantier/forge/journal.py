@@ -45,7 +45,7 @@ from chantier.core import clock, newer_data
 from chantier.core.files import rel_in
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
-from chantier.forge import schemas
+from chantier.forge import schemas, schemas_newest
 from chantier.forge.schemas import PUBLISHED, merged_text
 from chantier.forge.schemas_config import config_text
 from chantier.forge.schemas_forge import wait_cleared_text
@@ -143,8 +143,8 @@ def read(
 
 
 def for_subscription(e: dict[str, Any], subscription: list[str]) -> bool:
-    """Whether a line is for a watcher: its audience holds a value of the subscription."""
-    return any(a in subscription for a in e.get("audience") or [])
+    """Whether a line is for a watcher: of the subscription's audience, and not an untold one."""
+    return not schemas_newest.untold(e) and any(a in subscription for a in e.get("audience") or [])
 
 
 def last_seq(entries: list[dict[str, Any]]) -> int:

@@ -1,8 +1,9 @@
 """The `newest@1` line of the project's journal. A start that reads a model through a
 `newest-<family>` entry compares it with the newest one recorded for its host and family: a newer
-model appends a line that wakes a watcher, the first record of a family appends one that wakes no
-one, an equal or older model appends nothing. Claude Code picks a family's version itself: nothing
-is recorded there. The Configuration page shows the last move of each family still in use."""
+model appends a line that wakes a watcher, the first record of a family appends one told to no
+one (no watcher prints it), an equal or older model appends nothing. Claude Code picks a family's
+version itself: nothing is recorded there. The Configuration page shows the last move of each
+family still in use."""
 
 from __future__ import annotations
 

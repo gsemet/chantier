@@ -1,8 +1,9 @@
 // Runs the Configuration page's logic for a Python test (`test_web_config.py`): the client's own
 // modules under Node, browser globals stubbed, on a view the board answered, given as JSON on stdin
 // with the act to run: `draw` (each host's flows, a role no flow names added), `change`
-// ("Everywhere, replace" and the list changes) or `save` (a two-file save whose surface write the
-// board refuses). Prints what it read, as JSON.
+// ("Everywhere, replace" and the list changes), `save` (a two-file save whose surface write the
+// board refuses) or `stale` (two-file saves over a file another writer changed). Prints what it
+// read, as JSON.
 import { pathToFileURL } from 'node:url';
 
 const stub = (name, value) =>
@@ -99,5 +100,41 @@ async function save() {
   return { held, saved, lines, pending, surface, said: words.t('config.saved_project') };
 }
 
-const acts = { draw, change, save };
+// A board whose two files carry a hash, checked at each write; `move(file)` is another writer's.
+async function stale() {
+  const sha = { project: view.sha256, surface: view.surface.sha256 };
+  const writes = [];
+  const move = (file) => (sha[file] += '+');
+  const now = () => ({ ...view, sha256: sha.project, surface: { ...view.surface, sha256: sha.surface } });
+  stub('fetch', async (path, { body }) => {
+    const args = JSON.parse(body);
+    const answer = (status, held) => ({ ok: status === 200, status, json: async () => held });
+    if (path.endsWith('config.get')) return answer(200, { data: now() });
+    const file = args.changes[0].key.startsWith('surface.') ? 'surface' : 'project';
+    if (args.base_sha256 !== sha[file]) return answer(409, { error: `${file} moved`, data: { error: `${file} moved`, stale: true } });
+    if (args.dry_run) return answer(200, { data: { ok: true, view: now() } });
+    writes.push(file);
+    move(file);
+    return answer(200, { data: { ok: true, lines: [`${file} written`] } });
+  });
+  const out = {};
+  for (const moved of ['surface', 'project']) {
+    changes.reset('demo');
+    await changes.load();
+    await changes.judge(() => [
+      { host: 'claude', role: 'coder', key: 'model', value: ['newest-opus'] },
+      { key: 'surface.slots', value: 5 },
+    ]);
+    move(moved);
+    writes.length = 0;
+    await changes.save();
+    const { saved, lines, pending, surface } = changes.draft;
+    out[moved] = { saved, lines, pending: pending.length, surface: surface.length, writes: [...writes] };
+    await changes.save();
+    out[moved].next = [...writes];
+  }
+  return { ...out, said: words.t('config.saved_project') };
+}
+
+const acts = { draw, change, save, stale };
 process.stdout.write(JSON.stringify(await acts[act]()));

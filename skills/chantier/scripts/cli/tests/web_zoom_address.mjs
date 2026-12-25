@@ -20,6 +20,9 @@ stub('location', {
   get search() {
     return state.search;
   },
+  get hash() {
+    return state.hash ?? '';
+  },
   href: 'http://x/',
 });
 stub('history', {
@@ -89,7 +92,11 @@ out.taken = [router.askedZoom(), router.askedZoom()];
 router.setZoom('3');
 router.setZoom('3'); // the same address: no second write
 router.go({ tab: 'timeline' });
-out.calls = calls;
+out.calls = [...calls];
+// a rewrite in place, as the page's first one, keeps the address's fragment
+state.hash = '#limits';
+router.go({ view: 'home' }, { replace: true });
+out.fragment = calls.at(-1)[1];
 
 // the pill: inside the view, off screen above (stuck to the top), off screen below, sideways, no room right
 const view = { top: 100, bottom: 400, left: 50, right: 500 };
