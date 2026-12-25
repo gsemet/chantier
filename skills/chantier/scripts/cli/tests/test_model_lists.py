@@ -185,12 +185,16 @@ def test_a_start_through_newest_records_its_model_once_and_tells_a_newer_one(
         assert code == 0 and MARK in out and "newer model" not in err, err
         assert ("agent: (generic)" in out) == generic, out
         assert [(e["old"], e["new"], e["wakes"]) for e in moves()] == [(None, newest, False)]
+    pull = ("watch", "--once", "--after", "0")
+    assert not any("newer model" in line for line in chantier(*pull)[1])  # told to no one
     path.write_text(path.read_text("utf-8").replace(newest, "claude-sonnet-4.5"), "utf-8")
     code, out, err = chantier("brief", "coder")
     assert code == 0 and "newer model in use: Newest Sonnet claude-sonnet-4.5 -> " in err, err
     assert ("the role now starts as a generic agent, with every tool" in err) == generic, err
     assert [(e["wakes"], e["generic"]) for e in moves()] == [(False, generic), (True, generic)]
     assert not any("newer model" in line for line in out)  # never in the prompt
+    told = [line for line in chantier(*pull)[1] if "newer model" in line]
+    assert len(told) == 1 and " claude-sonnet-4.5 -> " in told[0], told
 
 
 def test_a_newest_entry_that_a_release_made_equal_to_a_pinned_one_warns_and_blocks_no_save(

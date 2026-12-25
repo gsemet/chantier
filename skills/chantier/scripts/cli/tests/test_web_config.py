@@ -95,3 +95,27 @@ def test_a_save_whose_surface_write_is_refused_says_the_project_file_was_saved(p
     assert done["saved"] == ["project written", done["said"]], done
     assert done["lines"] == ["surface refused"] and not done["pending"], done
     assert done["surface"] == [{"key": "surface.slots", "value": 5}], done
+
+
+def test_a_save_over_a_file_another_writer_changed_says_so_and_drops_nothing_unsaid(
+    probe: Any,
+) -> None:
+    done = probe("stale")
+    # the surface's file moved: the project's is written and said, the surface's change waits
+    assert done["surface"] == {
+        "saved": ["project written", done["said"]],
+        "lines": ["surface moved"],
+        "pending": 0,
+        "surface": 1,
+        "writes": ["project"],
+        "next": ["project", "surface"],
+    }, done["surface"]
+    # the project's file moved: its change goes as a lone stale save does, the surface's waits
+    assert done["project"] == {
+        "saved": [],
+        "lines": ["project moved"],
+        "pending": 0,
+        "surface": 1,
+        "writes": [],
+        "next": ["surface"],
+    }, done["project"]

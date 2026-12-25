@@ -1293,5 +1293,7 @@ never written.
 one, a sticky bar at the bottom (`.savebar`, `--shadow-float`) that counts and names the changes,
 says when they apply, and holds "Cancel" and "Save". Every control is judged by a dry run before it
 is held; after a refusal the bar shows the server's text and the control goes back to the value the
-page holds. A save writes the project's file, then the surface's; if the second is refused, the bar
-says what was saved and keeps the rest pending.
+page holds. A save writes the project's file, then the surface's; if the second is refused, or its
+file changed since the page read it, the bar says what was saved, shows the refusal and keeps the
+rest pending. A project file that changed loses its pending changes, with the refusal; the surface's
+stay pending.

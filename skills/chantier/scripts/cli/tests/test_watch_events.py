@@ -105,6 +105,7 @@ def test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes(
             break
     w.close()
     assert ended == ((end, EVENTS) if end is not None else None)
+    assert not any(e["type"] == "newest@1" and not e["wakes"] for e in w.events)  # a record alone
     if end is not None:
         name = "batch-01" if status != "none" else f"{found.root.name} (no batch)"
         text = "still running: for the Chief of Staff, start again in the background now: "

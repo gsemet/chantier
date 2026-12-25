@@ -19,6 +19,11 @@ class Newest1(Payload):
     wakes: bool
 
 
+def untold(e: dict[str, Any]) -> bool:
+    """A family's first record (`wakes` false): the journal keeps it, no watcher carries it."""
+    return e.get("type") == "newest@1" and e.get("wakes") is False
+
+
 def newest_text(e: dict[str, Any]) -> str:
     host = HOST_NAMES.get(e.get("host", ""), e.get("host"))
     generic = (

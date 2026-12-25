@@ -5,7 +5,8 @@
 // open topic), on the Batch view's Timeline, Gantt, Kanban and Graph tabs and on the Batches page
 // &z=<zoom> (the view's zoom, only when it is not the view's default: the Timeline's and Gantt's
 // factor, the Kanban's percentage, the Graph's column width; a number only, the view brings it inside
-// its range), and the browser's history. With no `t=`, the Batch view opens the tab last shown on this device (the preference `batchTab`), else the width's default (`defaultTab`:
+// its range), and the browser's history. A rewrite in place (the page's first one too) keeps the
+// address's fragment (`#limits`, `#timing` on the Configuration view). With no `t=`, the Batch view opens the tab last shown on this device (the preference `batchTab`), else the width's default (`defaultTab`:
 // the Graph on a phone, the Kanban otherwise). With the store, this module is the only one
 // that writes the URL. `transport=http` (the HTTP binding, forced) is kept in every address.
 
@@ -230,7 +231,7 @@ export function go(place, { replace = false } = {}) {
   });
   // A push that opens a Help topic is marked: its Back is a close (`closeTopic`).
   const opens = now.view === 'help' && !now.helpTopic && Boolean(next.topic);
-  if (replace) history.replaceState(history.state, '', href(next));
+  if (replace) history.replaceState(history.state, '', `${href(next)}${location.hash || ''}`);
   else history.pushState(opens ? { helpOpen: true } : null, '', href(next));
   here = location.href;
   apply(next);

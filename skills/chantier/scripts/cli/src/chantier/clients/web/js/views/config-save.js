@@ -74,8 +74,9 @@ export async function load() {
   }
 }
 
-// After a write or a stale file: the pending changes of a file that did not move stay.
-async function reload() {
+// After a write or a stale file: the pending changes of a file that did not move stay. `hold` (a
+// save of both files) keeps the surface's even when its file moved: nothing is dropped unsaid.
+async function reload(hold = false) {
   const old = draft.base;
   const view = await readConfig(draft.project);
   draft.base = view;
@@ -83,7 +84,7 @@ async function reload() {
     draft.pending = [];
     draft.shown = view;
   }
-  if (view.surface?.sha256 !== old.surface?.sha256) draft.surface = [];
+  if (!hold && view.surface?.sha256 !== old.surface?.sha256) draft.surface = [];
 }
 
 const refusalOf = (res) => res.data?.error ?? `the board answered ${res.status}`;
@@ -101,13 +102,13 @@ function keep(surface, list, view) {
   }
 }
 
-const send = (surface, changes, dry) =>
-  changeConfig(
-    draft.project,
-    changes,
-    surface ? draft.base.surface.sha256 : draft.base.sha256,
-    dry,
-  );
+// `sha`: the hash of the file the changes were judged on.
+const send = (
+  surface,
+  changes,
+  dry,
+  sha = surface ? draft.base.surface.sha256 : draft.base.sha256,
+) => changeConfig(draft.project, changes, sha, dry);
 
 async function judgeFile(surface, changes) {
   const held = surface ? draft.surface : draft.pending;
@@ -145,31 +146,43 @@ export const judge = (ask) =>
     if (surface.length) await judgeFile(true, surface);
   });
 
-async function write(surface) {
-  const res = await send(surface, surface ? draft.surface : draft.pending, false);
+// `hold`: a save of both files, where a stale surface file keeps its changes pending.
+async function write(surface, { sha, hold = false } = {}) {
+  const res = await send(surface, surface ? draft.surface : draft.pending, false, sha);
   if (accepted(res)) {
     draft.saved.push(...res.data.lines);
     keep(surface, [], null);
-    await reload();
+    await reload(hold);
     return true;
   }
   draft.lines.push(refusalOf(res));
   if (isStale(res)) {
-    keep(surface, [], null);
-    await reload();
+    if (!(surface && hold)) keep(surface, [], null);
+    await reload(hold);
   }
   return false;
+}
+
+// The project's file, then the surface's, sent with the hash its changes were judged on: the server
+// says when that file moved. What is not written stays pending, judged again on a moved file.
+async function saveBoth() {
+  const sha = draft.base.surface.sha256;
+  const own = await write(false, { hold: true });
+  if (own && (await write(true, { sha, hold: true }))) return;
+  if (own) draft.saved.push(t('config.saved_project'));
+  if (draft.base.surface?.sha256 === sha) return;
+  const said = draft.lines;
+  await judgeFile(true, draft.surface);
+  draft.lines = [...said, ...draft.lines];
 }
 
 export const save = () =>
   enqueue(async () => {
     draft.lines = [];
     draft.saved = [];
-    const own = draft.pending.length > 0;
-    if (own && !(await write(false))) return;
-    if (draft.surface.length && !(await write(true)) && own) {
-      draft.saved.push(t('config.saved_project'));
-    }
+    if (draft.pending.length && draft.surface.length) await saveBoth();
+    else if (draft.pending.length) await write(false);
+    else if (draft.surface.length) await write(true);
   });
 
 export const cancel = () =>
