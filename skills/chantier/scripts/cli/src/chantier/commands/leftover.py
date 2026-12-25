@@ -79,18 +79,22 @@ def left(d: BatchRecord) -> list[CrEntry]:
     return sorted(rest, key=lambda c: c.order)
 
 
+def _unpark(c: CrEntry, take: str) -> str:
+    mine = open_counted(c)
+    if not mine:
+        return f"{c.id} is parked, its wait cleared: {take}"
+    shown = "; ".join(what(w) for w in mine)
+    clear = f"`wait {c.id} clear {mine[0]['id']} --epoch <n>`"
+    return f"{c.id} is parked ({shown}): its wait cleared ({clear}), then {take}"
+
+
 def way_back(d: BatchRecord, c: CrEntry) -> str:
     """One CR's way back: the text `close` and `left_open` give."""
     if recorded_study(c):
         return study_way_out(c)
     take = f'`take {c.id} --note "wait cleared: <what>" --epoch <n>`'
     if is_parked(c):
-        mine = open_counted(c)
-        if not mine:
-            return f"{c.id} is parked, its wait cleared: {take}"
-        shown = "; ".join(what(w) for w in mine)
-        clear = f"`wait {c.id} clear {mine[0]['id']} --epoch <n>`"
-        return f"{c.id} is parked ({shown}): its wait cleared ({clear}), then {take}"
+        return _unpark(c, take)
     if is_held(c):
         return f"{c.id} is held (order {c.held}): the user's `order unhold {c.id}`"
     if c.handover is not None:
