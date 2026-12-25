@@ -248,11 +248,12 @@ def stack_take_rows(out: list[str]) -> list[str]:
 
 
 def check_workers(w, cr: str, out: list[str], label: str) -> None:
-    """After a `take` or a `round`, the `workers:` line gives the `brief` call of the CR's workers.
-    Run for the Verifier, it prints a short prompt whose `writes:` line is bare (no
+    """After a `take` or a `round`, the `workers:` line gives the `brief` call of the CR's workers,
+    with the live lease and `--hold` (on Claude Code, no other option). Run for the Verifier, it prints a short prompt whose `writes:` line is bare (no
     parenthetical), two absolute paths, the CR's worktree first, then its folder; the Verifier's
     scratch folder follows `folder:` inside that folder; no worker's opening lines are printed."""
-    form = r"^workers: \$CHANTIER brief <role> (\S+) --batch (\S+) \(roles: (.+)\)$"
+    form = (r"^workers: \$CHANTIER brief <role> (\S+) --batch (\S+) --lease (\d+) --hold "
+            r"\(roles: (.+)\)$")
     m = next((m for ln in out if (m := re.match(form, ln))), None)
     prompt: list[str] = []
     if m is not None:
@@ -265,13 +266,27 @@ def check_workers(w, cr: str, out: list[str], label: str) -> None:
     check(f"`{label}` prints the `workers:` line, whose `brief` gives the Verifier its first line "
           "and its `writes:` line bare (no parenthetical), worktree first, both paths absolute, "
           "with the scratch folder inside the CR folder and no worker's opening lines",
-          m is not None and m[1] == cr and "verifier" in m[3].split(", ")
+          m is not None and m[1] == cr and int(m[3]) == w.cr(cr)["lease"]["n"]
+          and "verifier" in m[4].split(", ")
           and prompt[:1] != [] and prompt[0].startswith(f"chantier verifier for {cr} ")
           and "(" not in line and len(paths) == 2 and all(Path(p).is_absolute() for p in paths)
           and paths[0] == Path(w.cr(cr)["worktree"]).as_posix() and paths[1] == folder
           and scratch == [f"scratch: {folder}/work/scratch"]
           and not any("worker writes line" in ln or "opening lines" in ln for ln in out),
           f"{out} {prompt}")
+
+
+def handed_back(w, out: list[str]) -> tuple[str, str]:
+    """The hand-back's words and `next:` line of an accepted `handback`, above the rows that say how
+    to send it, exactly as `host` prints them (`driver-hand-back` and, in direct mode, a Driver's
+    messages); two empty lines, which fail the check that reads them, when the rows are not there."""
+    names = ["driver-hand-back"]
+    if w.batch().get("steering") == "direct":
+        names.append("driver-messages-steering-direct")
+    rows = [ln for name in names for ln in w.chantier("host", name, lease=False)[1][1:]]
+    said = out[:-len(rows)] if rows and out[-len(rows):] == rows else []
+    words, after = ["", "", *said][-2:]
+    return words, after
 
 
 def check_driver_start(w, target: str, out: list[str]) -> None:
@@ -6947,7 +6962,7 @@ def next_advice(w: World) -> None:
         elif text.startswith(f"`handback {one} ready "):
             steps.append("handback")
             _, out = w.chantier("handback", one, "ready", link)
-            ended = out[-1]
+            ended = handed_back(w, out)[1]
             break
         else:
             break
@@ -7925,14 +7940,15 @@ def handback_proofs(w: World) -> None:
     w.chantier("gate", cr, GATE)
     w.verified(cr)
     _, out = w.chantier("handback", cr, "ready", link)
+    said, after = handed_back(w, out)
     _, events = w.chantier("log", cr)
     check("the recorded Driver of a blocked CR hands back ready: ready, the block cleared, a note "
           "and the event say what it left, the printed line says it was blocked",
           w.cr(cr)["status"] == "ready" and not w.cr(cr).get("blocked_reason")
           and "ready after blocked: question: x" in w.cr(cr)["notes"]
           and any(" handback " in ln and "from_blocked=question: x" in ln for ln in events)
-          and out[-2].endswith("; it was blocked: question: x")
-          and out[-1].startswith("next: send the hand-back line above to "), str(out))
+          and said.endswith("; it was blocked: question: x")
+          and after.startswith("next: send the hand-back line above to "), str(out))
     # the user merges the PR while its Driver is still finishing
     w.chantier("agents", "set", cr, "-", "--epoch", 1)
     w.chantier("take", cr, "--epoch", 1, "--note", "answer: go")
@@ -10250,10 +10266,11 @@ def release(w: World) -> None:
     ship(w, rel, "release: v1.1.0")
     # the grant is lifted for a moment: the user's approval never covers the release PR's merge
     w.chantier("order", "grant", rel, "--note", "releases=0 fixes=on budget=20")
-    w.chantier("handback", rel, "ready", w.cr(rel)["pr"])
+    _, out = w.chantier("handback", rel, "ready", w.cr(rel)["pr"])
+    said = handed_back(w, out)[0]
     check("the release PR is prepared: `ready`, no verdict asked, and not red",
-          w.cr(rel)["status"] == "ready" and "waits for its merge" in w.last_out[-2]
-          and not any("🔴" in lb for lb in drawn(w, rel)[0]), str(w.last_out))
+          w.cr(rel)["status"] == "ready" and "waits for its merge" in said
+          and not any("🔴" in lb for lb in drawn(w, rel)[0]), str(out))
     events = [json.loads(e) for e in (w.folder() / "events.jsonl").read_text().splitlines()]
     check("the release PR, in a parallel batch, sits on the default branch",
           [e["base"] for e in events if e["kind"] == "ship" and e["cr"] == rel][-1] == "main")
@@ -10683,7 +10700,7 @@ def release_on_stack(w: World) -> None:
     check("6. the release PR is shipped on the top CR's branch and handed back `ready`, with "
           "no verdict; its STATUS icon is not red",
           code == 0 and [e["base"] for e in events if e["kind"] == "ship" and e["cr"] == r][-1] == top
-          and w.cr(r)["status"] == "ready" and "waits for its merge" in out[-2]
+          and w.cr(r)["status"] == "ready" and "waits for its merge" in handed_back(w, out)[0]
           and not any(e["kind"] == "verdict" and e["cr"] == r for e in events)
           and not any("🔴" in lb for lb in drawn(w, r)[0]), str(out))
     extra = prepare_cr(w, "Late piece")[1]
