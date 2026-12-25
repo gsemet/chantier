@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from chantier.commands.cost.sessions import foreman_uuid
 from chantier.core.clock import FORMAT, age_minutes
 from chantier.core.errors import ChantierError
+from chantier.core.places import gate_there
 from chantier.core.records import LIVE, BatchRecord, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.costs.sessions import agent_records, idle_seconds
@@ -127,12 +128,13 @@ def activity(repo: Repo, d: BatchRecord) -> list[str]:
         session_min = min(ages) / 60 if ages else None
     elif claude:
         records = agent_records(repo.session_root, sessions)
+    there = {c.id: gate_there(c) for c in d.crs if c.environment}
     out: list[str] = []
     for key, label, agent in targets:
         start = len(out)
         word = f"activity {label}"
         mine = [last[key]] if key in last else []
-        if state := gate_state(repo, key):
+        if state := there.get(key) or gate_state(repo, key):
             out.append(f"{word} {state}")
         elif claude:
             out.append(_record_line(word, key, mine, records, owner))

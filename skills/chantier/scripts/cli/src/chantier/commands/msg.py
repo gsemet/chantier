@@ -24,7 +24,13 @@ from chantier.forge import autostart, journal, lock, state
 from chantier.lifecycle.session import RenderedBatch
 
 TEXT_MAX = 300  # as `forge/journal_add.py`'s
-WAKES = ("anomaly", "blocked", "handover", "return")  # the last two are an order's
+WAKES = (
+    "anomaly",
+    "blocked",
+    "handover",
+    "return",
+    "handback",
+)  # orders', and a hand-back elsewhere
 NOT_DELIVERED = (
     "not delivered: no watcher subscribed; the steering session reads it with inbox; reach it by "
     "your host's means (`chantier host driver-messages-steering-direct`) or hand back"

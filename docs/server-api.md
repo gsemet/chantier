@@ -199,7 +199,7 @@ opens on).
 | `project` | the project's id; omitted, the server's `home` |
 | `env` | the client's `CHANTIER_BATCH`, `CHANTIER_HOST`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_ENTRYPOINT`, `COPILOT_AGENT_SESSION_ID`, `COPILOT_CLI` and `AI_AGENT`, and no other name |
 | `stdin` | text for the command's standard input (`journal add --json -`); omitted, empty |
-| `caller` | from a machine logged in under a name, else omitted: `environment` (its name), `observation` (what git says of the CR's worktree there) and `files` (the CR's files the command carries, base64) |
+| `caller` | from a machine logged in under a name, else omitted: `environment` (its name), `observation` (what git says of the CR's worktree there), `files` (the CR's files the command carries, base64) and `at` (that machine's UTC time) |
 
 The answer (200, whatever the command's exit code) is `{code, stdout, stderr, version, launch}`:
 `launch` is the server's own form of the command line that runs chantier, which a client replaces
@@ -210,8 +210,10 @@ minus the names above, then the client's, and `CHANTIER_VIA_SERVER=1`; a command
 While one runs, the server counts a client for its idle stop.
 
 With `caller`, the answer may also carry `given`: the brief's text, the CR's files and the step a
-`gate` or a `push` runs, all written or run by that machine. It runs `gate` and `push` itself, in
-two calls, `--step begin` and `--step end` (the result on `stdin`): the server checks and records.
+`gate` or a `push` runs, all written or run by that machine. It runs `gate` and `push` itself,
+between two calls, `--step begin` and `--step end` (the result on `stdin`): the server checks and
+records. A `gate` also calls `--step queued` or `--step running` while it waits or runs, which renews
+the CR's lease, and `--resend` sends the `--step end` of a result not yet recorded again.
 
 Refusals, each with nothing run: 400 for an argument error from the CLI's own parser, a command
 that does not run through the server (`board`, `web`, `watch`, `live`, `login`, `logout`,

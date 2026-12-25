@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import argparse
 
-from chantier.commands import delivery, driver, orders, served_steps
+from chantier.commands import delivery, driver, msg, orders, served_steps
 from chantier.commands import gate as gate_command
 from chantier.commands import push as push_command
 from chantier.commands.checkout_line import main_checkout_lag
+from chantier.core import observation
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
+from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.host_rows import load_rows, row_lines
@@ -49,7 +51,7 @@ def verdict(args: argparse.Namespace) -> list[str]:
 def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     """The run form only, on a pass and on a FAIL; its exit code unchanged."""
     out, code = (served_steps.gate if args.step else gate_command.gate)(args)
-    if args.first or args.stop or args.step == "begin":
+    if args.first or args.stop or args.step in ("begin", "queued", "running"):
         return out, code
     return _step(args, out), code
 
@@ -68,6 +70,9 @@ def handback(args: argparse.Namespace) -> list[str]:
     out = driver.handback(args)
     repo = Repo.find(readonly=True)
     d = read_batch(repo, find_cr_batch(repo, args.cr, args.batch))
+    # a Driver elsewhere may not be heard: its ready or blocked line wakes the Foreman's watcher
+    if observation.environment() is not None and args.result in ("ready", "blocked"):
+        msg.tell(repo, d, normalize_cr(args.cr), "handback", out[0][: msg.TEXT_MAX])
     return [*out, *handed_back(d, out), *_hand_back_rows(d)]
 
 

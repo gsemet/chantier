@@ -663,6 +663,11 @@
       "Caller": {
         "description": "The machine a command comes from, when it logged in under a name.",
         "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
           "environment": {
             "maxLength": 64,
             "minLength": 1,

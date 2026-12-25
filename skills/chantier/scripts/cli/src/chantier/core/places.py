@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from chantier.core import observation
-from chantier.core.clock import now
+from chantier.core.clock import now, seconds_until
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
 from chantier.core.observation import Observation
@@ -29,6 +29,8 @@ class Place(Record):
     files: str = ""
     seen: dict[str, Any] | None = None
     left: str = ""
+    # what the machine's long gate last said, `{"state": "running" or "queued", "at": <time>}`
+    gate: dict[str, str] | None = None
 
 
 def same(a: str | None, b: str | None) -> bool:
@@ -154,6 +156,29 @@ def _keep(d: BatchRecord, unit: str) -> None:
     place = c.places.get(c.environment) or Place()
     kept = {**told.model_dump(mode="json"), "at": now()}
     c.places = {**c.places, c.environment: place.model_copy(update={"seen": kept})}
+
+
+def mark_gate(c: CrEntry, state: str) -> None:
+    """Keep what the holder's long gate says of itself; empty: it has none."""
+    if not c.environment:
+        return
+    place = c.places.get(c.environment) or Place()
+    if not state and place.gate is None:
+        return
+    until = c.lease.expires if c.lease else now()
+    mark = {"state": state, "until": until} if state else None
+    c.places = {**c.places, c.environment: place.model_copy(update={"gate": mark})}
+
+
+def gate_there(c: CrEntry) -> str | None:
+    """`gate running on <name>` or `gate queued on <name>`: what the gate's command on the CR's
+    machine last said, until the lease that saying renewed runs out, unless it ended since."""
+    place = c.places.get(c.environment or "")
+    if place is None or place.gate is None or c.lease is None:
+        return None
+    if c.lease.ended or c.lease.suspended or seconds_until(place.gate["until"]) <= 0:
+        return None
+    return f"gate {place.gate['state']} on {c.environment}"
 
 
 def claimed(d: BatchRecord, unit: str, number: int | None) -> None:

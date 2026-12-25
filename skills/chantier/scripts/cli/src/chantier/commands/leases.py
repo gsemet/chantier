@@ -10,6 +10,7 @@ from chantier.core import handover, leases
 from chantier.core.batch import Batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
+from chantier.core.lease_line import lease_line
 from chantier.core.phases import HOLD_DEFAULT, HOLD_MAX
 from chantier.core.records import Lease
 from chantier.core.repo import Repo
@@ -77,7 +78,7 @@ def lease(args: argparse.Namespace) -> list[str] | tuple[list[str], int]:
         if command or number is not None:
             raise ChantierError(f"lease {unit}: say `renew` or `hold`; {USAGE}", EXIT_USAGE)
         with RenderedBatch(repo, name, actor="driver") as b:
-            return [leases.line(repo, unit, leases.lease_of(b.record, unit))]
+            return [lease_line(repo, b.record, unit, leases.lease_of(b.record, unit))]
     if command:
         what = "takes no command" if action == "renew" else "runs no command"
         raise ChantierError(
@@ -100,7 +101,7 @@ def _renew(repo: Repo, name: str, unit: str, number: int | None) -> list[str]:
         handover.refuse_unit(b.record, unit)
         leases.claim(b, unit, number, what=f"lease {unit} renew", required=True)
         b.log("lease", unit, lease=number)
-        lines = [leases.line(repo, unit, found)]
+        lines = [lease_line(repo, b.record, unit, found)]
         order = next((o for o in b.record.orders if o.id == unit), None)
         if leases.is_order(unit) and order is not None and order.agent:
             lines.append(context_line(repo, b.record, order.agent))
@@ -152,4 +153,4 @@ def _hold(repo: Repo, name: str, unit: str, number: int | None, minutes: int | N
         handover.refuse_unit(b.record, unit)
         claimed = leases.claim(b, unit, number, what=f"lease {unit} hold", required=True)
         hold_claimed(b, unit, claimed, held)
-        return leases.line(repo, unit, found)
+        return lease_line(repo, b.record, unit, found)

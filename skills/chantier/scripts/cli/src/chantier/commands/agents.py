@@ -17,6 +17,7 @@ from chantier.core.batch import (
 )
 from chantier.core.endblockers import end_blockers
 from chantier.core.errors import EXIT_USAGE, ChantierError
+from chantier.core.lease_line import lease_line
 from chantier.core.records import OrderRecord
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
@@ -92,4 +93,4 @@ def _restart_lease(b: Batch, o: OrderRecord, reclaim: bool) -> list[str]:
     old = leases.check_free(b.repo, b.record, o.id, reclaim)
     leases.reclaim(b, o.id, old)
     lease = leases.start(b.record, o.id)
-    return [leases.line(b.repo, o.id, lease)]
+    return [lease_line(b.repo, b.record, o.id, lease)]

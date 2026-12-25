@@ -18,7 +18,7 @@ from chantier.core.repo import Repo
 from chantier.forge import journal
 from chantier.rails import all_merged, held, spent_text, waits_all
 from chantier.stack_words import state_word
-from chantier.status import handover_words
+from chantier.status import away, handover_words
 from chantier.status.gate import gate_view
 from chantier.status.words import phase_text, shape_word, steering_word
 
@@ -54,7 +54,8 @@ def _working_tail(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> 
         tail = f" | {stopped_text(c.agent)}"
     elif ended_unrecorded(repo, d, c.agent):
         tail = f" | Driver {c.agent} ended, no hand-back recorded"
-    if late := leases.not_confirmed(repo, c.id, c.lease):
+    waits_there = c.environment and away.waiting(repo, d, c)  # the row's word says both
+    if not waits_there and (late := leases.not_confirmed(repo, c.id, c.lease)):
         tail += f" | {late}"
     return tail
 
@@ -63,7 +64,7 @@ def _cr_row(
     repo: Repo, d: BatchRecord, c: CrEntry, notes: bool, seen: tuple[list[EventRecord], set[str]]
 ) -> str:
     events, stopped = seen
-    word = f"{state_word(d, c, repo)}{places.tail(c)}"
+    word = f"{state_word(d, c, repo)}{places.tail(c)}{away.row_words(repo, d, c)}"
     row = f"{c.id} {word} r{c.round}/{round_limit(d, c)} {c.shown_pr() or '-'}"
     row += f" | long gate {gate_view(repo, d, c, events)['text']}"
     if no_pr.findings_ready(c):  # the verdict, own commits, CRs above, PR: before `order accept`

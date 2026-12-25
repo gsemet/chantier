@@ -17,8 +17,10 @@ from chantier.board.api.result import Result, fail
 from chantier.board.context import Context
 from chantier.board.projects import Project
 from chantier.board.reads import found
-from chantier.core import observation
+from chantier.core import environments, observation
 from chantier.core import remote_wire as wire
+from chantier.core.ids import normalize_cr
+from chantier.core.repo import Repo
 
 TIMEOUT_S = 600.0
 NOT_FOUND = "not found"
@@ -64,6 +66,20 @@ def judge(a: Any) -> tuple[str, str | None]:
     return cmd, None
 
 
+def _heard(repo: Repo, a: Any) -> str:
+    """Keep that a logged-in machine was heard; the line saying its clock differs, but for
+    `status`, which says it itself."""
+    from chantier.cli import _parser  # noqa: PLC0415 - the CLI imports every command
+    from chantier.near_misses import normalize  # noqa: PLC0415 - with the CLI above
+
+    args = _parser(quiet=True).parse_args(normalize(list(a.argv)))  # `judge` accepted them
+    named = getattr(args, "cr", None) or getattr(args, "unit", None)
+    cr = normalize_cr(named) if isinstance(named, str) else None
+    cr = cr if cr and cr.startswith("CR-") else None
+    line = environments.heard(repo, a.caller.environment, cr, a.caller.at)
+    return f"{line}\n" if line and args.cmd != "status" else ""
+
+
 def command(project: Project, argv: list[str]) -> list[str]:
     """The child's command line: this interpreter, the chantier package, this build's skill, and
     the project's folder when it is in an external surface."""
@@ -107,8 +123,10 @@ def run(ctx: Context, a: Any) -> Result:
         return fail(404, NOT_FOUND)
     repo = project.repo
     env, stdin = child_env(os.environ, a.env), a.stdin or ""
+    clock = ""
     if a.caller is not None:  # what the machine says goes on stdin, never the command line
         env[observation.ENVELOPE], stdin = "1", observation.envelope(a.caller, a.stdin)
+        clock = _heard(repo, a)
     ctx.runs.begin()
     try:
         done = subprocess.run(
@@ -134,7 +152,7 @@ def run(ctx: Context, a: Any) -> Result:
             **({"given": given} if given else {}),
             "code": done.returncode,
             "stdout": out,
-            "stderr": _text(done.stderr),
+            "stderr": _text(done.stderr) + clock,
             "version": ctx.version,
             "launch": plugin_files.cli_command(repo),
         },

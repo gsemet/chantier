@@ -56,7 +56,8 @@ raises a warning.
 | wall time | | 781.0 | 754.1 |
 | sum of the units | | 3071.1 | 2884.8 |
 
-`remote-driver` (CR-681) came after these runs: 59.0 s alone on 2026-12-25, its budget 90 s.
+`remote-driver` (CR-681) came after these runs: with the two cases of CR-682, 76 to 85 s alone on 2026-12-25, its
+budget 110 s.
 
 In run B, `surface-board` failed one check ("the server reads the forge once per cycle for the one
 project with an open PR, and no second forge reader reads", 284 of 285); alone, minutes later, it passed
@@ -610,7 +611,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
     pushed does not carry from there and `ship` says why; a pass and a verdict at a pushed head carry over a rebase as on
     the main machine, and but for that one carry the CR's events are those of a CR on the main machine; after the
     hand-backs the main machine restacks and pushes the CR from its own worktree (test:
-    test_remote_delivery.py::test_the_base_is_the_one_the_machine_sits_on);
+    test_remote_delivery.py::test_the_base_is_the_one_the_machine_sits_on). CR-682: two CRs there ask for the gate
+    together, `status` says which runs and which waits, and both are recorded one after the other; a gate that ends
+    while the Board is stopped exits 4 with its result kept, `gate --resend` records it with no second run, and the CR
+    goes on to its ready hand-back (test:
+    test_remote_steps.py::test_a_gate_elsewhere_waits_its_turn_on_its_own_machine,
+    test_remote_steps.py::test_a_result_the_board_did_not_get_is_sent_again);
   - the Chantier Board (CR-386, CR-429), on the same surface: `chantier board --port 0` started by
     hand prints `board: watches the planning files`, `board.json` names its PID in `board` and in
     `forge` with its file watch, `status` prints `forge reader: PID <board pid>, the Chantier Board, idle

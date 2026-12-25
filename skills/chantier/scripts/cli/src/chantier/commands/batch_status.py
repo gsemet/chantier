@@ -23,7 +23,7 @@ from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE, sum_unpriced
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.plansync_line import plansync_lines
-from chantier.core import surface_words
+from chantier.core import environments, surface_words
 from chantier.core.batch import (
     Batch,
     check_epoch,
@@ -33,6 +33,7 @@ from chantier.core.batch import (
 )
 from chantier.core.batch_records import last_closed
 from chantier.core.clock import now
+from chantier.core.ended import ENDED
 from chantier.core.errors import EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.core.records import (
@@ -239,6 +240,12 @@ def _status_cr(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:
     ]
 
 
+def _clock_lines(repo: Repo, d: BatchRecord) -> list[str]:
+    """The machines of the CRs still open whose clock differs from the Board's."""
+    there = {c.environment for c in d.crs if c.environment and c.status not in ENDED}
+    return environments.clock_lines(repo, there)
+
+
 def status(args: argparse.Namespace) -> tuple[list[str], int]:
     repo = Repo.find()
     batch = _resolve(repo, args)
@@ -266,9 +273,9 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
         *surface_words.status_lines(repo, d, events),
         *delivery_line(repo, d, events),
     ]
+    lines += _clock_lines(repo, d)
     lines += no_cr_lines(d)
-    lines += running_batch_lines(repo, d.id)
-    lines += _unpaused_line(d)
+    lines += running_batch_lines(repo, d.id) + _unpaused_line(d)
     lines.append(last_closed_text(last_closed(repo)))
     lines += watch_lines(repo, d)
     lines += main_checkout_line(repo, d)

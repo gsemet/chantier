@@ -133,7 +133,7 @@ UNITS = {
     ),
     "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
                                     "context_limits", "restore_cr"]),
-    "remote-driver": (90, ["github"], ["remote_driver"]),
+    "remote-driver": (110, ["github"], ["remote_driver"]),
     "gitlab": (130, ["gitlab"], ["gitlab_ship_merge", "forge_stack_cli", "typed_waits",
                                  "push_own_branch"]),
 }
@@ -3846,22 +3846,59 @@ def remote_cli(w: World) -> None:
         board.stop()
 
 
+# the `remote-driver` unit's long gate: it says when it starts and ends, and runs while `hold` is there
+HELD_GATE = """import pathlib, sys, time
+root = pathlib.Path(sys.argv[1])
+
+
+def note(word):
+    with open(root / "runs.log", "a", encoding="utf-8") as f:
+        f.write(f"{word} {pathlib.Path.cwd().name}\\n")
+
+
+note("start")
+end = time.monotonic() + 60
+while (root / "hold").exists() and time.monotonic() < end:
+    time.sleep(0.05)
+note("end")
+"""
+
+
 def remote_driver(w: World) -> None:
     """CR-681: a CR whose Driver works on a second machine (a second clone with its own profiles):
     from `take` to `handback ready` there, as a CR of the main machine goes; a move changes nothing
-    on the machine left; after the hand-back the main machine restacks and pushes the CR."""
+    on the machine left; after the hand-back the main machine restacks and pushes the CR.
+    CR-682: two gates asked there together run one after the other, and a gate that ends while the
+    Board is stopped is sent again, with no second run."""
     note("\n## 16d1c. A CR whose Driver works on another machine")
     sw = SurfaceWorld(w.root / "driver")
     sw.root.mkdir()
     sw.build()
     sw.chantier("init")
-    items = sw.prepare("On the main machine"), sw.prepare("On the Mac")
+    items = [sw.prepare(title) for title in ("On the main machine", "On the Mac", "Also there")]
     sw.chantier("open", *items, "--mode", "stack", *FROM_AGENTS_MD)
-    here, there = (c["id"] for c in sw.batch()["crs"])
+    here, there, extra = (c["id"] for c in sw.batch()["crs"])
     sw.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
-    sw.gate_named(GATE)
-    board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
-                      cwd=sw.surface)
+    (sw.root / "held_gate.py").write_text(HELD_GATE, encoding="utf-8", newline="\n")
+    sw.gate_cmds[GATE_NAME] = f'"{sys.executable}" "{sw.root / "held_gate.py"}" "{sw.root}"'
+    sw.sync_gates()
+    hold = sw.root / "hold"
+
+    def serve(port: int = 0) -> BoardProc:
+        return BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", port,
+                         cwd=sw.surface)
+
+    board = serve()
+
+    def runs() -> list[str]:
+        log = sw.root / "runs.log"
+        return log.read_text("utf-8").splitlines() if log.exists() else []
+
+    def until(found, limit: float = 30.0) -> bool:
+        end = time.monotonic() + limit
+        while not found() and time.monotonic() < end:
+            time.sleep(0.2)
+        return bool(found())
 
     def machine(name: str) -> tuple[Path, dict]:
         """A second machine: its own clone, under another folder name, and its own profiles."""
@@ -3965,6 +4002,75 @@ def remote_driver(w: World) -> None:
         take(there, "--environment", "Mac", *resume)
         (tree / "half.py").unlink()
 
+        def asks(cr: str) -> BoardProc:
+            """A `gate` of that CR typed on the Mac, left running."""
+            return BoardProc(sw, "gate", cr, GATE_NAME, "--lease", sw.leases[cr], cwd=mac[0],
+                             env=mac[1])
+
+        take(extra, "--environment", "Mac")
+        other = Path(sw.cr(extra)["places"]["Mac"]["worktree"])
+        git(mac[0], "worktree", "add", "--quiet", "-b", sw.cr(extra)["branch"], str(other),
+            "origin/main")
+        rows: list[str] = []
+
+        def queued() -> bool:
+            _, out = main("status")
+            rows[:] = [x for x in out if x.startswith((f"{there} ", f"{extra} "))]
+            return any("gate queued on Mac" in x for x in rows)
+
+        hold.write_text("x")
+        first_gate = asks(there)
+        until(lambda: runs())
+        second_gate = asks(extra)
+        waited = until(queued)
+        hold.unlink()
+        ended(first_gate), ended(second_gate)
+        names = [tree.name, other.name]
+        check("two CRs on the Mac ask for the gate together: `status` says which runs and which "
+              "waits there, and both are recorded, one after the other (CR-682 C10)",
+              waited and any("gate running on Mac" in x for x in rows)
+              and (first_gate.p.returncode, second_gate.p.returncode) == (0, 0)
+              and runs() == [f"{word} {name}" for name in names for word in ("start", "end")]
+              and all([e["result"] for e in events(cr) if e["kind"] == "gate"] == ["pass"]
+                      for cr in (there, extra)),
+              f"{rows} {runs()}")
+        first_gate.stop(), second_gate.stop()
+        on(mac, "handback", extra, "blocked", "it only asked for the gate", "--lease",
+           sw.leases[extra])
+
+        sent: list[tuple] = []
+
+        def on_the_mac(*args):
+            """The Driver's commands there; its second `gate` ends while the Board is stopped."""
+            nonlocal board
+            sent.append(args)
+            if args[0] != "gate" or [a[0] for a in sent].count("gate") != 2:
+                return on(mac, *args)
+            cr, lease, had = args[1], sw.leases[args[1]], len(runs())
+            passed = sum(e["kind"] == "gate" for e in events(cr))
+            hold.write_text("x")
+            gate = asks(cr)
+            until(lambda: len(runs()) > had)
+            board.stop()
+            hold.unlink()
+            ended(gate)
+            said = gate.p.stderr.read() if gate.p.returncode is not None else ""
+            code = gate.p.returncode
+            gate.stop()
+            kept = sum(e["kind"] == "gate" for e in events(cr))
+            board = serve(link.port)
+            board.line()
+            _, out = on(mac, "gate", cr, "--resend", "--lease", lease)
+            _, again = on(mac, "gate", cr, "--resend", "--lease", lease)
+            check("a gate that ends while the Board is stopped exits 4 with its result kept; "
+                  "`gate --resend` records it once, with no second run (CR-682 C9)",
+                  code == 4 and f"gate {cr} --resend --lease {lease}" in said and kept == passed
+                  and any(x.startswith("recorded run ") for x in out)
+                  and again == [f"no result to send for {cr}"]
+                  and sum(e["kind"] == "gate" for e in events(cr)) == passed + 1
+                  and len(runs()) == had + 2, f"{code} {said} {out} {again} {runs()}")
+            return 0, out
+
         take(here)
         local = Path(sw.cr(here)["worktree"])
         local.parent.mkdir(exist_ok=True)
@@ -3973,7 +4079,7 @@ def remote_driver(w: World) -> None:
             "origin/main")
         was = len(events(here)), len(events(there))
         said_here = work(here, main, local, sw.state / str(sw.cr(here)["path"]))
-        said_there = work(there, lambda *a, **kw: on(mac, *a, **kw), tree, files)
+        said_there = work(there, on_the_mac, tree, files)
         ran, got = events(here)[was[0]:], events(there)[was[1]:]
         carries = [[e for e in found if e["kind"] == "carry"] for found in (ran, got)]
         check("a pass at a head never pushed carries on the main machine, not from another "

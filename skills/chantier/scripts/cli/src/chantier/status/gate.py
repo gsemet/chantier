@@ -13,6 +13,7 @@ from chantier.commands.crs import Across, across_of, carried_pass
 from chantier.core import no_pr
 from chantier.core.ended import DONE
 from chantier.core.heads import after_return, gate_passed, same_head
+from chantier.core.places import gate_there
 from chantier.core.records import LIVE, BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import gate_state
@@ -137,7 +138,7 @@ def gate_view(
     elif covered is not None:
         g.update(state="waived", waiver=covered.note, follow_up=covered.follow_up)
         g["validated_by"] = _validator(d, top.id if top else None)
-    elif live and c.status in LIVE and (state := gate_state(repo, c.id)):
+    elif live and c.status in LIVE and (state := gate_there(c) or gate_state(repo, c.id)):
         g["state"] = "running" if state.startswith("gate running") else "queued"
     elif c.head and gate_passed(mine, c.head):
         g.update(state="passed", head=c.head[:7])
@@ -147,7 +148,8 @@ def gate_view(
         g["owes_run"] = bool(found.across) and owes_run(d, c)
     elif c.head and any(e.kind == "gate" and same_head(e.head, c.head) for e in after_return(mine)):
         g.update(state="failed", head=c.head[:7])
-    g["text"] = gate_text(g)
+    there = g["state"] in ("running", "queued") and gate_there(c)
+    g["text"] = gate_text(g) + (f" on {c.environment}" if there else "")
     return g
 
 

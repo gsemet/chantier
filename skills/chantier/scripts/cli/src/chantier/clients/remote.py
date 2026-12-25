@@ -322,9 +322,9 @@ def forward(
         raise ChantierError(READ_ONLY.format(name=name), EXIT_USAGE)
     send = _Sender(args, strip(argv, parser, args.cmd), name, profile, found)
     if args.cmd in ("gate", "push"):  # a Driver's machine runs them itself
-        from chantier.clients import steps  # noqa: PLC0415 - the commands, not at start-up
+        from chantier.clients import gate_step, steps  # noqa: PLC0415 - not at start-up
 
-        return (steps.gate if args.cmd == "gate" else steps.push)(args, profile, send)
+        return (gate_step.gate if args.cmd == "gate" else steps.push)(args, profile, send)
     data = send([], _stdin(args))
     sys.stdout.write(data["stdout"])
     sys.stderr.write(data["stderr"])
