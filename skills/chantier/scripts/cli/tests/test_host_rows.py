@@ -28,7 +28,7 @@ HISTORY = re.compile(
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MIN_MEANS, MAX_MEANS, MAX_LINE = 2, 4, 160
 MIN_WAY_MEANS = 1
-KNOWN = 60
+KNOWN = 61
 
 
 def _raw(host_name: str) -> dict[str, object]:
@@ -149,6 +149,16 @@ def test_a_bad_way_is_refused_with_its_file_row_and_index(
 
 def _watcher_row(host_name: str) -> HostRow:
     return next(r for r in load_rows(host_name) if r.capability == "run-watcher")
+
+
+def test_only_t3code_starts_a_driver_on_another_machine() -> None:
+    means = {
+        name: next(r for r in load_rows(name) if r.capability == "start-driver-elsewhere").means
+        for name in FILES
+    }
+    assert "`target.environmentId`" in " ".join(means["t3code"])
+    for name in ("claude", "copilot"):
+        assert means[name][0] == "This host starts no Driver on another machine."
 
 
 def test_the_t3code_watcher_row_names_its_task_and_its_ways() -> None:

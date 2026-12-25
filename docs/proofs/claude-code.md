@@ -65,6 +65,12 @@ Mark: proved (card: the agent: proved, same; the model: capability yes (alias), 
 
 Card row: Start a Driver or a worker.
 
+## start-driver-elsewhere
+
+Mark: untested (no means: this host starts no agent on another machine)
+
+Card row: Start a Driver on another machine.
+
 ## model-at-start
 
 Mark: untested (card: proved 2026-11-10: a trial started a plugin agent through `Agent` with `model: haiku`, and its transcript showed `claude-haiku-5-5`; the other two aliases are the same mechanism, unproved one by one)

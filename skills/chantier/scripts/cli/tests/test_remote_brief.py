@@ -9,10 +9,14 @@ from pathlib import Path
 
 import pytest
 from batch_helpers import changes
-from conftest import Chantier, sh
+from conftest import Chantier, Surface, sh
 from remote_world import Machine, Remote
 
-ROLES = ("investigator", "coder", "inspector", "verifier")
+from chantier.commands import holder
+from chantier.core.records import CrEntry
+from chantier.core.repo import Repo
+
+ROLES = ("investigator", "coder", "inspector", "verifier", "conflict-resolver", "debugger")
 
 
 @pytest.fixture
@@ -65,11 +69,12 @@ def test_the_main_machine_prints_the_command_the_driver_runs(world: Remote, held
 def test_every_path_of_a_brief_is_the_machine_s(world: Remote, held: Machine) -> None:
     held.worktree()
     briefs = [("cr-driver", "101", "--lease", _lease(world)), *((r, "101") for r in ROLES)]
+    mains = (world.repo.as_posix(), str(world.repo))  # the main machine's clone and its worktrees
+    theirs = [f"{main}{after}" for main in mains for after in ("/", "\\", ".worktrees")]
     for args in briefs:
         out, text, _ = _brief(held, *args)
-        for shown in ("\n".join(out), text):
-            assert f"{world.repo.as_posix()}/" not in shown, args
-            assert f"{world.repo}\\" not in shown, args
+        shown = "\n".join([*out, text])
+        assert not [path for path in theirs if path in shown], args
         assert _read_path(out).is_relative_to(held.clone / ".git"), args
         assert _files(held).as_posix() in text, args
     assert (_files(held) / "work").is_dir()
@@ -127,3 +132,24 @@ def test_the_review_lines_are_made_there_and_a_version_is_said(
     _, text, _ = _brief(held, "verifier", "101")
     assert f"previous findings: {note.as_posix()}" in text
     assert "{review lines}" not in text
+
+
+def test_a_machine_that_does_not_hold_the_cr_gets_no_brief(world: Remote, held: Machine) -> None:
+    pc = Machine(world, "PC")
+    assert pc.login()[0] == 0
+    briefs = [("cr-driver", "101", "--lease", _lease(world)), ("coder", "101")]
+    for args in briefs:
+        code, _out, err = pc.run("brief", *args)
+        assert code == 3 and "CR-101 is with a Driver on Mac; this machine is PC: stop" in err, err  # noqa: PLR2004
+    for clone in (world.repo, pc.clone):
+        assert not list((clone / ".git" / "chantier").glob("briefs/**/*.md")), clone
+    assert not _files(held).exists()
+
+
+def test_the_surface_s_rules_go_with_the_files_they_link(surface: Surface) -> None:
+    (surface.root / "docs").mkdir(exist_ok=True)
+    (surface.root / "docs" / "sync.md").write_text("how\n", encoding="utf-8")
+    (surface.root / "AGENTS.md").write_text("See [sync](docs/sync.md).\n", encoding="utf-8")
+    cr = CrEntry(id="CR-101", path="1-inbox/absent")
+    carried = holder._files(Repo.find(project="demo"), cr)  # what a brief carries
+    assert {"surface/AGENTS.md", "surface/docs/sync.md"} <= set(carried)

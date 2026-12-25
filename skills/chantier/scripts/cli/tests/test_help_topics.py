@@ -54,8 +54,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-678 raised both by its two handover topics and cards' lines, the references one by host rows.
 # CR-679 raised REFERENCES_TOTAL by the lines of `init.md` on a project in a planning surface.
 # CR-686's whole `summary` commands in `spec-writer.md` fit within that references figure: no raise.
+# CR-681 raised REFERENCES_TOTAL by the `remote-driver` topic and the lines that name it.
 TOPICS_TOTAL = 391_500
-REFERENCES_TOTAL = 740_300
+REFERENCES_TOTAL = 744_700
 
 
 def _run(

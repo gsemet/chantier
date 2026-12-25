@@ -142,6 +142,19 @@
       "mark": "untested"
     },
     {
+      "capability": "start-driver-elsewhere",
+      "name": "Start a Driver on another machine",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "This host starts no Driver on another machine.",
+        "Tell the user, and `take <cr>` without `--environment`, or run the batch's Foreman on a host that does."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "model-at-start",
       "name": "Models at an agent's start",
       "roles": [

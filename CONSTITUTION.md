@@ -70,7 +70,8 @@ packages, except the Board's read of a batch's PRs, the forge reader, the Chanti
 sync, whose fetch and push need it, the board's Griller run (the host CLI's calls to its model), and
 the forge calls of `ship`, `take`, `round`, `handoff`, `forge-stack` and `issues on`, made with the
 user's own `gh` or `glab` (see "The forge calls of the batch's commands"), `chantier push`'s push to
-the remote, `init`'s `git ls-remote` and forge tool login status in a planning surface, and a
+the remote, `init`'s `git ls-remote` and forge tool login status in a planning surface, the Board's
+fetch of the branch of a CR whose Driver runs on another machine (see "The git exceptions"), and a
 command run through a profile (`chantier login`), which reaches the profile's Board), and on a batch
 recorded on T3 Code the commands that price its spend (`cost`, `close`, and
 `status --refresh`, `pause` and the board's live figure with them) read T3 Code's store, read-only
@@ -101,7 +102,8 @@ file on the Board's machine), and a `/chantier:configure` session's own edit of 
 archive in its PR when the project asks for it, and fast-forwards a clean main checkout after a
 merge it records, and `chantier push` updates a CR's recorded branch on the remote (and the
 worktree's tracking ref), the Chantier Board keeps its two keys, and the user's profiles (`chantier
-login`, `logout`), in `chantier/profiles.json` (mode 0600), and `live` keeps the two column widths
+login`, `logout`), in `chantier/profiles.json` (mode 0600; after `login --environment`, with that
+machine's name, clone and worktrees folder), and `live` keeps the two column widths
 the user dragged in `chantier/live.json` (the user's default mode, written by `live` only), two
 files outside any project, in the user's config folder (`$CHANTIER_CONFIG_HOME`, else
 `platformdirs`' user configuration folder: `%APPDATA%` on Windows, `~/Library/Application Support`
@@ -127,6 +129,14 @@ those `issues on` names, and replaces, in `~/.claude/settings.json`, `.claude/se
 `.claude/settings.local.json`, a rule of the user's that names, in
 the old form, `chantier serve`, `chantier webui`, `chantier board serve` or `chantier board webui`
 with the replacement P10 names, and nothing else there.
+
+With a Driver on another machine (see "Fifth exception: a client's command"), the Board keeps the
+machines that logged in under a name in `chantier/environments.json` in its git folder, under
+`chantier/environments.lock` (never published, it holds no key), and saves in the CR's folder the
+files that machine sends. On the Driver's machine, chantier writes the CR's files folder
+(`<worktrees folder>/<batch>-<CR>-files/`, outside the clone, the gate logs in its `work/gates/`)
+and, in the clone's git folder, the CR's brief (`chantier/briefs/`), what it received
+(`chantier/elsewhere/<CR>.json`) and the long gate's lock (`chantier/elsewhere/long-gate.lock`).
 
 ## The package and how it runs
 
@@ -303,6 +313,16 @@ but prints no watcher line; built on the user's answers remote-cli-Q2, Q5, Q10, 
 (2026-11-22), with no measured cost; it takes its dependencies like the rest of the CLI and knows no
 role but the board's Griller.
 
+A machine logged in under a name (`login --environment`) may hold a CR's Driver (CR-681, built on the
+trial of a Windows Board with a Mac Driver: the record held one worktree path, the main machine's,
+and the commands assumed they ran beside it). Its request also says its name and what git says of the
+CR's worktree there (head, branch, status, the remote-tracking head, the branch tips below the head),
+read only; `verdict`, `ship`, `handback ready` and `note --draft` carry its files (`work/verify.md`,
+`work/pr-body.md`, `delivery.md`, `evidence/`, the draft), which the Board saves in the CR's folder.
+`gate` and `push` run on that machine, in its own worktree, between two `cli.run` calls (`--step
+begin`, then `end`): the Board checks and records, and never runs a gate command or a push there.
+It never opens a path of that machine, and the read-only key reads none.
+
 ## The forge reader
 
 The same process is the forge reader while it runs (one per planning surface and machine, holding
@@ -440,8 +460,9 @@ and it never edits a batch or messages an agent.
 --force-with-lease` of a CR's own recorded `chantier/*` branch (never the default branch or a
 protected one, which git or the forge refuses and chantier prints verbatim), from its worktree,
 clean and on that branch, by the holder of the CR's lease, the stack's (`--unit stack`) or a QA
-order's (`--unit O-k`); no forge call, no retry, never through a profile or the Board (it is refused
-like `gate`). The command states that it exists to declare the operation legitimate: chantier's own
+order's (`--unit O-k`); no forge call, no retry, and the Board never runs it (it is refused through
+a profile like `gate`), but a machine logged in under a name runs it itself, in its own worktree,
+between the Board's two steps and with the same checks (see "Fifth exception"). The command states that it exists to declare the operation legitimate: chantier's own
 update of the CR's own branch after a rebase, with the lease held. Built on the user's answers
 simplify-cards-Q5 (2026-11-24, answer 7) and Q22 (answer 22), and on study-classifier's measure: 13
 classifier refusals of force pushes in 12 days, each one a lost Driver, and 4 questions to the user;
@@ -498,7 +519,10 @@ the `not delivered` words and the line to send by hand (CR-678).
 folder for the projects named, after which every command for those projects but `board`, `watch`,
 `web`, `live`, `login`, `logout` and `help` runs on that Board (`gate` and `push` are refused
 there), and `logout` removes it; built on the user's answers remote-cli-Q4, Q7, Q8 and Q17
-(2026-11-22), with no measured cost.
+(2026-11-22), with no measured cost. With `--environment <name>`, given from that machine's clone of
+the code repository, the profile also keeps the name, the clone and its worktrees folder, the Board
+is told them (`environments.register`, private key), that machine runs `gate` and `push` itself and
+`rules` on its own clone, and `logout` removes the Board's entry too (CR-681).
 
 ### `web`
 
@@ -573,7 +597,10 @@ is newer than the last one recorded for its host and family (none on Claude Code
 family's version itself), `brief` appends one `newest@1` line to the project's `forge-journal.jsonl`
 and prints it on stderr, never in the prompt; the Chief of Staff's watcher wakes on a newer model,
 and the first record of a family is told to no one (no watcher, `chantier live` or web page shows it); a journal that cannot be written gives a `warning:` line and
-never stops the start (CR-677).
+never stops the start (CR-677). For a CR whose Driver runs on another machine, every path is that
+machine's: when it asks, the Board writes no brief and gives its text with the CR's files, which the
+machine writes (`brief`, `round` and `handback` refresh the files); a machine that does not hold the
+CR is refused (CR-681).
 
 ### `open`, `preflight`, `brief`: a declared planning surface
 

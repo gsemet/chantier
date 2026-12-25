@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chantier.commands.crs import batch_cr
+from chantier.commands.rules import linked
 from chantier.core import environments, observation, places
 from chantier.core.errors import ChantierError
 from chantier.core.files import write_file
@@ -91,8 +92,10 @@ def _files(repo: Repo, c: CrEntry) -> dict[str, str]:
     found = {
         p.relative_to(folder).as_posix(): p for p in paths if p.is_file() and not p.is_symlink()
     }
-    if outer := surface_instructions(repo):
-        found[f"surface/{outer.relative_to(repo.surface_root).as_posix()}"] = outer
+    if outer := surface_instructions(repo):  # and the files `rules` lists with it
+        root, seen = repo.surface_root.resolve(), [outer.resolve()]
+        linked(seen[0], root, seen, 2)
+        found.update({f"surface/{p.relative_to(root).as_posix()}": p for p in seen})
     return {rel: base64.b64encode(p.read_bytes()).decode("ascii") for rel, p in found.items()}
 
 

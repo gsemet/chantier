@@ -51,6 +51,10 @@ leases (like Copilot); the cost of a batch is read for threads on the Claude pro
 another provider is shown as unknown; the headless board Griller is not implemented on T3 Code
 yet.
 
+A change request's Driver can run on [another of your
+machines](configuring-a-project.md#a-driver-on-another-machine). Only T3 Code starts one there;
+Claude Code and Copilot start none.
+
 **Recommended on Claude Desktop:** turn on "Connect new sessions to Remote Control" in the app's
 settings, so the Foreman's session can be reached from your phone. A host classifier may refuse
 the Foreman an action (starting a Release driver, say) until you allow it in that session: type

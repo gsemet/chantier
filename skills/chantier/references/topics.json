@@ -1399,6 +1399,17 @@
       ],
       "trigger": "'board on my phone', `web`, `chantier login`"
     },
+    "remote-driver": {
+      "readings": [
+        "topics/remote-driver.md"
+      ],
+      "roles": [
+        "foreman",
+        "chief-of-staff",
+        "cr-driver"
+      ],
+      "trigger": "a Driver on another machine; a prompt that starts with a command to run"
+    },
     "allow-rules": {
       "readings": [
         "topics/allow-rules.md"

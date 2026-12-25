@@ -64,6 +64,12 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
 
+## start-driver-elsewhere
+
+Mark: untested (no means: this host starts no agent on another machine)
+
+Card row: Start a Driver on another machine.
+
 ## model-at-start
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)

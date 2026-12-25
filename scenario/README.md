@@ -56,6 +56,8 @@ raises a warning.
 | wall time | | 781.0 | 754.1 |
 | sum of the units | | 3071.1 | 2884.8 |
 
+`remote-driver` (CR-681) came after these runs: 59.0 s alone on 2026-12-25, its budget 90 s.
+
 In run B, `surface-board` failed one check ("the server reads the forge once per cycle for the one
 project with an open PR, and no second forge reader reads", 284 of 285); alone, minutes later, it passed
 285 of 285 in 424.0 s. The failure depends on the load of the machine.
@@ -597,10 +599,18 @@ does a unit that is not in `UNITS` and a test that does not exist.
     `board.get`; a watcher's board still runs `board --seat ... --stop-idle`;
   - remote commands (CR-458, unit: surface-board): `login <private link>` stores the profile for the served project and prints
     no key; through it a `file` lands in the server's inbox, a `note` shows in the record, and a `status` prints what
-    `status --profile local` prints less the `watch:` line; `gate` is refused (exit 1); `login <read link> --profile ro
+    `status --profile local` prints less the `watch:` line; `gate` is refused (exit 1), naming the way out, a login with
+    `--environment`; `login <read link> --profile ro
     --no-default` then a `note --profile ro` is refused with nothing written; `logout` ends the profiles; with the server
     stopped and a profile set, a remote `status` exits 4 with its `error: remote:` line and a command for another
     project still runs here;
+  - a CR whose Driver works on a second machine, a second clone with its own profiles (CR-681, unit: remote-driver):
+    `take --environment` makes the main machine's `brief` end with the command that machine runs, which gives its paths
+    and the CR's files; a move prints what stays behind and changes nothing on the machine left; a pass at a head never
+    pushed does not carry from there and `ship` says why; a pass and a verdict at a pushed head carry over a rebase as on
+    the main machine, and but for that one carry the CR's events are those of a CR on the main machine; after the
+    hand-backs the main machine restacks and pushes the CR from its own worktree (test:
+    test_remote_delivery.py::test_the_base_is_the_one_the_machine_sits_on);
   - the Chantier Board (CR-386, CR-429), on the same surface: `chantier board --port 0` started by
     hand prints `board: watches the planning files`, `board.json` names its PID in `board` and in
     `forge` with its file watch, `status` prints `forge reader: PID <board pid>, the Chantier Board, idle

@@ -1,6 +1,6 @@
 # The lease
 
-Your lease on your unit (the CR, `stack`, or a QA order `O-k`) is 10 minutes, renewed by every command that carries `--lease <n>`, the number `take` or the order printed. It is local to the batch's machine; its times are UTC.
+Your lease on your unit (the CR, `stack`, or a QA order `O-k`) is 10 minutes, renewed by every command that carries `--lease <n>`, the number `take` or the order printed. The main machine keeps it (a Driver elsewhere renews it through the Board); its times are UTC.
 - Before a wait over 3 minutes, `--hold [N]` on the `phase` or `ship` that starts it (45 minutes, at most 90); else, or if it goes on, `lease <unit> hold --lease <n> [--minutes N]`, which runs nothing. `lease <unit> renew --lease <n>` only at a wake with no command with `--lease`; a QA driver renews at every wake.
 - A long gate of yours, running or queued, keeps the lease live with no `hold`.
 - `suspended`: the user has your CR (`order handover`): no expiry, no `claim lost`; recording commands are refused, `gate <cr> --stop` and the reads work (`help cr-handover-driver`).

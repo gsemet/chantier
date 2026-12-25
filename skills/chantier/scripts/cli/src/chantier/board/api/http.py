@@ -75,11 +75,12 @@ def _poll(ctx: Context, req: Request, access: str) -> Reply:
     return as_json({"events": held, "now": clock.now()})
 
 
-def _file(ctx: Context, req: Request, project_id: str) -> Reply:
+def _file(ctx: Context, req: Request, project_id: str, access: str) -> Reply:
     project = reads.found(ctx, project_id)
     if project is None or "path" not in req.query:
         return text(404, "not found")
-    return files.read(project.repo.store, project.repo.changes.resolve(), req.query["path"])
+    root = project.repo.changes.resolve()
+    return files.read(project.repo.store, root, req.query["path"], public=access != "write")
 
 
 def _route(ctx: Context, req: Request, access: str) -> Reply:
@@ -87,7 +88,9 @@ def _route(ctx: Context, req: Request, access: str) -> Reply:
     path = req.path.removeprefix(auth.PREFIX)
     found = re.fullmatch(r"projects/([^/]+)/file", path)
     if found:
-        return _file(ctx, req, found.group(1)) if method == "GET" else _not_allowed("GET")
+        if method != "GET":
+            return _not_allowed("GET")
+        return _file(ctx, req, found.group(1), access)
     if path == "poll" or path.startswith("call/"):
         if method != "POST":
             return _not_allowed("POST")

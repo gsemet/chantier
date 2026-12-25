@@ -206,6 +206,11 @@ surface, which gives the same figure for the other roles and the average context
 The figure with the shorter `AGENTS.md` does not exist yet: a Driver's start loads the main
 checkout's file, so it can only be measured after the merge, on the next real batch.
 
+## start-driver-elsewhere
+
+Untested: no Driver was started on another machine through `delegate_task` with `target.environmentId`
+(CR-681; the trial on two machines is owed).
+
 ## model-at-start
 
 Untested across providers. `orchestrator_capabilities` lists `canRunCrossProviderChildTask: true`

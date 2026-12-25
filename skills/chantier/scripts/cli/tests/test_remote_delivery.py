@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import changes, events, name_gate, record
+from batch_helpers import changes, events, name_gate, record, write_record
 from conftest import Chantier, sh
-from remote_world import COMMIT, Machine, Remote
+from remote_world import COMMIT, Machine, Remote, stacked_on
 
 from chantier.board.api.times import MAX_FRAME
 from chantier.clients import remote
@@ -112,6 +112,20 @@ def test_verdict_ship_and_handback_from_the_machine(world: Remote, mac: Machine)
     assert code == 0, err
     assert world.entry()["status"] == "ready" and len(_of(world, "handback")) == 1
     assert "Known gaps" in (_cr_folder(world) / "work" / "pr-body.md").read_text("utf-8")
+
+
+def test_the_base_is_the_one_the_machine_sits_on(world: Remote, mac: Machine) -> None:
+    """The default branch moved, fetched on the Mac only: the verdict judges the head on it."""
+    path = mac.worktree()
+    sh(*COMMIT, "--allow-empty", "-m", "moved main", cwd=path)
+    moved = sh("git", "rev-parse", "HEAD", cwd=path)
+    sh("git", "update-ref", "refs/remotes/origin/main", moved, cwd=path)
+    mac.commit("b.txt")
+    _push(mac)
+    _write(mac, "work/verify.md", f"Head: {_head(mac)}\n")
+    code, _, err = mac.run("verdict", "CR-101", "VERIFIED", "--lease", _lease(world))
+    assert code == 0, err
+    assert [e["base"] for e in _of(world, "verdict")] == [moved]
 
 
 def test_a_failed_fetch_records_and_saves_nothing(world: Remote, mac: Machine) -> None:
@@ -227,3 +241,44 @@ def test_a_pass_at_a_head_never_pushed_does_not_carry(world: Remote, mac: Machin
     code, _, err = mac.run("handback", "CR-101", "ready", PR, "--lease", lease)
     assert code == PRECONDITION and f"{first[:7]} cannot be read" in err, err
     assert _of(world, "handback") == []
+
+
+def test_a_note_at_another_head_or_lacking_a_point_is_no_pass(world: Remote, mac: Machine) -> None:
+    _push(mac)
+    spec = _cr_folder(world) / "03-change-spec.md"
+    spec.write_text("## Evidence\n\n- **C1**: a\n- **C2**: b\n", encoding="utf-8")
+    lease, head = _lease(world), _head(mac)
+    for note, said in (
+        (f"Head: {'1' * 40}\nC1: ok\nC2: ok\n", "1111111"),
+        (f"Head: {head}\nC1: ok\n", "none for C2"),
+    ):
+        _write(mac, "work/verify.md", note)
+        code, _, err = mac.run("verdict", "CR-101", "VERIFIED", "--lease", lease)
+        assert code == PRECONDITION and said in err, err
+    assert _of(world, "verdict") == []
+
+
+def test_ship_refuses_a_head_off_the_chain_or_with_a_merge_commit(
+    world: Remote, mac: Machine
+) -> None:
+    world.monkeypatch.setattr(delivery, "read_state", lambda link: ("main", False, ""))
+    lease, there = _lease(world), mac.worktree()
+    ship = ("ship", "CR-101", PR, "--lease", lease)
+    sh(*COMMIT, "--allow-empty", "-m", "below", cwd=world.repo)
+    d = stacked_on(world, sh("git", "rev-parse", "HEAD", cwd=world.repo))
+    unstacked = record(world.repo)
+    write_record(world.repo, d.to_data())
+    _push(mac)
+    code, _, err = mac.run(*ship)
+    assert code == PRECONDITION and "branch not based on CR-100's head" in err, err
+
+    write_record(world.repo, unstacked)
+    branch = world.entry()["branch"]
+    sh("git", "checkout", "--quiet", "-b", "side", "HEAD~1", cwd=there)
+    mac.commit("side.txt")
+    sh("git", "checkout", "--quiet", branch, cwd=there)
+    sh(*COMMIT[:5], "merge", "--quiet", "--no-ff", "-m", "merge", "side", cwd=there)
+    _push(mac)
+    code, _, err = mac.run(*ship)
+    assert code == PRECONDITION and "holds a merge commit" in err, err
+    assert _of(world, "ship") == []
