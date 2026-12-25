@@ -37,7 +37,7 @@ from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.holder import first_step, holder_of, put_brief
 from chantier.commands.orders import qa_block, qa_default_branch
 from chantier.commands.session_title import chief_title, foreman_title, session_title
-from chantier.core import leases, places
+from chantier.core import leases, observation, places
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
@@ -152,6 +152,8 @@ def _cr_roles(
     except ChantierError as e:
         raise _refuse(str(e)) from e
     refuse_recorded_study(c)
+    if observation.environment():
+        places.refuse_other(c)
     host = d.host or host or detect_host()
     folder = cr_directory(repo, c)
     if role.name in DRIVERS:

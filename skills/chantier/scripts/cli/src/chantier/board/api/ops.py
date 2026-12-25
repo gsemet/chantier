@@ -117,7 +117,7 @@ def _tree(ctx: Context, project: Project, a: Any) -> Result:
     return Result(200, {"path": a.path, "files": found, "now": clock.now()})
 
 
-def _file(ctx: Context, project: Project, a: Any) -> Result:
+def _file(ctx: Context, project: Project, a: Any, public: bool = False) -> Result:
     root = project.repo.changes.resolve()
     target = inside(root, a.path)
     store = project.repo.store
@@ -125,13 +125,20 @@ def _file(ctx: Context, project: Project, a: Any) -> Result:
         return fail(404, NOT_FOUND)
     if files.kind_of(target.name) != "text":
         return fail(415, BINARY)
-    reply = files.read(store, root, a.path)
+    reply = files.read(store, root, a.path, public=public)
+    if reply.status != HTTPStatus.OK:
+        return fail(404, NOT_FOUND)
     data = {
         "text": reply.body.decode("utf-8"),
         "cut": "X-Chantier-Cut" in reply.headers,
         "sha256": reply.headers.get(files.SHA_HEADER),
     }
     return Result(200, data)
+
+
+def _public_file(ctx: Context, project: Project, a: Any) -> Result:
+    """`project.file` for the read-only key."""
+    return _file(ctx, project, a, public=True)
 
 
 def _costs(ctx: Context, project: Project, a: Any) -> Result:
@@ -343,6 +350,8 @@ def call(ctx: Context, name: str, args: Any, access: str = "write") -> Result:
     if refused is not None:
         return refused
     model, handler = protocol.OP_ARGS.get(name), HANDLERS.get(name)
+    if access != "write" and name == "project.file":
+        handler = _on_project(_public_file)
     if model is None or handler is None:
         return fail(404, f"unknown op {name!r}")
     a = checked(model, args)

@@ -169,6 +169,20 @@
       "mark": "proved"
     },
     {
+      "capability": "start-driver-elsewhere",
+      "name": "Start a Driver on another machine",
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "means": [
+        "`delegate_task` as in `start-driver`, plus `target.environmentId`: the machine of the same name in `t3_environment_links`.",
+        "None or several fit that name: ask the user.",
+        "The project must exist there (`t3_project_list`); else, on the user's yes, `t3_project_clone` then `t3_project_create`."
+      ],
+      "mark": "untested"
+    },
+    {
       "capability": "model-at-start",
       "name": "Models at an agent's start",
       "roles": [

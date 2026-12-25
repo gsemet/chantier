@@ -19,6 +19,7 @@ from chantier.commands.crs import (
     short_head,
 )
 from chantier.commands.tree import read_folder
+from chantier.core import places
 from chantier.core.ended import ENDED
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.core.git import git, run
@@ -67,13 +68,17 @@ def head_base(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> Ba
     are its ancestors. The candidates: the start base, the PR's base as `ship` last read it, the
     planned place and the default branch (each by its remote tip), then every other CR of the
     batch that is not cancelled (its branch's remote tip and its local tip). A tie goes to the
-    first in that order; `Base.branch` is the branch name. None when none is an ancestor. Read
-    only."""
+    first in that order; `Base.branch` is the branch name. None when none is an ancestor. For a
+    CR held elsewhere, the tips its machine said below the head count too: this clone's refs may
+    be older than that machine's. Read only."""
+    seen = places.seen(c) if places.away(c) else None
+    told = {t.ref: t.sha for t in seen.tips} if seen else {}
     found: dict[str, Base] = {}
     for name, ref in base_refs(repo, d, c):
-        tip = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", cwd=wt, check=False)
-        if tip and _ancestor(wt, tip, head):
-            found.setdefault(tip, Base(name, tip))
+        for at in filter(None, (ref, told.get(ref))):
+            tip = git("rev-parse", "--verify", "--quiet", f"{at}^{{commit}}", cwd=wt, check=False)
+            if tip and _ancestor(wt, tip, head):
+                found.setdefault(tip, Base(name, tip))
     if not found:
         return None
     # the nearest: the one fewest commits below the head (every other tip is its ancestor)

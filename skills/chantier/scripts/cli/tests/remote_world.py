@@ -15,13 +15,14 @@ from typing import Any
 
 import pytest
 from api_client import call_op
-from batch_helpers import open_batch, record
+from batch_helpers import batch_of, open_batch, record
 from conftest import Chantier, sh
 from test_board_prs import Board
 
 from chantier import cli
 from chantier.board import cli_run, key
 from chantier.clients import remote
+from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 
 ORIGIN = "git@gitlab.example.com:acme/demo.git"
@@ -129,3 +130,12 @@ class Remote:
 
     def take(self, *args: object) -> tuple[int, list[str], str]:
         return self.chantier("take", "CR-101", "--epoch", 1, *args)
+
+
+def stacked_on(world: Remote, below: str) -> BatchRecord:
+    """The record as a stack whose CR-101 sits on a CR-100 shipped at `below`."""
+    d = batch_of(world.repo)
+    d.mode, d.crs[0].status, d.crs[0].stacked = "stack", "working", True
+    under = {"id": "CR-100", "order": 0, "status": "ready", "head": below, "branch": "below"}
+    d.crs.insert(0, d.crs[0].model_copy(update={**under, "environment": None, "places": {}}))
+    return d

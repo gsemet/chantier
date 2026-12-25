@@ -138,7 +138,9 @@ chantier is four things in one repository:
    a client that holds the public key opens an allow-list of reads and acts on nothing. `chantier
    web` prints Chantier Web's link and starts the Board when none runs; `chantier login` stores a
    Board's address and key as a profile so that the CLI's other commands (`--profile`) run on
-   another machine through the private-key op `cli.run`. The board's Griller (a named exception, see
+   another machine through the private-key op `cli.run`; with `--environment <name>`, that machine
+   can hold a CR's Driver, and runs `gate` and `push` itself, in its own worktree, between two
+   `cli.run` calls. The board's Griller (a named exception, see
    `docs/chantier-web.md`) starts the headless host CLI as the `board-griller`
    agent, one run per typed message, on an item of the inbox, the backlog or `3-ready` only.
    The Board's two functions, the forge reader and the planning sync, and what it reads are drawn in [`docs/chantier-board.svg`](docs/chantier-board.svg).

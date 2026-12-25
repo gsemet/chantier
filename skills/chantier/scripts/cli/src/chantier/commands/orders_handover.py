@@ -14,6 +14,7 @@ from chantier.commands.crs import dirty_files, short_head, work
 from chantier.commands.msg import NOT_DELIVERED, delivered, steering_of, tell
 from chantier.commands.orders_word import Word, target
 from chantier.core import handover as handed
+from chantier.core import places
 from chantier.core.batch import Batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
@@ -38,7 +39,7 @@ def _refuse(word: str, cr_id: str, text: str) -> ChantierError:
 
 def _no_worktree_here(c: CrEntry) -> str:
     """Why the user cannot work in the CR's worktree on this machine; empty when they can."""
-    if c.environment:
+    if places.away(c):  # its worktree is on the other machine: not while that Driver has it
         return f"is with a Driver on {c.environment}: a CR held elsewhere is not handed over"
     if not c.worktree or not Path(c.worktree).is_dir():
         return "has no worktree yet: nothing to take over yet"

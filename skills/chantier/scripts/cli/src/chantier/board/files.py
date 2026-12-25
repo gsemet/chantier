@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from hashlib import sha256
 from pathlib import Path
@@ -85,9 +86,27 @@ def _attachment(name: str) -> dict[str, str]:
     return {"Content-Disposition": f'attachment; filename="{safe}"'}
 
 
-def read(store: PlanStore, root: Path, rel: str) -> Reply:
+def _no_places(raw: bytes, name: str) -> bytes | None:
+    """A file's bytes as the read-only key may see them: a batch's record without its CRs'
+    `places`, the paths of other machines. None for a `batch.json` that cannot be rewritten."""
+    if b'"places"' not in raw:
+        return raw
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except ValueError:
+        return None if name.casefold().startswith("batch.json") else raw
+    crs = data.get("crs") if isinstance(data, dict) else None
+    if not isinstance(crs, list):
+        return raw
+    for cr in crs:
+        if isinstance(cr, dict):
+            cr.pop("places", None)
+    return json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+
+
+def read(store: PlanStore, root: Path, rel: str, *, public: bool = False) -> Reply:
     """One file's bytes: text as plain text (cut at 1 MB), an image with its own type, anything
-    else as a download."""
+    else as a download. `public`: for the read-only key, with no path of another machine."""
     target = inside(root, rel)
     where = rel_in(store.root, target) if target is not None else ""
     stat = store.stat(where) if target is not None else None
@@ -95,13 +114,20 @@ def read(store: PlanStore, root: Path, rel: str) -> Reply:
         return text(404, NOT_FOUND)
     kind, ext = kind_of(target.name), target.suffix.lower()
     size = stat[0]
+    shown = None
+    if public:
+        shown = _no_places(store.read_bytes(where), target.name)
+        if shown is None:
+            return text(404, NOT_FOUND)
+        size = len(shown)
     if kind == "text":
-        raw = store.read_bytes(where, TEXT_LIMIT)
+        raw = store.read_bytes(where, TEXT_LIMIT) if shown is None else shown[:TEXT_LIMIT]
         head = (
             {"X-Chantier-Cut": "1"} if size > TEXT_LIMIT else {SHA_HEADER: sha256(raw).hexdigest()}
         )
         body = raw[:TEXT_LIMIT].decode("utf-8-sig", errors="replace").encode("utf-8")
         return Reply(200, body, "text/plain; charset=utf-8", head)
+    whole = store.read_bytes(where) if shown is None else shown
     if kind == "image" and size <= IMAGE_LIMIT:
-        return Reply(200, store.read_bytes(where), IMAGES[ext])
-    return Reply(200, store.read_bytes(where), "application/octet-stream", _attachment(target.name))
+        return Reply(200, whole, IMAGES[ext])
+    return Reply(200, whole, "application/octet-stream", _attachment(target.name))

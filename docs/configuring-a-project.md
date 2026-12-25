@@ -110,3 +110,24 @@ next read, oldest first.
 - chantier posts with your own `gh`, so under your name: its comments carry a hidden marker and are
   never read as a command.
 - A public answer carries no change-request number, batch, agent role, cost or private path.
+
+## A Driver on another machine
+
+A change request's Driver can run on another of your machines, with its worktree, workers, tests,
+long gate and push there. The Board and the planning folder stay on your main machine.
+
+Once, on the other machine:
+
+1. Clone the project's code repository and have there what its work needs: `uv` (able to install
+   packages), the forge's CLI logged in, the agent host with its models, the chantier plugin at the
+   Board's version, the project's build tools, and the project known to the host.
+2. In that clone, run `chantier login <private link> --environment <name> --project <id>`.
+   `chantier logout` removes it.
+
+Then tell the Chief of Staff which change request goes where ("CR 12 on mediacenter"). Only a
+T3 Code Foreman starts a Driver there, only for a `change` or a `fix`, and in a stack batch only
+when your main machine can build and test the project.
+
+**The network.** The connection to the Board is plain HTTP: its private key and the change
+request's files travel in clear. Use it on a trusted network only; anywhere else, set up a VPN or a
+tunnel yourself.

@@ -12,13 +12,15 @@ import pytest
 from api_client import call_op
 from batch_helpers import batch_of, changes, events, record, write_record
 from conftest import Chantier, sh
-from remote_world import BOARD_URL, COMMIT, Machine, Remote
+from remote_world import BOARD_URL, COMMIT, Machine, Remote, stacked_on
 
+from chantier.board import key as keys
+from chantier.board import routes
+from chantier.board.context import Request
 from chantier.clients import elsewhere
 from chantier.clients import profiles as store
 from chantier.commands import chain_check, place, tidy
 from chantier.core import observation
-from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.history import cr_entry
 from chantier.lifecycle.session import RenderedBatch
@@ -191,24 +193,15 @@ def test_the_reads_come_from_what_the_machine_says(world: Remote, held: Machine)
     assert any("own commits not counted" in x for x in out), out
 
 
-def _stacked_on(world: Remote, below: str) -> BatchRecord:
-    """The record as a stack whose CR-101 sits on a CR-100 shipped at `below`."""
-    d = batch_of(world.repo)
-    d.mode, d.crs[0].status, d.crs[0].stacked = "stack", "working", True
-    under = {"id": "CR-100", "order": 0, "status": "ready", "head": below, "branch": "below"}
-    d.crs.insert(0, d.crs[0].model_copy(update={**under, "environment": None, "places": {}}))
-    return d
-
-
 def test_the_chain_and_the_step_wait_for_the_push(world: Remote, held: Machine) -> None:
     repo = Repo.find(readonly=True)
     sh(*COMMIT, "--allow-empty", "-m", "below", cwd=world.repo)
     below = sh("git", "rev-parse", "HEAD", cwd=world.repo)
-    d = _stacked_on(world, below)
+    d = stacked_on(world, below)
     assert chain_check.off_chain_lines(repo, d, d.crs[1]) == ["off chain: not seen yet on Mac"]
     head = held.commit("work.txt")
     assert held.run("round", "CR-101")[0] == 0
-    d = _stacked_on(world, below)
+    d = stacked_on(world, below)
     c = d.crs[1]
     assert read_facts(repo, c, d).head == head
     assert chain_check.off_chain_lines(repo, d, c) == [] and place.holding(repo, c, head) is None
@@ -236,6 +229,9 @@ def test_the_main_machine_uses_its_own_worktree_once_the_lease_has_ended(
         d = batch_of(world.repo)
         return read_facts(repo, d.crs[0], d).head, place.round_print(d.crs[0])["wt_head"]
 
+    handover = ("order", "handover", "CR-101")
+    code, _, err = world.chantier(*handover)
+    assert code == PRECONDITION and "is with a Driver on Mac" in err, err
     sh(*COMMIT, "--allow-empty", "-m", "restacked", cwd=own)
     restacked = sh("git", "rev-parse", "HEAD", cwd=own)
     assert read() == (head, head)  # the Driver's lease is live: the Mac's word
@@ -247,6 +243,8 @@ def test_the_main_machine_uses_its_own_worktree_once_the_lease_has_ended(
     _, out, _ = world.chantier("handoff", "CR-101")
     line = next(x for x in out if x.startswith("worktree: "))
     assert line.startswith(f"worktree: {entry['worktree']} ") and " on Mac" not in line, line
+    code, out, err = world.chantier(*handover)
+    assert code == 0 and any(x.startswith(f"worktree: {own.as_posix()},") for x in out), err
 
 
 def test_what_stays_on_the_machine(world: Remote, held: Machine) -> None:
@@ -332,3 +330,22 @@ def test_nothing_of_the_machine_is_published(world: Remote, held: Machine) -> No
     (formerly,) = changes(world.repo).rglob("formerly.json")
     text = formerly.read_text("utf-8")
     assert "places" not in text and "environment" not in text and there not in text
+
+
+def test_the_read_key_reads_no_path_of_the_machine(world: Remote, held: Machine) -> None:
+    held.commit("work.txt")
+    assert held.run("round", "CR-101")[0] == 0
+    there = held.clone.parent.name + "/my-copy"
+    ctx, args = world.board.ctx, {"project": world.board.id}
+    status, tree = call_op(ctx, world.read_key, "project.tree", {**args, "path": "."})
+    names = [f["path"] for f in tree["files"]]
+    (batch,) = [x for x in names if x.startswith("4-batch/") and x.endswith("/batch.json")]
+    private = call_op(ctx, world.board.key, "project.file", {**args, "path": batch})[1]["text"]
+    assert there in private and '"places"' in private, status
+    head = {"host": "board", keys.HEADER: world.read_key}
+    route = f"/api/v1/projects/{world.board.id}/file"
+    for name in [*names, batch.upper()]:
+        got = call_op(ctx, world.read_key, "project.file", {**args, "path": name})[1]
+        reply = routes.handle(ctx, Request("GET", route, {"path": name}, head))
+        for seen in (got.get("text", ""), reply.body.decode("utf-8", "replace")):
+            assert there not in seen and '"places"' not in seen, name

@@ -133,6 +133,7 @@ UNITS = {
     ),
     "qa-driver": (255, ["github"], ["lost_messages", "qa_on_head", "driver_liveness",
                                     "context_limits", "restore_cr"]),
+    "remote-driver": (90, ["github"], ["remote_driver"]),
     "gitlab": (130, ["gitlab"], ["gitlab_ship_merge", "forge_stack_cli", "typed_waits",
                                  "push_own_branch"]),
 }
@@ -3786,8 +3787,10 @@ def remote_cli(w: World) -> None:
               code == 0 and bool(remote) and remote == kept and len(kept) < len(local)
               and not any(x.startswith("watch:") for x in remote), f"{remote} / {local}")
         code, _ = sw.chantier("gate", cr, "scenario", named=False, expect=1)
-        check("`gate` is refused through a profile (exit 1)",
-              code == 1 and "gate runs on the server's machine" in sw.last_stderr, sw.last_stderr)
+        check("`gate` is refused through a profile with no environment (exit 1), with the way out",
+              code == 1 and "gate runs on the server's machine" in sw.last_stderr
+              and ", or log in with --environment <name> from the clone that holds the worktree"
+              in sw.last_stderr, sw.last_stderr)
         code, _ = login(read_link, "--profile", "ro", "--no-default")
         data = stored()
         check("`login <read link> --profile ro --no-default` stores a read profile and keeps the default",
@@ -3823,6 +3826,174 @@ def remote_cli(w: World) -> None:
               code == 2 and "remote" not in sw.last_stderr and "no running batch" in sw.last_stderr,
               sw.last_stderr)
         World.chantier(sw, "logout", cwd=sw.surface)
+    finally:
+        surface_kill(sw)
+        board.stop()
+
+
+def remote_driver(w: World) -> None:
+    """CR-681: a CR whose Driver works on a second machine (a second clone with its own profiles):
+    from `take` to `handback ready` there, as a CR of the main machine goes; a move changes nothing
+    on the machine left; after the hand-back the main machine restacks and pushes the CR."""
+    note("\n## 16d1c. A CR whose Driver works on another machine")
+    sw = SurfaceWorld(w.root / "driver")
+    sw.root.mkdir()
+    sw.build()
+    sw.chantier("init")
+    items = sw.prepare("On the main machine"), sw.prepare("On the Mac")
+    sw.chantier("open", *items, "--mode", "stack", *FROM_AGENTS_MD)
+    here, there = (c["id"] for c in sw.batch()["crs"])
+    sw.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
+    sw.gate_named(GATE)
+    board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+                      cwd=sw.surface)
+
+    def machine(name: str) -> tuple[Path, dict]:
+        """A second machine: its own clone, under another folder name, and its own profiles."""
+        clone = sw.root / name.lower() / "my-copy"
+        sw.sh("git", "clone", "--quiet", str(sw.root / "origin.git"), str(clone), cwd=sw.root)
+        return clone, {"CHANTIER_CONFIG_HOME": str(sw.root / name.lower() / "config"),
+                       "CLAUDE_CODE_SESSION_ID": f"uuid-{name.lower()}"}
+
+    def on(box: tuple[Path, dict], *args, expect=0):
+        """A command typed on that machine, in its clone."""
+        return World.chantier(sw, *args, cwd=box[0], env=box[1], expect=expect, lease=False,
+                              named=False)
+
+    def main(*args, expect=0):
+        return sw.chantier(*args, expect=expect, lease=False, named=False)
+
+    def events(cr: str) -> list[dict]:
+        lines = (sw.state / "4-batch" / "events.jsonl").read_text("utf-8").splitlines()
+        return [e for e in map(json.loads, lines) if e.get("cr") == cr]
+
+    def take(cr: str, *args) -> list[str]:
+        _, out = main("take", cr, "--epoch", 1, *args)
+        sw.starts.pop(cr, None)
+        return out
+
+    def git(tree: Path, *args: str) -> str:
+        return sw.sh("git", *args, cwd=tree)
+
+    def work(cr: str, run, tree: Path, files: Path) -> list[str]:
+        """A Driver's way from its first commit to `handback ready`, the same on each machine: a
+        pass before the first push, a rebase, a push and `ship`; a pass and a verdict at that
+        head; a second rebase, over which both carry. Returns what the first `ship` printed."""
+        lease, c = sw.leases[cr], sw.cr(cr)
+        (files / "work").mkdir(parents=True, exist_ok=True)
+        body = files / "work" / "pr-body.md"
+
+        def rebased(name: str) -> None:
+            run("phase", cr, "rebase", "--lease", lease)
+            land(sw, "main", (name, "moved\n"))
+            git(tree, "fetch", "--quiet", "origin")
+            git(tree, "rebase", "--quiet", "origin/main")
+            run("push", cr, "--lease", lease)
+
+        (tree / f"{cr.lower()}.py").write_text("x = 1\n")
+        git(tree, "add", "--", f"{cr.lower()}.py")
+        git(tree, "commit", "--quiet", "-m", f"feat: {cr}", "-m", TRAILER)
+        run("gate", cr, GATE_NAME, "--lease", lease)  # at a head never pushed
+        rebased(f"moved-{cr}-1.txt")
+        body.write_text(BODY.format(title=c["title"], cr=cr))
+        _, printed, _ = sw.forge("pr", "create", "--base", "main", "--head", c["branch"],
+                                 "--title", c["title"], "--body-file", str(body))
+        link = printed.splitlines()[-1]
+        _, first = run("ship", cr, link, "--lease", lease)
+        run("gate", cr, GATE_NAME, "--lease", lease)
+        head = git(tree, "rev-parse", "HEAD")
+        (files / "work" / "verify.md").write_text(f"Head: {head}\n", newline="\n")
+        run("verdict", cr, "VERIFIED", "--lease", lease)
+        rebased(f"moved-{cr}-2.txt")
+        run("ship", cr, link, "--lease", lease)
+        run("handback", cr, "ready", link, "--lease", lease)
+        return first
+
+    try:
+        link = Link(board.line())
+        if not link.ok:
+            check("the server starts for the second machine", False, str(link.over))
+            return
+        private = f"http://127.0.0.1:{link.port}/?k={link.key}"
+        mac, pc = machine("Mac"), machine("PC")
+        for name, box in (("Mac", mac), ("PC", pc)):
+            on(box, "login", private, "--environment", name, "--project", "demo")
+
+        take(there, "--environment", "Mac")
+        _, short = main("brief", "cr-driver", there, "--lease", sw.leases[there])
+        first = next((x for x in short if x.startswith("Run this first")), "")
+        words = first.partition(" brief ")[2].split()
+        _, prompt = on(mac, "brief", *words)
+        place = sw.cr(there)["places"]["Mac"]
+        tree, files = Path(place["worktree"]), Path(place["files"])
+        check("`take --environment` makes the main machine's `brief` end with the command that "
+              "machine runs; run there, it gives that machine's paths and the CR's files",
+              bool(words)
+              and any(place["worktree"] in x for x in prompt if x.startswith("writes: "))
+              and (files / "03-change-spec.md").is_file() and (files / "STATUS.md").is_file(),
+              f"{short} {prompt}")
+
+        git(mac[0], "worktree", "add", "--quiet", "-b", sw.cr(there)["branch"], str(tree),
+            "origin/main")
+        (tree / "half.py").write_text("x\n")
+        on(mac, "phase", there, "coder", "--lease", sw.leases[there])
+        before = git(tree, "status", "--porcelain"), git(tree, "rev-parse", "HEAD")
+        main("agents", "set", there, "-", "--epoch", 1)
+        resume = "--note", "resume: another machine"
+        moved = take(there, "--environment", "PC", *resume)
+        check("a move prints what stays behind and changes nothing on the machine left (C13)",
+              any(x.startswith("moved from Mac: its worktree there holds work not pushed (head "
+                               f"{before[1][:7]}, 1 file changed") for x in moved)
+              and before == (git(tree, "status", "--porcelain"), git(tree, "rev-parse", "HEAD")),
+              str(moved))
+        main("agents", "set", there, "-", "--epoch", 1)
+        take(there, "--environment", "Mac", *resume)
+        (tree / "half.py").unlink()
+
+        take(here)
+        local = Path(sw.cr(here)["worktree"])
+        local.parent.mkdir(exist_ok=True)
+        git(sw.work, "fetch", "--quiet", "origin")
+        git(sw.work, "worktree", "add", "--quiet", "-b", sw.cr(here)["branch"], str(local),
+            "origin/main")
+        was = len(events(here)), len(events(there))
+        said_here = work(here, main, local, sw.state / str(sw.cr(here)["path"]))
+        said_there = work(there, lambda *a, **kw: on(mac, *a, **kw), tree, files)
+        ran, got = events(here)[was[0]:], events(there)[was[1]:]
+        carries = [[e for e in found if e["kind"] == "carry"] for found in (ran, got)]
+        check("a pass at a head never pushed carries on the main machine, not from another "
+              "machine, and `ship` there says why (C12)",
+              any("carried: long gate from" in x for x in said_here)
+              and any("does not carry" in x and "cannot be read" in x for x in said_there)
+              and len(carries[0]) == 2 and len(carries[1]) == 1, f"{said_here} / {said_there}")
+        check("after a rebase, a pass and a verdict at a pushed head carry from that machine as "
+              "on the main one (C12)",
+              all(found and found[-1].get("gate_from") and found[-1].get("verdict_from")
+                  for found in carries)
+              and all(sw.cr(c)["status"] == "ready" for c in (here, there)),
+              str(carries))
+        kinds = [[e["kind"] for e in found if e["kind"] != "lease"] for found in (ran, got)]
+        if "carry" in kinds[0]:
+            kinds[0].remove("carry")  # the one the never-pushed pass gives on the main machine
+        check("but for that carry, the CR's events from the second machine are those of a CR on "
+              "the main machine (C12)", kinds[0] == kinds[1], f"{kinds[0]} / {kinds[1]}")
+
+        main("take", "stack", "--epoch", 1)
+        sw.starts.pop("STACK", None)
+        lease = sw.leases["STACK"]
+        main("stack", here, there, "--lease", lease)
+        c = sw.cr(there)
+        own = Path(c["worktree"])
+        git(sw.work, "fetch", "--quiet", "origin")
+        git(sw.work, "worktree", "add", "--quiet", "-B", c["branch"], str(own),
+            f"origin/{c['branch']}")
+        git(own, "rebase", "--quiet", f"origin/{sw.cr(here)['branch']}")
+        code, out = main("push", there, "--unit", "stack", "--lease", lease, expect=None)
+        check("after the hand-back the main machine restacks and pushes the CR from its own "
+              "worktree (C13)",
+              code == 0 and git(own, "rev-parse", "HEAD")
+              == git(sw.work, "ls-remote", "origin", c["branch"]).split()[0],
+              f"{out} {sw.last_stderr}")
     finally:
         surface_kill(sw)
         board.stop()
@@ -13755,6 +13926,7 @@ CASES = {
     "board_and_web": board_and_web,
     "several_boards": several_boards,
     "remote_cli": remote_cli,
+    "remote_driver": remote_driver,
     "outside_poller": outside_poller,
     "typed_waits": typed_waits,
     "surface_server": surface_server,

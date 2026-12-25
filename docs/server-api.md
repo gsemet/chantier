@@ -128,6 +128,7 @@ refused (400).
 | `batch.times` | `project`, `batch` | a closed batch's CRs' times, each CR by the first source it has (`source`): `record` (its `times` in the batch record: `segments`, `rounds`, `verifier_at`, `verdict`, `verdict_at`, `runs` with each run's `start`, `end`, `result` and its steps' `kind`, `round`, `start`), `archive` (the dated steps of its archived `STATUS.json` that are not notes, in time order, each `{name, at, round, result}`; `ended` is the record's, else the `Merged` step's), `record_dates` (its `shipped` and `ended`) or `none`. Each CR also carries `file`: `ok`, `missing` (no archived folder or no `STATUS.json` on this machine: these files are never published) or `unreadable` (`null` for `record`, which reads no file); the answer carries `opened`, `closed`, `files_missing` and `unreadable`, the counts of CRs, and `now`. A step's `result` is one word of `VERIFIED`, `NOT VERIFIED`, `pass`, `fail`, `stopped`, `moved`, `exempt`, `waived` or `carried`, taken from the start of its verdict, else `null`; a step's note and the rest of the file (agent, paths, a gate's sentence) never leave. An unknown batch, or one that is not closed, is 404. Read-only, kept until the planning folder changes. `project.state`'s `history` holds the records without each CR's `times`: this op gives them |
 | `history.get` | `project`, `period`, `date`?, `tz` | the period's events by local day (`days`), its `totals`, `undated`, `unreadable`, `now`; `period` is `day`, `week` or `month`, `date` a `YYYY-MM-DD` (default: today), `tz` an IANA time zone name; `project` `*` answers for every project of the surface, each event then carrying its `project`, the totals summed |
 | `seats.register` | `session`, `project`? | the seat of a session is recorded for the board |
+| `environments.register` | `project`, `name`, `clone`, `worktrees`, `launch`?, `system`?, `version`?, `remove`? | a machine that logs in under a name (`login --environment`) is kept, with its own paths, in `chantier/environments.json` of the board's git folder: `{registered}`; with `remove`, dropped: `{removed}` (private key only) |
 | `backlog.new` | `project`, `text`, `slug`?, `title`? | the item filed in the inbox |
 | `backlog.move` | `project`, `to`, `items`?, `group`? | the items moved to `to` (the inbox, a priority, `3-ready`), or `running-batch`: marked for the open batch (at any stage of the CR's grill), or, from `3-ready`, a journal line only; with no open batch, moved to `3-ready` |
 | `backlog.labels` | `project`, `items`, `add` | labels added to the items |
@@ -141,7 +142,7 @@ refused (400).
 | `config.put` | `project`, `changes`, `base_sha256`?, `dry_run`? | the configuration saved (or only checked, with `dry_run`); a change is `{host, role, key, value}` (`key` is `agent`, `model`, `escalation` or `effort`; `value` one text, a list of one or more texts for `model` or `escalation`, a `newest-<family>` entry written as typed, or `null` to inherit; an empty list is a bad request, and the text or entry `default` is refused, `inherit` being the model `inherit`) or `{key, value}` for a limit; 409 when `base_sha256` is stale, or for a change `{host, key: "fallback", value}`, a key that is gone; a save's `lines` say when each changed limit applies (a context limit: `applies from each Driver's next take`) and end with the `context_warnings` |
 | `plansync.sync` | none | the planning sync's state after one sync round |
 | `board.stop` | none | `{stopping, pid}`, then the board stops by Ctrl-C's path (its planning sync's last cycle runs first). It ends within a bounded time after that cycle, even with clients connected: a held long-poll answers at once, and a client that does not take its close is waited for at most 5 s a time; refused while a client's `cli.run` command runs (private key only); a Board older than this name answers `server.stop` instead, which `chantier board --restart` asks once when `board.stop` is an unknown op |
-| `cli.run` | `argv`, `project`?, `env`?, `stdin`? | one chantier command run on the server's machine: `code`, `stdout`, `stderr`, `version`, `launch` (private key only; see Remote commands, below) |
+| `cli.run` | `argv`, `project`?, `env`?, `stdin`?, `caller`? | one chantier command run on the server's machine: `code`, `stdout`, `stderr`, `version`, `launch` (private key only; see Remote commands, below) |
 | `griller.get` | `project`, `item` | `available`, `reason` (when not), `host`, `machine` (the board's machine), `model`, `cli`, `running` (the project and item whose turn runs on the server, and since when, or null), `conversation` (null, or its `started` and `turns`: each `n`, `from`, `user`, `answer`, `state` `running`, `done`, `stopped`, `timed-out` or `failed`, `error`, `wrote`, `started`, `ended`, `grilled`), `now` |
 | `griller.send` | `project`, `item`, `text` (1 to 8,000 characters), `from` (an opaque client id, 64 characters at most) | 202 `{turn}`; the answer comes through the `griller` topic or the next `griller.get` |
 | `griller.stop` | `project`, `item` | 200 `{stopped}` (false when no turn ran) |
@@ -198,6 +199,7 @@ opens on).
 | `project` | the project's id; omitted, the server's `home` |
 | `env` | the client's `CHANTIER_BATCH`, `CHANTIER_HOST`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_ENTRYPOINT`, `COPILOT_AGENT_SESSION_ID`, `COPILOT_CLI` and `AI_AGENT`, and no other name |
 | `stdin` | text for the command's standard input (`journal add --json -`); omitted, empty |
+| `caller` | from a machine logged in under a name, else omitted: `environment` (its name), `observation` (what git says of the CR's worktree there) and `files` (the CR's files the command carries, base64) |
 
 The answer (200, whatever the command's exit code) is `{code, stdout, stderr, version, launch}`:
 `launch` is the server's own form of the command line that runs chantier, which a client replaces
@@ -207,9 +209,13 @@ minus the names above, then the client's, and `CHANTIER_VIA_SERVER=1`; a command
 `watch: not running` line. It edits the batch and the planning folder as it does when run locally.
 While one runs, the server counts a client for its idle stop.
 
+With `caller`, the answer may also carry `given`: the brief's text, the CR's files and the step a
+`gate` or a `push` runs, all written or run by that machine. It runs `gate` and `push` itself, in
+two calls, `--step begin` and `--step end` (the result on `stdin`): the server checks and records.
+
 Refusals, each with nothing run: 400 for an argument error from the CLI's own parser, a command
 that does not run through the server (`board`, `web`, `watch`, `live`, `login`, `logout`,
-`gate`), an `argv` that holds `--project`, `--profile` or `--skill` (or an argparse prefix of one),
+`gate`, `push`, but the `--step` calls of a named machine), an `argv` that holds `--project`, `--profile` or `--skill` (or an argparse prefix of one),
 an `env` name outside the list, a NUL character; 404 for an unknown project; 504 for a command
 that ran past 600 s (it is stopped).
 

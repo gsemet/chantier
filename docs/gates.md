@@ -24,6 +24,12 @@ Two checks guard every change, in any project. You declare them in your `AGENTS.
   stack; every CR of a parallel or series batch). CI still runs at the new head. One command may
   serve as both gates. The fast gate is never run through `chantier gate`.
 
+For a change request whose Driver runs on [another
+machine](configuring-a-project.md#a-driver-on-another-machine), `chantier gate` runs there, in its
+worktree, with the commands the main machine's `chantier.yaml` names, and the Board records the
+result. That machine runs one long gate at a time, and `gate --stop` is refused: end the `gate`
+command you started.
+
 The long gate is declared in two places: your `AGENTS.md` names it, and the code repository's root
 `chantier.yaml` (`long_gate.commands`) holds its command; a planning surface's `commands` are
 ignored. `chantier gate` runs only a name given there, never a free command. Declare the gates
