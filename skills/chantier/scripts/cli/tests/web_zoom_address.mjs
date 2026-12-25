@@ -97,6 +97,9 @@ out.calls = [...calls];
 state.hash = '#limits';
 router.go({ view: 'home' }, { replace: true });
 out.fragment = calls.at(-1)[1];
+router.go({ view: 'batch', tab: 'gantt' });
+router.setZoom('2');
+out.zoomFragment = calls.at(-1)[1];
 
 // the pill: inside the view, off screen above (stuck to the top), off screen below, sideways, no room right
 const view = { top: 100, bottom: 400, left: 50, right: 500 };

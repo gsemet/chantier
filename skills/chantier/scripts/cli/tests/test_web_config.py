@@ -119,3 +119,6 @@ def test_a_save_over_a_file_another_writer_changed_says_so_and_drops_nothing_uns
         "writes": [],
         "next": ["surface"],
     }, done["project"]
+    # both moved: both are said before a second Save writes the surface's value
+    assert done["both"]["lines"] == ["project moved", "surface moved"], done["both"]
+    assert (done["both"]["writes"], done["both"]["surface"]) == ([], 1), done["both"]

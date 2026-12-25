@@ -1296,4 +1296,4 @@ is held; after a refusal the bar shows the server's text and the control goes ba
 page holds. A save writes the project's file, then the surface's; if the second is refused, or its
 file changed since the page read it, the bar says what was saved, shows the refusal and keeps the
 rest pending. A project file that changed loses its pending changes, with the refusal; the surface's
-stay pending.
+stay pending, and the bar also shows the surface's refusal when its file changed too.

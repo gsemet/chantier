@@ -74,6 +74,7 @@ def test_the_zoom_is_taken_once_written_in_place_and_dropped_by_a_move(out: dict
         ["push", "?p=chantier&v=batch&t=timeline"],
     ]
     assert out["fragment"] == "?p=chantier&v=home#limits"  # `#limits` and `#timing` outlive a load
+    assert out["zoomFragment"] == "?p=chantier&v=batch&t=gantt&z=2#limits"
 
 
 def test_an_arrow_s_pill_stays_in_view_on_the_origin_s_side(out: dict[str, Any]) -> None:

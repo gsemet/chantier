@@ -20,7 +20,8 @@ class Newest1(Payload):
 
 
 def untold(e: dict[str, Any]) -> bool:
-    """A family's first record (`wakes` false): the journal keeps it, no watcher carries it."""
+    """A family's first record (`wakes` false): the journal keeps it and no reader tells it. The
+    two ways a line reaches one ask this: the `events` topic and `journal.for_subscription`."""
     return e.get("type") == "newest@1" and e.get("wakes") is False
 
 

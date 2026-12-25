@@ -118,14 +118,14 @@ async function stale() {
     return answer(200, { data: { ok: true, lines: [`${file} written`] } });
   });
   const out = {};
-  for (const moved of ['surface', 'project']) {
+  for (const moved of ['surface', 'project', 'both']) {
     changes.reset('demo');
     await changes.load();
     await changes.judge(() => [
       { host: 'claude', role: 'coder', key: 'model', value: ['newest-opus'] },
       { key: 'surface.slots', value: 5 },
     ]);
-    move(moved);
+    for (const file of moved === 'both' ? ['project', 'surface'] : [moved]) move(file);
     writes.length = 0;
     await changes.save();
     const { saved, lines, pending, surface } = changes.draft;
