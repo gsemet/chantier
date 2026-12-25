@@ -103,9 +103,10 @@ SIX_SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "researcher"
 
 LAUNCH_PARAGRAPH_PHRASES = (
     "once at the session's start",
-    # the command written whole: the launcher takes the flag before `--project`, never after
-    f'`{launcher_line(Path("<plugin root>"))} --print --project "<the project\'s folder>"`',
-    "the flag first, then `--project` (planning surface only), never the reverse",
+    # the written command ends at the flag: a session outside a planning surface copies it whole
+    f"`{launcher_line(Path('<plugin root>'))} --print`",
+    'In a planning surface only, add `--project "<the project\'s folder>"` after the flag; '
+    "elsewhere never.",
     "`<plugin root>` is the folder two above the real path of this file's folder, absolute, "
     "with forward slashes, quoted, the same path as P10's rule holds",
     "Only the steering session (Chief of Staff or Foreman) first runs the command with `--sync` "

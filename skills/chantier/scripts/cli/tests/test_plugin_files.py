@@ -393,7 +393,7 @@ def test_the_launcher_and_check_lines_are_one_text_with_their_p10_rules(
     line = 'uv sync --locked --check --project "<plugin root>"'
     for name in ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-        assert f"`{launcher_line(Path('<plugin root>'))} --print --project " in text, name
+        assert f"`{launcher_line(Path('<plugin root>'))} --print`" in text, name
     assert command == line.replace("<plugin root>", root.resolve().as_posix())
     rules = filled_allow()
     for inside in (command, f"{launcher_line(root.resolve())} *"):
