@@ -2,8 +2,10 @@
 // modules under Node, browser globals stubbed, on a view the board answered, given as JSON on stdin
 // with the act to run: `draw` (each host's flows, a role no flow names added), `change`
 // ("Everywhere, replace" and the list changes), `save` (a two-file save whose surface write the
-// board refuses) or `stale` (two-file saves over a file another writer changed). Prints what it
-// read, as JSON.
+// board refuses), `stale` (two-file saves over a file another writer changed), `machines` (the
+// environments' rows, a list the board refuses, and their section) or `moved` (a list of machines
+// another writer changes under the page, a row emptied, a board that fails). Prints what it read, as
+// JSON.
 import { pathToFileURL } from 'node:url';
 
 const stub = (name, value) =>
@@ -27,6 +29,8 @@ const choices = await load('js/model/choices.js');
 const flows = await load('js/views/config-flows.js');
 const page = await load('js/views/config-page.js');
 const changes = await load('js/views/config-save.js');
+const envs = await load('js/views/config-environments.js');
+const rows = await load('js/model/environments.js');
 words.setLanguage('en');
 
 let input = '';
@@ -136,5 +140,116 @@ async function stale() {
   return { ...out, said: words.t('config.saved_project') };
 }
 
-const acts = { draw, change, save, stale };
+// A board that refuses a list with a nameless machine, on its row.
+async function machines() {
+  const writes = [];
+  stub('fetch', async (path, { body }) => {
+    const args = JSON.parse(body);
+    const answer = (status, held) => ({ ok: status === 200, status, json: async () => held });
+    if (path.endsWith('config.get')) return answer(200, { data: view });
+    const list = args.changes.find((c) => c.key === 'environments')?.value ?? [];
+    const row = list.findIndex((e) => !e.name);
+    if (row >= 0) {
+      const text = 'no name';
+      return answer(409, { error: text, data: { error: text, rows: [{ row, text }] } });
+    }
+    if (!args.dry_run) writes.push(args.changes);
+    return answer(200, { data: { ok: true, lines: ['written'], view } });
+  });
+  changes.reset('demo');
+  await changes.load();
+  const ask = () => [{ key: 'environments', value: rows.listValue(changes.rows()) }];
+  const lab = { ...rows.blankRow('n1'), name: 'Lab', tags: ' a, b ,', slots: '2', main: true };
+  changes.editRows((list) => [...list, lab, rows.blankRow('n2')]);
+  await changes.judge(() => [{ key: 'surface.slots', value: 5 }]);
+  await changes.judge(ask);
+  const accepted = changes.draft.surface.find((c) => c.key === 'environments').value;
+  changes.editRows((list) => rows.marked([...list, { ...rows.blankRow('n3'), slots: 'x' }], 'n3', true));
+  await changes.judge(ask);
+  const { draft } = changes;
+  const refused = { rows: draft.refused, held: draft.surface.map((c) => c.key) };
+  const shown = changes.shownView();
+  const bar = textOf(page.dock(shown, 'claude', true));
+  const section = textOf(envs.environments(shown, true));
+  await changes.save();
+  const off = textOf(envs.environments(shown, false));
+  const none = textOf(envs.environments({ ...shown, surface: null }, true));
+  await changes.cancel();
+  return {
+    accepted,
+    refused,
+    saveOff: /data-save [^>]*disabled/.test(bar),
+    said: /class="env-say note bad">no name</.test(section),
+    marks: [...section.matchAll(/data-env-rm="(\w+)"/g)].map((m) => m[1]),
+    fields: [...off.matchAll(/<(?:input|button)[^>]*>/g)].every((m) => /disabled/.test(m[0])),
+    none,
+    writes,
+    after: { rows: changes.rows(), refused: changes.draft.refused, held: changes.draft.surface },
+  };
+}
+
+// A board over a file of machines that another writer changes; `down` makes its dry runs fail.
+async function moved() {
+  const machine = (name, more) => ({ name, tags: [], slots: 1, about: '', main: false, ...more });
+  let file = [machine('A', { tags: ['big, fast'] }), machine('B'), machine('C')];
+  let sha = view.surface.sha256;
+  let down = false;
+  const writes = [];
+  const now = () => ({ ...view, surface: { ...view.surface, sha256: sha, environments: file } });
+  stub('fetch', async (path, { body }) => {
+    const args = JSON.parse(body);
+    const answer = (status, held) => ({ ok: status === 200, status, json: async () => held });
+    if (path.endsWith('config.get')) return answer(200, { data: now() });
+    if (down) return answer(500, {});
+    const list = args.changes.find((c) => c.key === 'environments')?.value;
+    if (list && args.base_sha256 !== sha)
+      return answer(409, { error: 'moved', data: { error: 'moved', stale: true } });
+    const row = list?.findIndex((e) => !Object.keys(e).length) ?? -1;
+    if (row >= 0) {
+      const data = { error: 'empty', rows: [{ row, text: 'empty' }] };
+      return answer(409, { error: 'empty', data });
+    }
+    if (!args.dry_run && list) {
+      writes.push(list);
+      file = list.map((e) => machine(e.name, e));
+      sha += '+';
+    }
+    return answer(200, { data: { ok: true, view: now(), lines: ['written'] } });
+  });
+  const ask = () => [{ key: 'environments', value: rows.listValue(changes.rows()) }];
+  const type = async (name, typed) => {
+    changes.editRows((list) => list.map((r) => (r.name === name ? { ...r, ...typed } : r)));
+    await changes.judge(ask);
+  };
+  const names = () => changes.rows().map((r) => r.name);
+  const out = {};
+  changes.reset('demo');
+  await changes.load();
+  changes.editRows((list) => list.filter((r) => r.name !== 'B'));
+  await type('C', { slots: '2' });
+  await changes.judge(() => [{ host: 'claude', role: 'coder', key: 'model', value: ['newest-opus'] }]);
+  file = [...file, machine('ByHand')];
+  sha += '+';
+  await changes.save();
+  out.shown = names();
+  out.unwritten = writes.length;
+  await changes.save();
+  out.written = writes.at(-1);
+  // a row of the file emptied is refused, not dropped
+  await type('C', { name: '', slots: '' });
+  out.emptied = { rows: Object.values(changes.draft.refused ?? {}), names: names() };
+  await changes.cancel();
+  // a failure no row is about: the bar names the list and Save asks again
+  down = true;
+  await type('C', { slots: '3' });
+  const bar = textOf(page.dock(changes.shownView(), 'claude', true));
+  out.failed = { named: bar.includes('Environments'), off: /data-save [^>]*disabled/.test(bar) };
+  down = false;
+  writes.length = 0;
+  await changes.save();
+  out.retried = writes.map((list) => list.find((e) => e.name === 'C')?.slots);
+  return out;
+}
+
+const acts = { draw, change, save, stale, machines, moved };
 process.stdout.write(JSON.stringify(await acts[act]()));

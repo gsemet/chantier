@@ -149,6 +149,26 @@ export default {
   'config.set_maximum.text': "Un Driver qui dépasse cette taille s'arrête et rend la main.",
   'config.set_surface_slots': 'Drivers à la fois, tous projets confondus',
   'config.set_surface_slots.text': 'Vide : pas de limite.',
+  'config.group_environments': 'Environnements',
+  'config.group_environments.text':
+    'Les machines sur lesquelles les Drivers peuvent tourner, pour tous les projets.',
+  'config.env_name': 'Nom',
+  'config.env_tags': 'Étiquettes',
+  'config.env_tags_hint': 'des mots, avec des virgules',
+  'config.env_slots': 'Places',
+  'config.env_about': 'Note (facultative)',
+  'config.env_main': 'Fait tourner le Board',
+  'config.env_add': '+ Ajouter un environnement',
+  'config.env_number': 'Environnement {n}',
+  'config.env_remove_of': 'Retirer {name}',
+  'config.env_none':
+    'Décrivez les machines qui peuvent faire tourner des Drivers, pour que le Foreman en choisisse une pour chaque changement.',
+  'config.env_published':
+    'Ce fichier est publié avec la surface de planification : n’y mettez ni adresse, ni chemin, ni donnée personnelle.',
+  'config.env_renamed':
+    'Nouveau nom : la machine doit se reconnecter sous ce nom (chantier login … --environment {name}).',
+  'config.env_broken':
+    'La liste de {file} ne peut pas être affichée : corrigez-la dans le fichier.',
   'config.set_reservation': 'Garder une place libérée pour son projet',
   'config.set_reservation.text': '',
   'config.unit_changes': 'changements',
@@ -181,7 +201,8 @@ export default {
   'config.save': 'Enregistrer',
   'config.cancel': 'Annuler',
   'config.saved_in': 'Enregistré dans {file}.',
-  'config.saved_surface': 'Tous les projets : {file}, pour toute la surface de planification.',
+  'config.saved_surface':
+    'Tous les projets et Environnements : {file}, pour toute la surface de planification.',
   'config.saved_project': 'Les changements du projet sont enregistrés.',
   'batchnav.label': 'Batches',
   'batchnav.prev': 'Batch précédent',

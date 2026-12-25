@@ -122,3 +122,23 @@ def test_a_save_over_a_file_another_writer_changed_says_so_and_drops_nothing_uns
     # both moved: both are said before a second Save writes the surface's value
     assert done["both"]["lines"] == ["project moved", "surface moved"], done["both"]
     assert (done["both"]["writes"], done["both"]["surface"]) == ([], 1), done["both"]
+
+
+def test_a_refused_list_of_machines_stays_on_its_rows_and_is_not_saved(probe: Any) -> None:
+    done = probe("machines")
+    lab = {"name": "Lab", "tags": ["a", "b"], "slots": 2, "main": True}
+    assert done["accepted"] == [lab], done  # the wholly empty row is not a machine
+    assert done["refused"] == {"rows": {"n3": ["no name"]}, "held": ["surface.slots"]}, done
+    assert done["saveOff"] and done["said"] and not done["writes"], done
+    assert done["marks"] == ["n1", "n2"], done  # no Remove on the machine that runs the Board
+    assert done["fields"] and not done["none"], done  # read-only disables all; no surface, nothing
+    assert done["after"] == {"rows": [], "refused": None, "held": []}, done
+
+
+def test_another_writers_machines_are_shown_before_the_list_is_written_over(probe: Any) -> None:
+    done = probe("moved")
+    assert done["shown"] == ["A", "C", "ByHand"] and not done["unwritten"], done
+    assert [(e["name"], e["slots"]) for e in done["written"]] == [("A", 1), ("C", 2), ("ByHand", 1)]
+    assert done["written"][0]["tags"] == ["big, fast"], done  # an untouched tag stays one tag
+    assert done["emptied"] == {"rows": [["empty"]], "names": ["A", "", "ByHand"]}, done
+    assert done["failed"] == {"named": True, "off": False} and done["retried"] == [3], done

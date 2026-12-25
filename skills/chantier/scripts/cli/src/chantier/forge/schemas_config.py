@@ -11,6 +11,7 @@ LIMITS = (
     "context.maximum",
     "surface.slots",
     "surface.reservation",
+    "environments",
 )
 
 
@@ -30,10 +31,13 @@ def config_text(e: dict[str, Any]) -> str:
             f"config changed on the board: {key} {old} -> {new}; applies {when}; "
             "for the Chief of Staff: tell the user, act on nothing"
         )
-    head = f"config changed on the board: {key} {e.get('old')} -> {e.get('new')}"
+    was, now = e.get("old"), e.get("new")
+    if key == "environments":  # names, none for no machine
+        was, now = was or "none", now or "none"
+    head = f"config changed on the board: {key} {was} -> {now}"
     if str(key).startswith("context."):
         return f"{head}; applies from each Driver's next take; tell the user, act on nothing"
-    if str(key).startswith("surface."):
+    if key == "environments" or str(key).startswith("surface."):
         return f"{head}; from the next take; tell the user, act on nothing"
     if key != "batch.slots":
         return head

@@ -1,11 +1,12 @@
 // The Configuration page's "Settings": the project's limits, the two limits of the whole planning
-// surface and, read-only, how long the shown host's agents wait. A field shows the value in effect;
+// surface and its machines (`config-environments.js`) and, read-only, how long the shown host's agents wait. A field shows the value in effect;
 // emptied, its key is removed. A shown unit never changes a value, and an untouched field is never
 // written.
 
 import { html } from '../core/dom.js';
 import { t } from '../model/words.js';
 import { empty } from '../ui/parts.js';
+import { environments } from './config-environments.js';
 
 const thousands = {
   unit: 'ktokens',
@@ -65,7 +66,7 @@ function limits(view, writable) {
         t('config.group_surface.text'),
       )
     : '';
-  return html`${block('batches', rows(['specifying.parallel', 'batch.slots']))}${block('context', [warned, rows(['context.autocompact', 'context.maximum'])])}${surface}`;
+  return html`${block('batches', rows(['specifying.parallel', 'batch.slots']))}${block('context', [warned, rows(['context.autocompact', 'context.maximum'])])}${surface}${environments(view, writable)}`;
 }
 
 const SETTINGS = ['steering_wake', 'cache_ttl', 'ci_reruns'];

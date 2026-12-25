@@ -1,9 +1,9 @@
 """The text of a user's configuration file (the planning surface's project file or root file, or
 the code repository's root file for `models set`), changed in place: a role's `agent`, `model` or
 `escalation` (a model list as a block sequence), or one of the limits (`specifying.parallel`,
-`batch.slots`, `context.autocompact`, `context.maximum`) set or removed, the comments and the other
-keys kept, the file's byte-order mark kept, the line endings LF. The checks and the write are
-`edit.py`'s."""
+`batch.slots`, `context.autocompact`, `context.maximum`) set or removed, or the list of
+`environments`, the comments and the other keys kept, the file's byte-order mark kept, the line
+endings LF. The checks and the write are `edit.py`'s."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.playbook import edit_environments as env
 
 BOM = b"\xef\xbb\xbf"
 WIDE = 4096
@@ -103,12 +104,38 @@ def _yaml() -> Any:
     return yaml
 
 
+def check_utf8(old: bytes | None, shown: str) -> None:
+    """A file that is not UTF-8 is refused in words, before anything reads its text."""
+    try:
+        decoded(old)
+    except UnicodeDecodeError as e:
+        problem = f"{shown}:1: cannot read the file as UTF-8: {e}"
+        raise ChantierError(problem, EXIT_PRECONDITION) from e
+
+
+def decoded(old: bytes | None) -> str:
+    """The file's text, LF, its byte-order mark left out."""
+    return (old or b"").decode("utf-8-sig").replace("\r\n", "\n")
+
+
 def new_text(old: bytes | None, shown: str, changes: list[dict[str, Any]]) -> str:
-    """The file's text with the changes, comments and other keys kept (LF)."""
+    """The file's text with the changes, comments and other keys kept (LF). The list of
+    `environments` is set aside while the other keys are written (`edit_environments.py`), so it
+    is left as it was when no change is about it."""
+    text = decoded(old)
+    machines = next((c for c in changes if "host" not in c and c["key"] == env.KEY), None)
+    others = [c for c in changes if c is not machines]
+    rest, held = env.taken_out(text)
+    out = _changed(rest, shown, others) if others else rest
+    entries = env.listed(text, shown)[0] if machines else None
+    return env.put_back(out, held, entries or [], machines)
+
+
+def _changed(text: str, shown: str, changes: list[dict[str, Any]]) -> str:
+    """The text with the changes of the other keys."""
     from ruamel.yaml.comments import CommentedMap
     from ruamel.yaml.error import YAMLError
 
-    text = (old or b"").decode("utf-8-sig").replace("\r\n", "\n")
     yaml = _yaml()
     try:
         data = yaml.load(text) if text.strip() else None

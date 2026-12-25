@@ -14,3 +14,5 @@ class ChantierError(Exception):
         super().__init__(message)
         self.code = code
         self.public = public
+        # a refused list's problems by entry, `[{row, text}]`, for the page to show on its rows
+        self.rows: list[dict[str, object]] = []

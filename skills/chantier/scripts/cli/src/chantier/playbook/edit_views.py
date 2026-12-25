@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from chantier.playbook import context, layers, limits, models, timing, timing_check
+from chantier.playbook.environments_check import Described
 from chantier.playbook.lines import minutes
 from chantier.playbook.surface_check import SURFACE_KEYS
 from chantier.playbook.yaml_subset import Node
@@ -75,14 +76,27 @@ def limits_view(user: list[layers.Layer], defaults: Node | None) -> dict[str, An
     return out
 
 
+def machines_view(machines: list[Described] | None) -> list[dict[str, Any]] | None:
+    """The `environments` as the page reads them; None for a list that cannot be shown."""
+    if machines is None:
+        return None
+    return [m._asdict() | {"tags": list(m.tags)} for m in machines]
+
+
 def surface_view(
-    user: list[layers.Layer], defaults: Node | None, file: str, sha256: str | None
+    user: list[layers.Layer],
+    defaults: Node | None,
+    file: str,
+    sha256: str | None,
+    machines: list[Described] | None,
 ) -> dict[str, Any]:
     """The surface group of the page: `slots` and `reservation` as the surface root's file holds
     them (`value`, None when it does not) and what applies (`effective`: `reservation` falls back
-    on the shipped default, `slots` on no cap), the file they are saved in and its hash."""
+    on the shipped default, `slots` on no cap), the file they are saved in, its hash and the
+    `environments` it describes (`machines`; None for a list that cannot be shown)."""
     own = next((layer for layer in user if layer.label == "surface"), None)
     out: dict[str, Any] = {"file": file, "sha256": sha256}
+    out["environments"] = machines_view(machines)
     for key in SURFACE_KEYS:
         held = limits.scalar(own.tree, key) if own else None
         shipped = limits.scalar(defaults, key)
