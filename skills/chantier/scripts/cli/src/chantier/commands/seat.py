@@ -69,7 +69,12 @@ def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     out = [f"foreman {session} epoch {epoch}"]
     if session != args.value:
         out.append(f"recorded this session's own thread id ($T3CODE_THREAD_ID), not {args.value}")
-    return [*out, f"next: $CHANTIER brief foreman --batch {b.id} --epoch {epoch}"]
+    return [
+        *out,
+        "next: read whole the brief your prompt names, if not done yet; with no such prompt (you "
+        f"steer in direct mode), run $CHANTIER brief foreman --batch {b.id} --epoch {epoch} "
+        "and read its file whole",
+    ]
 
 
 def _claimed(typed: str) -> str:

@@ -95,7 +95,7 @@ The role's list: only the parent that started an agent moves it along (the Chief
 - The Foreman: when a limit ends its turn, the Chief of Staff restarts it on the next model of its list as a new Foreman of the next number (`help foreman-start`, with a `Resume:` line as `help direct-mode` gives it) and tells the user afterwards.
 - The user's own sessions (the Chief of Staff, a Griller, the board's Griller) never switch.
 
-An agent's prompt is the short prompt `$CHANTIER brief <role> <unit>` prints; the brief file it names, in the git folder, holds the card, the floor, the unit's facts and the host rows (a worker's whole; the other roles' names, `$CHANTIER host <capability>` prints one). Below it `brief` prints the `=== start` block, how to start the agent: it is never part of the prompt, and "`brief`'s output, passed unchanged" means the lines above it:
+An agent's prompt, like the Foreman's (`help foreman-start`), is the short prompt `$CHANTIER brief <role> <unit>` prints; the brief file it names, in the git folder, holds the card, the floor, the unit's facts and the host rows (a worker's whole; the other roles' names, `$CHANTIER host <capability>` prints one). Below it `brief` prints the `=== start` block, how to start the agent: it is never part of the prompt, and "`brief`'s output, passed unchanged" means the lines above it:
 
 ```text
 chantier <role> for <cr> "<title>" of batch <batch>, in the project <root>.

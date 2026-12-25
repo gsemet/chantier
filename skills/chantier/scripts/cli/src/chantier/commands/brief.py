@@ -1,8 +1,9 @@
 """`chantier brief`: one role's whole start brief, written in the repository's git folder, and the
 short prompt that points at it. It reads the record, the planning folder, the retro critic's
-`--points` file and, for a Driver's `Team:` line, the review steps of the project's `chantier`
-section: it records nothing and runs no git write, except a worker's step, note and lease when the
-Driver passes `--lease`, recorded as `phase` records them once the brief is written.
+`--points` file, for a Driver's `Team:` line and the Foreman's `team:` lines the review steps of
+the project's `chantier` section and, for the Foreman's first line, the seat: it records nothing
+and runs no git write, except a worker's step, note and lease when the Driver passes `--lease`,
+recorded as `phase` records them once the brief is written.
 It writes, besides the brief, only copies in a CR's `work/scratch/` (never published): for an
 inspector, the diff under review (`inspector-diff-<n>.patch`, untracked files included); for a
 verifier's description pass, the checked description (`pr-body.checked-<n>.md`), which `ship` and
@@ -24,6 +25,7 @@ from chantier.board.projects import project_name
 from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 - re-exported
 from chantier.commands.brief_facts import check_words, option_lines
 from chantier.commands.brief_folder import cr_folder
+from chantier.commands.brief_foreman import foreman_facts
 from chantier.commands.brief_issue import issue_facts
 from chantier.commands.brief_once import check_pass_args, review_lines
 from chantier.commands.brief_parts import (
@@ -49,36 +51,28 @@ from chantier.commands.driver_notes import (
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.holder import first_step, holder_of, put_brief
 from chantier.commands.orders import qa_block, qa_default_branch
-from chantier.commands.session_title import chief_title, foreman_title, session_title
+from chantier.commands.session_title import chief_title, session_title
 from chantier.commands.take_stack import stack_block
 from chantier.core import leases, observation, places
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
 from chantier.core.no_pr import refuse_recorded_study
-from chantier.core.records import BatchRecord, read_events
+from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
-from chantier.driver_prompt import (
-    DriverBlock,
-    DriverRow,
-    driver_prompt_lines,
-    driver_row,
-    needs_line,
-)
+from chantier.driver_prompt import DriverBlock, DriverRow, driver_prompt_lines, driver_row
 from chantier.lifecycle.stages import cr_directory
-from chantier.playbook.lines import team_lines, timing_lines
+from chantier.playbook.lines import team_lines
 from chantier.plugin_files import (
     chief_prompt_lines,
     cli_command,
     detect_host,
     project_instructions,
-    recorded_timing,
     review_steps,
 )
 from chantier.plugin_lists import read_starts
 from chantier.role_wrappers import first_line_template, role_contract_lines
 from chantier.roles_data import Role, load_roles
-from chantier.stack_final import shape
 from chantier.status.views import shown_title
 
 STEERING_ROLES = ("foreman", "chief-of-staff")
@@ -247,31 +241,6 @@ def _issue_role(repo: Repo, args: argparse.Namespace) -> tuple[Facts, Path]:
     return Facts(lines, fill, found.folder.as_posix(), titles=titles), found.folder
 
 
-def _foreman_titles(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
-    """The Foreman's title; in direct mode the reader may be the Chief of Staff steering the
-    batch or about to start a Foreman, so both are labelled."""
-    foreman = foreman_title(repo, batch)
-    if d.steering != "direct":
-        return [f"session title: {foreman}"]
-    return [
-        f"session title (the Chief of Staff, steering): {chief_title(repo)}",
-        f"session title (a Foreman you start): {foreman}",
-    ]
-
-
-def _foreman_lines(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) -> list[str]:
-    return [
-        *_base(repo, batch),
-        "project rules (above this card): $CHANTIER rules",
-        f"batch: {batch}",
-        f"epoch: {epoch if epoch is not None else d.foreman_epoch}",
-        *shape(d, read_events(repo.store, repo.batch_dir(batch))),
-        *team_lines(d),
-        *timing_lines(recorded_timing(d), d.host),
-        *(ln.strip() for ln in needs_line(d.playbook, "foreman")),
-    ]
-
-
 def _chief_lines(repo: Repo, host: str) -> list[str]:
     found = project_instructions(repo)
     return [
@@ -317,9 +286,9 @@ def _facts(
     if unit is None and role.unit != NONE:
         return Facts(_base(repo, batch), fill), batch, host, None
     if role.name == "foreman" and d and batch:
-        titles = _foreman_titles(repo, batch, d)
-        lines = [*_foreman_lines(repo, batch, d, args.epoch), *titles]
-        return Facts(lines, fill, titles=titles), batch, host, None
+        own = foreman_facts(repo, batch, d, args.epoch)
+        lines = [*_base(repo, batch), *own.lines]
+        return Facts(lines, {**fill, **own.fill}, titles=[own.title]), batch, host, None
     if role.name in ("chief-of-staff", "griller"):
         griller = role.name == "griller"
         title = session_title(repo, "💬", "Griller") if griller else chief_title(repo)
@@ -375,6 +344,8 @@ def brief(args: argparse.Namespace) -> list[str]:
 def _short_prompt(role: Role, host: str, facts: Facts, last: str) -> list[str]:
     wrapper = role.hosts[host].wrapper is not None if host in role.hosts else role.first is not None
     template = first_line_template(host, role.name) if wrapper else None
+    if role.session_first and "<n>" in facts.fill:  # a session's first line, filled with a batch
+        template = role.session_first
     out: list[str] = []
     if template:
         first = template
