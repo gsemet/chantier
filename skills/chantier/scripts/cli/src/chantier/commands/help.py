@@ -22,7 +22,7 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
 
 HOSTS = ("claude", "copilot", "t3code")
-NEAR = 0.8  # how alike a name must be to be suggested: `leas` and `leese` for `lease`
+NEAR = 0.77  # suggests `host-heartbeat` for `heartbeat`, and nothing for `nope` (`open` is 0.75)
 
 
 class Topic(NamedTuple):
