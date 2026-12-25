@@ -9,6 +9,7 @@
     uv run --script "<this file>" --print [--project <folder>]
     uv run --script "<this file>" --sync [--project <folder>]
 
+`--project` may stand before or after `--print` and `--sync`.
 The logic lives in `chantier.launcher` (standard library only); this file holds none.
 """
 
