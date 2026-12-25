@@ -5,6 +5,7 @@ one is stopped, the lease during a run, and a result sent again when the Board d
 from __future__ import annotations
 
 import contextlib
+import itertools
 import os
 import subprocess
 import time
@@ -32,7 +33,14 @@ from chantier.store.folder import FolderStore
 
 USAGE, PRECONDITION, CONFLICT, EXTERNAL = 1, 2, 3, 4
 BEATS = 3  # of 5 minutes each
-SLOW = 'python -c "import time; time.sleep({})"'
+SLOW = 'python -c "import time; time.sleep(60)"'
+UNTIL = """import pathlib, sys, time
+end = time.monotonic() + 60
+while not pathlib.Path(sys.argv[1]).exists():
+    if time.monotonic() > end:
+        sys.exit("never let go")
+    time.sleep(0.05)
+"""
 
 
 @pytest.fixture
@@ -60,7 +68,9 @@ def mac(world: Remote) -> Machine:
 def _gates(world: Remote, parallel: int = 1) -> None:
     failing = 'python -c "raise SystemExit(3)"'
     named = {"ok": "python -c pass", "no": failing}
-    named |= {"slow": SLOW.format(60), "short": SLOW.format(1)}
+    script, let_go = world.tmp / "until.py", world.tmp / "let-go"
+    script.write_text(UNTIL, encoding="utf-8")
+    named |= {"slow": SLOW, "held": f'python "{script.as_posix()}" "{let_go.as_posix()}"'}
     lines = "".join(f"    {name}: '{command}'\n" for name, command in named.items())
     text = f"long_gate:\n  parallel: {parallel}\n  commands:\n{lines}"
     (world.repo / "chantier.yaml").write_text(text, encoding="utf-8")
@@ -143,21 +153,6 @@ def test_a_refused_step_runs_and_records_nothing(
     assert (got, text in err) == (code, True), err
     assert _of(world, "gate") == [] and _of(world, "push") == []
     assert not list(world.tmp.rglob("gates/*.log"))  # nothing ran
-
-
-@contextlib.contextmanager
-def _silent_at_the_end(world: Remote) -> Iterator[None]:
-    """A Board that answers the begin and not the result."""
-    answer = remote.post
-
-    def post(url: str, key: str, op: str, body: dict[str, Any], timeout: float) -> remote.Reply:
-        if body["argv"][-2:] == ["--step", "end"]:
-            raise remote.Unreachable("timed out")
-        return answer(url, key, op, body, timeout)
-
-    with world.monkeypatch.context() as m:
-        m.setattr(remote, "post", post)
-        yield
 
 
 def _elsewhere(mac: Machine) -> tuple[Path, Folder]:
@@ -310,13 +305,15 @@ def test_the_lease_lives_as_long_as_the_gates_command(
             raise KeyboardInterrupt
         at[0] += 1
         clock.fix(clock.after(at[0] * 300, start))
+        if at[0] == BEATS:  # the "held" command ends by this, not by a time: a send may be slow
+            (world.tmp / "let-go").touch()
 
     with _posts(world, "running", five_more_minutes):
         if dies:
             with pytest.raises(KeyboardInterrupt):
                 _gate(mac, lease, "slow")
         else:
-            code, _, err = _gate(mac, lease, "short")
+            code, _, err = _gate(mac, lease, "held")
             assert code == 0, err
     assert at[0] >= BEATS, at  # longer than a lease's life
     assert "not confirmed" not in _from_main(world, "lease", "CR-101")[1][0]
@@ -344,6 +341,30 @@ def test_a_result_the_board_did_not_get_is_sent_again(world: Remote, mac: Machin
     assert len(_of(world, "gate")) == 1
     code, out, _ = mac.run("gate", "CR-101", "--resend", "--lease", lease)
     assert (code, out) == (0, ["no result to send for CR-101"])
+
+
+@pytest.mark.parametrize("kept", [False, True])
+def test_two_runs_within_one_second_are_two_and_in_order(
+    world: Remote, mac: Machine, kept: bool
+) -> None:
+    lease = _lease(world)
+    second, ms = int(time.time()), itertools.count(9)  # 9 ms, then 10 ms: one more digit
+
+    def stamp(form: str, _: object = None) -> str:
+        return time.strftime(form, time.localtime(second))
+
+    fake = {"strftime": stamp, "time_ns": lambda: second * 10**9 + next(ms) * 10**6}
+    world.monkeypatch.setattr(gate_step, "time", SimpleNamespace(**(vars(time) | fake)))
+    with _posts(world, "end", _silent) if kept else contextlib.nullcontext():
+        for name in ("no", "ok"):
+            _gate(mac, lease, name)
+    if kept:
+        assert _of(world, "gate") == []
+        mac.run("gate", "CR-101", "--resend", "--lease", lease)
+    ran = _of(world, "gate")
+    assert [e["result"] for e in ran] == ["fail", "pass"]  # the last one is the gate's word
+    assert len({e["run"] for e in ran}) == len(ran)
+    assert all(e["run"].startswith(stamp("%Y%m%d-%H%M%S")) for e in ran), ran
 
 
 def test_a_result_of_a_lease_taken_over_stays_there(world: Remote, mac: Machine) -> None:
