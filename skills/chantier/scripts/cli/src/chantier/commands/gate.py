@@ -98,6 +98,7 @@ class GateRun:
     start: str  # the full SHA, before the first command
     base: dict[str, str]  # the `base` key every event of the run records, or none
     names: list[str] = field(default_factory=list)  # each command's name, in order
+    sent: bool = False  # a result sent by a machine elsewhere, which may send it again
 
     def note(self, text: str) -> None:
         # a `cancel` moves the CR's folder, log and all, while the gate runs: nothing to write to
@@ -123,7 +124,7 @@ def was_recorded(repo: Repo, batch: str, cr: str, run: str) -> bool:
 def log_stopped(g: GateRun, ran: list[tuple[str, int]], stopped: tuple[str, str]) -> None:
     """What ran before a `--stop`, then the run `stopped`."""
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
-        if was_recorded(g.repo, g.batch, g.cr, g.run):
+        if g.sent and was_recorded(g.repo, g.batch, g.cr, g.run):
             return
         for (cmd, rc), name in zip(ran, g.names, strict=False):
             b.log(
@@ -168,7 +169,8 @@ def _finish_stopped(
 def log_results(g: GateRun, ran: list[tuple[str, int]], end: str) -> None:
     moved = end != g.start
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
-        if was_recorded(g.repo, g.batch, g.cr, g.run):
+        # a run here records once: nothing more is read between its slot's end and its record
+        if g.sent and was_recorded(g.repo, g.batch, g.cr, g.run):
             return
         for (cmd, rc), name in zip(ran, g.names, strict=False):
             result = "fail" if rc else "moved" if moved else "pass"
