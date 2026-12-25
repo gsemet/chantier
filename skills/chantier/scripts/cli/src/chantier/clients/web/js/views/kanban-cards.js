@@ -2,7 +2,7 @@
 // that a later change fills, and opens its folder.
 import { html } from '../core/dom.js';
 import { slug, title, usd } from '../core/format.js';
-import { roundLimit, roundText, vstate } from '../model/semantics.js';
+import { roundLimit, roundText, shownWaits, vstate } from '../model/semantics.js';
 import { crKey, isOpenKey } from '../model/targets.js';
 import { t } from '../model/words.js';
 import { card } from '../ui/card.js';
@@ -44,7 +44,7 @@ export function crCard(state, c, tiny = false) {
     title: title(c.title),
     desc: c.description ?? '',
     body: html`${bars(c, batch)}${heldBack(c)}`,
-    meta: html`${phase}<span>${t('card.round', { r: roundText(c, batch) })}</span>${files(c.files)}${deps}${waitsMeta(c.open_waits)}`,
+    meta: html`${phase}<span>${t('card.round', { r: roundText(c, batch) })}</span>${files(c.files)}${deps}${waitsMeta(shownWaits(c))}`,
     end: html`<span title="${t(`state.${vstate(c)}`)}">${stateIcon(c)}</span>${usd(c.cost_usd)}`,
   });
 }

@@ -960,7 +960,9 @@ mode switch follows the window's 760px):
   icon. It has no colour of its own and takes the waits one (amber), tint included, and on Home's
   meter the same, counted apart (`home.handover`).
 - It is not a blocked CR: it is in no blocked count, in no "waiting for you" figure and has no
-  Notifications entry. Triage draws it among the batch's CRs in progress, and the graph in the In
+  Notifications entry. An `answer` or `approval` wait still open on it asks the user nothing: it
+  counts in neither Triage's "waiting for you" nor the paused banner, and its card's `waits:` span
+  leaves it out (`shownWaits` of `js/model/semantics.js`). Triage draws it among the batch's CRs in progress, and the graph in the In
   progress band.
 - Once given back (`order return`, `returned: order O-n`) the CR shows `blocked`, but it is the
   steering session's to take: with no open wait it is not in Home's "waiting for you" figure and
@@ -972,7 +974,8 @@ A CR with an open wait (a row's or an item's `open_waits`: answer, approval, pip
 one more words-only span in its card's meta line, `waits: <types>` (`card.waits`, `wait.<type>`),
 built by `js/ui/item-card.js`'s `waitsMeta` for the batch Kanban's CR card and the shared item card
 (Triage). It is plain text: no new colour, size, icon or class, and no span
-with no open wait. The board only shows a wait; the steering session clears it.
+with no open wait. A handed-over CR's card names only its `pipeline` and `merge` waits (`A
+handed-over CR`). The board only shows a wait; the steering session clears it.
 
 ## Dashboard
 
