@@ -20,6 +20,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 from chantier.launch import (
     LAUNCHER,
+    dev_launch,
     is_chantier_project,
     launcher_line,
     launcher_rule,
@@ -179,6 +180,28 @@ def test_the_argument_list_is_kept_and_skill_added_once(tmp_path: Path) -> None:
     ]
     assert launcher_line(root) == f'uv run --script "{(root / LAUNCHER).as_posix()}"'
     assert launcher_rule(root) == f"{launcher_line(root)} *"
+
+
+@pytest.mark.parametrize("flag", launcher.FLAGS)
+def test_the_launchers_flag_stands_before_or_after_the_root_options(
+    flag: str, world: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = world / "with space" / "dev"
+    project = (world / "x" / "projects" / "chantier").as_posix()
+    said = f'{dev_launch(root)} --project "{project}"' if flag == "--print" else "in sync"
+    for opts in (["--project", project], [f"--project={project}"]):
+        for argv in ([flag, *opts], [*opts, flag], ["--profile", "local", flag, *opts]):
+            fake = Fake((0, "", ""))
+            assert launcher.main(argv, root, world / "none", fake) == 0, argv
+            assert capsys.readouterr().out == said + "\n" and not fake.ran, argv
+    for argv in (
+        ["--project", project, "issues", flag],  # a command's own flag
+        ["--profile", flag, "--project", project, "status"],  # an option's value
+        ["--version", flag],  # not a root option that takes a value
+    ):
+        fake = Fake()
+        assert launcher.main(argv, root, world / "none", fake) == 0, argv
+        assert [cmd[-len(argv) :] for cmd in fake.ran] == [argv] and not fake.captured, argv
 
 
 def _listing(root: Path, rows: list[tuple[int, int, str]]) -> str:

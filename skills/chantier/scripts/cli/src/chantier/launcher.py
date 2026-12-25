@@ -1,9 +1,10 @@
 """The plugin's launcher (`skills/chantier/scripts/chantier.py`, run as `uv run --script`): it
 picks the mode (dev or plugin) by the one rule, then runs the CLI by the one method
 `CONSTITUTION.md`, "The package and how it runs", describes, the argument list unchanged (`--skill`
-added in the plugin mode when absent). With `--print` first it prints that launch form and runs
-nothing; with `--sync` first it runs the dev mode's checked sync (the call
-`references/sync-checkout.md` makes) and never stops a process.
+added in the plugin mode when absent). With `--print` it prints that launch form and runs nothing;
+with `--sync` it runs the dev mode's checked sync (the call `references/sync-checkout.md` makes) and
+never stops a process. Either flag is the launcher's only before the command, and may stand before
+or after the root options (`--project <folder>`).
 Standard library only: it runs in uv's own script environment, never the checkout's `.venv`."""
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from chantier.launch import (
 )
 
 ROOT_OPTIONS = ("--project", "--profile", "--skill")  # the CLI's root options that take a value
+FLAGS = ("--print", "--sync")  # the launcher's own
 IN_SYNC = "in sync"
 SYNCED = "synced"
 PENDING = "sync pending: held by "
@@ -95,6 +97,21 @@ def root_options(argv: list[str]) -> dict[str, str]:
                 i += 1
         i += 1
     return found
+
+
+def own_flag(argv: list[str]) -> tuple[str, list[str]]:
+    """The launcher's own flag (`--print` or `--sync`, "" when there is none) and the list without
+    it. Only root options may stand before it: at any other word the list is the CLI's, unchanged,
+    so a command's own `--sync` or an option's value is never taken."""
+    i = 0
+    while i < len(argv):
+        if argv[i] in FLAGS:
+            return argv[i], [*argv[:i], *argv[i + 1 :]]
+        name, eq, _ = argv[i].partition("=")
+        if name not in ROOT_OPTIONS:
+            break
+        i += 1 if eq else 2
+    return "", argv
 
 
 def skill_of(root: Path) -> Path:
@@ -278,19 +295,19 @@ def main(
     cwd: Path | None = None,
     runner: Runner | None = None,
 ) -> int:
-    """The launcher: `[--print | --sync] [root options] [<command> ...]`. `root` is the plugin
-    root (the folder that holds `skills/chantier`), `cwd` the working folder."""
+    """The launcher: `[--print | --sync] [root options] [<command> ...]`, the flag before or after
+    the root options. `root` is the plugin root (the folder that holds `skills/chantier`), `cwd` the
+    working folder."""
     root = (root or Path(__file__).resolve().parents[6]).resolve()
     runner = runner or Runner()
-    first = argv[0] if argv else ""
-    rest = argv[1:] if first in ("--print", "--sync") else argv
+    flag, rest = own_flag(argv)
     chantier, folder = session_project(cwd or Path.cwd(), root_options(rest).get("--project"))
     which = _mode(root, chantier)
     try:
-        if first == "--print":
+        if flag == "--print":
             print(launch_form(which, root, folder))
             return 0
-        if first == "--sync":
+        if flag == "--sync":
             return sync(which, root, runner)
         return runner.run(command(which, root, rest))
     except FileNotFoundError:
