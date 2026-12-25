@@ -668,6 +668,18 @@
             "title": "At",
             "type": "string"
           },
+          "context": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          },
           "environment": {
             "maxLength": 64,
             "minLength": 1,
@@ -692,12 +704,55 @@
               }
             ],
             "default": null
+          },
+          "spend": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Figures"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
           "environment"
         ],
         "title": "Caller",
+        "type": "object"
+      },
+      "Figures": {
+        "description": "The spend of a Driver's thread and of the agents it started, read on its machine.",
+        "properties": {
+          "agents": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/SentAgent"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "models": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "thread": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Thread",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread"
+        ],
+        "title": "Figures",
         "type": "object"
       },
       "Observation": {
@@ -754,6 +809,89 @@
           "head"
         ],
         "title": "Observation",
+        "type": "object"
+      },
+      "SentAgent": {
+        "description": "One transcript of an agent, as figures: ids, a type and numbers, never a text of it.",
+        "properties": {
+          "agent": {
+            "maxLength": 200,
+            "title": "Agent",
+            "type": "string"
+          },
+          "calls": {
+            "default": [],
+            "items": {
+              "maxItems": 8,
+              "minItems": 8,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "compactions": {
+            "default": 0,
+            "title": "Compactions",
+            "type": "integer"
+          },
+          "parent": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Parent",
+            "type": "string"
+          },
+          "type": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Type",
+            "type": "string"
+          },
+          "unread": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unread",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent"
+        ],
+        "title": "SentAgent",
         "type": "object"
       },
       "Tip": {
