@@ -60,6 +60,16 @@ def _working_tail(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> 
     return tail
 
 
+def _waiting_tail(d: BatchRecord, c: CrEntry) -> str:
+    """What keeps a CR back: the CRs it comes after, the environment it waits for."""
+    tail = ""
+    if c.status == "queued" and (waits := waits_all(d.crs, c, d.mode)):
+        tail = f" | waits for {', '.join(waits)}"
+    if (wait := c.environment_wait) and c.status in {"queued", "blocked"}:
+        tail += f" | waits for {wait['environment']}: {wait['why']}"
+    return tail
+
+
 def _cr_row(
     repo: Repo, d: BatchRecord, c: CrEntry, notes: bool, seen: tuple[list[EventRecord], set[str]]
 ) -> str:
@@ -76,9 +86,7 @@ def _cr_row(
         row += f" fix for {c.fix_for}"
     if (text := phase_text(c)) is not None:
         row += f" | step: {text}"
-    waits = waits_all(d.crs, c, d.mode) if c.status == "queued" else []
-    if waits:
-        row += f" | waits for {', '.join(waits)}"
+    row += _waiting_tail(d, c)
     row += wait_view.status_segment(repo, c)
     if c.status == "working":
         row += _working_tail(repo, d, c, stopped)

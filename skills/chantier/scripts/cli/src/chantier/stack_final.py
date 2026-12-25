@@ -76,7 +76,8 @@ def comes_back(c: CrEntry, cleared: set[str]) -> bool:
 
 
 def _cleared(d: BatchRecord, events: list[EventRecord]) -> set[str]:
-    return {x.cr for x in takeable(d, events) if x.why != "queued"}
+    waiting = {c.id for c in d.crs if c.environment_wait}  # it still moves the batch
+    return {x.cr for x in takeable(d, events, waiting) if x.why != "queued"}
 
 
 def moving(d: BatchRecord, events: list[EventRecord]) -> bool:

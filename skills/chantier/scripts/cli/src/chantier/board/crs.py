@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from chantier.board.backlog import count_files, description
-from chantier.core import leases, surface_words
+from chantier.core import environment_slots, leases, surface_words
 from chantier.core import waits as typed_waits
 from chantier.core.cr_times import cr_times
 from chantier.core.files import rel_in, subject
@@ -207,7 +207,7 @@ def _by_hand_back(d: BatchRecord, review: dict[str, dict[str, Any]]) -> list[str
 
 def cr_rows(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[dict[str, Any]]:
     """Every CR of the batch, merged and cancelled included, in order."""
-    first = next_to_start(d, events)
+    first = next_to_start(d, events, environment_slots.freed(repo, d))
     rows = [_row(repo, d, c, events) for c in sorted(d.crs, key=lambda x: x.order)]
     why = surface_words.take_held_back(repo, d, events)
     for row in rows:

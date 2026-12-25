@@ -12,6 +12,7 @@ from typing import Any
 from chantier.playbook.board_check import board_key
 from chantier.playbook.ci_check import ci_key
 from chantier.playbook.effort import role_effort
+from chantier.playbook.environments_check import environments_key
 from chantier.playbook.events_check import events_key
 from chantier.playbook.issues_check import issues_key
 from chantier.playbook.limits_check import batch_key, context_key, specifying_key
@@ -90,7 +91,8 @@ def check(
             bad(
                 kline,
                 f'unknown key "{key}": the top-level keys are "hosts", "prices", "board", "ci", '
-                '"long_gate", "specifying", "batch", "context", "events", "issues" and "surface"',
+                '"long_gate", "specifying", "batch", "context", "events", "environments", "issues" '
+                'and "surface"',
             )
 
 
@@ -331,6 +333,7 @@ _KEYED: dict[str, Callable[[Node, int, Bad], Any]] = {
     "events": events_key,
     "issues": issues_key,
     "surface": surface_key,
+    "environments": environments_key,
 }
 
 

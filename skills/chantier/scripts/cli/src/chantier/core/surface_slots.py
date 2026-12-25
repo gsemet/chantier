@@ -1,6 +1,9 @@
 """The surface's slots: a cap on the Drivers running at once across a planning surface
 (`surface.slots` of the surface root's `chantier.yaml`; not set, no cap).
 
+Each environment's slots, when described, are counted beside it (`environment_slots.py`) under
+the same lock.
+
 A worker counts as a project slot does today (`rails.held`: a CR in `working` and an open QA
 order), and the surface's count is the sum over every open batch of the surface, read with no lock
 as `surface_batches` reads them. When a slot frees and a limit is set, it is reserved for the
@@ -22,7 +25,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from chantier.core import clock
+from chantier.core import clock, environment_slots
 from chantier.core.errors import ChantierError
 from chantier.core.files import LOCK_TIMEOUT_S, try_lock, unlock, write_json
 from chantier.core.repo import Repo, surface_projects
@@ -106,9 +109,9 @@ def _where(repo: Repo) -> str:
 @contextlib.contextmanager
 def locked(repo: Repo, active: bool = True) -> Iterator[None]:
     """The surface lock, held for the check, the batch's write and the reservation's: none when the
-    project has no surface or no limit is set. Taken again in the same process, it is not waited
-    for."""
-    if not active or cap(repo) is None:
+    project has no surface or no limit is set and no environment is described. Taken again in the
+    same process, it is not waited for."""
+    if not active or (cap(repo) is None and not environment_slots.described(repo)):
         yield
         return
     path = repo.git_dir / "chantier" / LOCK
@@ -136,7 +139,7 @@ def locked(repo: Repo, active: bool = True) -> Iterator[None]:
                 unlock(f)
 
 
-def _load(repo: Repo, name: str, d: BatchRecord, events_of: Any) -> Load:
+def _load(repo: Repo, name: str, d: BatchRecord, events_of: Any, full: bool) -> Load:
     from chantier import rails  # noqa: PLC0415 - lazy pydantic
     from chantier.core.records import read_events  # noqa: PLC0415
     from chantier.status.words import next_to_start  # noqa: PLC0415
@@ -144,7 +147,7 @@ def _load(repo: Repo, name: str, d: BatchRecord, events_of: Any) -> Load:
     ready = None
     since = d.created or ""
     open_slot = d.status == "running" and not d.closing and rails.slot_free(d)
-    if open_slot and any(c.status in {"queued", "blocked"} for c in d.crs):
+    if open_slot and not full and any(c.status in {"queued", "blocked"} for c in d.crs):
         store, folder = (
             events_of  # a blocked CR's way back is in the events, as a queued one's turn
         )
@@ -160,15 +163,16 @@ def loads(repo: Repo, d: BatchRecord | None = None) -> list[Load]:
     """Every open batch of the surface, this project's from `d` when given (the record the caller
     holds), the others' from their `batch.json`, read with no lock."""
     own = project_of(repo)
+    full = environment_slots.all_full(repo, d) is not None  # then no project has a CR ready
     out: list[Load] = []
     for name in surface_projects(repo.surface_root):
         if name == own and d is not None:
-            out.append(_load(repo, name, d, (repo.store, repo.batch_dir(d.id))))
+            out.append(_load(repo, name, d, (repo.store, repo.batch_dir(d.id)), full))
             continue
         record, _ = open_record(name, repo)
         if record is not None:
             store = project_store(name, repo)
-            out.append(_load(repo, name, record, (store, store.root / "4-batch")))
+            out.append(_load(repo, name, record, (store, store.root / "4-batch"), full))
     return out
 
 

@@ -18,7 +18,7 @@ from chantier.core import clock, surface_words
 from chantier.core.records import EventRecord
 from chantier.core.repo import Repo
 from chantier.declare.watch import HELP
-from chantier.forge import autostart
+from chantier.forge import autostart, watch_stack
 from chantier.forge.watch import Watch
 from chantier.forge.watch_lines import IDLE_DIRECT, IDLE_FOREMAN, SLOT_IDLE
 from chantier.forge.watch_reads import Rules
@@ -182,6 +182,14 @@ def test_a_surface_hold_back_seen_gone_times_twenty_minutes_again(
         told += [x for x in w.tell(float(t)) if x.startswith("watch: slot idle")]
     w.close()
     assert told == [line(idle("CR-2", after(40)), IDLE_FOREMAN)]
+
+
+def test_a_pause_drops_when_a_slot_was_first_seen_free_for_a_waiting_cr(repo: Path) -> None:
+    _apply(repo, story(), 2, {"status": "paused"})
+    look = watch_stack.Look()
+    look.freed_at = {"CR-2": T0}
+    look.read(Repo.find(), 0.0, True)
+    assert not look.freed_at
 
 
 def test_the_cards_and_the_help_say_the_slot_idle_line() -> None:

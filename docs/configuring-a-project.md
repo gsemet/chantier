@@ -124,9 +124,41 @@ Once, on the other machine:
 2. In that clone, run `chantier login <private link> --environment <name> --project <id>`.
    `chantier logout` removes it.
 
-Then tell the Chief of Staff which change request goes where ("CR 12 on mediacenter"). Only a
-T3 Code Foreman starts a Driver there, only for a `change` or a `fix`, and in a stack batch only
-when your main machine can build and test the project.
+With no machine described, tell the Chief of Staff which change request goes where ("CR 12 on
+mediacenter"). Only a T3 Code Foreman starts a Driver there, only for a `change` or a `fix`, and in
+a stack batch only when your main machine can build and test the project.
+
+### Describing your machines
+
+To let the Foreman choose, describe each machine that can run Drivers, in the planning surface's
+root `chantier.yaml` (in a project that plans in its own repository, that repository's root file):
+
+```yaml
+environments:
+  - name: Battle Station
+    main: yes
+    tags: [windows]
+    slots: 2
+  - name: Mac
+    tags: [mac, gpu]
+    slots: 1
+    about: my laptop, often closed in the evening, no CUDA
+```
+
+- `name`: the name the machine logs in under. Two names that differ only in case are one.
+- `slots`: the Drivers it runs at once, 0 or more; 0 keeps the description and sends no one there.
+- `tags` and `about` are optional and in your own words. The Foreman reads them; chantier compares
+  nothing with them.
+- `main: yes` marks the machine that runs the Board, on one entry at most.
+
+Slots are a hard limit, counted over every batch of the surface, beside the batch's own limit and
+`surface.slots`. The Foreman chooses each change request's machine by what the work needs; when the
+only one that fits is off or full, the change request waits, you are told why, and the others go on.
+`chantier environments` shows what each machine holds.
+
+The surface publishes this file: put no address, path or personal detail in it. Two surfaces that
+share a machine each count their own Drivers. Before you write the key, restart a Board and a
+watcher that run an older version, since they refuse a key they do not know.
 
 **The network.** The connection to the Board is plain HTTP: its private key and the change
 request's files travel in clear. Use it on a trusted network only; anywhere else, set up a VPN or a

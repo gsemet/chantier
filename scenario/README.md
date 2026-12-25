@@ -618,6 +618,10 @@ does a unit that is not in `UNITS` and a test that does not exist.
     goes on to its ready hand-back (test:
     test_remote_steps.py::test_a_gate_elsewhere_waits_its_turn_on_its_own_machine,
     test_remote_steps.py::test_a_result_the_board_did_not_get_is_sent_again);
+  - with the second machine described at one slot (CR-683, unit: remote-driver): a first CR runs there, a second
+    waits with `take --later`, a third runs on the main machine, and `next` names the second again once the first
+    hands back, when it is taken there (test: test_environments.py::test_the_limits_a_take_meets,
+    test_environments.py::test_a_cr_waits_is_named_again_or_checked_until_a_take);
   - the Chantier Board (CR-386, CR-429), on the same surface: `chantier board --port 0` started by
     hand prints `board: watches the planning files`, `board.json` names its PID in `board` and in
     `forge` with its file watch, `status` prints `forge reader: PID <board pid>, the Chantier Board, idle

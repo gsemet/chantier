@@ -58,6 +58,8 @@ CR-676 replaced the study Driver's figure by the Researcher's, and raised the st
 its hyper critical card.
 CR-678 raised the CR Driver's and the Pruning Driver's by the line on `pause handover:` and the
 `message-paused-driver` row their briefs name.
+CR-683 raised the Foreman's by its bullet on described machines, and the Grillers' and the
+specification writer's by the lines on a CR's machine need.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -86,17 +88,17 @@ BRIEF_BYTES: dict[str, int] = {
     "inspector": 5_700,
     "investigator": 4_200,
     "verifier": 9_200,
-    "spec-writer": 3_600,
+    "spec-writer": 3_800,
     "spec-critic": 3_000,
-    "board-griller": 3_579,
+    "board-griller": 3_700,
     "retro-critic": 3_000,
     "study-reviewer": 3_000,
     "demo-driver": 6_200,
     "issue-griller": 5_700,
     "chief-of-staff": 12_900,
-    "griller": 9_100,
+    "griller": 9_200,
     "researcher": 5_300,
-    "foreman": 8_300,
+    "foreman": 8_700,
 }
 
 

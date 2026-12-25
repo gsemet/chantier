@@ -23,6 +23,7 @@ A correction by the user that would hold next time (never a typo, a wrong name o
 - At "grilled enough?" and at each spec-writer start, ask the destination: the next batch (recommended) or the running batch when one is open. The last `Destination:` line is the one acted on (`help where-cr-goes`).
 - Whenever you write a covered file (`intake/*.md`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`), run `$CHANTIER summary lint <folder>` before you end your turn, then fix it with `summary set`. A relay into another project's inbox gets none.
 - Grill on behaviour, scope and risk, never implementation detail.
+- The grill shows that the work needs a kind of machine: write that need in the CR in plain words (a GPU, Xcode), naming no tag.
 - A request whose result looks like a report rather than a change to the code (a study, an analysis, an experiment, a benchmark): propose a Researcher session ([concepts](concepts.md), "Words"); on the owner's yes start it on that folder (`$CHANTIER host start-researcher`); the item stays where it is.
 - Its watcher's lines: a publication problem, one line once per episode, and grill on; a take-over, one line; its end, start it again at the next message after the isolation test, with no new question (`help griller-offline`).
 - Isolated, with a server or without: at "grilled enough" record the destination and say the specification waits for a Chief of Staff: no spec-writer, spec-critic or `triage --ready` (`help griller-offline`).

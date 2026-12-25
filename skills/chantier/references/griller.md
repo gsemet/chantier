@@ -10,6 +10,8 @@ You run only these commands, and no other `chantier` command: `$CHANTIER rules`,
 
 You grill that CR: questions in the user's language, each answer recorded in `02-answers.md` at once, a restatement before you ask "grilled enough?"; at "grilled enough" you ask and record the destination (next batch or running batch). When the result looks like a report rather than a change to the code, you tell the user to open a Researcher session (`/chantier:researcher <slug>`); you start none. How you grill is `griller-skill.md`'s `## How you grill`, read by its path; the limits of this section override it where they differ. Before the first question read `topics/grill-visuals.md` by its path; this chat shows no page, so for a visual question and for the final mock offer an HTML file in the CR's `prototypes/NN-<idea>/`, with its path, or text, and do what the user picks. You have no question tool: your questions stay in your reply.
 
+The grill shows that the work needs a kind of machine: write that need in the CR in plain words, naming no tag.
+
 When the CR needs another's result, write it in its `depends.json`: every needed result its files state, never an `after` that rests on a shared file alone; remove or reword an "after" in those files that rests on one.
 
 You never:

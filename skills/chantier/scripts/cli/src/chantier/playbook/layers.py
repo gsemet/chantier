@@ -21,6 +21,7 @@ from typing import Any
 
 from chantier.core.repo import Repo
 from chantier.playbook import config, defaults_check, effort, escalation, gone, surface_check
+from chantier.playbook import environments_check as env_check
 from chantier.playbook.models import NAMED_AGENT_MODEL_AT_START
 from chantier.playbook.yaml_subset import Node, is_reset
 from chantier.skill_roles import sessions_of
@@ -160,10 +161,9 @@ def read_user(
             continue
         shown = display(repo, found[0])
         read = config.read_tree(found[0], shown)
-        if label != "surface" and only in (None, "surface"):  # the key is the surface root's own
-            root = display(repo, repo.surface_root / config.FILE) if repo.external else None
-            refused = surface_check.misplaced(read[0], shown, Path(root) if root else None)
-            if refused:
+        if label != "surface":  # some keys are the surface root's own
+            root = Path(display(repo, repo.surface_root / config.FILE)) if repo.external else None
+            if refused := env_check.root_only(read[0], shown, root, only):
                 problems += refused
                 continue
         tree, bad = _checked(read, shown, label, roles_by_host, only)

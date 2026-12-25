@@ -26,14 +26,15 @@ from chantier.commands.driver_checks import (
     wait_specs,
 )
 from chantier.commands.endpause import end_of_batch
-from chantier.commands.facts import cr_facts, stack_lines
+from chantier.commands.facts import cr_facts
 from chantier.commands.handback_text import local_run_reminder
 from chantier.commands.holder import holder_of
 from chantier.commands.park import unpark
 from chantier.commands.permissions import project_remote
 from chantier.commands.take_checks import check_take_all, require_take_epoch
+from chantier.commands.take_environment import check_slot, choose, later, refuse_elsewhere
 from chantier.commands.take_environment import plan as plan_move
-from chantier.commands.take_environment import refuse_elsewhere
+from chantier.commands.take_stack import reopen, take_stack
 from chantier.commands.waits import add_to_cr
 from chantier.core import handover, leases, surface_slots, surface_words
 from chantier.core.batch import Batch, check_epoch, find_cr_batch, resolve_batch
@@ -52,10 +53,8 @@ from chantier.forge import journal
 from chantier.forge.autostart import not_running_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, done_cr, start_cr
-from chantier.playbook.lines import team_lines, timing_lines
-from chantier.plugin_files import archive_path, cli_command, recorded_timing, review_steps
+from chantier.plugin_files import archive_path, cli_command
 from chantier.rails import (
-    check_budget,
     check_round,
     held,
     is_held,
@@ -63,75 +62,8 @@ from chantier.rails import (
 )
 from chantier.rails_round import check_stray_round
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
-from chantier.stacks import stack_due, start_on_for
+from chantier.stacks import start_on_for
 from chantier.status.views import shown_title
-
-
-def _reopen(b: Batch) -> list[str]:
-    """A take on a paused batch sets it running again: its pause and cost to date are void."""
-    if b.record.status != "paused":
-        return []
-    b.record.status = "running"
-    b.record.unset("paused")
-    b.record.unset("summary")
-    b.log("reopen", None)
-    return [f"{b.id} was paused: running again; `pause --epoch <n>` runs again at the end"]
-
-
-def stack_block(
-    repo: Repo, batch: str, d: BatchRecord, n: int, note: str
-) -> tuple[DriverBlock, list[str]]:
-    """The stack driver's block, with lease `n`, and the state lines `take stack` prints: the
-    stack's chain line and one row per CR, then the timing lines."""
-    head, *rows = stack_lines(repo, batch, d)
-    rows += timing_lines(recorded_timing(d), d.host)  # after the CR rows, as `take <cr>` prints
-    block = DriverBlock(
-        {"<batch>": batch, "<root>": repo.root.as_posix()},
-        f"{cli_command(repo)} <command> --batch {batch}",
-        [head, *rows],
-        team=team_lines(d),
-        reviews=review_steps(repo, d.host),
-        note=note,
-        remote=project_remote(repo),
-        number=n,
-        lease=(
-            f"lease: stack {n} (pass --lease {n} on stack <crs>, --out-of-draft, "
-            f"--draft, forge-stack create|rebuild|unstack and push <cr> --unit stack, each "
-            f"renews it; ship <cr>, gate <cr> and note <cr> run with no --lease; at a wake that "
-            f"runs none: lease stack renew --lease {n}; before a long "
-            f"gate and at each wake while it runs or waits: lease stack hold --lease {n} "
-            f"--minutes 90)"
-        ),
-    )
-    return block, [head, *rows]
-
-
-def _take_stack(
-    repo: Repo, b: RenderedBatch, batch: str, args: argparse.Namespace, fresh: list[str]
-) -> list[str]:
-    """The stack's driver is taken: the batch must be a stack with no driver recorded."""
-    d, note, reclaim = b.record, args.note, bool(args.reclaim)
-    if d.mode != "stack":
-        raise ChantierError(f"batch {batch} is not a stack")
-    if d.stack_agent:
-        raise ChantierError(
-            f"a stack driver is recorded ({d.stack_agent}); one "
-            "that ended: `agents set stack - --epoch <n>` first (a stack driver "
-            "reads the stack with `stack`, which changes nothing)"
-        )
-    row = driver_row(d.host, "take stack")  # before any state changes
-    check_budget(d)
-    old = leases.check_free(repo, d, "stack", reclaim)
-    reopened = _reopen(b)
-    leases.reclaim(b, "stack", old)
-    lease = leases.start(d, "stack")
-    record_limits(repo, d)  # the context limits apply from this take
-    b.log("take", None, note=note, lease=lease.n, crs=[x.id for x in stack_due(d)])
-    block, [head, *rows] = stack_block(repo, batch, d, lease.n, note)
-    watch = not_running_line(repo) if reopened else []
-    assert block.lease is not None
-    start = start_lines(row.role, "stack", (lease.n, block.lease), cli_command(repo), batch)
-    return [head, *reopened, *rows, *start, *fresh, *watch]
 
 
 def _cr_driver_block(repo: Repo, batch: str, c: CrEntry, facts: list[str]) -> DriverBlock:
@@ -158,32 +90,40 @@ def _start_work(repo: Repo, b: Batch, c: CrEntry) -> None:
 
 
 def _record_take(
-    repo: Repo, b: Batch, c: CrEntry, args: argparse.Namespace, lease: Lease
+    repo: Repo, b: Batch, c: CrEntry, said: tuple[str, str | None], lease: Lease
 ) -> tuple[str, frozenset[str]]:
     """What `take` records on the CR: the way back of a parked one, the note, the start base, the
-    status and the log line. Returns the first line's tail and the merged CRs the journal shows."""
-    d = b.record
+    status and the log line. `said`: the `--note`, and the `--why` of a take elsewhere. Returns the
+    first line's tail and the merged CRs the journal shows."""
+    d, (note, why) = b.record, said
     restart = c.status == "working"  # a new Driver on a CR already working
     was_parked = is_parked(c)
     back = unpark(b, c) if was_parked else ""  # on top, its dependents above it
     if c.status in {"ready", "blocked", "working"}:
-        c.append("notes", f"back to a Driver: {args.note}")
+        c.append("notes", f"back to a Driver: {note}")
     landed = journal.seen_merged(journal.read(repo.store, repo.changes)[0], d)
     if c.status == "queued" and (start_on := start_on_for(d, c, landed)):
         c.start_on = start_on  # the start base is fixed at the first take
     b.touch(c, status="working", blocked_reason=None)
     c.unset("no_pr")  # taken back: it is no longer findings ready
+    c.unset("environment_wait")  # a take ends a wait for a machine
     record_limits(repo, c)  # the context limits apply from this take
     c.clear_phase()
     b.log(
         "take",
         c.id,
-        note=args.note,
+        note=note,
         lease=lease.n,
+        **({"why": why} if why else {}),
         **({"restart": True} if restart else {}),
         **({"parked": True} if was_parked else {}),
     )
     return back, landed
+
+
+def _batch_of(repo: Repo, cr: str, batch: str | None) -> str:
+    """The batch of a `take`: the command's for the stack, else the one that holds the CR."""
+    return resolve_batch(repo, batch) if cr == "stack" else find_cr_batch(repo, cr, batch)
 
 
 def take(args: argparse.Namespace) -> list[str]:
@@ -192,10 +132,9 @@ def take(args: argparse.Namespace) -> list[str]:
     it, and the CR's facts are printed for the prompt. The Foreman chooses the agent."""
     require_take_epoch(args.cr, args.epoch)
     repo = Repo.find()
-    if args.cr == "stack":
-        batch = resolve_batch(repo, args.batch)
-    else:
-        batch = find_cr_batch(repo, args.cr, args.batch)
+    if args.later:
+        return later(repo, args)
+    batch = _batch_of(repo, args.cr, args.batch)
     from chantier.commands.batch_status import refresh_for_check  # noqa: PLC0415 - slow import
 
     fresh = refresh_for_check(repo, batch, "foreman")  # the budget is checked on the real spend
@@ -208,16 +147,18 @@ def take(args: argparse.Namespace) -> list[str]:
         d = b.record
         if args.cr == "stack":
             refuse_elsewhere(args.environment)
-            return _take_stack(repo, b, batch, args, fresh)
+            return take_stack(repo, b, batch, args, fresh)
         c = b.cr(args.cr)
-        move = plan_move(repo, c, args.environment)
+        choice = choose(repo, c, args.environment, args.why)
+        move = plan_move(repo, c, choice.name)
         new_slot = c.status != "working"
         old = check_take_all(repo, d, c, note=args.note, reclaim=bool(args.reclaim))
+        check_slot(repo, d, c, choice)
         row = driver_row(d.host, "take <cr>", c.kind)  # before any state changes
-        reopened = _reopen(b)
+        reopened = reopen(b)
         leases.reclaim(b, c.id, old)
         lease = leases.start(d, c.id)
-        back, landed = _record_take(repo, b, c, args, lease)
+        back, landed = _record_take(repo, b, c, (args.note, choice.why), lease)
         _start_work(repo, b, c)
         moved = move.apply(repo, b, c)
         facts = cr_facts(repo, batch, d, c, landed)
@@ -227,6 +168,7 @@ def take(args: argparse.Namespace) -> list[str]:
     return [
         f"took {c.id} ({len(held(d))} of {d.slots} slots held{on_surface}), lease {lease.n} until "
         f"{leases.hms(lease.expires)}{back}",
+        *([f"started {c.id} -> {choice.name}: {choice.why}"] if choice.why else []),
         *reopened,
         *moved,
         *facts,

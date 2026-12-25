@@ -97,6 +97,7 @@ class CrEntry(Record):
     worktree: str = ""
     # the machine that holds the CR (absent: the main one) and, per name that held it, where
     environment: str | None = None
+    environment_wait: dict[str, Any] | None = None  # `take --later`: environment, why, full
     places: dict[str, Place] = Field(default={})
     notes: list[str] = Field(default=[])
     updated: str | None = None
