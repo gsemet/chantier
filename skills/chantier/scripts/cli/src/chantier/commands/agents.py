@@ -39,6 +39,7 @@ def agents(args: argparse.Namespace) -> list[str]:
         if args.agent == "-":  # the agent ended: the next one may start
             args.agent = None
         extra: list[str] = []
+        there: dict[str, str] = {}
         if args.cr == "stack":
             b.record.stack_agent = args.agent
         elif args.cr.startswith("O-"):  # a QA order: its driver is a Driver of the batch for `cost`
@@ -51,10 +52,13 @@ def agents(args: argparse.Namespace) -> list[str]:
                 record_limits(repo, o)  # the context limits apply from this QA driver
             o.agent = args.agent
         else:
-            b.touch(b.cr(args.cr), agent=args.agent)
+            c = b.cr(args.cr)
+            b.touch(c, agent=args.agent)
+            if c.environment and args.agent:  # its spend is read and sent by that machine
+                there = {"environment": c.environment}
         if args.agent is None:  # the steering session cleared it after the agent's reported end
             _end_lease(b, args.cr)
-        b.log("agent", args.cr, agent=args.agent)
+        b.log("agent", args.cr, agent=args.agent, **there)
     if args.cr == "stack" and args.agent is None:
         return [f"{args.cr} → {args.agent}", *_stack_ended(repo, batch)]
     return [f"{args.cr} → {args.agent}", *extra]

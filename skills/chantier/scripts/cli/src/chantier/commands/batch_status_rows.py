@@ -16,7 +16,15 @@ from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
 from chantier.core.repo import Repo
 from chantier.forge import journal
-from chantier.rails import all_merged, held, spent_text, waits_all
+from chantier.rails import (
+    NO_FIGURES,
+    SENT_PART,
+    UNKNOWN_PART,
+    all_merged,
+    held,
+    spent_text,
+    waits_all,
+)
 from chantier.stack_words import state_word
 from chantier.status import away, handover_words
 from chantier.status.gate import gate_view
@@ -96,8 +104,20 @@ def _cr_row(
         row += f" | blocked: {c.blocked_reason[:70]}"
     elif c.notes and (notes or c.status == "queued"):
         row += f" | {c.notes[-1][:60]}"
+    return f"{row} | {_cost_text(c)}"
+
+
+def _cost_text(c: CrEntry) -> str:
+    """The CR's recorded spend; with a Driver elsewhere, `at least` and the time of its last
+    figures, or why there is none."""
     usd = c.cost_usd
-    return f"{row} | {'-' if usd is None else f'${usd:.2f}'}"
+    sent = [k.removeprefix(SENT_PART) for k in c.cost_unpriced if k.startswith(SENT_PART)]
+    missing = [k for k in c.cost_unpriced if k.startswith(NO_FIGURES)]
+    if not sent and not missing:
+        return "-" if usd is None else f"${usd:.2f}"
+    if usd is None:
+        return "; ".join([k for k in c.cost_unpriced if k.startswith(UNKNOWN_PART)] + sent)
+    return f"at least ${usd:.2f} ({'; '.join(sent + missing)})"
 
 
 def _seen_lines(repo: Repo, d: BatchRecord) -> list[str]:

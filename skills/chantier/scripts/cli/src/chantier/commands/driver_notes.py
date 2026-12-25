@@ -50,7 +50,7 @@ def note(args: argparse.Namespace) -> list[str]:
                 c.append("drafts", draft)
             text = text or f"draft: {draft}"
         _record_note(b, c, args.cr, text)
-        context = driver_context_line(repo, b.record, c.agent)
+        context = driver_context_line(repo, b.record, c.agent, c)
     return ["ok", *off_chain_lines(repo, b.record, c), context]
 
 
@@ -157,7 +157,7 @@ def record_step(repo: Repo, batch: str, step: str, args: argparse.Namespace) -> 
         elif claimed is not None and args.hold is None:  # else nothing saves the renewal
             b.log("lease", c.id, lease=claimed.n)
         hold_claimed(b, c.id, claimed, args.hold)
-        context = [driver_context_line(repo, b.record, c.agent)] if note_text is not None else []
+        context = [driver_context_line(repo, b.record, c.agent, c)] if note_text is not None else []
     said = f"step: {step} recorded" if recorded else f"step: {step}, already recorded"
     return [said, *off_chain_lines(repo, b.record, c), *context]
 
@@ -194,6 +194,6 @@ def phase(args: argparse.Namespace) -> list[str]:
         hold_claimed(b, c.id, claimed, args.hold)
         # the release Driver, which writes few notes, is measured at its phase too
         measured = args.phase == "release" or note_text is not None
-        context = [driver_context_line(repo, b.record, c.agent)] if measured else []
+        context = [driver_context_line(repo, b.record, c.agent, c)] if measured else []
     base = chain_base_lines(repo, b.record, c) if args.phase == "rebase" else []
     return ["ok", *base, *off_chain_lines(repo, b.record, c), *context]

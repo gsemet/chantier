@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from chantier.costs.grill import grill_use
 from chantier.costs.transcript_errors import TranscriptError, at
 from chantier.playbook.config import PRICE_NAMES as PRICE_KEYS
 
@@ -107,41 +108,6 @@ def _when(text: Any, path: Path, number: int) -> datetime | None:
     return when if when.tzinfo else when.replace(tzinfo=UTC)
 
 
-GRILL_NAMES = ("01-intent.md", "02-answers.md", "03-change-spec.md", "work/specifying")
-
-
-WRITE_PATHS = {
-    "Write": "file_path",
-    "Edit": "file_path",
-    "MultiEdit": "file_path",
-    "NotebookEdit": "notebook_path",
-}  # the host's write tools, and their target
-
-
-def _grill_use(block: Any, strict: bool = False) -> bool:
-    """Whether a tool use belongs to the grill and the specifications.
-
-    Loose (outside a steering window): its input names a CR's intent, answers, specification or
-    `work/specifying` marker anywhere, or it starts a spec-writer or a spec critic. Strict (inside
-    a steering window, where a turn that only names or reads a specification is steering): it
-    starts a spec-writer or a spec critic, or it is a host write tool whose target path ends in
-    one of those names; a shell command, a read, or a write to another file whose content names
-    one is not."""
-    if not isinstance(block, dict) or block.get("type") != "tool_use":
-        return False
-    given = block.get("input")
-    if isinstance(given, dict) and str(given.get("subagent_type", "")).endswith(
-        ("spec-writer", "spec-critic")
-    ):
-        return True
-    if strict:
-        key = WRITE_PATHS.get(str(block.get("name")))
-        target = given.get(key) if key and isinstance(given, dict) else None
-        return isinstance(target, str) and target.replace("\\", "/").endswith(GRILL_NAMES)
-    text = json.dumps(given).replace("\\\\", "/")  # a Windows path, escaped by JSON
-    return any(name in text for name in GRILL_NAMES)
-
-
 def _new_row() -> dict[str, Any]:
     return {
         "calls": 0,
@@ -234,6 +200,12 @@ def _tokens(u: dict[str, Any], path: Path, number: int) -> tuple[Any, ...]:
     return t
 
 
+def _parts(model: str, t: tuple[Any, ...], prices: dict[str, Any] | None) -> list[float] | None:
+    """The dollars of a call by token kind; None for a model with no price."""
+    rate = _price(model, sum(t[:4]), prices)
+    return None if rate is None else [a * b / 1e6 for a, b in zip(t, rate, strict=False)]
+
+
 class _Scan:
     """What one pass over a transcript collects: the priced calls, the turns that grill."""
 
@@ -255,7 +227,7 @@ class _Scan:
         """An assistant record: a grill use puts its turn among the grill turns."""
         content = d["message"].get("content")  # one record per block, the same message id
         strict = self.in_steering(when)
-        if isinstance(content, list) and any(_grill_use(b, strict) for b in content):
+        if isinstance(content, list) and any(grill_use(b, strict) for b in content):
             self.grill_turns.add(self.turn)
             if strict:
                 self.window_turns.add(self.turn)
@@ -284,7 +256,6 @@ class _Scan:
         if not any(t):
             return  # a record without tokens
         self.seen.add(message_id)
-        rate = _price(model, sum(t[:4]), self.prices)
         self.calls.append(
             {
                 "turn": self.turn,
@@ -292,9 +263,7 @@ class _Scan:
                 "model": model,
                 "tokens": t,
                 "woke": self.woken,
-                "parts": None
-                if rate is None
-                else [a * b / 1e6 for a, b in zip(t, rate, strict=False)],
+                "parts": _parts(model, t, self.prices),
             }
         )
         self.woken = False
@@ -363,7 +332,7 @@ def usage(
     `steering`: the (since, until) windows of the steering, when the transcript has any (a session
     that steered, left and steered again has one per stint). A tool use is judged by the rule of
     the window its record's `timestamp` falls in: the strict one inside one of them (see
-    `_grill_use`), the loose one elsewhere, a record with no time included. Each call is
+    `grill.grill_use`), the loose one elsewhere, a record with no time included. Each call is
     classified by its own window: a call inside a steering window goes to the grill only if its
     turn has a strict grill use inside such a window (a loose use outside it, in the same turn, does
     not move it); any other call uses the turns that have a grill use by that use's own window.
@@ -391,3 +360,30 @@ def usage(
         when = _when(d.get("timestamp"), path, number)
         scan.feed(d, when, number, within(when))
     return _place(scan, split, any(x for span in spans for x in span))
+
+
+def calls_of(path: Path) -> tuple[list[dict[str, Any]], int]:
+    """Every call of a transcript as `usage` reads it, with no window, and its compactions: what
+    a machine sends of its Driver's spend (`commands/cost/sent.py`)."""
+    scan = _Scan(path, None, lambda _: False)
+    for number, line in enumerate(_transcript_lines(path), 1):
+        d = _record(line, path, number)
+        if d is not None:
+            scan.feed(d, _when(d.get("timestamp"), path, number), number, True)
+    return scan.calls, scan.row["compactions"]
+
+
+def row_of(
+    calls: list[dict[str, Any]], compactions: int, since: str, prices: dict[str, Any] | None
+) -> dict[str, Any]:
+    """The row `usage` builds, from calls read elsewhere (`when`, `model`, `tokens`, `woke`),
+    priced here with `prices`; a call before `since` is left out."""
+    start = _when(since, Path(), 0)
+    scan = _Scan(Path(), prices, lambda _: False)
+    scan.calls = [
+        {**c, "turn": 0, "parts": _parts(c["model"], c["tokens"], prices)}
+        for c in calls
+        if not (start and c["when"] and c["when"] < start)
+    ]
+    scan.row["compactions"] = compactions
+    return _place(scan, False, False)

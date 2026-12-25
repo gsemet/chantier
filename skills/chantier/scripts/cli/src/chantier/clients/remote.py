@@ -268,7 +268,8 @@ class _Sender:
             remote = str(found.repo.config["remote"]) if found.repo else "origin"
             from chantier.clients import elsewhere, upload  # noqa: PLC0415 - not at start-up
 
-            body["caller"] = elsewhere.caller(args, profile, remote)
+            root = found.repo.session_root if found.repo else Path.cwd()
+            body["caller"] = elsewhere.caller(args, profile, remote, extra, root)
             upload.attach(args, elsewhere.files_folder(args, profile), body)
         try:
             reply = post(profile.url, profile.key, "cli.run", body, RUN_TIMEOUT_S)

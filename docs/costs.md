@@ -26,6 +26,14 @@ named, the figure is a floor (`at least`), and you add the price under `prices:`
 `chantier.yaml`. The Foreman records the spend at each
 heartbeat (`chantier status --refresh`); past the batch budget it starts nothing new.
 
+A CR Driver on another machine, on T3 Code, is counted too. That machine reads the Driver's thread,
+its workers' included, and sends figures to the Chantier Board with `round`, `gate`, `ship` and
+`handback`: models, token counts and times, never a session's text. The Board prices them on the
+CR's line, which reads `at least $4.10 (Mac, figures of 14:32)`: the time of the last figures, and
+a floor, since what the Driver spends after sending them is not seen, the end of its hand-back
+included. A machine that sent none reads `unknown: a Driver's thread: no figures from Mac`, never
+$0.00. The budget counts these figures, and `close` does not wait for more.
+
 An example of the report's cost tables, for a batch that is done: the cost by role with the
 orchestration share, the spend outside the batch and the cost notes.
 

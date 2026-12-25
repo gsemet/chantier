@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import Field, ValidationError, field_validator
 
 from chantier.core import newer_data
+from chantier.core.driver_record import DriverFigures
 from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
 from chantier.core.handover_record import Handover
@@ -89,8 +90,7 @@ class CrEntry(Record):
     agent: str | None = None
     pr: str | None = None
     pr_draft: bool | None = None  # the forge's draft state, as whoever changed it recorded it
-    # the PR's base branch on the forge, as `ship` last read it; None when never read or the last
-    # read failed
+    # the PR's base on the forge, as `ship` last read it; None: never read, or the last read failed
     pr_base: str | None = None
     head: str | None = None
     branch: str = ""
@@ -124,8 +124,7 @@ class CrEntry(Record):
     # the stack driver places it; in a series batch the open series predecessor's (see
     # `start_on_for`; the series clause of `rails.out_of_order` reads it)
     start_on: str | None = None
-    # the id of the `order hold` that holds this CR out of the order and the slots (a live CR in
-    # any batch, a ready CR in a stack); None when not held
+    # the id of the `order hold` on this CR (out of the order and slots: live, or ready in a stack)
     held: str | None = None
     # the time the Foreman parked this CR (`park`): it waits on something outside the batch, in
     # `blocked`, out of the slots, the stack and the series order; None when not parked
@@ -242,6 +241,7 @@ class BatchRecord(Record):
     paused: str | None = None
     summary: list[str] = Field(default=[])
     closing: bool = False
+    driver_figures: list[DriverFigures] = Field(default=[])  # of the Drivers elsewhere
 
 
 class EventRecord(Record):

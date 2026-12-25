@@ -16,7 +16,7 @@ from chantier.commands.cost.breakdown import (
     restarted_drivers,
 )
 from chantier.commands.cost.chief import chief_line, chief_read
-from chantier.commands.cost.pricing import hints, spend, sum_unpriced
+from chantier.commands.cost.pricing import hints, left_out, spend, sum_unpriced
 from chantier.commands.cost.receipt import cost_receipt
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.cost.shares import chief_text, driver_units, orchestration_text
@@ -25,7 +25,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.plugin_files import read_playbook
-from chantier.rails import not_priced
+from chantier.rails import SENT_PART, not_priced
 
 Line = tuple[
     str, int, float, str | None, dict[str, Any]
@@ -86,9 +86,12 @@ def _headline(batch: str, rows: list[dict[str, Any]], un: dict[str, Any]) -> str
 
 def _line_text(line: Line, mills: int, share: str | None, context: dict[str, str]) -> list[str]:
     label, calls, _, why, lun = line
+    sent = {m: n for m, n in lun.items() if m.startswith(SENT_PART)}  # first on the line
+    rest = {m: n for m, n in lun.items() if m not in sent}
     detail = (
-        ([f"{calls} calls" + (f", {share}" if share else "")] if calls or not lun else [])
-        + ([not_priced(lun)] if lun else [])
+        ([not_priced(sent)] if sent else [])
+        + ([f"{calls} calls" + (f", {share}" if share else "")] if calls or not lun else [])
+        + ([not_priced(rest)] if rest else [])
         + ([context[label]] if label in context else [])
     )
     return [f"{label}: {spend(mills / 1000, calls, lun, 3)} ({'; '.join(detail)})"] + (
@@ -185,7 +188,9 @@ def cost(args: argparse.Namespace) -> list[str]:
         shares = apportion(usds, 100)
     out = [_headline(batch, rows, un)]
     for i, (line, m) in enumerate(zip(lines, mills, strict=False)):
-        share = None if shares is None else "share not measured" if un else f"{shares[i]}%"
+        share = (
+            None if shares is None else "share not measured" if left_out(un) else f"{shares[i]}%"
+        )
         out += _line_text(line, m, share, context)
     got = None
     if shares is not None:

@@ -87,6 +87,10 @@ EXEMPT: dict[tuple[str, str], str] = {
         "worktree_print",
     ): "a CR's worktree (is_dir, and its untracked files' bytes)",
     ("commands/crs.py", "cr_worktree"): "a CR's worktree, a folder of the code repository",
+    (
+        "commands/cost/sent.py",
+        "_Walk.thread",
+    ): "the host's Claude transcripts, not the planning folder",
 }
 
 

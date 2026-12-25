@@ -34,6 +34,7 @@ import shlex
 import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -3869,6 +3870,42 @@ note("end")
 """
 
 
+def made_up_thread(box: tuple[Path, dict]) -> None:
+    """A T3 Code thread of that machine's Driver with one task: a made-up store and the two
+    Claude transcripts it names, which its commands read (CR-684)."""
+    from chantier.costs.t3code import STORE_FILE, TASK_COLUMNS, TASKS, THREAD_COLUMNS, THREADS
+
+    clone, env = box
+    data, projects = clone.parent / "t3", clone.parent / "claude-projects"
+    data.mkdir()
+    folder = projects / "".join(ch if ch.isalnum() else "-" for ch in str(clone.resolve()))
+    folder.mkdir(parents=True)
+    with contextlib.closing(sqlite3.connect(data / STORE_FILE)) as db, db:
+        db.execute(f"CREATE TABLE {THREADS} ({', '.join(THREAD_COLUMNS)})")
+        db.execute(f"CREATE TABLE {TASKS} ({', '.join(TASK_COLUMNS)})")
+        for thread, calls in (("thread-driver", 2), ("thread-worker", 1)):
+            row = {"thread_id": thread, "provider": "claudeAgent",
+                   "payload_json": json.dumps({"nativeThreadRef": {"nativeId": f"uuid-{thread}"}})}
+            db.execute(f"INSERT INTO {THREADS} VALUES ({', '.join('?' * len(THREAD_COLUMNS))})",
+                       [row[c] for c in THREAD_COLUMNS])
+            (folder / f"uuid-{thread}.jsonl").write_text(
+                "".join(made_up_call(f"{thread}-{i}") for i in range(calls)), encoding="utf-8")
+        db.execute(f"INSERT INTO {TASKS} VALUES (?, ?, ?, ?, ?, ?)",
+                   ("task-worker", "thread-driver", "thread-worker", "app_owned",
+                    "2999-01-01T00:00:00Z", json.dumps({"title": "a made-up task"})))
+    env.update(CHANTIER_T3CODE_DATA=str(data), CHANTIER_CLAUDE_PROJECTS=str(projects),
+               T3CODE_THREAD_ID="thread-driver")
+
+
+def made_up_call(mid: str) -> str:
+    """One assistant message of a Claude transcript, made now."""
+    return json.dumps({"type": "assistant", "timestamp": datetime.now(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%S.000Z"), "message": {
+            "id": mid, "stop_reason": "end_turn", "model": "claude-sonnet-5-5", "usage": {
+                "input_tokens": 10, "output_tokens": 300, "cache_read_input_tokens": 20_000,
+                "cache_creation": {"ephemeral_1h_input_tokens": 2_000}}}}) + "\n"
+
+
 def remote_driver(w: World) -> None:
     """CR-681: a CR whose Driver works on a second machine (a second clone with its own profiles):
     from `take` to `handback ready` there, as a CR of the main machine goes; a move changes nothing
@@ -3973,6 +4010,7 @@ def remote_driver(w: World) -> None:
             return
         private = f"http://127.0.0.1:{link.port}/?k={link.key}"
         mac, pc = machine("Mac"), machine("PC")
+        made_up_thread(mac)
         for name, box in (("Mac", mac), ("PC", pc)):
             on(box, "login", private, "--environment", name, "--project", "demo")
 
@@ -4103,6 +4141,18 @@ def remote_driver(w: World) -> None:
             kinds[0].remove("carry")  # the one the never-pushed pass gives on the main machine
         check("but for that carry, the CR's events from the second machine are those of a CR on "
               "the main machine (C12)", kinds[0] == kinds[1], f"{kinds[0]} / {kinds[1]}")
+
+        slug = "".join(ch if ch.isalnum() else "-" for ch in str(sw.work.resolve()))
+        steering = sw.root / "claude-projects" / slug / "uuid-chief.jsonl"
+        steering.parent.mkdir(parents=True, exist_ok=True)
+        main("foreman", "transcript", "uuid-chief", "--epoch", 1)
+        steering.write_text(made_up_call("steering"), encoding="utf-8")
+        _, out = main("cost", "--by", "cr")
+        line = next((x for x in out if x.startswith(f"{there}:")), "")
+        check("the CR's cost line carries the figures its Driver's machine sent, its task's calls "
+              "included (CR-684 C9)",
+              bool(re.search(r"at least \$[\d.]+ \(Mac, figures of \d\d:\d\d; 3 calls", line)),
+              f"{out} {sw.last_stderr}")
 
         main("take", "stack", "--epoch", 1)
         sw.starts.pop("STACK", None)
