@@ -20,10 +20,23 @@ def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, list[str]
     return code, out.out.splitlines(), out.err
 
 
-def test_help_refuses_a_near_name_and_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
-    code, out, err = _run(capsys, "help", "leas")
+@pytest.mark.parametrize(
+    ("name", "near"),
+    [
+        ("leas", "lease"),
+        ("heartbeat", "host-heartbeat"),
+        ("summry", "summary"),  # a command that is no topic
+    ],
+)
+def test_help_refuses_a_near_name_with_its_guess(
+    capsys: pytest.CaptureFixture[str], name: str, near: str
+) -> None:
+    code, out, err = _run(capsys, "help", name)
     assert code == EXIT_PRECONDITION and out == []
-    assert err == f"error: no topic or command: leas (did you mean lease?){UNKNOWN}\n"
+    assert err == f"error: no topic or command: {name} (did you mean {near}?){UNKNOWN}\n"
+
+
+def test_help_refuses_a_topic_with_for(capsys: pytest.CaptureFixture[str]) -> None:
     code, _, err = _run(capsys, "help", "lease", "--for", "cr-driver")
     assert code == EXIT_USAGE and "help takes topics or --for, not both" in err
 
