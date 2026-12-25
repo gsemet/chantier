@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -9,6 +10,7 @@ import pytest
 
 from chantier.commands import driver_checks, handback_text
 from chantier.commands.crs import Across
+from chantier.commands.tree import Tree
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord, CrEntry, GateWaiver
 
@@ -29,8 +31,7 @@ def _batch(waivers: dict[int, GateWaiver], mode: str = "stack") -> SimpleNamespa
 
 @pytest.fixture(autouse=True)
 def clean_pushed_verified(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(driver_checks, "git", lambda *a, **k: HEAD)
-    monkeypatch.setattr(driver_checks, "dirty_files", lambda wt: [])
+    monkeypatch.setattr(driver_checks, "tree_of", lambda *a: Tree(Path(), HEAD, "", HEAD))
     monkeypatch.setattr(driver_checks, "cr_events", lambda *a: [])
     monkeypatch.setattr(driver_checks, "last_verdict", lambda events, head: "VERIFIED")
     monkeypatch.setattr(
@@ -68,7 +69,7 @@ def test_the_other_checks_stay_under_a_waiver(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(driver_checks, "last_verdict", lambda events, head: "NOT VERIFIED")
     with pytest.raises(ChantierError, match="no verdict VERIFIED"):
         driver_checks.handback_refusals(REPO, b, b.record.crs[0], SAID)
-    monkeypatch.setattr(driver_checks, "dirty_files", lambda wt: ["x"])
+    monkeypatch.setattr(driver_checks, "tree_of", lambda *a: Tree(Path(), HEAD, "x", HEAD))
     with pytest.raises(ChantierError, match="uncommitted"):
         driver_checks.handback_refusals(REPO, b, b.record.crs[0], SAID)
 

@@ -15,6 +15,7 @@ from chantier.core import leases, surface_words
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch, stale_epoch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
+from chantier.core.places import refuse_machine
 from chantier.core.records import read_events
 from chantier.core.repo import Repo
 from chantier.forge.autostart import not_running_line
@@ -39,7 +40,7 @@ def next_(args: argparse.Namespace) -> list[str]:
     if args.cr == "stack":
         return _stack_next(repo, args)
     if args.cr:
-        return [f"next: {_cr_next(repo, args)}"]
+        return _cr_next(repo, args)
     if args.epoch is not None:
         return _due_lines(repo, resolve_batch(repo, args.batch, paused=True), args.epoch)
     return chief_view(repo, args.batch)
@@ -55,7 +56,7 @@ def _due_lines(repo: Repo, batch: str, epoch: int) -> list[str]:
     return [*said, *(f"due: {x.text}" for x in items)] or ["nothing due: wait"]
 
 
-def _cr_next(repo: Repo, args: argparse.Namespace) -> str:
+def _cr_next(repo: Repo, args: argparse.Namespace) -> list[str]:
     cr = normalize_cr(args.cr)
     batch = find_cr_batch(repo, cr, args.batch)
     d = read_batch(repo, batch)
@@ -64,10 +65,12 @@ def _cr_next(repo: Repo, args: argparse.Namespace) -> str:
         raise ChantierError(f"unknown CR {cr} in batch {batch}", EXIT_USAGE)
     stale_epoch(d.id, d.foreman_epoch, args.epoch)
     lease = leases.lease_of(d, cr)
+    refuse_machine(d, cr, args.lease)
     if args.lease is not None and lease is not None and (lease.n != args.lease or lease.ended):
         # as `round` would; no claim is made
         raise leases.refusal(repo, d, cr, args.lease, lease, what=f"next {cr}")
-    return cr_step(repo, d, c, cr_events(repo, batch, cr))
+    on = [f"{cr} on {c.environment}"] if c.environment else []
+    return [*on, f"next: {cr_step(repo, d, c, cr_events(repo, batch, cr))}"]
 
 
 def _stack_next(repo: Repo, args: argparse.Namespace) -> list[str]:

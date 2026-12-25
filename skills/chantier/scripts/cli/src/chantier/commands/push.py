@@ -12,7 +12,7 @@ from pathlib import Path
 from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, short_head
 from chantier.commands.driver_notes import record_own_phase
-from chantier.core import handover, leases
+from chantier.core import handover, leases, places
 from chantier.core.errors import EXIT_CONFLICT, EXIT_EXTERNAL, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
 from chantier.core.no_pr import refuse_study
@@ -27,48 +27,82 @@ ONLY = "push only pushes a CR's recorded chantier/* branch"
 def push(args: argparse.Namespace) -> list[str]:
     repo = Repo.find()
     batch, d, c = batch_cr(repo, args.cr, args.batch)
+    unit = checked(repo, args, d, c)
+    if places.away(c):
+        raise ChantierError(f"push {c.id}: held on {c.environment}: push there", EXIT_PRECONDITION)
+    wt = cr_worktree(c)
+    refuse_worktree(c.id, c.branch, wt)
+    claim_push(repo, batch, args, c.id, unit)
+    remote = repo.config["remote"]
+    expected = remote_head(wt, remote, c.branch)
+    run_push(c.id, c.branch, wt, remote, expected)
+    head = git("rev-parse", "HEAD", cwd=wt)
+    record_push(repo, batch, args, c, unit, head, expected)
+    # the CR's own push: whether its head is on the chain, before it opens or ships the PR
+    off = off_chain_now(repo, batch, c.id) if args.unit is None else []
+    return [pushed_line(c.branch, head, remote, expected), *off]
+
+
+def checked(repo: Repo, args: argparse.Namespace, d: BatchRecord, c: CrEntry) -> str:
+    """The push's refusals read from the record; the unit whose lease it holds."""
     refuse_study(c)
     if args.unit == "stack":
         handover.refuse_stack_push(d, c)
     handover.refuse(c)
-    what = f"push {c.id}"
     unit = _unit(d, c, args.unit)
     _refuse_branch(repo, c)
     if leases.lease_of(d, unit) is None:
         raise ChantierError(
             f"push needs a held lease; {unit} has none (`help lease`)", EXIT_PRECONDITION
         )
-    leases.require(repo, d, unit, args.lease, what)
-    wt = cr_worktree(c)
-    _refuse_worktree(c, wt)
+    leases.require(repo, d, unit, args.lease, f"push {c.id}")
+    return unit
+
+
+def claim_push(repo: Repo, batch: str, args: argparse.Namespace, cr: str, unit: str) -> None:
     with RenderedBatch(repo, batch, actor="driver") as b:
-        claimed = leases.claim(b, unit, args.lease, what=what, required=True)
+        claimed = leases.claim(b, unit, args.lease, what=f"push {cr}", required=True)
         if claimed is not None:
             b.log("lease", unit, lease=args.lease)
         if args.unit is None:  # the CR's own push starts its `pr` step, whatever git answers
-            record_own_phase(b, c.id, claimed, "pr")
-    remote = repo.config["remote"]
-    expected = git(
-        "rev-parse", "--verify", "--quiet", f"refs/remotes/{remote}/{c.branch}", cwd=wt, check=False
-    )
-    _run_push(c, wt, remote, expected)
-    head = git("rev-parse", "HEAD", cwd=wt)
+            record_own_phase(b, cr, claimed, "pr")
+
+
+def remote_head(wt: Path, remote: str, branch: str) -> str:
+    """The branch's remote-tracking head, the push's expected value; empty for none."""
+    ref = f"refs/remotes/{remote}/{branch}"
+    return git("rev-parse", "--verify", "--quiet", ref, cwd=wt, check=False)
+
+
+def pushed_line(branch: str, head: str, remote: str, expected: str) -> str:
     shown = f"was {short_head(expected)}" if expected else f"new branch on {remote}"
-    done = f"pushed {c.branch} at {short_head(head)} ({shown})"
+    return f"pushed {branch} at {short_head(head)} ({shown})"
+
+
+def unrecorded(cr: str, branch: str, head: str, why: str, code: int) -> ChantierError:
+    return ChantierError(
+        f"push {cr}: pushed {branch} at {short_head(head)} but nothing was recorded: {why}", code
+    )
+
+
+def record_push(  # noqa: PLR0913, PLR0917 - the CR, the unit and the two heads
+    repo: Repo,
+    batch: str,
+    args: argparse.Namespace,
+    c: CrEntry,
+    unit: str,
+    head: str,
+    expected: str,
+) -> None:
     try:
         with RenderedBatch(repo, batch, actor="driver") as b:
-            leases.claim(b, unit, args.lease, what=what, required=True)
+            leases.claim(b, unit, args.lease, what=f"push {c.id}", required=True)
             b.log("push", c.id, unit=unit, branch=c.branch, head=head, expected=expected)
     except ChantierError as e:
         # a lease that ended during the push: `claim lost`, or the stack's number's own refusal
         if e.code not in (EXIT_CONFLICT, EXIT_PRECONDITION):
             raise
-        raise ChantierError(
-            f"{what}: pushed {c.branch} at {short_head(head)} but nothing was recorded: {e}",
-            e.code,
-        ) from e
-    # the CR's own push: whether its head is on the chain, before it opens or ships the PR
-    return [done, *(off_chain_now(repo, batch, c.id) if args.unit is None else [])]
+        raise unrecorded(c.id, c.branch or "", head, str(e), e.code) from e
 
 
 def _unit(d: BatchRecord, c: CrEntry, unit: str | None) -> str:
@@ -102,30 +136,37 @@ def _refuse_branch(repo: Repo, c: CrEntry) -> None:
         raise ChantierError(f"push {c.id}: {ONLY}, not {c.branch}", EXIT_PRECONDITION)
 
 
-def _refuse_worktree(c: CrEntry, wt: Path) -> None:
+def refuse_worktree(cr: str, branch: str | None, wt: Path) -> None:
     if git("status", "--porcelain", "--untracked-files=normal", cwd=wt):
-        raise ChantierError(
-            f"push {c.id}: the worktree has uncommitted work: commit first, then push",
-            EXIT_PRECONDITION,
-        )
+        raise uncommitted(cr)
     on = git("symbolic-ref", "--quiet", "--short", "HEAD", cwd=wt, check=False)
-    if on != c.branch:
-        raise ChantierError(
-            f"push {c.id}: check out {c.branch} in {wt} (HEAD is {on or 'detached'})",
-            EXIT_PRECONDITION,
-        )
+    if on != branch:
+        raise wrong_branch(cr, branch, str(wt), on)
 
 
-def _run_push(c: CrEntry, wt: Path, remote: str, expected: str) -> None:
+def uncommitted(cr: str) -> ChantierError:
+    return ChantierError(
+        f"push {cr}: the worktree has uncommitted work: commit first, then push",
+        EXIT_PRECONDITION,
+    )
+
+
+def wrong_branch(cr: str, branch: str | None, wt: str, on: str) -> ChantierError:
+    return ChantierError(
+        f"push {cr}: check out {branch} in {wt} (HEAD is {on or 'detached'})", EXIT_PRECONDITION
+    )
+
+
+def run_push(cr: str, branch: str | None, wt: Path, remote: str, expected: str) -> None:
     """The one push, outside any lock; git's own text is kept as git printed it."""
     p = subprocess.run(
         [
             "git",
             "--no-pager",
             "push",
-            f"--force-with-lease={c.branch}:{expected}",
+            f"--force-with-lease={branch}:{expected}",
             remote,
-            f"HEAD:refs/heads/{c.branch}",
+            f"HEAD:refs/heads/{branch}",
         ],
         cwd=wt,
         capture_output=True,
@@ -137,7 +178,7 @@ def _run_push(c: CrEntry, wt: Path, remote: str, expected: str) -> None:
     )
     if p.returncode != 0:
         raise ChantierError(
-            f"push {c.id}: git refused the push of {c.branch}; nothing recorded "
+            f"push {cr}: git refused the push of {branch}; nothing recorded "
             "(`help refused-push`)\n" + (p.stderr or p.stdout).strip(),
             EXIT_EXTERNAL,
         )

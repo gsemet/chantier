@@ -9,7 +9,7 @@ from chantier.commands.activity import stopped_text
 from chantier.commands.batch_status_orders import ended_unrecorded
 from chantier.commands.leftover import ended_words
 from chantier.commands.plansync_line import entry as plansync_entry
-from chantier.core import leases, no_pr
+from chantier.core import leases, no_pr, places
 from chantier.core.clock import age_minutes
 from chantier.core.endblockers import end_blockers
 from chantier.core.ended import ENDED
@@ -63,7 +63,8 @@ def _cr_row(
     repo: Repo, d: BatchRecord, c: CrEntry, notes: bool, seen: tuple[list[EventRecord], set[str]]
 ) -> str:
     events, stopped = seen
-    row = f"{c.id} {state_word(d, c, repo)} r{c.round}/{round_limit(d, c)} {c.shown_pr() or '-'}"
+    word = f"{state_word(d, c, repo)}{places.tail(c)}"
+    row = f"{c.id} {word} r{c.round}/{round_limit(d, c)} {c.shown_pr() or '-'}"
     row += f" | long gate {gate_view(repo, d, c, events)['text']}"
     if no_pr.findings_ready(c):  # the verdict, own commits, CRs above, PR: before `order accept`
         row += f" | {no_pr.summary(c)}"

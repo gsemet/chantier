@@ -5,6 +5,7 @@ and its launch form. The command edits what it edits when run locally; the serve
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from chantier.board.api.result import Result, fail
 from chantier.board.context import Context
 from chantier.board.projects import Project
 from chantier.board.reads import found
+from chantier.core import observation
 from chantier.core import remote_wire as wire
 
 TIMEOUT_S = 600.0
@@ -27,7 +29,8 @@ def child_env(server: Mapping[str, str], client: Mapping[str, str]) -> dict[str,
     """The child's environment: the server's without any name a client may send (a command never
     speaks for the session that started the server), then the client's, then the mark that tells
     the command it runs for a client."""
-    kept = {k: v for k, v in server.items() if k not in wire.FORWARDED_ENV}
+    mine = (*wire.FORWARDED_ENV, observation.ENVELOPE)
+    kept = {k: v for k, v in server.items() if k not in mine}
     return {**kept, **client, wire.VIA_SERVER: "1"}
 
 
@@ -49,10 +52,12 @@ def judge(a: Any) -> tuple[str, str | None]:
     argv = normalize(list(a.argv))
     parser = _parser(quiet=True)
     try:
-        cmd = str(parser.parse_args(argv).cmd)
+        args = parser.parse_args(argv)
     except Usage as e:
         return "", f"cli.run: {e}"
-    if cmd in wire.NEVER_REMOTE:
+    cmd = str(args.cmd)
+    stepped = cmd in wire.STEPPED and a.caller is not None and args.step is not None
+    if cmd in wire.NEVER_REMOTE and not stepped:
         return cmd, f"cli.run: {cmd} does not run through the server"
     if opt := wire.holds_taken_over(argv, parser, cmd):
         return cmd, f'cli.run: argv holds {opt}: the server names the project from "project"'
@@ -81,6 +86,18 @@ def _text(raw: bytes) -> str:
     return raw.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
+def _given(out: str) -> tuple[str, dict[str, Any]]:
+    """The output without the lines `observation.give` wrote, and what they hold."""
+    kept: list[str] = []
+    given: dict[str, Any] = {}
+    for line in out.split("\n"):
+        if line.startswith(observation.GIVEN):
+            given.update(json.loads(line.removeprefix(observation.GIVEN)))
+        else:
+            kept.append(line)
+    return "\n".join(kept), given
+
+
 def run(ctx: Context, a: Any) -> Result:
     cmd, why = judge(a)
     if why is not None:
@@ -89,15 +106,18 @@ def run(ctx: Context, a: Any) -> Result:
     if project is None:
         return fail(404, NOT_FOUND)
     repo = project.repo
+    env, stdin = child_env(os.environ, a.env), a.stdin or ""
+    if a.caller is not None:  # what the machine says goes on stdin, never the command line
+        env[observation.ENVELOPE], stdin = "1", observation.envelope(a.caller, a.stdin)
     ctx.runs.begin()
     try:
         done = subprocess.run(
             command(project, a.argv),
             cwd=repo.surface_root if repo.external else repo.root,
-            input=(a.stdin or "").encode("utf-8"),
+            input=stdin.encode("utf-8"),
             capture_output=True,
             timeout=TIMEOUT_S,
-            env=child_env(os.environ, a.env),
+            env=env,
             check=False,
         )
     except subprocess.TimeoutExpired:
@@ -105,11 +125,15 @@ def run(ctx: Context, a: Any) -> Result:
     finally:
         ctx.runs.end()
     ctx.settle(project)
+    out, given = _text(done.stdout), dict[str, Any]()
+    if a.caller is not None:
+        out, given = _given(out)
     return Result(
         200,
         {
+            **({"given": given} if given else {}),
             "code": done.returncode,
-            "stdout": _text(done.stdout),
+            "stdout": out,
             "stderr": _text(done.stderr),
             "version": ctx.version,
             "launch": plugin_files.cli_command(repo),

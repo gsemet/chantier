@@ -712,5 +712,9 @@ cleanup (above), and `push` (in "The commands"): one `git push
 branch), from its worktree, by a caller holding the lease, never forced, never `--no-verify`,
 nothing retried, and `conflicts`'s read, `git merge-tree --write-tree --name-only --no-messages`
 (after a `git --version`), one per pair, in the main checkout or the project's clone: it writes the
-merged trees' objects to the object store, and no ref, branch, index or worktree file. The rest of
-the CLI keeps no git write.
+merged trees' objects to the object store, and no ref, branch, index or worktree file, and one
+fetch for a CR whose Driver runs on another machine: at its `verdict`, `ship` or `handback ready`,
+when the main checkout or the project's clone lacks the head that machine says, `git fetch --no-tags
+--no-recurse-submodules <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>` of the CR's
+recorded `chantier/*` branch, which moves that remote-tracking ref only; a failed fetch refuses the
+command and records nothing. The rest of the CLI keeps no git write.

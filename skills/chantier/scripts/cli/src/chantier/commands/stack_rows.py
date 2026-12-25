@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from chantier.commands.crs import short_head
 from chantier.commands.forge_stack_gitlab import GITLAB_LINK
+from chantier.core import places
 from chantier.core.no_pr import holds_no_place, in_no_chain
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
@@ -40,7 +41,7 @@ def stack_lines(repo: Repo, batch: str, d: BatchRecord) -> list[str]:
     return (
         [f"the stack of batch {batch}: {' → '.join(x.id for x in crs)}"]
         + [
-            f"{x.id} {stack_label(x)} worktree {x.worktree} branch {x.branch} "
+            f"{x.id} {stack_label(x)} worktree {x.worktree}{places.tail(x)} branch {x.branch} "
             f"base {_stack_ref(d, x, repo)} PR {shown_pr(x)} head {short_head(x.head) or '-'} "
             f"{_last_restack(x)}{_off_place_tail(d, x, repo)}"
             for x in crs

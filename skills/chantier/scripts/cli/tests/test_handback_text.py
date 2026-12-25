@@ -23,6 +23,7 @@ from test_gate_carry import commit, git_at
 
 from chantier.commands import delivery, driver_checks, handback_text
 from chantier.commands.crs import work
+from chantier.commands.tree import Tree
 from chantier.core.batch import read_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, CrEntry, GateWaiver
@@ -109,8 +110,8 @@ WAIVER = GateWaiver(order="O-1", scope="cr", note="the user said so", follow_up=
 def test_no_gate_and_a_waiver_leave_the_text_refusals(
     no_gate: str | None, waiver: GateWaiver | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(driver_checks, "git", lambda *_, **__: "a" * 40)
-    monkeypatch.setattr(driver_checks, "dirty_files", lambda _: [])
+    tree = Tree(Path(), "a" * 40, "", "a" * 40)
+    monkeypatch.setattr(driver_checks, "tree_of", lambda *_: tree)
     monkeypatch.setattr(driver_checks, "cr_events", lambda *_: [])  # no long gate passed
     monkeypatch.setattr(driver_checks, "last_verdict", lambda *_: "VERIFIED")
     monkeypatch.setattr(handback_text, "body_text", lambda *_: GAP)

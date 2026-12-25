@@ -6,6 +6,7 @@ from pathlib import Path
 
 from chantier.commands.carry import head_base
 from chantier.commands.crs import short_head
+from chantier.core import places
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
 from chantier.core.records import BatchRecord, CrEntry
@@ -21,6 +22,7 @@ def refuse_merge_commit(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: 
     name = f"{remote}/{base.branch}" if base else f"{remote}/{repo.config['default_branch']}"
     lower = base.sha if base else name
     short = short_head(head)
+    shown = places.worktree_of(c) if places.away(c) else wt  # where its Driver rebases
     try:
         merges = git("rev-list", "--merges", f"{lower}..{head}", cwd=wt).split()
     except ChantierError as e:
@@ -35,6 +37,6 @@ def refuse_merge_commit(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: 
             f"{c.id}: {short} holds a merge commit ({short_head(merges[0])}) above {name}: "
             "chantier's PRs hold none; rebase onto "
             f"{base.branch if base else repo.config['default_branch']} "
-            f"(git -C {wt} rebase {name}), push with --force-with-lease, and ship again",
+            f"(git -C {shown} rebase {name}), push with --force-with-lease, and ship again",
             EXIT_PRECONDITION,
         )

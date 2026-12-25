@@ -277,6 +277,9 @@ def main(argv: list[str] | None = None) -> int:
     argv = normalize(sys.argv[1:] if argv is None else argv)
     args = parser.parse_args(argv)
     _one_spelling_of_a_cr(args)
+    from chantier.core import observation  # noqa: PLC0415 - pydantic, not at start-up
+
+    observation.receive(getattr(args, "cr", None))
     repo.PROJECT = args.project
     repo.COMMAND = " ".join(
         filter(
@@ -296,6 +299,10 @@ def main(argv: list[str] | None = None) -> int:
         if sent is not None:  # a profile's server ran it
             return sent
         result: Any = args.fn(args)
+        if observation.environment():  # a Driver's machine gets the CR's files with the answer
+            from chantier.commands.holder import answer  # noqa: PLC0415 - not at start-up
+
+            answer(args)
     except ChantierError as e:
         print(f"error: {e}", file=sys.stderr)
         return e.code

@@ -27,6 +27,7 @@ def _marks(s: argparse.ArgumentParser) -> None:
         help="add: the folder is a release CR, which waits by default for every CR of the batch "
         "that has not ended, its fixes aside",
     )
+    s.add_argument("--environment", help=argparse.SUPPRESS)  # refused: `take` alone has it
 
 
 def register(sub: Subparsers) -> None:

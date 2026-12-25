@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 from typing import NamedTuple
 
@@ -123,3 +124,11 @@ def refuse_declared_surface(repo: Repo) -> None:
         f"there; {_way_out(repo, surface, 'open')}",
         EXIT_PRECONDITION,
     )
+
+
+def warn_surface(repo: Repo, role: str, unit: str | None) -> None:
+    """`brief`'s warning, on stderr only: the parent copies stdout as the agent's prompt."""
+    said = f'"{unit}"' if unit and " " in unit else unit
+    command = " ".join(filter(None, ("brief", role, said)))
+    if warned := surface_warning(repo, command):
+        print(f"warning: {warned}", file=sys.stderr)

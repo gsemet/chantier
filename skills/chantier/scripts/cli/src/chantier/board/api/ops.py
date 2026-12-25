@@ -31,7 +31,7 @@ from chantier.board.api.result import fail as fail  # noqa: PLC0414
 from chantier.board.context import Context
 from chantier.board.projects import Project
 from chantier.board.reply import Reply
-from chantier.core import clock, newer_data
+from chantier.core import clock, environments, newer_data
 from chantier.core.errors import ChantierError
 from chantier.core.files import inside, rel_in
 from chantier.playbook import edit
@@ -244,6 +244,18 @@ def _griller_end(ctx: Context, project: Project, a: Any) -> Result:
     return Result(200, {"ended": True, "now": clock.now()})
 
 
+def _environment(ctx: Context, project: Project, a: Any) -> Result:
+    if a.remove:
+        return Result(200, {"removed": environments.remove(project.repo, a.name)})
+    if why := environments.name_reason(a.name):
+        return fail(400, f"environment {a.name!r}: {why}")
+    if not a.clone or not a.worktrees:
+        return fail(400, "an environment names its clone and its worktrees folder")
+    told = a.model_dump(exclude={"project", "remove"})
+    environments.register(project.repo, environments.Environment(**told))
+    return Result(200, {"registered": a.name})
+
+
 def _cli_run(ctx: Context, a: Any) -> Result:
     from chantier.board import cli_run  # noqa: PLC0415 - it imports this module
 
@@ -277,6 +289,7 @@ HANDLERS: dict[str, Handler] = {
     "history.get": _history,
     "batch.times": _on_project(_batch_times),
     "seats.register": _seat,
+    "environments.register": _on_project(_environment),
     "journal.get": _on_project(_journal),
     "config.get": _on_project(_config),
     "config.put": _writes(*config_api.WRITE),

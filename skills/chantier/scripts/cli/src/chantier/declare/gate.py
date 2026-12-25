@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+
 from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command, add_lease
 
 
@@ -37,3 +39,5 @@ def register(sub: Subparsers) -> None:
         help="the steering session's: put this CR's waiting long gate at the head of the queue",
     )
     add_lease(s)
+    # a logged-in machine's own two calls around the run it does itself (`clients/steps.py`)
+    s.add_argument("--step", choices=("begin", "end"), help=argparse.SUPPRESS)

@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from chantier.commands.chain_check import OffChain, off_chain
 from chantier.commands.crs import carried_pass, carry_at, cr_events, last_verdict
+from chantier.core import places
 from chantier.core.driver_steps import (
     DRIVER_STEPS,
     HANDED_BACK,
@@ -49,6 +50,8 @@ def read_facts(repo: Repo, c: CrEntry, d: BatchRecord | None = None) -> Facts:
     check read early; no fetch and no network."""
     remote, gates = str(repo.config["remote"]), tuple(load_long_gate(repo).commands)
     wt, none = c.worktree, Facts("", False, "", remote, gates)
+    if places.away(c):
+        return _told_facts(repo, c, d, none)
     try:  # git refuses a folder that is not there: no worktree yet
         head = git("rev-parse", "HEAD", cwd=wt, check=False) if wt else ""
     except ChantierError:
@@ -60,6 +63,15 @@ def read_facts(repo: Repo, c: CrEntry, d: BatchRecord | None = None) -> Facts:
     pushed = git("rev-parse", "--verify", "--quiet", ref, cwd=wt, check=False) if c.branch else ""
     off = off_chain(repo, d, c) if d is not None else None
     return Facts(head, dirty, pushed, remote, gates, off)
+
+
+def _told_facts(repo: Repo, c: CrEntry, d: BatchRecord | None, none: Facts) -> Facts:
+    """`read_facts` of a CR held elsewhere: what its machine said, `none` when it said nothing."""
+    seen = places.seen(c)
+    if seen is None:
+        return none
+    off = off_chain(repo, d, c) if d is not None else None
+    return none._replace(head=seen.head, dirty=bool(seen.changed), pushed=seen.pushed, off=off)
 
 
 def to_whom(d: BatchRecord) -> str:
@@ -150,7 +162,7 @@ def fields(d: BatchRecord, c: CrEntry, f: Facts) -> dict[str, str]:
         "n": str(c.lease.n) if c.lease else "<n>",
         "h": f.head[:7],
         "pr": c.pr or "<pr link>",
-        "worktree": c.worktree,
+        "worktree": places.worktree_of(c),
         "gate": f.gates[0] if len(f.gates) == 1 else "<name>",
         "named": f" (named: {', '.join(f.gates)})" if several else "",
         "remote": f.remote,
@@ -179,6 +191,8 @@ def cr_step(
         return now_next(repo, d, c, waits(d, c))[1]
     if c.kind == "release":
         return now_next(repo, d, c, waits(d, c))[0]
+    if places.unknown(c):
+        return places.not_seen(c)
     return driver_step(d, c, events, f or read_facts(repo, c, d))
 
 

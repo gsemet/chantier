@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from chantier.commands import place
 from chantier.commands.carry import Base, carried_across, carry_reason, head_base
 from chantier.commands.crs import (
     Across,
     across_of,
     carry_at,
     cr_events,
-    cr_worktree,
     judged_gate,
     judged_verdict,
     last_verdict,
@@ -73,9 +73,9 @@ def _carried_lines(
     gate's box, and the verdict's `carried from <sha7> (clean rebase onto <base>)`; else an empty
     string. Read only."""
     head = c.head
-    if not head or not (c.worktree and Path(c.worktree).is_dir()):
+    wt = place.holding(repo, c, head) if head else None
+    if head is None or wt is None:
         return "", ""
-    wt = cr_worktree(c)
     mine = head_base(repo, d, c, wt, head)
     base = mine.branch if mine else stack_base(d, c, repo)
     gate = verdict = ""

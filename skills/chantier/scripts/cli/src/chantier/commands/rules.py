@@ -164,7 +164,13 @@ def rules(args: argparse.Namespace) -> list[str]:
     """The project's rules: its instruction file and the local Markdown files it links, two
     levels deep. Every role reads them before its own card; they rank above it."""
     repo = Repo.find()
-    found, outer = project_instructions(repo), surface_instructions(repo)
+    return rules_of(repo, surface_instructions(repo))
+
+
+def rules_of(repo: Repo, outer: Path | None) -> list[str]:
+    """`rules` for `repo`, `outer` the surface's instructions file (none in-project; on a
+    Driver's machine, the copy the CR's files hold)."""
+    found = project_instructions(repo)
     if not found and not outer:
         raise ChantierError(f"no {', '.join(INSTRUCTIONS)} in {repo.session_root}: ask your parent")
 
@@ -178,12 +184,13 @@ def rules(args: argparse.Namespace) -> list[str]:
             for p in seen
         ]
 
-    if not repo.external:
+    if not repo.external and not outer:
         return [*listed(found, repo.root), *config_warnings(repo)]
+    beside = repo.surface_root if repo.external else (outer or repo.root).parent
     return [
         "project:",
         *listed(found, repo.root),
         "surface:",
-        *listed(outer, repo.surface_root),
+        *listed(outer, beside),
         *config_warnings(repo),
     ]

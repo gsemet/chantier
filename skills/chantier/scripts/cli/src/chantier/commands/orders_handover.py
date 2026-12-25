@@ -36,6 +36,15 @@ def _refuse(word: str, cr_id: str, text: str) -> ChantierError:
     return ChantierError(f"order {word}: {cr_id} {text}", EXIT_PRECONDITION)
 
 
+def _no_worktree_here(c: CrEntry) -> str:
+    """Why the user cannot work in the CR's worktree on this machine; empty when they can."""
+    if c.environment:
+        return f"is with a Driver on {c.environment}: a CR held elsewhere is not handed over"
+    if not c.worktree or not Path(c.worktree).is_dir():
+        return "has no worktree yet: nothing to take over yet"
+    return ""
+
+
 def _check_takeable(c: CrEntry) -> None:
     """The refusals of `order handover`, each naming the way out; nothing written."""
     h = c.handover
@@ -54,8 +63,8 @@ def _check_takeable(c: CrEntry) -> None:
         why = f'is ready: take it back first (`take {c.id} --note "..."`)'
     elif c.status not in ("working", "blocked"):
         why = f"is {c.status}: nothing to take over"
-    elif not c.worktree or not Path(c.worktree).is_dir():
-        why = "has no worktree yet: nothing to take over yet"
+    else:
+        why = _no_worktree_here(c)
     if why:
         raise _refuse("handover", c.id, why)
 

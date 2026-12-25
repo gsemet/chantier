@@ -10,7 +10,7 @@ import json
 import os
 import sys
 import tempfile
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,9 @@ class Profile:
     served: str
     version: str
     saved: str
+    environment: str = ""  # the name this machine logged in under, or none
+    clone: str = ""  # with a name: this machine's clone of the project
+    worktrees: str = ""  # with a name: the folder of that clone's worktrees
 
 
 @dataclass
@@ -65,8 +68,11 @@ def _bad(where: Path, reason: str) -> ChantierError:
 
 
 def _profile(where: Path, name: str, raw: Any) -> Profile:
+    if not isinstance(raw, dict):
+        raise _bad(where, f"profile {name} is malformed")
+    known = {f.name for f in fields(Profile)}  # a newer chantier's keys are dropped
     try:
-        found = Profile(**raw)
+        found = Profile(**{k: v for k, v in raw.items() if k in known})
         shaped = (
             isinstance(found.url, str)
             and isinstance(found.key, str)
@@ -74,6 +80,9 @@ def _profile(where: Path, name: str, raw: Any) -> Profile:
             and isinstance(found.projects, list)
             and all(isinstance(p, str) for p in found.projects)
             and (found.origin is None or isinstance(found.origin, str))
+            and isinstance(found.environment, str)
+            and isinstance(found.clone, str)
+            and isinstance(found.worktrees, str)
         )
     except TypeError as e:
         raise _bad(where, f"profile {name}: {e}") from e
@@ -101,6 +110,13 @@ def load() -> Profiles:
     return Profiles(default, items)
 
 
+def _stored(profile: Profile) -> dict[str, Any]:
+    """The profile as the file holds it: no empty name or clone, so an older chantier still reads
+    a profile with no environment."""
+    own = ("environment", "clone", "worktrees")
+    return {k: v for k, v in asdict(profile).items() if v != "" or k not in own}
+
+
 def save(profiles: Profiles) -> None:
     """Write the file atomically (a temporary file in the folder, then `os.replace`), mode 0600
     on POSIX; the folder is made when it is not there."""
@@ -108,7 +124,7 @@ def save(profiles: Profiles) -> None:
     where.parent.mkdir(parents=True, exist_ok=True)
     body = {
         "default": profiles.default,
-        "profiles": {n: asdict(p) for n, p in sorted(profiles.items.items())},
+        "profiles": {n: _stored(p) for n, p in sorted(profiles.items.items())},
     }
     fd, name = tempfile.mkstemp(dir=where.parent, prefix=".profiles-", suffix=".tmp")
     try:

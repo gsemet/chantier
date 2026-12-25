@@ -6,11 +6,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import NamedTuple
 
+from chantier.commands import place
 from chantier.commands.crs import short_head
 from chantier.commands.facts import _place_base
 from chantier.commands.forge_base import is_stacked
 from chantier.commands.stack_rows import branch_ref
 from chantier.core import handover as handed
+from chantier.core import places
 from chantier.core.batch import read_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git, is_ancestor, run
@@ -109,15 +111,12 @@ def off_chain(repo: Repo, d: BatchRecord, c: CrEntry) -> OffChain | None:
     from the clone; any other failing read (no worktree, `HEAD` unreadable, git failing, the
     journal unreadable) gives None and never fails the caller. Fetches, records and renews
     nothing; no forge."""
-    if d.mode != "stack" or c.status != "working" or not c.worktree:
+    if d.mode != "stack" or c.status != "working":
         return None
-    wt = Path(c.worktree)
     try:
-        if not wt.is_dir():
+        if (at := place.at_head(repo, c)) is None:
             return None
-        head = git("rev-parse", "--verify", "--quiet", "HEAD", cwd=wt, check=False)
-        if not head:
-            return None
+        wt, head = at
         off = off_chain_case(repo, d, c, wt, head)
         if off is not None and off.case == "unreadable":
             present = run("cat-file", "-e", f"{off.rec}^{{commit}}", cwd=wt)[0] == 0
@@ -146,9 +145,18 @@ def off_chain_words(off: OffChain) -> str:
     return f"off chain: {said} (help retake-stack)"
 
 
+def _has_below(repo: Repo, d: BatchRecord, c: CrEntry) -> bool:
+    try:
+        return _below_head(d, c, repo, landed_of(repo, d)) is not None
+    except (ChantierError, OSError, ValueError):
+        return False
+
+
 def off_chain_lines(repo: Repo, d: BatchRecord, c: CrEntry) -> list[str]:
     """The `off chain:` line of a CR whose worktree's head is not on the chain, else none: what
     `gate`, `push`, `round`, `note` and `phase` print. Never fails."""
+    if d.mode == "stack" and c.status == "working" and places.unknown(c):
+        return [f"off chain: {places.not_seen(c)}"] if _has_below(repo, d, c) else []
     off = off_chain(repo, d, c)
     return [] if off is None else [off_chain_words(off)]
 
