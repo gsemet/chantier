@@ -4,14 +4,22 @@ from __future__ import annotations
 
 import argparse
 
-from chantier.commands.registry import BATCH_EPOCH, Subparsers, add_command, add_offered, add_pass
+from chantier.commands.registry import (
+    BATCH_EPOCH,
+    Subparsers,
+    add_command,
+    add_hold,
+    add_offered,
+    add_pass,
+)
 
 HELP = (
     "write one role's start brief (its card, the floor, its unit's facts, its host rows (a "
     "worker's whole, the other roles' by name)) in the git folder and print the short prompt "
     "that points at it, then a `=== start` block (agent, model, escalation, effort, read from "
     "the configuration now); for the retro critic it reads the points file --points names; it "
-    "records nothing and renews no lease; a role that lists brief_options in roles.yaml needs "
+    "records nothing, except a worker's step, note and lease when the Driver passes --lease; a "
+    "role that lists brief_options in roles.yaml needs "
     "them all (--kind, --crs, --commit, --record-cr) and gets them in its facts, the others "
     "refuse them; it saves, in the CR's work/scratch/, the diff an "
     "inspector reviews and the description a verifier's description pass checks"
@@ -59,7 +67,14 @@ def register(sub: Subparsers) -> None:
     s.add_argument(
         "--lease",
         type=int,
-        help="a Driver's lease number on its unit (checked, never renewed or taken)",
+        help="a Driver's lease number on its unit: its own brief checks it, never renews or takes "
+        "it; a worker's brief records the worker's step and renews it",
+    )
+    add_hold(s)
+    s.add_argument(
+        "--note",
+        help="for a worker, with --lease: first record this note, as `note` does, and print the "
+        "context: line",
     )
     s.add_argument(
         "--cards",

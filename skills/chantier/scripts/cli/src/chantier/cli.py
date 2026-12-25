@@ -64,6 +64,7 @@ FULL_OUTPUT = {
     "init",  # in a surface: each path, what differs and what is still missing
     "take",
     "round",
+    "brief",  # the prompt, and below it the start block and a worker's step lines
     "issues",  # one line per issue, and the `gh` commands to run
     "seat",  # the arrivals no watcher told, listed once
     "wait",

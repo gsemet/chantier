@@ -1,11 +1,14 @@
-"""The parts of a role's start brief that are not its facts: its card and the floor, and its host
-rows; and the refusal `brief` and its helpers share."""
+"""The parts of a role's start brief beside its facts: its card and the floor, its host rows, the
+refusal `brief` and its helpers share, and the checks of a Driver's unit."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from chantier.core import leases
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.records import BatchRecord, read_events
+from chantier.core.repo import Repo
 from chantier.host_rows import HostRow, load_rows, row_lines
 from chantier.plugin_files import skill_dir
 from chantier.roles_data import Role
@@ -58,3 +61,17 @@ def _row_text(rows: list[HostRow]) -> list[str]:
             out.append("")
         out += row_lines(r)
     return out
+
+
+def check_lease(d: BatchRecord, unit: str, lease: int) -> None:
+    held = leases.lease_of(d, unit)
+    if held is None or held.n != lease or held.ended:
+        raise refuse(f"lease {lease} is not {unit}'s live lease")
+
+
+def take_note(repo: Repo, batch: str, cr: str | None, lease: int) -> str:
+    """The note of the `take` that started the unit's lease (`cr` None: the stack's)."""
+    for e in reversed(read_events(repo.store, repo.batch_dir(batch))):
+        if e.kind == "take" and e.cr == cr and e.lease == lease:
+            return str(e.note or "")
+    return ""

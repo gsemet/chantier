@@ -46,7 +46,7 @@ PATH_RULES = [
     ("cr-path", "No `writes:` line"),
     ("cr-path", "committed as <sha>"),
     ("commits", "never a rewrite for a message alone"),
-    ("cr-path", "`phase <cr> verifier matrix probe --hold --lease <n>`"),
+    ("cr-path", "`brief verifier <cr> --pass matrix --lease <n> --hold`"),
     ("cr-path", "a `chain base:` it prints replaces"),
     ("cr-path", "`gate <cr> <name> --lease <n>`"),
     ("cr-path", "`before first push at <sha7>: <command>: pass`"),

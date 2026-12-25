@@ -165,7 +165,8 @@ host offers (`--offered <provider>/<model>`) and its own provider (`--provider`)
 it offers the model; an entry written without a provider matches any, and a `.` and a `-` in a
 version are the same. With none of the list offered, the start stops and says which models it
 tried; `model: inherit` there runs the parent's model. On Claude Code and Copilot every entry counts
-as available, and a refused start moves along the list.
+as available, and a refused start moves along the list. A Driver's brief carries these values for
+its workers: on T3 Code its `workers:` line holds the `--provider` and `--offered` options to copy.
 
 The agent's parent moves along the list only when the host does not offer the model, or when the
 exact text of a refusal or of the host failure says the model or its provider is unavailable, that

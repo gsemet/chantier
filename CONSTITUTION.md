@@ -575,8 +575,11 @@ the Researcher passes `--offered` limited to one entry of the study reviewer's l
 user names that entry asking it for a study's review, the naming being the yes for that model and
 that review; it reads the record, the configuration, the planning folder and, for the Retro critic, the
 points file `--points` names (in the planning folder or the working folder, or at its absolute
-path), and records nothing and runs no git write, but for the `newest@1` line below and the copies
-it saves in a CR's
+path), and records nothing and runs no git write. It records a worker's step, note and lease only
+when the Driver passes `--lease <n>` (a role a Driver starts whose name is a step: the lease
+claimed and renewed, `--note`, the step unless the CR is already at it, and `--hold`, as `phase`
+records them, once the brief is written). Its other writes are the `newest@1` line below and the
+copies it saves in a CR's
 `work/scratch/` (never published): at `brief inspector`, the diff under review
 (`inspector-diff-<n>.patch`, untracked files included), and at `brief verifier --pass description`,
 the checked description (`pr-body.checked-<n>.md`), which `ship` and `handback` compare with

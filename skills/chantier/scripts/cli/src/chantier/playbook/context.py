@@ -45,7 +45,9 @@ DRIVER_ROLES = (
     "pruning-driver",
 )
 CLAUDE_RANGE = (100_000, 1_000_000)  # the host's documented autoCompactWindow range
-MEASURED_BY = "measured by: round, note, phase --note, phase release, lease O-k renew, stack"
+MEASURED_BY = (
+    "measured by: round, note, phase --note, brief --note, phase release, lease O-k renew, stack"
+)
 APPLIES = "applies from each Driver's next take"
 COMPACTION = (
     "compaction: Claude Code: the Driver agent files (autoCompactWindow); "

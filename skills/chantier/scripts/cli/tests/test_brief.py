@@ -326,7 +326,7 @@ def test_the_refusals_name_the_word_that_is_wrong(
         (("cr-driver", "CR-102", "--lease", "1"), "is a release CR: its Driver is the release"),
         (("cr-driver", "CR-9", "--lease", "1"), "CR-9"),
         (("qa-driver", "O-7", "--lease", "1"), "O-7 is not an open QA order"),
-        (("coder", "CR-101", "--lease", "1"), "--lease is for a Driver's unit only"),
+        (("retro-critic", "--lease", "1"), "--lease is for a Driver's unit or a worker it starts"),
         (("coder", "CR-101", "--epoch", "1"), "--epoch is for foreman and chief-of-staff only"),
         (("spec-writer", bad), "is not a CR folder"),
         (

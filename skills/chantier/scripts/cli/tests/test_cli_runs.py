@@ -69,7 +69,8 @@ def _worker_briefs(chantier: Chantier, out: list[str], repo: Path) -> None:
     points at the brief file."""
     batch = next(ln for ln in out if ln.startswith("cli: ")).rsplit("--batch ", 1)[1]
     roles = "coder, conflict-resolver, debugger, inspector, investigator, verifier"
-    assert f"workers: $CHANTIER brief <role> CR-101 --batch {batch} (roles: {roles})" in out
+    line = f"workers: $CHANTIER brief <role> CR-101 --batch {batch} --lease 1 --hold"
+    assert f"{line} (roles: {roles})" in out
     code, short, err = chantier("brief", "verifier", "CR-101", "--batch", batch)
     assert code == 0, err
     assert short[0] == (

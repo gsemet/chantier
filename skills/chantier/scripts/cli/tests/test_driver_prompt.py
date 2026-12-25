@@ -300,7 +300,9 @@ def test_a_round_prints_the_workers_line_and_the_template_line_holds_no_parenthe
     _, out, _ = chantier("round", "CR-101", "--note", "round 1")
     workers = [ln for ln in out if ln.startswith("workers: ")]
     assert len(workers) == 1
-    assert workers[0].startswith(f"workers: $CHANTIER brief <role> CR-101 --batch {batch} (")
+    assert workers[0].startswith(
+        f"workers: $CHANTIER brief <role> CR-101 --batch {batch} --lease 1 --hold ("
+    )
     assert any(ln.startswith("scratch: ") and ln.endswith("/work/scratch") for ln in out)
     _worker_writes_line_and_scratch(chantier, batch)
     template = (SKILL / "references" / "concepts.md").read_text(encoding="utf-8")
