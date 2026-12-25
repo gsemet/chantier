@@ -174,15 +174,20 @@ def next_to_start(d: BatchRecord, events: list[EventRecord]) -> str | None:
 _PHASE_WORDS = {"conflict-resolver": "conflict resolver", "pr": "PR", "ci": "CI"}
 
 
+def _not_a_drivers(c: CrEntry) -> str | None:
+    """A blocked CR no Driver takes back now: a recorded study first, then one the user has."""
+    if no_pr.is_study(c):  # recorded by an earlier version: no Driver takes it back
+        return "waits for the user"
+    return "the user works on it" if c.handover is not None else None
+
+
 def _blocked_text(c: CrEntry) -> str | None:
     """A blocked CR's phase: parked (what it waits for), held by the user, to take back (waits
     for the Foreman), waiting for the user, or None when a thing already on its way is awaited."""
     if c.status == "queued":
         return f"held (order {c.held})" if is_held(c) else None
-    if no_pr.is_study(c):  # recorded by an earlier version: no Driver takes it back
-        return "waits for the user"
-    if c.handover is not None:
-        return "the user works on it"
+    if said := _not_a_drivers(c):
+        return said
     if parked_reason(c):
         mine = open_counted(c)
         return (
