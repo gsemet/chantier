@@ -16,14 +16,13 @@ from chantier.commands.crs import (
     carry_at,
     conflict_cut,
     cr_events,
-    cr_worktree,
-    dirty_files,
     judged_gate,
     judged_verdict,
     last_verdict,
     short_head,
 )
 from chantier.commands.handback_text import text_missing
+from chantier.commands.tree import read_folder, tree_of
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
@@ -217,7 +216,7 @@ def _carry_why(repo: Repo, b: Batch, c: CrEntry, j: Judged | None, what: str) ->
     head, "") when it carries."""
     if j is None:
         return "", ""
-    wt = cr_worktree(c)
+    wt = read_folder(repo, c)
     why = carry_reason(wt, j, str(c.head), head_base(repo, b.record, c, wt, str(c.head)), what)
     return (j.head, why) if why else (j.origin, "")
 
@@ -247,7 +246,7 @@ def _gate_missing(
         else ("", "")
     )
     if not why:
-        return "", g, carried_across(repo, b.record, c, cr_worktree(c), g, head)
+        return "", g, carried_across(repo, b.record, c, read_folder(repo, c), g, head)
     clause = f"(the pass at {short_head(g)} does not carry: {why}) (gate"
     return text.replace("(gate", clause, 1), "", Across()
 
@@ -333,9 +332,8 @@ def handback_refusals(
     at its head. `said` is the hand-back's text, its `--no-gate` reason and `prepared`."""
     note, no_gate, prepared = said
     events, head = cr_events(repo, b.id, c.id), c.head
-    wt = cr_worktree(c)
+    _, now_head, dirty, pushed = tree_of(repo, c)
     missing = []
-    now_head = git("rev-parse", "HEAD", cwd=wt)
     if not same_head(head, now_head):  # alone: the gate and verdict are for another head
         raise ChantierError(
             f"refused: the worktree's head {now_head[:7]} is not the head ship recorded "
@@ -343,13 +341,12 @@ def handback_refusals(
             "a verdict VERIFIED at the new head",
             EXIT_PRECONDITION,
         )
-    if dirty_files(wt):
+    if dirty:
         missing.append(
             "refused: the worktree has uncommitted changes or untracked "
             "files: commit them, push, then `ship` again"
         )
     remote = f"{repo.config['remote']}/{c.branch}"
-    pushed = git("rev-parse", "--verify", "--quiet", remote, cwd=wt, check=False)
     if not same_head(head, pushed):
         missing.append(
             f"refused: {remote} is "

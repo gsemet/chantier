@@ -14,6 +14,7 @@ from batch_helpers import changes
 from test_leases import Led, leased  # noqa: F401 - the fixture
 
 from chantier.commands import driver_checks, handback_text, next_lines, orders
+from chantier.commands.tree import Tree
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION
 from chantier.core.records import (
     AskRecord,
@@ -311,11 +312,9 @@ def test_the_handback_step_is_one_the_handbacks_checks_accept(
     d = batch([BASE])
     c, f = d.crs[0], FACTS._replace(gates=() if no_gate else FACTS.gates)
     assert driver_step(d, c, events, f).startswith("`handback CR-1 ready")
-    heads = {"HEAD": f.head, f"{f.remote}/{c.branch}": f.pushed}
+    tree = Tree(Path(WT), str(f.head), " M x" if f.dirty else "", str(f.pushed))
     monkeypatch.setattr(driver_checks, "cr_events", lambda *_: events)
-    monkeypatch.setattr(driver_checks, "cr_worktree", lambda _: WT)
-    monkeypatch.setattr(driver_checks, "dirty_files", lambda _: f.dirty)
-    monkeypatch.setattr(driver_checks, "git", lambda *a, **_: heads[a[-1]])
+    monkeypatch.setattr(driver_checks, "tree_of", lambda *_: tree)
     monkeypatch.setattr(handback_text, "body_text", lambda *_: "")
     repo = SimpleNamespace(config={"remote": f.remote})
     b = SimpleNamespace(id=d.id, record=d)

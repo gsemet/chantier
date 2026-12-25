@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import subprocess
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,13 +15,21 @@ from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, dirty_files, short_head, work
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.gate_lock import LongGateLock
-from chantier.commands.gate_run import run_write, stop_asked, stop_gate
-from chantier.core import handover, leases
+from chantier.commands.gate_run import (
+    log_tail,
+    result_lines,
+    run_write,
+    spawn,
+    stop_asked,
+    stop_gate,
+    verdict_text,
+)
+from chantier.core import handover, leases, places
 from chantier.core.batch import check_epoch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.no_pr import refuse_study
-from chantier.core.records import RunRecord
+from chantier.core.records import BatchRecord, CrEntry, RunRecord
 from chantier.core.repo import Repo
 from chantier.gate_queue import move_first
 from chantier.gate_slots import Slot, running_crs, slot_of
@@ -71,7 +77,7 @@ def _gate_first(args: argparse.Namespace, repo: Repo, batch: str) -> tuple[list[
     return [f"moved the long gate of {args.cr} to the head of the queue ({where})"], 0
 
 
-def _long_gate(repo: Repo) -> LongGate:
+def long_gate_config(repo: Repo) -> LongGate:
     """The long gate's configuration from the layers (`chantier.yaml`), read at each run: an
     invalid key stops the run with its line."""
     found = load_long_gate(repo)
@@ -81,7 +87,7 @@ def _long_gate(repo: Repo) -> LongGate:
 
 
 @dataclass
-class _Gate:
+class GateRun:
     """One run of the long gate: where it runs, what it binds to, where it logs."""
 
     repo: Repo
@@ -108,24 +114,8 @@ class _Gate:
         )
 
 
-def _spawn(cmd: str, name: str, g: _Gate) -> subprocess.Popen[bytes]:
-    """Start one command in its own process group, its output in the log. The log is closed
-    while the gate runs: a `cancel` must be able to move the CR's folder on Windows."""
-    with open(g.log, "a", encoding="utf-8") as f:
-        f.write(f"$ {cmd}  [{name}]\n")
-        f.flush()
-        group: dict[str, Any]
-        if sys.platform == "win32":
-            group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-        else:
-            group = {"start_new_session": True}
-        return subprocess.Popen(
-            cmd, shell=True, cwd=g.wt, stdout=f, stderr=subprocess.STDOUT, **group
-        )
-
-
 def _run_commands(
-    g: _Gate, cmds: list[str], lock: LongGateLock
+    g: GateRun, cmds: list[str], lock: LongGateLock
 ) -> tuple[list[tuple[str, int]], tuple[str, str]]:
     """Run the commands in order until one fails or a stop is asked: what ran, and the command
     and name that were running when a `--stop` came (empty if none)."""
@@ -135,7 +125,7 @@ def _run_commands(
         if stop_asked(s):  # stopped between two commands: none starts
             # the record names the previous command (the one that last ran), or the first
             return ran, (ran[-1][0], g.names[i - 1]) if ran else (cmd, g.names[i])
-        p = _spawn(cmd, g.names[i], g)
+        p = spawn(cmd, g.names[i], g.log, g.wt)
         lock.holding(f"{g.cr} pid {os.getpid()} pg{p.pid}")
         run_write(s, g.record(command=cmd, name=g.names[i], pg=p.pid))
         if stop_asked(s):  # asked before the stopper could see this group: stop it here
@@ -150,7 +140,7 @@ def _run_commands(
 
 
 def _finish_stopped(
-    g: _Gate, ran: list[tuple[str, int]], stopped: tuple[str, str]
+    g: GateRun, ran: list[tuple[str, int]], stopped: tuple[str, str]
 ) -> tuple[list[str], int]:
     g.note(f"result: stopped at {g.start}: no pass\n")
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
@@ -181,21 +171,7 @@ def _finish_stopped(
     ], EXIT_EXTERNAL
 
 
-def _verdict_text(g: _Gate, ran: list[tuple[str, int]], end: str) -> str:
-    failed = ran[-1][1]
-    moved = end != g.start
-    if failed:
-        result = f"FAIL {ran[-1][0]} (exit {failed}) at {short_head(g.start)}"
-    elif moved:
-        result = f"head moved during the run, from {g.start} to {end}: no pass at either head"
-    else:
-        result = f"pass at {g.start}"
-    if moved and failed:
-        result += f"; head moved from {g.start} to {end}"
-    return result
-
-
-def _log_results(g: _Gate, ran: list[tuple[str, int]], end: str) -> None:
+def log_results(g: GateRun, ran: list[tuple[str, int]], end: str) -> None:
     moved = end != g.start
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
         for (cmd, rc), name in zip(ran, g.names, strict=False):
@@ -223,30 +199,14 @@ def _log_results(g: _Gate, ran: list[tuple[str, int]], end: str) -> None:
             )
 
 
-def _finish(g: _Gate, ran: list[tuple[str, int]]) -> tuple[list[str], int]:
+def _finish(g: GateRun, ran: list[tuple[str, int]]) -> tuple[list[str], int]:
     end = git("rev-parse", "HEAD", cwd=g.wt)
-    moved = end != g.start  # a gate command committed: the run is no pass at either head
-    failed = ran[-1][1]
-    g.note(f"result: {_verdict_text(g, ran, end)}\n")  # the log's last line
-    _log_results(g, ran, end)
-    lines = [
-        f"{'pass' if rc == 0 and not moved else 'FAIL'} {cmd}"
-        f"{'' if rc == 0 else f' (exit {rc})'} at {short_head(g.start)}"
-        for cmd, rc in ran
-    ]
-    if moved:
-        lines.append(
-            f"head moved during the gate, from {short_head(g.start)} to {short_head(end)}: "
-            "no pass at either head"
-        )
+    g.note(f"result: {verdict_text(ran, g.start, end)}\n")  # the log's last line
+    log_results(g, ran, end)
+    lines = result_lines(ran, g.start, end)
     lines += off_chain_now(g.repo, g.batch, g.cr)  # the stack may have moved during the run
-    if failed or moved:
-        # gates write in the console's code page: never fail on their bytes
-        try:
-            tail = g.log.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]
-        except FileNotFoundError:
-            tail = []
-        return [*lines, f"log {g.log}", *tail], EXIT_EXTERNAL
+    if ran[-1][1] or end != g.start:
+        return [*lines, *log_tail(g.log)], EXIT_EXTERNAL
     return [*lines, f"log {g.log}"], 0
 
 
@@ -256,7 +216,7 @@ NAMED_FORM = (
 )
 
 
-def _names(args: argparse.Namespace) -> list[str]:
+def gate_names(args: argparse.Namespace) -> list[str]:
     names = [x.strip() for x in args.name]
     if args.stop and names:
         raise ChantierError(f"gate {args.cr} --stop takes no name", EXIT_USAGE)
@@ -279,7 +239,7 @@ def _no_entry(cr: str, found: LongGate) -> ChantierError:
     )
 
 
-def _commands(args: argparse.Namespace, names: list[str], found: LongGate) -> list[str]:
+def gate_commands(args: argparse.Namespace, names: list[str], found: LongGate) -> list[str]:
     """The commands the names stand for, in order; a word that is no name is a usage refusal."""
     if not found.commands:
         raise _no_entry(args.cr, found)
@@ -293,13 +253,37 @@ def _commands(args: argparse.Namespace, names: list[str], found: LongGate) -> li
     return [found.commands[n] for n in names]
 
 
-def _record_step(repo: Repo, batch: str, cr: str, number: int | None, names: list[str]) -> None:
-    """The CR's phase `gate <names>`, when the caller's lease is the CR's own."""
+def record_step(  # noqa: PLR0913 - the CR, the caller's lease and what it starts
+    repo: Repo,
+    batch: str,
+    cr: str,
+    number: int | None,
+    names: list[str],
+    *,
+    hold: int | None = None,
+) -> None:
+    """The CR's phase `gate <names>`, when the caller's lease is the CR's own; `hold`: the lease
+    held for that many minutes."""
     if number is None:
         return
     with RenderedBatch(repo, batch, actor="driver") as b:
         claimed = leases.claim(b, cr, number, what=f"gate {cr}", required=False)
-        record_own_phase(b, cr, claimed, "gate", " ".join(names))
+        held = None if claimed is None else hold
+        record_own_phase(b, cr, claimed, "gate", " ".join(names), hold=held)
+
+
+def _refuse_away(args: argparse.Namespace, data: BatchRecord, c: CrEntry) -> None:
+    """A CR held elsewhere has its gate there: none runs or stops here."""
+    if not places.away(c):
+        return
+    places.refuse_machine(data, c.id, args.lease)
+    if args.stop:
+        raise ChantierError(
+            f"gate {c.id} --stop: its gate runs on {c.environment}, not stopped from here: end "
+            "the `gate` command you started there, by its id; it then records nothing",
+            EXIT_PRECONDITION,
+        )
+    raise ChantierError(f"gate {c.id}: held on {c.environment}: run it there", EXIT_PRECONDITION)
 
 
 def gate(args: argparse.Namespace) -> tuple[list[str], int]:
@@ -315,14 +299,15 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     refuse_study(c)
     if not args.stop:  # stopping the gate records no work
         handover.refuse(c)
-    wt = cr_worktree(c)
     if args.first:
         return _gate_first(args, repo, batch)
-    names = _names(args)
+    _refuse_away(args, data, c)
+    wt = cr_worktree(c)
+    names = gate_names(args)
     if args.stop:
         return _gate_stop(args, repo, batch, wt)
-    found = _long_gate(repo)  # a bad key, then no entry, then a word that is no name: refused
-    cmds = _commands(args, names, found)
+    found = long_gate_config(repo)  # a bad key, then no entry, then a word that is no name: refused
+    cmds = gate_commands(args, names, found)
     leases.renewed_in_session(repo, batch, c.id, args.lease, what=f"gate {c.id}", required=False)
     if dirty_files(wt):  # a gate binds to a commit: nothing runs, nothing is logged
         raise ChantierError(
@@ -337,9 +322,9 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     log = logdir / f"{stamped}.log"
     # the events of this invocation share the run id
     on = base_keys(head_base(repo, data, c, wt, start))  # read once, at the gate's start
-    g = _Gate(repo, args.cr, batch, wt, log, f"{stamped}-{os.getpid()}", start, on, names)
+    g = GateRun(repo, args.cr, batch, wt, log, f"{stamped}-{os.getpid()}", start, on, names)
     g.note(f"gate {c.id} branch {c.branch} head {start}\n")  # before any waiting note
-    _record_step(repo, batch, c.id, args.lease, names)  # no refusal is left: it starts or queues
+    record_step(repo, batch, c.id, args.lease, names)  # no refusal is left: it starts or queues
     with LongGateLock(repo, args.cr, log, found.parallel) as lock:
         lock.slot.stop.unlink(missing_ok=True)  # a stale ask is not this gate's
         for line in off_chain_now(repo, batch, c.id):  # said at once; the gate runs as asked

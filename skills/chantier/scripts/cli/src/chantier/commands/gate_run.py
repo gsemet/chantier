@@ -1,19 +1,80 @@
-"""The long gate's run file and its stop, shared by `gate --stop` and `order merged`."""
+"""The long gate's commands and words, its run file and its stop: shared by `gate`, `gate --stop`,
+`order merged` and a Driver's machine elsewhere (`clients/steps.py`)."""
 
 from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import time
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from chantier import procs
+from chantier.commands.crs import short_head
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import RunRecord
 from chantier.gate_slots import Holder, Slot, mtime
 from chantier.store import PlanStore
+
+
+def spawn(cmd: str, name: str, log: Path, wt: Path) -> subprocess.Popen[bytes]:
+    """Start one command in its own process group, its output in the log. The log is closed
+    while the gate runs: a `cancel` must be able to move the CR's folder on Windows."""
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ {cmd}  [{name}]\n")
+        f.flush()
+        group: dict[str, Any]
+        if sys.platform == "win32":
+            group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+        else:
+            group = {"start_new_session": True}
+        return subprocess.Popen(
+            cmd, shell=True, cwd=wt, stdout=f, stderr=subprocess.STDOUT, **group
+        )
+
+
+def verdict_text(ran: list[tuple[str, int]], start: str, end: str) -> str:
+    """The log's last line, after `result: `."""
+    failed = ran[-1][1]
+    moved = end != start
+    if failed:
+        result = f"FAIL {ran[-1][0]} (exit {failed}) at {short_head(start)}"
+    elif moved:
+        result = f"head moved during the run, from {start} to {end}: no pass at either head"
+    else:
+        result = f"pass at {start}"
+    if moved and failed:
+        result += f"; head moved from {start} to {end}"
+    return result
+
+
+def result_lines(ran: list[tuple[str, int]], start: str, end: str) -> list[str]:
+    """A line per command that ran, then the head's move when one moved it."""
+    moved = end != start
+    lines = [
+        f"{'pass' if rc == 0 and not moved else 'FAIL'} {cmd}"
+        f"{'' if rc == 0 else f' (exit {rc})'} at {short_head(start)}"
+        for cmd, rc in ran
+    ]
+    if moved:
+        lines.append(
+            f"head moved during the gate, from {short_head(start)} to {short_head(end)}: "
+            "no pass at either head"
+        )
+    return lines
+
+
+def log_tail(log: Path) -> list[str]:
+    """The log's path and its last lines. Gates write in the console's code page: never fail on
+    their bytes."""
+    try:
+        tail = log.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]
+    except FileNotFoundError:
+        tail = []
+    return [f"log {log}", *tail]
 
 
 # A slot's run file (`.long-gate.run` for slot 1, `.long-gate.<k>.run` after; planning folder,

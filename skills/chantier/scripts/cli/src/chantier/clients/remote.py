@@ -34,13 +34,14 @@ READ_ONLY = (
     "remote: profile {name} holds the read-only key: commands need the private link "
     "(chantier login <private link>)"
 )
+NAMED = ", or log in with --environment <name> from the clone that holds the worktree"
 GATE = (
     "gate runs on the server's machine, not through a profile: run it there, or here with "
-    "--profile local"
+    f"--profile local{NAMED}"
 )
 PUSH = (
     "push runs on the machine that holds the worktree, not through a profile: run it there, or "
-    "here with --profile local"
+    f"here with --profile local{NAMED}"
 )
 
 
@@ -112,6 +113,27 @@ def picked(project: str | None) -> Picked | None:
     return Picked(pid, local, origin_of_folder(where) if local and where else None, repo)
 
 
+def _here() -> Path:
+    return Path(os.environ.get("CHANTIER_ROOT") or os.getcwd()).resolve()
+
+
+def _registered(args: argparse.Namespace, profiles: Profiles) -> Picked | None:
+    """The project of a machine that logged in under a name, when the command runs in its clone,
+    its worktrees or a CR's files folder, whatever the clone's folder is called; else None."""
+    profile = profiles.items.get(args.profile or profiles.default or "")
+    if args.project is not None or profile is None or not profile.environment:
+        return None
+    here, clone = _here(), Path(profile.clone)
+    folders = [Path(f).resolve() for f in (profile.clone, profile.worktrees) if f]
+    if not any(here == f or f in here.parents for f in folders):
+        return None
+    try:
+        repo = Repo.find(cwd=clone, readonly=True)
+    except ChantierError:
+        repo = None
+    return Picked(profile.projects[0], repo=repo)
+
+
 def active(
     profiles: Profiles, named: str | None, found: Picked | None
 ) -> tuple[str, Profile] | None:
@@ -149,7 +171,7 @@ def _choose(args: argparse.Namespace) -> tuple[str, Profile, Picked] | None:
     profiles = store.load()
     if args.profile is None and profiles.default is None:
         return None
-    found = picked(args.project)
+    found = _registered(args, profiles) or picked(args.project)
     chosen = active(profiles, args.profile, found)
     return None if chosen is None or found is None else (chosen[0], chosen[1], found)
 
@@ -176,6 +198,11 @@ def _refused(status: int, said: str, name: str, base: str) -> str:
             f"the server at {base} runs an older chantier with no remote commands: stop it and "
             "start it again (chantier board) from this version"
         )
+    if said.startswith("'caller': Extra inputs"):  # the server's model knows no `caller`
+        return (
+            f"the server at {base} runs an older chantier that takes no environment: update it, "
+            "then run this again"
+        )
     return said
 
 
@@ -196,6 +223,88 @@ def _stdin(args: argparse.Namespace) -> str | None:
     return None
 
 
+def _keep(
+    args: argparse.Namespace,
+    profile: Profile,
+    data: dict[str, Any],
+    out: str,
+    forms: tuple[str, str],
+) -> str:
+    """On a Driver's machine: say a version that differs at `brief`, and write what the Board
+    gave with its answer; the command's output."""
+    if args.cmd == "brief":
+        from chantier.core import environments  # noqa: PLC0415 - not at start-up
+
+        if warning := environments.version_warning(__version__, str(data.get("version"))):
+            print(warning, file=sys.stderr)
+    if not (given := data.get("given")):
+        return out
+    from chantier.clients import held  # noqa: PLC0415 - the commands, not at start-up
+
+    return held.receive(profile, args.cmd, given, out, forms)
+
+
+@dataclass
+class _Sender:
+    """One command's requests to the profile's server."""
+
+    args: argparse.Namespace
+    argv: list[str]
+    name: str
+    profile: Profile
+    found: Picked
+
+    def __call__(self, extra: list[str], stdin: str | None) -> dict[str, Any]:
+        """Send the command, with `extra` arguments, and give the server's answer, its own launch
+        form in it replaced by this machine's."""
+        args, profile, found = self.args, self.profile, self.found
+        body = {
+            "argv": [*self.argv, *extra],
+            "project": found.id,
+            "env": {k: os.environ[k] for k in FORWARDED_ENV if k in os.environ},
+            "stdin": stdin,
+        }
+        if profile.environment:
+            remote = str(found.repo.config["remote"]) if found.repo else "origin"
+            from chantier.clients import elsewhere, upload  # noqa: PLC0415 - not at start-up
+
+            body["caller"] = elsewhere.caller(args, profile, remote)
+            upload.attach(args, elsewhere.files_folder(args, profile), body)
+        try:
+            reply = post(profile.url, profile.key, "cli.run", body, RUN_TIMEOUT_S)
+        except Unreachable as e:
+            raise ChantierError(
+                f"remote: profile {self.name}: no Chantier Board answers at {profile.url}: {e}; "
+                "run it here with --profile local, or chantier logout",
+                EXIT_EXTERNAL,
+            ) from e
+        data = reply.data or {}
+        if reply.status != OK or "code" not in data:
+            said = reply.error or f"HTTP {reply.status}"
+            raise ChantierError(
+                f"remote: {_refused(reply.status, said, self.name, profile.url)}", EXIT_EXTERNAL
+            )
+        own, theirs = _own_form(args, found.repo), str(data.get("launch") or "")
+        out, err = (str(data.get(k) or "") for k in ("stdout", "stderr"))
+        if profile.environment:
+            out = _keep(args, profile, data, out, (theirs, own))
+        if theirs:
+            out, err = out.replace(theirs, own), err.replace(theirs, own)
+        return {**data, "stdout": out, "stderr": err}
+
+
+def _not_forwarded(args: argparse.Namespace, profile: Profile) -> int | None:
+    """What a profile with no environment never sends, refused; what a Driver's machine runs
+    itself: `rules`, on its clone. None for every other command."""
+    if args.cmd == "rules" and profile.environment:
+        from chantier.clients import held  # noqa: PLC0415 - the commands, not at start-up
+
+        return held.rules(profile)
+    if args.cmd in ("gate", "push") and not profile.environment:
+        raise ChantierError(GATE if args.cmd == "gate" else PUSH, EXIT_USAGE)
+    return None
+
+
 def forward(
     args: argparse.Namespace, argv: list[str], parser: argparse.ArgumentParser
 ) -> int | None:
@@ -207,36 +316,16 @@ def forward(
     if taken is None:
         return None
     name, profile, found = taken
-    if args.cmd == "gate":
-        raise ChantierError(GATE, EXIT_USAGE)
-    if args.cmd == "push":
-        raise ChantierError(PUSH, EXIT_USAGE)
+    if (code := _not_forwarded(args, profile)) is not None:
+        return code
     if profile.access != "write":
         raise ChantierError(READ_ONLY.format(name=name), EXIT_USAGE)
-    body = {
-        "argv": strip(argv, parser, args.cmd),
-        "project": found.id,
-        "env": {k: os.environ[k] for k in FORWARDED_ENV if k in os.environ},
-        "stdin": _stdin(args),
-    }
-    try:
-        reply = post(profile.url, profile.key, "cli.run", body, RUN_TIMEOUT_S)
-    except Unreachable as e:
-        raise ChantierError(
-            f"remote: profile {name}: no Chantier Board answers at {profile.url}: {e}; run it "
-            "here with --profile local, or chantier logout",
-            EXIT_EXTERNAL,
-        ) from e
-    data = reply.data or {}
-    if reply.status != OK or "code" not in data:
-        said = reply.error or f"HTTP {reply.status}"
-        raise ChantierError(
-            f"remote: {_refused(reply.status, said, name, profile.url)}", EXIT_EXTERNAL
-        )
-    own, theirs = _own_form(args, found.repo), str(data.get("launch") or "")
-    out, err = (str(data.get(k) or "") for k in ("stdout", "stderr"))
-    if theirs:
-        out, err = out.replace(theirs, own), err.replace(theirs, own)
-    sys.stdout.write(out)
-    sys.stderr.write(err)
+    send = _Sender(args, strip(argv, parser, args.cmd), name, profile, found)
+    if args.cmd in ("gate", "push"):  # a Driver's machine runs them itself
+        from chantier.clients import steps  # noqa: PLC0415 - the commands, not at start-up
+
+        return (steps.gate if args.cmd == "gate" else steps.push)(args, profile, send)
+    data = send([], _stdin(args))
+    sys.stdout.write(data["stdout"])
+    sys.stderr.write(data["stderr"])
     return int(data["code"])

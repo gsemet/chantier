@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
+from chantier.core.observation import Caller
+
 PROTOCOL = 1
 TZ_LONGEST = 64  # characters of an IANA zone name a client may send
 STRICT = ConfigDict(extra="forbid", frozen=True)
@@ -265,11 +267,25 @@ class GrillerSendArgs(_Model):
     sender: str = Field(alias="from")
 
 
+class EnvironmentArgs(_Model):
+    """A machine that logs in under a name, or, with `remove`, logs out."""
+
+    project: str
+    name: str
+    remove: StrictBool = False
+    clone: str = ""
+    worktrees: str = ""
+    launch: str = ""
+    system: str = ""
+    version: str = ""
+
+
 class CliRunArgs(_Model):
     argv: list[str] = Field(min_length=1)
     project: str | None = None
     env: dict[str, str] = Field(default_factory=dict[str, str])
     stdin: str | None = None
+    caller: Caller | None = None  # the machine, when it logged in under a name
 
 
 class EventsArgs(_Model):
@@ -289,6 +305,7 @@ OP_ARGS: dict[str, type[BaseModel]] = {
     "batch.times": BatchArgs,
     "history.get": HistoryArgs,
     "seats.register": SeatArgs,
+    "environments.register": EnvironmentArgs,
     "backlog.new": NewArgs,
     "backlog.move": MoveArgs,
     "backlog.labels": LabelsArgs,

@@ -23,6 +23,9 @@ TAKEN_OVER = ("--profile", "--project", "--skill")
 # Commands that run where they are typed, whatever the profile: they never reach the server, and
 # the server refuses them.
 NEVER_REMOTE = ("board", "watch", "web", "live", "login", "logout", "gate", "push", "help")
+# Of those, the ones a machine that logged in under a name runs itself, asking the Board to begin
+# and sending it the result: the server runs only these two steps (`--step`).
+STEPPED = ("gate", "push")
 
 
 def options_of(parser: argparse.ArgumentParser, cmd: str | None) -> list[str]:

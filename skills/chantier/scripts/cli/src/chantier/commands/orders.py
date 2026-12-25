@@ -18,6 +18,7 @@ from chantier.commands.orders_handover import given, told
 from chantier.commands.orders_merged import stop_before_merge
 from chantier.commands.orders_waive import USAGE as WAIVE_USAGE
 from chantier.commands.orders_word import Word
+from chantier.commands.take_environment import refuse_elsewhere
 from chantier.core import git, leases, surface_slots
 from chantier.core.batch import Batch, check_epoch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
@@ -61,6 +62,7 @@ def _check_args(args: argparse.Namespace, note: str, new_release: bool) -> None:
     if kind == "qa" and not note.strip():
         raise ChantierError('order qa --note "<what to test>"', EXIT_USAGE)
     _check_after_flags(args)
+    refuse_elsewhere(getattr(args, "environment", None))
     if getattr(args, "unreachable", False) and kind != "handover":
         raise ChantierError("--unreachable goes with `order handover <cr>` alone", EXIT_USAGE)
     if args.follow_up and kind != "waive":
@@ -132,8 +134,7 @@ def _qa_folder(repo: Repo, b: Batch, note: str) -> str:
 
 
 def qa_default_branch(repo: Repo) -> str:
-    """The project's default branch for a QA driver: the configured one, else the remote's;
-    never a guess."""
+    """A QA driver's branch: the configured default, else the remote's; never a guess."""
     branch = repo.config["default_branch"] or git.default_branch(repo.root, repo.config["remote"])
     if not branch:
         raise ChantierError(

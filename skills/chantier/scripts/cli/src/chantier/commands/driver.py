@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from chantier.commands import carried, place
 from chantier.commands import no_pr as no_pr_commands
 from chantier.commands.body_check import log_drift
 from chantier.commands.brief_once import body_drift
@@ -27,12 +28,15 @@ from chantier.commands.driver_checks import (
 from chantier.commands.endpause import end_of_batch
 from chantier.commands.facts import cr_facts, stack_lines
 from chantier.commands.handback_text import local_run_reminder
+from chantier.commands.holder import holder_of
 from chantier.commands.park import unpark
 from chantier.commands.permissions import project_remote
-from chantier.commands.take_checks import check_take_all
+from chantier.commands.take_checks import check_take_all, require_take_epoch
+from chantier.commands.take_environment import plan as plan_move
+from chantier.commands.take_environment import refuse_elsewhere
 from chantier.commands.waits import add_to_cr
 from chantier.core import handover, leases, surface_slots, surface_words
-from chantier.core.batch import Batch, check_epoch, find_cr_batch, require_epoch, resolve_batch
+from chantier.core.batch import Batch, check_epoch, find_cr_batch, resolve_batch
 from chantier.core.clock import now, stamp
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.no_pr import (
@@ -57,7 +61,7 @@ from chantier.rails import (
     is_held,
     is_parked,
 )
-from chantier.rails_round import check_stray_round, worktree_print
+from chantier.rails_round import check_stray_round
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
 from chantier.stacks import stack_due, start_on_for
 from chantier.status.views import shown_title
@@ -133,19 +137,20 @@ def _take_stack(
 def _cr_driver_block(repo: Repo, batch: str, c: CrEntry, facts: list[str]) -> DriverBlock:
     """The CR Driver's block: the facts after the `cli:` line, and `writes:` the CR folder then,
     when `take` prints an archive path, the archive in the CR's worktree, both absolute."""
-    writes = cr_directory(repo, c).as_posix()
+    held = holder_of(repo, c)
+    writes = held.files if held else cr_directory(repo, c).as_posix()
     if archive := archive_path(repo, c):
-        writes += f"; {Path(c.worktree, archive).as_posix()}/"
+        writes += f"; {Path(held.worktree if held else c.worktree, archive).as_posix()}/"
     title = shown_title(repo.store, c.title, cr_directory(repo, c))
-    fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": repo.root.as_posix()}
+    root = held.clone if held else repo.root.as_posix()
+    fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": root}
     return DriverBlock(
         fill, facts[1].removeprefix("cli: "), facts[2:], writes, remote=project_remote(repo)
     )
 
 
 def _start_work(repo: Repo, b: Batch, c: CrEntry) -> None:
-    """`1-pending` to `2-actives`, before the Driver gets its facts; the archive's name, kept
-    from the first take; the work folder."""
+    """Before the Driver's facts: `1-pending` to `2-actives`, the archive name, the work folder."""
     start_cr(b, c)
     if repo.external:
         c.archive_stamp = c.archive_stamp or stamp()
@@ -185,13 +190,7 @@ def take(args: argparse.Namespace) -> list[str]:
     """The Foreman gives a CR to a Driver (or the stack to its driver): the rails refuse what the
     batch does not allow (a slot, the budget, a CR that has nothing to do), the state records
     it, and the CR's facts are printed for the prompt. The Foreman chooses the agent."""
-    require_epoch(
-        args.epoch,
-        f"take {args.cr} --epoch <n>",
-        ""
-        if args.cr == "stack"
-        else f"; a Driver does not take: `handoff {args.cr}` prints the take's facts",
-    )
+    require_take_epoch(args.cr, args.epoch)
     repo = Repo.find()
     if args.cr == "stack":
         batch = resolve_batch(repo, args.batch)
@@ -208,8 +207,10 @@ def take(args: argparse.Namespace) -> list[str]:
         check_epoch(b, args.epoch)
         d = b.record
         if args.cr == "stack":
+            refuse_elsewhere(args.environment)
             return _take_stack(repo, b, batch, args, fresh)
         c = b.cr(args.cr)
+        move = plan_move(repo, c, args.environment)
         new_slot = c.status != "working"
         old = check_take_all(repo, d, c, note=args.note, reclaim=bool(args.reclaim))
         row = driver_row(d.host, "take <cr>", c.kind)  # before any state changes
@@ -218,6 +219,7 @@ def take(args: argparse.Namespace) -> list[str]:
         lease = leases.start(d, c.id)
         back, landed = _record_take(repo, b, c, args, lease)
         _start_work(repo, b, c)
+        moved = move.apply(repo, b, c)
         facts = cr_facts(repo, batch, d, c, landed)
         line = (lease.n, leases.driver_line(c.id, lease))
         start = start_lines(row.role, c.id, line, cli_command(repo), batch)
@@ -226,6 +228,7 @@ def take(args: argparse.Namespace) -> list[str]:
         f"took {c.id} ({len(held(d))} of {d.slots} slots held{on_surface}), lease {lease.n} until "
         f"{leases.hms(lease.expires)}{back}",
         *reopened,
+        *moved,
         *facts,
         *start,
         *fresh,
@@ -252,8 +255,7 @@ def round_(args: argparse.Namespace) -> list[str]:
             raise ChantierError(f"{args.cr} is {c.status}: no Driver to run a round")
         leases.claim(b, c.id, args.lease, what=f"round {c.id}", required=True)
         limit = check_round(b.record, c)  # the budget first, then the limit
-        wt = Path(c.worktree) if c.worktree else None
-        seen = worktree_print(wt)
+        seen = place.round_print(c)
         check_stray_round(cr_events(repo, batch, c.id), c, seen)  # then a stray round
         repo.check_publish([work(repo, c)])
         b.touch(c, round=c.round + 1, phase="coder", phase_at=now())
@@ -274,6 +276,8 @@ def handback(args: argparse.Namespace) -> list[str]:
     note = " ".join(args.note).strip()
     no_gate = handback_args(args, note)
     wait_specs(args)  # a refusal before anything is written
+    if args.result == "ready":  # a Driver elsewhere: its files, and the head on the remote
+        carried.prepare(repo, args, f"handback {args.cr}", pushed=not getattr(args, "no_pr", False))
     ended: list[str] = []
     lines = _handback_locked(repo, args, (note, no_gate), ended)
     return [*lines, *(end_of_batch(repo, ended[0], f"handback {args.cr}") if ended else [])]

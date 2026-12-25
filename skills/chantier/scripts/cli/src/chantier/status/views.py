@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chantier.core import surface_words
+from chantier.core import places, surface_words
 from chantier.core.clock import age_minutes, now
 from chantier.core.ended import ABANDONED, DONE
 from chantier.core.files import rel_in, subject, title_source
@@ -118,7 +118,7 @@ def cr_view(
         "steps": steps(d, c, events),
         "documents": _documents(repo, c, folder),
         "branch": c.branch,
-        "worktree": c.worktree,
+        "worktree": places.shown(c),
         "agent": c.agent,
         "notes": [n for n in c.notes if not n.startswith(IN_PROGRESS)],
         "blocked": handover_words.open_block(c),

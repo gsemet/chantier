@@ -39,6 +39,12 @@ def register(sub: Subparsers) -> None:
         help="take a unit whose lease is live (only on the user's word) or not confirmed (once "
         "the host shows its Driver ended): ends that lease and logs it",
     )
+    s.add_argument(
+        "--environment",
+        metavar="NAME",
+        help="the CR's Driver runs on the machine that logged in under this name "
+        "(chantier login --environment); a change or a fix only",
+    )
 
     s = add_command(
         sub,

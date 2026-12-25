@@ -16,7 +16,7 @@ from chantier.commands.cost.chief import chief_line
 from chantier.commands.cost.pricing import TO_DATE
 from chantier.commands.cost.sessions import cost_rows, foreman_uuid
 from chantier.commands.leftover import left, way_back, way_out
-from chantier.core import leases
+from chantier.core import leases, places
 from chantier.core.batch import check_epoch, require_epoch, resolve_batch
 from chantier.core.batch_records import check_closable, number_of, read_retro
 from chantier.core.clock import now
@@ -24,7 +24,7 @@ from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import branch_exists
 from chantier.core.ids import normalize_batch
-from chantier.core.records import LIVE, BatchRecord, read_batch_json, read_events
+from chantier.core.records import LIVE, BatchRecord, CrEntry, read_batch_json, read_events
 from chantier.core.repo import Repo
 from chantier.history import unpriced_line
 from chantier.lifecycle.session import RenderedBatch
@@ -185,12 +185,28 @@ def _apart_lines(batch: str, apart: list[Ending]) -> list[str]:
     return [head, *[f"- {e.text()}" for e in apart]]
 
 
+def _here(c: CrEntry) -> str:
+    """A dropped CR's `worktree <path> ` to remove; of one held elsewhere, only when this machine
+    has it too."""
+    if c.environment and not (c.worktree and Path(c.worktree).exists()):
+        return ""
+    return f"worktree {c.worktree} "
+
+
+def _elsewhere(d: BatchRecord) -> list[str]:
+    """What the close leaves on other machines: it reaches none of them."""
+    held = [f"{c.id} on {c.environment}" for c in d.crs if c.environment]
+    if not held:
+        return []
+    return [f"on other machines, nothing there was removed or stopped: {', '.join(held)}"]
+
+
 def _to_remove(repo: Repo, d: BatchRecord) -> list[str]:
     """The dropped CRs' worktrees and branches, and what still exists of the merged and done
     CRs', never a done CR's kept with commits of its own (`_done_kept` names those)."""
     clone = repo.clone if repo.external else repo.root
     dropped = [
-        f"{c.id} (dropped) worktree {c.worktree} branch {c.branch}"
+        f"{c.id} (dropped) {_here(c)}branch {c.branch}"
         for c in d.crs
         if c.status == "cancelled" and not c.moved_to()
     ]
@@ -210,7 +226,7 @@ def _done_kept(repo: Repo, d: BatchRecord) -> list[str]:
     """The done CRs whose worktree and branch stay (`tidy.done_kept`): named on a line of their
     own, never among the leftovers to remove."""
     kept = [
-        f"{c.id} worktree {c.worktree or 'none'} branch {c.branch or 'none'} ({why})"
+        f"{c.id} worktree {places.shown(c) or 'none'} branch {c.branch or 'none'} ({why})"
         for c in d.crs
         if (why := tidy.done_kept(repo, c))
     ]
@@ -228,16 +244,15 @@ def _kept(repo: Repo, d: BatchRecord) -> list[str]:
             continue
         here = bool(c.path) and repo.planning_path(str(c.path), "recorded CR path").is_dir()
         folder = f"{c.path}" if here else f"moved since from {to}"
-        kept.append(
-            f"{c.id} ({folder}) worktree {c.worktree} branch {c.branch} PR {c.shown_pr() or 'none'}"
-        )
+        pr = c.shown_pr() or "none"
+        kept.append(f"{c.id} ({folder}) worktree {places.shown(c)} branch {c.branch} PR {pr}")
     return kept
 
 
 def _abandoned(d: BatchRecord) -> list[str]:
     """The abandoned releases keep their branch and worktree: nothing of theirs is removed."""
     kept = [
-        f"{c.id} worktree {c.worktree or 'none'} branch {c.branch or 'none'} "
+        f"{c.id} worktree {places.shown(c) or 'none'} branch {c.branch or 'none'} "
         f"PR {c.shown_pr() or 'none'}"
         for c in d.crs
         if c.status == ABANDONED
@@ -299,6 +314,7 @@ def _closing(
         "worktree remove --force`, `git branch -D`; for a folder git no longer knows, "
         f"`git worktree prune` once it is deleted): {'; '.join(dropped) or 'none'}",
         f"kept, moved out with their work: {'; '.join(_kept(repo, d)) or 'none'}",
+        *_elsewhere(d),
         *_abandoned(d),
         *_done_kept(repo, d),
         *_apart_lines(batch, apart),

@@ -12,13 +12,13 @@ from chantier.commands.crs import (
     carry_at,
     carry_check,
     conflict_cut,
-    cr_worktree,
     dirty_files,
     judged_gate,
     judged_verdict,
     last_verdict,
     short_head,
 )
+from chantier.commands.tree import read_folder
 from chantier.core.ended import ENDED
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.core.git import git, run
@@ -46,13 +46,8 @@ def _ancestor(wt: Path, older: str, newer: str) -> bool:
     return p.returncode == 0
 
 
-def head_base(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> Base | None:
-    """The base a head actually sits on: the nearest to the head, among the candidates' tips that
-    are its ancestors. The candidates: the start base, the PR's base as `ship` last read it, the
-    planned place and the default branch (each by its remote tip), then every other CR of the
-    batch that is not cancelled (its branch's remote tip and its local tip). A tie goes to the
-    first in that order; `Base.branch` is the branch name. None when none is an ancestor. Read
-    only."""
+def base_refs(repo: Repo, d: BatchRecord, c: CrEntry) -> list[tuple[str, str]]:
+    """The candidates of `head_base`, in order: each branch name and the ref that holds its tip."""
     remote = repo.config["remote"]
     names = [
         stack_base(d, c, repo),
@@ -64,8 +59,18 @@ def head_base(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> Ba
     for o in d.crs:
         if o.id != c.id and o.status != "cancelled" and o.branch:
             refs += [(o.branch, f"{remote}/{o.branch}"), (o.branch, f"refs/heads/{o.branch}")]
+    return list(dict.fromkeys(refs))
+
+
+def head_base(repo: Repo, d: BatchRecord, c: CrEntry, wt: Path, head: str) -> Base | None:
+    """The base a head actually sits on: the nearest to the head, among the candidates' tips that
+    are its ancestors. The candidates: the start base, the PR's base as `ship` last read it, the
+    planned place and the default branch (each by its remote tip), then every other CR of the
+    batch that is not cancelled (its branch's remote tip and its local tip). A tie goes to the
+    first in that order; `Base.branch` is the branch name. None when none is an ancestor. Read
+    only."""
     found: dict[str, Base] = {}
-    for name, ref in dict.fromkeys(refs):
+    for name, ref in base_refs(repo, d, c):
         tip = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", cwd=wt, check=False)
         if tip and _ancestor(wt, tip, head):
             found.setdefault(tip, Base(name, tip))
@@ -158,7 +163,7 @@ def handback_words(  # noqa: PLR0913, PLR0917 - the CR, the line so far and what
     if not (carried or verdict):
         return gate
     head = str(c.head)
-    onto = head_base(repo, d, c, cr_worktree(c), head)
+    onto = head_base(repo, d, c, read_folder(repo, c), head)
     how = f"(clean rebase onto {onto.branch if onto else stack_base(d, c, repo)})"
     tail = across_tail(d, c, head, carried, across)  # empty when it came across nothing
     if carried and carried == verdict:
@@ -222,7 +227,7 @@ def _inspector_line(  # noqa: PLR0913, PLR0917 - the CR, its worktree, the head 
             "off: no state was recorded before this move (`phase <cr> rebase`): it is not "
             "proved clean; a delta inspection is owed"
         )
-    why = carry_reason(cr_worktree(c), moved, head, base, "verdict")
+    why = carry_reason(read_folder(repo, c), moved, head, base, "verdict")
     if why is None:
         return "no new inspector is owed (clean move); the first verifier still is"
     return f"off: {why}; a delta inspection is owed"
@@ -244,7 +249,7 @@ def ship_carry(
     it ships: the `carry` event's keys (empty when nothing carried) and the lines to print
     (`carried:` and `off:`). A head with its own judgment or a carry already needs nothing. A
     carried pass also records what it came across."""
-    wt = cr_worktree(c)
+    wt = read_folder(repo, c)
     base = head_base(repo, d, c, wt, head)
     wanted = [("gate_from", "pass", judged_gate(events), gate_passed(events, head))]
     if c.kind != "release":

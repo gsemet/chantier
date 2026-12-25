@@ -84,6 +84,7 @@ def _push_command(sub: Subparsers) -> None:
         "stack batch's chain); `O-k`, a QA order of this CR",
     )
     add_lease(s, required=True)
+    s.add_argument("--step", choices=("begin", "end"), help=argparse.SUPPRESS)
 
 
 def _stack_arguments(s: argparse.ArgumentParser) -> None:

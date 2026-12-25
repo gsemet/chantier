@@ -119,6 +119,8 @@ def test_a_good_call_of_every_op_answers_the_data_its_route_gave_or_the_store_ho
     assert good("board.stop", {})["stopping"] is True and stops
     ran = good("cli.run", {**good.args, "argv": ["rules"]})
     assert ran["code"] == 0 and "launch" in ran
+    machine = {**good.args, "name": "Mac", "clone": "/c", "worktrees": "/c.worktrees"}
+    assert good("environments.register", machine)["registered"] == "Mac"
     _written(good)
     assert good.seen == set(protocol.OPS)
 

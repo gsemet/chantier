@@ -24,6 +24,7 @@ from chantier.core.errors import (
 )
 from chantier.core.files import rel_in
 from chantier.core.no_pr import is_study
+from chantier.core.places import claimed, refuse_machine
 from chantier.core.records import BatchRecord, Lease
 from chantier.core.repo import Repo
 
@@ -297,6 +298,7 @@ def require(  # noqa: PLR0913 - the record, the unit and the command's words
     lease ended and nobody took it again, so no Driver holds it (the stack driver's `ship` of a
     CR handed back needs none)."""
     held = lease_of(d, unit)
+    refuse_machine(d, unit, number)
     if number is None and held is not None and not (ended_ok and held.ended):
         study = any(c.id == unit and is_study(c) for c in d.crs)  # `take` refuses a study
         raise ChantierError(
@@ -361,6 +363,7 @@ def claim(  # noqa: PLR0913 - the keywords say what each is
     lease = lease_of(b.record, unit)
     if lease is None or epoch is not None:
         return None
+    claimed(b.record, unit, number)
     if number is None:
         if required and not (ended_ok and lease.ended):
             raise ChantierError(

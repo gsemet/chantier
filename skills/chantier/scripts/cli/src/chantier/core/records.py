@@ -20,6 +20,7 @@ from chantier.core.errors import ChantierError
 from chantier.core.files import rel_in
 from chantier.core.handover_record import Handover
 from chantier.core.no_pr_record import NoPr
+from chantier.core.places import Place
 from chantier.core.record_base import Record
 from chantier.core.release_records import Carry, ReleaseGrant
 
@@ -94,6 +95,9 @@ class CrEntry(Record):
     head: str | None = None
     branch: str = ""
     worktree: str = ""
+    # the machine that holds the CR (absent: the main one) and, per name that held it, where
+    environment: str | None = None
+    places: dict[str, Place] = Field(default={})
     notes: list[str] = Field(default=[])
     updated: str | None = None
     after: list[str] = Field(default=[])

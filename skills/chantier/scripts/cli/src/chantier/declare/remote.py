@@ -27,6 +27,11 @@ def register(sub: Subparsers) -> None:
         help="(repeatable) a project the server serves; omitted: the server's home project",
     )
     s.add_argument(
+        "--environment",
+        metavar="NAME",
+        help="register this machine and its clone under a name, so a CR's Driver can work here",
+    )
+    s.add_argument(
         "--no-default",
         action="store_true",
         help="store the profile without making it the default (use --profile NAME to run there)",

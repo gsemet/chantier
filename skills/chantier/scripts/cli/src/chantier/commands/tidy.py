@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from chantier.core import places
 from chantier.core.ended import DONE
 from chantier.core.git import branch_exists, git, refusal
 from chantier.core.heads import same_head
@@ -65,7 +66,8 @@ def _cleanup(repo: Repo, c: CrEntry, kept: str | None) -> tuple[str, bool]:
     if c.agent:
         return f"cleanup: {c.id} kept: agent {c.agent} still held", True
     if kept:
-        return f"cleanup: {c.id} worktree {c.worktree} and branch {c.branch} kept: {kept}", True
+        where = places.shown(c)
+        return f"cleanup: {c.id} worktree {where} and branch {c.branch} kept: {kept}", True
     cwd = _cwd(repo)
     gone: list[str] = []
     if c.worktree and Path(c.worktree).exists():
@@ -78,9 +80,12 @@ def _cleanup(repo: Repo, c: CrEntry, kept: str | None) -> tuple[str, bool]:
         if why:
             return f"cleanup: {c.id} branch {c.branch} not removed: {why}", True
         gone.append(f"branch {c.branch}")
-    if gone:
-        return f"cleanup: {c.id} {' and '.join(gone)} removed", False
-    return f"cleanup: {c.id} worktree and branch already gone", False
+    if c.environment:
+        here = f"; here {' and '.join(gone)} removed" if gone else ""
+        there = f"ran on {c.environment}: its worktree there is not checked and not removed"
+        return f"cleanup: {c.id} {there}{here}", False
+    done = f"{' and '.join(gone)} removed" if gone else "worktree and branch already gone"
+    return f"cleanup: {c.id} {done}", False
 
 
 def clean_merged(repo: Repo, d: BatchRecord) -> tuple[list[str], list[str]]:

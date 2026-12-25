@@ -187,13 +187,13 @@ def test_a_lease_that_ends_during_the_push_still_says_it_pushed(
     head = commit(Path(one["worktree"]), "a.txt", "a\n", "A")
     if stack_taken:  # its number is that of the CR's own lease
         assert chantier("take", "stack", "--epoch", 1)[0] == 0
-    real = push_command._run_push
+    real = push_command.run_push
 
     def ends_meanwhile(*args: Any) -> None:
         real(*args)
         _edit(repo, lambda d: d["crs"][0]["lease"].update(ended=clock.now()))
 
-    monkeypatch.setattr(push_command, "_run_push", ends_meanwhile)
+    monkeypatch.setattr(push_command, "run_push", ends_meanwhile)
     got, _, err = _bare(chantier)("push", one["id"], "--lease", 1)
     said = f"pushed {one['branch']} at {head[:7]} but nothing was recorded: "
     assert got == code and said in err and words in err, err

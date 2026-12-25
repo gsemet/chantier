@@ -6,6 +6,7 @@ import argparse
 import re
 from pathlib import Path
 
+from chantier.commands import carried
 from chantier.commands.body_check import body_notes, log_drift, stale_body_shas
 from chantier.commands.carry import base_keys, base_sha_key, head_base, ship_carry
 from chantier.commands.chain_check import check_chain, rebase_messages, refuse_off_chain
@@ -13,7 +14,6 @@ from chantier.commands.crs import (
     batch_cr,
     carry_at,
     cr_events,
-    cr_worktree,
     short_head,
     work,
 )
@@ -25,6 +25,7 @@ from chantier.commands.forge_base import read_state
 from chantier.commands.leases import refuse_hold
 from chantier.commands.merge_check import refuse_merge_commit
 from chantier.commands.release_rail import cleared_marks, refuse_held_draft, refuse_wrong_side
+from chantier.commands.tree import Tree, tree_of
 from chantier.core import handover, leases, no_pr
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -62,18 +63,18 @@ def verdict(args: argparse.Namespace) -> list[str]:
             'the accepted words are VERIFIED and "NOT VERIFIED"',
             EXIT_USAGE,
         )
+    carried.prepare(repo, args, f"verdict {args.cr}")
     try:
         batch, d, c = batch_cr(repo, args.cr, args.batch)
     except ChantierError as e:
         raise ChantierError(str(e), EXIT_PRECONDITION) from e
     handover.refuse(c)
-    wt = cr_worktree(c)
-    if git("status", "--porcelain", "--untracked-files=normal", cwd=wt):
+    wt, head, dirty, _ = tree_of(repo, c)
+    if dirty:
         raise ChantierError(
             f"{c.id}: the worktree has uncommitted work: a verdict binds to a head, commit first",
             EXIT_PRECONDITION,
         )
-    head = git("rev-parse", "HEAD", cwd=wt)
     if result == "VERIFIED":
         _refuse_unproved(repo, c, head)
     judged_on = base_keys(head_base(repo, d, c, wt, head))
@@ -146,10 +147,10 @@ def unanswered_points(spec: Path, note: Path) -> list[str]:
     return [f"C{n}" for n in sorted(_points(read_text(spec, "replace")) - answered)]
 
 
-def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
+def _off_worktree(repo: Repo, c: CrEntry, tree: Tree) -> list[str]:
     """What is off in the worktree: uncommitted changes, a head not pushed."""
     off = []
-    dirty = git("status", "--porcelain", "--untracked-files=normal", cwd=wt)
+    _, head, dirty, pushed = tree
     if dirty:
         what = (
             "untracked files"
@@ -161,7 +162,6 @@ def _off_worktree(repo: Repo, c: CrEntry, wt: Path, head: str) -> list[str]:
             f"{' '.join(ln.split(maxsplit=1)[-1] for ln in dirty.splitlines()[:5])}"
         )
     ref = f"{repo.config['remote']}/{c.branch}"
-    pushed = git("rev-parse", "--verify", "--quiet", ref, cwd=wt, check=False)
     if pushed != head:
         where_ = "not pushed" if not pushed else "at " + pushed[:7]
         off.append(
@@ -197,11 +197,11 @@ def ship(args: argparse.Namespace) -> list[str]:
     what = f"ship {c.id}"
     refuse_hold(c.id, what, args.lease, args.hold)
     leases.require(repo, d, c.id, args.lease, what, ended_ok=True)
-    wt = cr_worktree(c)
     if "://" not in args.pr:
         raise ChantierError("ship <cr> <pr link>", EXIT_USAGE)
-    head = git("rev-parse", "HEAD", cwd=wt)
-    off = _off_worktree(repo, c, wt, head)
+    carried.prepare(repo, args, what)
+    tree = tree_of(repo, c)
+    wt, head, off = tree.folder, tree.head, _off_worktree(repo, c, tree)
     refuse_merge_commit(repo, d, c, wt, head)
     short = short_head(head)  # display only: the CR and the event keep the full SHA
     seen, missing = _archive_seen(repo, c, wt, head)

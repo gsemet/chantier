@@ -7,13 +7,14 @@ from pathlib import Path
 
 from chantier.board.crs import link_of
 from chantier.commands import wait_view
-from chantier.commands.crs import batch_cr, cr_events, grant_line, short_head, work
+from chantier.commands.crs import batch_cr, cr_events, grant_line, short_head
 from chantier.commands.facts_gate import gate_lines
 from chantier.commands.forge_base import is_stacked, stacked_read
+from chantier.commands.holder import Holder, holder_of
 from chantier.commands.stack_rows import branch_ref, shown_pr
 from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC0414 - re-exported
 from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
-from chantier.core import leases, no_pr
+from chantier.core import leases, no_pr, places
 from chantier.core.batch import stale_epoch
 from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import fix_apart, grant_of
@@ -152,8 +153,10 @@ def _workers_line(batch: str, c: CrEntry) -> str:
     return f"workers: $CHANTIER brief <role> {c.id} --batch {batch} (roles: {started})"
 
 
-def worker_writes(c: CrEntry, folder: Path) -> str:
+def worker_writes(repo: Repo, c: CrEntry, folder: Path) -> str:
     """A worker's `writes:` line: the CR's worktree, then its folder, both absolute."""
+    if held := holder_of(repo, c):
+        return f"writes: {held.worktree}; {held.files}"
     return f"writes: {Path(c.worktree).as_posix()}; {folder.as_posix()}"
 
 
@@ -165,20 +168,23 @@ def _cr_facts_head(
         landed = journal.seen_merged(journal.read(repo.store, repo.changes)[0], d)
     folder = cr_directory(repo, c)
     found = project_instructions(repo)
+    held = holder_of(repo, c)
+    at = held.files if held else folder.as_posix()
+    rules = (held.inside_clone(repo, found) if held else found.as_posix()) if found else "none"
     title = shown_title(repo.store, c.title, folder)
     lines = [
         f'{c.id} "{title}" ({c.kind}) {state_word(d, c, repo)} in batch {batch} ({d.mode})',
         f"cli: {cli_command(repo)} <command> --batch {batch}",
         "brief: `brief <role> <cr>` gives each role its card, the floor and its facts; the "
         "project's rules rank above them: `rules`",
-        f"project instructions: {found.as_posix() if found else 'none'}",
-        f"specification: {(folder / c.specification).as_posix()}",
-        f"folder: {folder.as_posix()} (work/, evidence/)",
-        f"work: {work(repo, c).as_posix()}",
-        f"scratch: {(folder / 'work' / 'scratch').as_posix()}",
+        f"project instructions: {rules}",
+        f"specification: {at}/{c.specification}",
+        f"folder: {at} (work/, evidence/)",
+        f"work: {at}/work",
+        f"scratch: {at}/work/scratch",
         _worktree_line(d, c, repo, landed),
         *_landed_line(d, c, repo, landed),
-        *_external_lines(repo, c),
+        *_external_lines(repo, c, held),
         f"PR: {shown_pr(c)}; head {short_head(c.head) or '-'}",
         f"rounds: {c.round} of {round_limit(d, c)}",
     ]
@@ -188,7 +194,8 @@ def _cr_facts_head(
         lines.append(wait_text)
     if c.kind != "release" and no_pr.opens_pr(c):
         lines += gate_lines(repo, batch, d, c)
-    lines += _gate_log(folder)
+    if held is None:  # this machine's logs are not the Driver's
+        lines += _gate_log(folder)
     return lines
 
 
@@ -197,17 +204,23 @@ def _worktree_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str
     worktree, with no branch."""
     if not no_pr.opens_pr(c):
         return f"worktree: {c.worktree} (detached: a study has no branch)"
-    line = f"worktree: {c.worktree} branch {c.branch} {_base_of(d, c, repo, landed)}"
-    return (
-        line if Path(c.worktree).is_dir() else f"{line}; not created yet: a Driver creates it first"
-    )
+    away = places.away(c)
+    path, tail = (places.worktree_of(c), places.tail(c)) if away else (c.worktree, "")
+    line = f"worktree: {path} branch {c.branch} {_base_of(d, c, repo, landed)}{tail}"
+    made = places.seen(c) is not None if away else Path(c.worktree).is_dir()
+    if made:
+        return line
+    if places.unknown(c):
+        return f"{line}; {places.not_seen(c)}"
+    return f"{line}; not created yet: a Driver creates it first"
 
 
-def _external_lines(repo: Repo, c: CrEntry) -> list[str]:
+def _external_lines(repo: Repo, c: CrEntry, held: Holder | None) -> list[str]:
     """The clone and the archive, which only an external planning surface has."""
     if not repo.external:
         return []
-    clone = f"clone: {repo.clone.as_posix()} (`git -C` it to create the worktree)"
+    folder = held.clone if held else repo.clone.as_posix()
+    clone = f"clone: {folder} (`git -C` it to create the worktree)"
     if not no_pr.opens_pr(c):
         return [clone]  # no PR, so no archive
     path = archive_path(repo, c)

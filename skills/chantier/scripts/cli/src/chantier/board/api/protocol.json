@@ -659,6 +659,123 @@
     "type": "object"
   },
   "op.cli.run": {
+    "$defs": {
+      "Caller": {
+        "description": "The machine a command comes from, when it logged in under a name.",
+        "properties": {
+          "environment": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Environment",
+            "type": "string"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Files",
+            "type": "object"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "environment"
+        ],
+        "title": "Caller",
+        "type": "object"
+      },
+      "Observation": {
+        "description": "A CR's worktree as its machine sees it: the head, the branch, `git status --porcelain`\n(cut at `PORCELAIN_MAX`; `changed` counts them all), the round's fingerprint, the branch's\nremote-tracking head (empty: never pushed) and the tips below the head.",
+        "properties": {
+          "branch": {
+            "default": "",
+            "title": "Branch",
+            "type": "string"
+          },
+          "changed": {
+            "default": 0,
+            "title": "Changed",
+            "type": "integer"
+          },
+          "cr": {
+            "title": "Cr",
+            "type": "string"
+          },
+          "head": {
+            "title": "Head",
+            "type": "string"
+          },
+          "porcelain": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Porcelain",
+            "type": "array"
+          },
+          "pushed": {
+            "default": "",
+            "title": "Pushed",
+            "type": "string"
+          },
+          "tips": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/Tip"
+            },
+            "title": "Tips",
+            "type": "array"
+          },
+          "wt_state": {
+            "default": "",
+            "title": "Wt State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cr",
+          "head"
+        ],
+        "title": "Observation",
+        "type": "object"
+      },
+      "Tip": {
+        "description": "A branch tip below the CR's head, and how many commits the head is ahead of it.",
+        "properties": {
+          "distance": {
+            "title": "Distance",
+            "type": "integer"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "sha": {
+            "title": "Sha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "sha",
+          "distance"
+        ],
+        "title": "Tip",
+        "type": "object"
+      }
+    },
     "additionalProperties": false,
     "properties": {
       "argv": {
@@ -668,6 +785,17 @@
         "minItems": 1,
         "title": "Argv",
         "type": "array"
+      },
+      "caller": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Caller"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
       },
       "env": {
         "additionalProperties": {
@@ -806,6 +934,56 @@
       "project"
     ],
     "title": "DashboardArgs",
+    "type": "object"
+  },
+  "op.environments.register": {
+    "additionalProperties": false,
+    "description": "A machine that logs in under a name, or, with `remove`, logs out.",
+    "properties": {
+      "clone": {
+        "default": "",
+        "title": "Clone",
+        "type": "string"
+      },
+      "launch": {
+        "default": "",
+        "title": "Launch",
+        "type": "string"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "project": {
+        "title": "Project",
+        "type": "string"
+      },
+      "remove": {
+        "default": false,
+        "title": "Remove",
+        "type": "boolean"
+      },
+      "system": {
+        "default": "",
+        "title": "System",
+        "type": "string"
+      },
+      "version": {
+        "default": "",
+        "title": "Version",
+        "type": "string"
+      },
+      "worktrees": {
+        "default": "",
+        "title": "Worktrees",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project",
+      "name"
+    ],
+    "title": "EnvironmentArgs",
     "type": "object"
   },
   "op.griller.end": {

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import argparse
 
-from chantier.commands import delivery, driver, orders
+from chantier.commands import delivery, driver, orders, served_steps
 from chantier.commands import gate as gate_command
 from chantier.commands import push as push_command
 from chantier.commands.checkout_line import main_checkout_lag
@@ -29,7 +29,10 @@ def round_(args: argparse.Namespace) -> list[str]:
 
 
 def push(args: argparse.Namespace) -> list[str]:
-    return _step(args, push_command.push(args))
+    if args.step == "begin":
+        return served_steps.push(args)
+    run = served_steps.push if args.step else push_command.push
+    return _step(args, run(args))
 
 
 def ship(args: argparse.Namespace) -> list[str]:
@@ -42,8 +45,8 @@ def verdict(args: argparse.Namespace) -> list[str]:
 
 def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     """The run form only, on a pass and on a FAIL; its exit code unchanged."""
-    out, code = gate_command.gate(args)
-    if args.first or args.stop:
+    out, code = (served_steps.gate if args.step else gate_command.gate)(args)
+    if args.first or args.stop or args.step == "begin":
         return out, code
     return _step(args, out), code
 

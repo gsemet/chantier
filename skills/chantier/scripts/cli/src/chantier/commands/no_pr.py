@@ -10,13 +10,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from chantier.commands.crs import carry_at, cr_events, dirty_files, last_verdict, short_head
-from chantier.core import no_pr
+from chantier.core import no_pr, places
 from chantier.core.batch import Batch
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import default_branch, git, is_ancestor
 from chantier.core.heads import after_return, same_head
 from chantier.core.no_pr_record import NoPr
+from chantier.core.observation import Observation
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.rails import is_held, is_parked
@@ -27,15 +28,17 @@ _GONE = ("cancelled", ABANDONED)  # a CR that left: it delivers nothing
 
 def hand_back(repo: Repo, b: Batch, c: CrEntry, note: str, reason: str) -> list[str]:
     """The ready hand-back with no PR; `reason` is the block it ends, when the CR was blocked."""
-    read = no_pr.opens_pr(c) and c.worktree and Path(c.worktree).is_dir()
-    wt = Path(c.worktree) if read else None
-    if wt is not None and dirty_files(wt):
+    read = no_pr.opens_pr(c)
+    local = read and not places.away(c) and c.worktree and Path(c.worktree).is_dir()
+    wt = Path(c.worktree) if local else None
+    told = places.seen(c) if read and places.away(c) else None
+    if (wt is not None and dirty_files(wt)) or (told is not None and told.changed):
         raise ChantierError(
             f"refused: {c.id}'s worktree has uncommitted changes or untracked files: commit them "
             "(a hand-back with no PR only lists them), or move the findings to the CR's folder",
             EXIT_PRECONDITION,
         )
-    seen = _look(repo, b, c, wt, note)
+    seen = _look(repo, b, c, (wt, told), note)
     b.log(
         "handback",
         c.id,
@@ -73,9 +76,16 @@ def _lines(c: CrEntry, note: str, reason: str) -> list[str]:
     return lines
 
 
-def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
-    """What the hand-back sees: a read of git and of the CR's events, nothing written. Of a plain
-    study, only a recorded PR."""
+def _unchecked(c: CrEntry) -> str:
+    where = f"{places.worktree_of(c) or '(none)'}{places.tail(c)}"
+    return f"no worktree at {where}: its files were not checked"
+
+
+def _look(
+    repo: Repo, b: Batch, c: CrEntry, at: tuple[Path | None, Observation | None], note: str
+) -> NoPr:
+    """What the hand-back sees, from git and the CR's events, nothing written; `at`: the worktree
+    here, or what its machine said of it. Of a plain study, only a recorded PR."""
     if not no_pr.opens_pr(c):
         pr = c.pr or c.merged_pr
         return NoPr(
@@ -89,19 +99,21 @@ def _look(repo: Repo, b: Batch, c: CrEntry, wt: Path | None, note: str) -> NoPr:
             pr=pr,
             warnings=_pr_warning(pr),
         )
+    wt, told = at
     cwd = wt or (repo.clone if repo.external else repo.root)
     study = no_pr.is_study(c)  # it asked for a PR: its branch is read, no Verifier is awaited
-    unmade = study and wt is None and not _commit(cwd, _ref(c))  # no branch: nothing of its own
-    head = git("rev-parse", "--verify", "--quiet", "HEAD" if wt else _ref(c), cwd=cwd, check=False)
+    made = wt is not None or told is not None
+    unmade = study and not made and not _commit(cwd, _ref(c))  # no branch: nothing of its own
+    ref = "HEAD" if wt else _ref(c)
+    head = told.head if told else git("rev-parse", "--verify", "--quiet", ref, cwd=cwd, check=False)
     verdict, older = ("", None) if study else _verdict(cr_events(repo, b.id, c.id), head)
     found = [] if unmade else _own_commits(repo, b.record, c, (cwd, head))
     commits = [f"{short_head(sha)} {subject}" for sha, subject in found or []]
     above = _above(cwd, b.record, c, [sha for sha, _ in found or []])
     pr = c.pr or c.merged_pr
-    unchecked = f"no worktree at {c.worktree or '(none)'}: its files were not checked"
     warnings = [
         *([no_pr.none_opened(c)] if study else []),
-        *([] if wt or unmade else [unchecked]),
+        *([] if made or unmade else [_unchecked(c)]),
         *([] if study else _verdict_warning(verdict, head, older)),
         *_commit_warnings(repo, c, commits, found is None),
         *_above_warning(above),
@@ -190,7 +202,7 @@ def _own_commits(
     oldest first; None when they cannot be counted."""
     cwd, head = at
     default = _commit(cwd, _default_ref(repo, cwd))
-    if not head or not default:
+    if not head or not default or not _commit(cwd, head):
         return None
     under = [sha for x in _below(d, c) for sha in _refs(cwd, x)]
     out = git("log", "--reverse", "--format=%H%x09%s", head, "--not", default, *under, cwd=cwd)

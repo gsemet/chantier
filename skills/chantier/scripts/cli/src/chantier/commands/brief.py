@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,27 +24,25 @@ from chantier.commands.brief_closing import closing as closing  # noqa: PLC0414 
 from chantier.commands.brief_facts import check_words, option_lines
 from chantier.commands.brief_folder import cr_folder
 from chantier.commands.brief_issue import issue_facts
-from chantier.commands.brief_once import check_pass_args, inspector_lines, verifier_lines
+from chantier.commands.brief_once import check_pass_args, review_lines
 from chantier.commands.brief_parts import card_files, host_rows, read_text
 from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_researcher import RESEARCHER, researcher_facts
 from chantier.commands.brief_start import own_contract, start_block
-from chantier.commands.carry import head_base
-from chantier.commands.crs import batch_cr, cr_worktree
-from chantier.commands.declared_surface import surface_warning
+from chantier.commands.crs import batch_cr
+from chantier.commands.declared_surface import warn_surface
 from chantier.commands.driver import _cr_driver_block, stack_block
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
+from chantier.commands.holder import first_step, holder_of, put_brief
 from chantier.commands.orders import qa_block, qa_default_branch
 from chantier.commands.session_title import chief_title, foreman_title, session_title
-from chantier.core import leases
+from chantier.core import leases, places
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
-from chantier.core.files import write_file
-from chantier.core.git import git
 from chantier.core.ids import normalize_cr
 from chantier.core.no_pr import refuse_recorded_study
-from chantier.core.records import BatchRecord, CrEntry, read_events
+from chantier.core.records import BatchRecord, read_events
 from chantier.core.repo import Repo
 from chantier.driver_prompt import (
     DriverBlock,
@@ -85,6 +82,8 @@ class Facts:
     writes: str | None = None
     worktree: str | None = None
     titles: list[str] = field(default_factory=list)  # the `session title` lines of the prompt
+    first: str | None = None  # the last line of the prompt, when it is not `Read <brief>`
+    served: bool = False  # the brief goes to the machine that holds the CR
 
 
 def _role(name: str) -> Role:
@@ -167,28 +166,21 @@ def _cr_roles(
         block.team, block.reviews = team_lines(d), review_steps(repo, host)
         block.lease, block.number = leases.driver_line(c.id, lease), lease.n
         block.note = _take_note(repo, batch, c.id, lease.n)
-        return _driver_facts(repo, d, (row, block), facts[0]), batch, host, d
+        found = _driver_facts(repo, d, (row, block), facts[0])
+        found.first = first_step(repo, batch, c, role.name, lease.n)
+        found.served = places.served_to(c)
+        return found, batch, host, d
     head = unit_facts(repo, batch, d, c)
-    writes = worker_writes(c, folder)
+    writes = worker_writes(repo, c, folder)
     lines = [*head, *role_contract_lines(host, role.name, read_starts(repo, host, d)[0]), writes]
-    if role.name == "inspector":
-        lines += inspector_lines(repo, batch, c, _base_sha(repo, d, c))
-    elif role.name == "verifier":
-        lines += verifier_lines(repo, batch, c, args)
+    lines += review_lines(repo, batch, d, c, args)
     title = shown_title(repo.store, c.title, folder)
-    fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": repo.root.as_posix()}
+    held = holder_of(repo, c)
+    root = held.clone if held else repo.root.as_posix()
+    fill = {"<cr>": c.id, "<title>": title, "<batch>": batch, "<root>": root}
     found = Facts(lines, fill, writes.removeprefix("writes: "), _worktree(head))
+    found.served = places.served_to(c)
     return found, batch, host, d
-
-
-def _base_sha(repo: Repo, d: BatchRecord, c: CrEntry) -> str | None:
-    """The base the worktree's head sits on, None when there is no worktree or no base found."""
-    try:
-        wt = cr_worktree(c)
-    except ChantierError:
-        return None
-    found = head_base(repo, d, c, wt, git("rev-parse", "HEAD", cwd=wt, check=False))
-    return found.sha if found else None
 
 
 def _worktree(lines: list[str]) -> str | None:
@@ -337,14 +329,6 @@ def _facts(
     return Facts(lines, fill), batch, host, None
 
 
-def _warn_surface(repo: Repo, role: str, unit: str | None) -> None:
-    """On stderr only: the parent copies stdout as the agent's prompt."""
-    said = f'"{unit}"' if unit and " " in unit else unit
-    command = " ".join(filter(None, ("brief", role, said)))
-    if warned := surface_warning(repo, command):
-        print(f"warning: {warned}", file=sys.stderr)
-
-
 def brief(args: argparse.Namespace) -> list[str]:
     role = _role(args.role)
     _check_words(role, args)
@@ -352,7 +336,7 @@ def brief(args: argparse.Namespace) -> list[str]:
     check_words(role, args)
     check_pass_args(role.name, args)
     repo = Repo.find(readonly=True)
-    _warn_surface(repo, role.name, args.unit)
+    warn_surface(repo, role.name, args.unit)
     card, floor = card_files(role, args.cards)
     card_text, floor_text = read_text(card), read_text(floor)
     facts, batch, host, folder = _facts(repo, role, args)
@@ -374,11 +358,14 @@ def brief(args: argparse.Namespace) -> list[str]:
         / (batch or "none")
         / f"{name}-{role.name}.md"
     )
-    write_file(path, "\n\n".join(parts) + "\n")
-    return [*_short_prompt(role, host, facts, path), *start]
+    last = facts.first
+    if last is None:
+        shown = put_brief(path, "\n\n".join(parts) + "\n", facts.served)
+        last = f"Read {shown} whole, first."
+    return [*_short_prompt(role, host, facts, last), *start]
 
 
-def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:
+def _short_prompt(role: Role, host: str, facts: Facts, last: str) -> list[str]:
     wrapper = role.hosts[host].wrapper is not None if host in role.hosts else role.first is not None
     template = first_line_template(host, role.name) if wrapper else None
     out: list[str] = []
@@ -392,5 +379,5 @@ def _short_prompt(role: Role, host: str, facts: Facts, path: Path) -> list[str]:
     if facts.worktree:
         out.append(facts.worktree)
     out += facts.titles
-    out.append(f"Read {path.as_posix()} whole, first.")
+    out.append(last)
     return out

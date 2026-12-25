@@ -1,0 +1,129 @@
+"""`brief` for a CR whose Driver runs on another machine: the command the main machine prints,
+the brief that machine gets (its own paths only), the CR's files it keeps, the inspector's and
+the verifier's own lines, the version warning, and `rules` there."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+from batch_helpers import changes
+from conftest import Chantier, sh
+from remote_world import Machine, Remote
+
+ROLES = ("investigator", "coder", "inspector", "verifier")
+
+
+@pytest.fixture
+def world(
+    repo: Path, tmp_path: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> Remote:
+    return Remote(repo, tmp_path, chantier, monkeypatch)
+
+
+@pytest.fixture
+def held(world: Remote) -> Machine:
+    """CR-101 taken for the Mac."""
+    mac = Machine(world, "Mac")
+    assert mac.login()[0] == 0
+    code, _, err = world.take("--environment", "Mac")
+    assert code == 0, err
+    return mac
+
+
+def _files(mac: Machine) -> Path:
+    return Path(mac.world.entry()["places"]["Mac"]["files"])
+
+
+def _lease(world: Remote) -> int:
+    return int(world.entry()["lease"]["n"])
+
+
+def _read_path(out: list[str]) -> Path:
+    found = next(x for x in out if x.startswith("Read ") and x.endswith(" whole, first."))
+    return Path(found.removeprefix("Read ").removesuffix(" whole, first."))
+
+
+def _brief(mac: Machine, *args: object) -> tuple[list[str], str, str]:
+    """A brief asked on the Mac: what it printed, the brief's text and stderr."""
+    code, out, err = mac.run("brief", *args)
+    assert code == 0, err
+    return out, _read_path(out).read_text("utf-8"), err
+
+
+def test_the_main_machine_prints_the_command_the_driver_runs(world: Remote, held: Machine) -> None:
+    n = _lease(world)
+    code, out, err = world.chantier("brief", "cr-driver", "101", "--lease", n)
+    assert code == 0, err
+    last = next(x for x in out if x.startswith("Run this first, then read whole the file"))
+    assert re.search(rf" brief cr-driver CR-101 --lease {n} --batch \S+$", last), last
+    said = "\n".join(out)
+    assert _files(held).as_posix() in said and f"{world.repo.as_posix()}/" not in said
+
+
+def test_every_path_of_a_brief_is_the_machine_s(world: Remote, held: Machine) -> None:
+    held.worktree()
+    briefs = [("cr-driver", "101", "--lease", _lease(world)), *((r, "101") for r in ROLES)]
+    for args in briefs:
+        out, text, _ = _brief(held, *args)
+        for shown in ("\n".join(out), text):
+            assert f"{world.repo.as_posix()}/" not in shown, args
+            assert f"{world.repo}\\" not in shown, args
+        assert _read_path(out).is_relative_to(held.clone / ".git"), args
+        assert _files(held).as_posix() in text, args
+    assert (_files(held) / "work").is_dir()
+    code, out, err = held.run("rules")
+    assert code == 0, err
+    named = [Path(x.rsplit(" (", 1)[0]) for x in out if x.endswith(" lines)")]
+    assert named and all(x.is_relative_to(held.clone) and x.is_file() for x in named), out
+
+
+def test_the_files_arrive_and_keep_what_was_changed_there(world: Remote, held: Machine) -> None:
+    folder = changes(world.repo) / world.entry()["path"]
+    (folder / "evidence").mkdir(exist_ok=True)
+    (folder / "work").mkdir(exist_ok=True)
+    (folder / "evidence" / "shot.txt").write_text("one\n", encoding="utf-8")
+    (folder / "work" / "verify.md").write_text("Head: 1111111\n", encoding="utf-8")
+    spec = folder / "03-change-spec.md"
+    spec.write_text("old words\n", encoding="utf-8")
+    _, _, err = _brief(held, "coder", "101")
+    assert "specification changed" not in err
+    files = _files(held)
+    assert (files / "STATUS.md").is_file() and (files / spec.name).is_file()
+    assert (files / "evidence" / "shot.txt").read_text("utf-8") == "one\n"
+    assert (files / "work" / "verify.md").read_text("utf-8") == "Head: 1111111\n"
+
+    spec.write_text("new words\n", encoding="utf-8")
+    (files / "evidence" / "shot.txt").write_text("mine\n", encoding="utf-8")
+    (folder / "evidence" / "shot.txt").write_text("two\n", encoding="utf-8")
+    (folder / "work" / "verify.md").write_text("Head: 2222222\n", encoding="utf-8")
+    _, _, err = _brief(held, "coder", "101")
+    assert "specification changed since your last copy (" in err and "read it again" in err
+    assert (files / spec.name).read_text("utf-8") == "new words\n"
+    assert (files / "evidence" / "shot.txt").read_text("utf-8") == "mine\n"
+    assert (files / "work" / "verify.md").read_text("utf-8") == "Head: 1111111\n"
+
+    spec.write_text("newer words\n", encoding="utf-8")
+    code, out, err = held.run("round", "101", "--lease", _lease(world), "--note", "again")
+    assert code == 0, err
+    assert any(x.startswith("specification changed since your last copy (") for x in out), out
+
+
+def test_the_review_lines_are_made_there_and_a_version_is_said(
+    world: Remote, held: Machine
+) -> None:
+    wt = held.worktree()
+    (wt / "new.txt").write_text("x\n", encoding="utf-8")
+    files = _files(held)
+    world.board.ctx.version = "0.0.1"
+    _, text, err = _brief(held, "inspector", "101")
+    assert "the Board 0.0.1: update the older one" in err
+    copy = files / "work" / "scratch" / "inspector-diff-1.patch"
+    assert f"diff under review saved: {copy.as_posix()}" in text
+    assert "+x" in copy.read_text("utf-8")
+    note = files / "work" / "verify.md"
+    note.write_text(f"Head: {sh('git', 'rev-parse', 'HEAD', cwd=wt)}\n", encoding="utf-8")
+    _, text, _ = _brief(held, "verifier", "101")
+    assert f"previous findings: {note.as_posix()}" in text
+    assert "{review lines}" not in text

@@ -184,10 +184,12 @@ def cancel(args: argparse.Namespace) -> list[str]:
         b.log("cancel", args.cr, killed=killed, path=c.path, to=to)
         batch_id = b.id
         clause = pr_clause(b, c)
+        there = c.environment
     here = "" if to == TRASH else f" to {to}"
     return [
         f"cancelled {args.cr}{here}; stopped {len(killed)}: {' '.join(killed) or 'none'}",
         *lost,
+        *([f"{args.cr} ran on {there}: nothing there was removed or stopped"] if there else []),
         *([clause.removeprefix("; ")] if clause else []),
         *end_of_batch(repo, batch_id, f"cancel {args.cr}"),
     ]

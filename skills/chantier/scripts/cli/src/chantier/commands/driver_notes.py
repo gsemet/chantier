@@ -6,11 +6,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from chantier.commands.carry import move_state
+from chantier.commands import carried, place
 from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import driver_context_line
 from chantier.commands.leases import hold_claimed, refuse_hold
-from chantier.core import handover, leases
+from chantier.core import handover, leases, observation
 from chantier.core.batch import Batch, check_epoch, find_cr_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
@@ -27,13 +27,16 @@ def note(args: argparse.Namespace) -> list[str]:
     text = " ".join(args.text).strip()
     if not text and not args.draft:
         raise ChantierError("note <cr> <text> | note <cr> --draft <path>", EXIT_USAGE)
+    held = []
+    if args.draft and observation.environment() is not None:  # a Driver elsewhere sends the file
+        held = carried.prepare(repo, args, f"note {args.cr}", pushed=False, draft=True)
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
         check_epoch(b, args.epoch)
         c = b.cr(args.cr)
         handover.refuse(c)
         leases.claim(b, c.id, args.lease, what=f"note {c.id}", required=False)
         if args.draft:
-            path = Path(args.draft).expanduser()
+            path = held[0] if held else Path(args.draft).expanduser()
             if not path.is_file():
                 raise ChantierError(
                     f"note --draft <path of an existing file>, not {args.draft!r}", EXIT_USAGE
@@ -112,9 +115,9 @@ def phase(args: argparse.Namespace) -> list[str]:
         if note_text is not None:
             _record_note(b, c, args.cr, note_text)
         state = {}
-        if args.phase == "rebase" and Path(c.worktree).is_dir():
+        if args.phase == "rebase":
             # the committed head and its base's SHA, for the next move to be compared with
-            state = move_state(repo, b.record, c, Path(c.worktree))
+            state = place.move_state_of(repo, b.record, c)
         _record_phase(b, c, args.phase, detail, state)
         hold_claimed(b, c.id, claimed, args.hold)
         # the release Driver, which writes few notes, is measured at its phase too
