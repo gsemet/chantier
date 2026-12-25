@@ -36,6 +36,7 @@ another way or change its package. A new exception is written here, not in `AGEN
   - `access`
   - `conflicts`
   - `next`
+  - `environments`
   - `brief`
   - `open`, `preflight`, `brief`: a declared planning surface
   - `models`
@@ -92,8 +93,9 @@ models set`, and, there too, the `project.md`, `checkout.yml` and `chantier.yaml
 creates, and the planning surface's root `chantier.yaml`, which the board's Configuration page
 writes for its `surface` key alone (`surface.slots`, the limit on the Drivers across the surface,
 and `surface.reservation`, how long a freed slot waits for its project), and `chantier models set
---surface` for one role's list, with the same reading, checks and writing as the project's file,
-and, after the user's yes, a `/chantier:configure` session for all the surface's projects (an
+--surface` for one role's list, with the same reading, checks and writing as the project's file
+(that root file, or the root file of a project that plans in its own repository, also holds the
+`environments` key, written by hand only, see "`environments`"), and, after the user's yes, a `/chantier:configure` session for all the surface's projects (an
 agent's file edit, not the CLI's), and which the surface's planning sync publishes, being a
 published path, and, with no external planning surface, the code repository's root `chantier.yaml`,
 from `chantier models set`, which chantier neither commits nor pushes (through a profile, the same
@@ -120,7 +122,7 @@ other files), rebases and pushes with them the local commits of the surface's br
 and keeps `chantier/board-sync.lock` and `chantier/board-sync.wake` in the git folder,
 `issues.json`'s lock `chantier/issues.lock` there too, the live surface-slot reservations
 (`chantier/surface-slots.json`, never published, and its lock `chantier/surface-slots.lock` beside
-it, in the git folder), each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per
+it, in the git folder, taken too when environments are described), each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per
 project and session that ran a watcher, held while it runs, empty, never removed; a seatless watcher
 also holds `<session>.noseat` beside it, the same way), and removes the merged and done CRs'
 worktrees and branches at a batch's end (see "The end of a batch's last CR"), and, on the user's
@@ -409,7 +411,9 @@ through about 23 Foreman heartbeats), and one `watch: slot idle since <HH:MM>: <
 line for a running batch whose slot has stood free for 20 minutes while a CR could be taken and
 nothing stopped it (no surface hold-back, budget stop or amount stop), told once per episode and run,
 in memory only, with no journal line, nothing recorded and no message to an agent; it reads the same
-files, and the files of the surface's limit (`surface_inputs.for_batch`) (built on the user's answers
+files, and the files of the surface's limit (`surface_inputs.for_batch`), and, for a CR that waits
+for an environment, the description and every open batch's record, timing it from when the watcher
+first saw a slot free there (built on the user's answers
 free-slots-Q4 and Q8 (2026-12-16), with batch-36's 6 h 09 of idle slots as its measure); it ends
 when the project's seat is another session's (the
 Foreman's watcher never ends on the seat: it ends when the batch no longer records its session as
@@ -580,6 +584,23 @@ from the same function; it records nothing (but its issue reminders may write `i
 CR's folder in the issue's entry), renews no lease, reads no forge, and never decides a merge or a
 take-back (a safety step stays a refusal); built on the user's answer simplify-cards-Q11 and on
 study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its weighted tokens), its measured cost.
+
+### `environments`
+
+`environments`: the `environments` key of the surface root's `chantier.yaml` (of the code
+repository's root file in a project that plans for itself) describes the machines that run Drivers:
+`name`, `slots`, and optionally `tags`, `about` and `main: yes`. It is written by hand only, the
+shipped defaults set none of it, a project's file on a surface refuses it, and with none described
+chantier behaves as without the key. `chantier environments` is read-only: it prints each
+environment's tags, slots held and free, sentence and whether it logged in for this project; it
+reads the configuration, the record of every open batch of the surface and the machines that logged
+in (`chantier/environments.json` in the Board's git folder), and writes nothing; `next --epoch` ends
+with the same lines. `take` and `order qa` refuse a full
+environment, checking and writing under the surface's lock (`chantier/surface-slots.lock` in the
+git folder), with no `surface.slots` too; `take --later` records in the batch's record and events
+that a CR waits, with its reason, and takes no slot. The CLI matches no tag or sentence, chooses no
+machine, orders none and does not find out whether one is off; built on the user's answers Q41 to
+Q46 (in the CR `run-drivers-on-other-t3-code-environment`), with no measured cost.
 
 ### `brief`
 

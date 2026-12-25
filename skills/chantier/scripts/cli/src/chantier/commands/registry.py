@@ -143,6 +143,7 @@ GROUPS = (
             "rules",
             "playbook",
             "models",
+            "environments",
             "host",
             "help",
             "brief",

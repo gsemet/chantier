@@ -20,6 +20,24 @@ from chantier.core.phases import PHASES
 
 def register(sub: Subparsers) -> None:
     """Declare this module's commands."""
+    _register_take(sub)
+    s = add_command(
+        sub,
+        "round",
+        "chantier.commands.next_lines:round_",
+        "count a round of the CR (exit 5 past the budget or the limit); its facts",
+        BATCH,
+    )
+    s.add_argument("cr")
+    s.add_argument("--note", help="the round's brief, kept in the log")
+    add_lease(s, required=True)
+    _register_record(sub)
+    _register_notes(sub)
+    _register_lease(sub)
+    _register_wait(sub)
+
+
+def _register_take(sub: Subparsers) -> None:
     s = add_command(
         sub,
         "take",
@@ -45,21 +63,17 @@ def register(sub: Subparsers) -> None:
         help="the CR's Driver runs on the machine that logged in under this name "
         "(chantier login --environment); a change or a fix only",
     )
-
-    s = add_command(
-        sub,
-        "round",
-        "chantier.commands.next_lines:round_",
-        "count a round of the CR (exit 5 past the budget or the limit); its facts",
-        BATCH,
+    s.add_argument(
+        "--why",
+        help="one line: why the CR goes to (or waits for) another machine than the main one; "
+        "asked once environments are described",
     )
-    s.add_argument("cr")
-    s.add_argument("--note", help="the round's brief, kept in the log")
-    add_lease(s, required=True)
-    _register_record(sub)
-    _register_notes(sub)
-    _register_lease(sub)
-    _register_wait(sub)
+    s.add_argument(
+        "--later",
+        action="store_true",
+        help="with --environment and --why: start nothing, record that the CR waits for that "
+        "machine; a later take ends the wait",
+    )
 
 
 def _register_wait(sub: Subparsers) -> None:

@@ -5,6 +5,7 @@ send it (a lost line loses nothing). `judge` words a CR's ready asks, and `next`
 print theirs; word these in plain words, a CR named by its number and slug:
 
 - `merged <cr> <link>`, `released <cr> <link>`;
+- `started <cr> -> <environment>: <why>` and `<cr> waits for <environment>: <why>`, as `take` prints them;
 - `blocked <cr> <reason>`, `question <cr> <text>`, `budget <text>`;
 - A CR `blocked rounds:`, blocked twice or whose Driver ended twice: beside more rounds, another approach or a drop, offer: "or you take it over: you work on it with its Driver paused, then give it back to a new one"; run `order handover <cr>` only on their word;
 - `refused <cr> <text>`: first record `$CHANTIER note <cr> "refused: <the exact command> -> <the

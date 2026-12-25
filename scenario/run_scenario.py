@@ -4122,6 +4122,80 @@ def remote_driver(w: World) -> None:
     finally:
         surface_kill(sw)
         board.stop()
+    described_machines(w)
+
+
+def described_machines(w: World) -> None:
+    """CR-683: with the second machine described at one slot, a first CR runs there, a second
+    waits (`take --later`), a third runs on the main machine, and the second is named and taken
+    once the first hands back."""
+    note("\n## 16d1d. Described environments: the slots, the wait and the CR named again")
+    sw = SurfaceWorld(w.root / "described")
+    sw.root.mkdir()
+    sw.build()
+    sw.chantier("init")
+    (sw.surface / "chantier.yaml").write_text(
+        "environments:\n  - name: PC\n    main: yes\n    slots: 2\n"
+        "  - name: Mac\n    tags: [mac]\n    slots: 1\n", encoding="utf-8")
+    items = [sw.prepare(t) for t in ("First for the Mac", "Second for the Mac", "For the PC")]
+    for item in items[:2]:
+        spec = item / "03-change-spec.md"
+        spec.write_text(spec.read_text("utf-8").replace("\n", "\nmachine: needs Xcode\n", 1),
+                        encoding="utf-8")
+    sw.chantier("open", *items, *FROM_AGENTS_MD)
+    first, second, third = (c["id"] for c in sw.batch()["crs"])
+    sw.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
+    board = BoardProc(sw, "board", "--project", "demo", "--host", "127.0.0.1", "--port", 0,
+                      cwd=sw.surface)
+    clone = sw.root / "mac" / "my-copy"
+    mac_env = {"CHANTIER_CONFIG_HOME": str(sw.root / "mac" / "config"),
+               "CLAUDE_CODE_SESSION_ID": "uuid-mac"}
+
+    def main(*args, expect=0):
+        return sw.chantier(*args, expect=expect, lease=False, named=False)
+
+    def nxt() -> list[str]:
+        return main("next", "--epoch", 1)[1]
+
+    try:
+        link = Link(board.line())
+        if not link.ok:
+            check("the server starts for the described machines", False, str(link.over))
+            return
+        sw.sh("git", "clone", "--quiet", str(sw.root / "origin.git"), str(clone), cwd=sw.root)
+        World.chantier(sw, "login", f"http://127.0.0.1:{link.port}/?k={link.key}",
+                       "--environment", "Mac", "--project", "demo", cwd=clone, env=mac_env,
+                       lease=False, named=False)
+        _, out = main("take", first, "--epoch", 1, "--environment", "Mac", "--why", "needs Xcode")
+        check("a take on a described machine prints the line to tell the user (CR-683)",
+              f"started {first} -> Mac: needs Xcode" in out, str(out))
+        main("take", second, "--epoch", 1, "--environment", "Mac", "--why", "needs Xcode",
+             expect=2)
+        check("the machine's only slot held, the next take there is refused and records nothing",
+              f"no slot on Mac for {second}: 1 of 1" in sw.last_stderr
+              and sw.cr(second)["status"] == "queued", sw.last_stderr)
+        _, out = main("take", second, "--epoch", 1, "--environment", "Mac", "--later",
+                      "--why", "needs Xcode")
+        said = nxt()
+        check("`take --later` records the wait, and `next` names the following CR, not that one",
+              out == [f"{second} waits for Mac: needs Xcode"] and out[0] in said
+              and sw.cr(second)["status"] == "queued"
+              and any(x.startswith("due: a free slot") and third in x and second not in x
+                      for x in said), str(said))
+        main("take", third, "--epoch", 1)
+        World.chantier(sw, "handback", first, "blocked", "stopped here", "--lease",
+                       sw.leases[first], cwd=clone, env=mac_env, lease=False, named=False)
+        said = nxt()
+        check("once the first hands back, `next` names the second again",
+              any(x.startswith("due: a free slot") and f"{second} (a slot freed on Mac)" in x
+                  for x in said) and f"{second} machine: needs Xcode" in said, str(said))
+        main("take", second, "--epoch", 1, "--environment", "Mac", "--why", "needs Xcode")
+        check("and it is taken there, which ends the wait",
+              sw.cr(second)["status"] == "working" and not sw.cr(second).get("environment_wait"),
+              str(sw.cr(second)))
+    finally:
+        surface_kill(sw)
+        board.stop()
 
 
 def outside_poller(w: World) -> None:

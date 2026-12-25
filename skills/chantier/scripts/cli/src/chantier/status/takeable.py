@@ -48,6 +48,7 @@ class Track:
     held: bool = False
     parked: bool = False
     handed: bool = False  # the user has taken it over (`order handover`)
+    waiting: bool = False  # it waits for an environment (`take --later`), not taken since
     returned: str | None = None  # the handover an `order return` ended, not taken since
     unheld: bool = False  # an `order unhold` of a CR held while working, not taken since
     open_waits: set[str] = field(default_factory=set)
@@ -70,7 +71,7 @@ class Track:
             self.status = "queued"
         elif k == "take":
             self.status, self.granted, self.exception = "working", False, None
-            self.parked = self.unheld = False
+            self.parked = self.unheld = self.waiting = False
             self.context = self.returned = None
         elif k == "handback":
             self._handback(e)
@@ -78,7 +79,7 @@ class Track:
             self._held(e)
         elif k in {"handover", "return"}:
             self._handed(e)
-        elif k == "wait":
+        elif k in {"wait", "environment-wait"}:
             self._wait(e)
         elif k == "order":
             self._order(e)
@@ -135,7 +136,9 @@ class Track:
         self._news = self._note = False
 
     def _wait(self, e: EventRecord) -> None:
-        if e.action == "add" and e.wait:
+        if e.kind == "environment-wait":  # `take --later`: until a take
+            self.waiting = True
+        elif e.action == "add" and e.wait:
             self.open_waits.add(str(e.wait))
         elif e.action == "clear" and str(e.wait) in self.open_waits:
             self.open_waits.discard(str(e.wait))

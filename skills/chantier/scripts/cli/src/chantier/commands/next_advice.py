@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import argparse
 
+from chantier.commands import environment_lines
 from chantier.commands.activity import stopped_agents
 from chantier.commands.context_size import context_line
 from chantier.commands.crs import cr_events
 from chantier.commands.stack_rows import stack_lines
-from chantier.core import leases, surface_words
+from chantier.core import environment_slots, leases, surface_words
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch, stale_epoch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.ids import normalize_cr
@@ -23,6 +24,7 @@ from chantier.lifecycle.issue_sync import reminders
 from chantier.status.advice import cr_step
 from chantier.status.due import due
 from chantier.status.ready_line import ready_lines
+from chantier.status.words import takeable
 
 
 def next_(args: argparse.Namespace) -> list[str]:
@@ -53,7 +55,11 @@ def _due_lines(repo: Repo, batch: str, epoch: int) -> list[str]:
     items = due(repo, d, events)
     held_back = surface_words.take_held_back(repo, d, events)  # in place of the `take` line
     said = [held_back] if held_back else []
-    return [*said, *(f"due: {x.text}" for x in items)] or ["nothing due: wait"]
+    out = [*said, *(f"due: {x.text}" for x in items)] or ["nothing due: wait"]
+    can: list[str] = []  # the CRs the take item names
+    if any(x.kind == "take" and x.unit != "stack" for x in items):
+        can = [t.cr for t in takeable(d, events, environment_slots.freed(repo, d))]
+    return [*out, *environment_lines.next_lines(repo, d, can)]
 
 
 def _cr_next(repo: Repo, args: argparse.Namespace) -> list[str]:

@@ -24,6 +24,7 @@ from chantier.declare import (
     cost,
     delivery,
     driver,
+    environments,
     facts,
     forge_stack,
     gate,
@@ -89,6 +90,7 @@ FULL_OUTPUT = {
     "cost",
     "playbook",
     "models",
+    "environments",  # one line per described environment
     "preflight",
     "watch",
     "validate",
@@ -137,6 +139,7 @@ _MODULES = (
     host,
     rules,
     models,
+    environments,
     help,
     facts,
     gate,

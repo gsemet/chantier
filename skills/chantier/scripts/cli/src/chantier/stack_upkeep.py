@@ -5,7 +5,7 @@ from the record, the events and the clock only: no forge, no git."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import timedelta
 
 from chantier.core import clock
@@ -166,30 +166,39 @@ def stopped(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> bool:
     return any(over_amount(d, c) for c in d.crs if c.status in {"queued", "blocked"})
 
 
-def idle(
+def idle(  # noqa: PLR0913, PLR0917 - what the watcher saw, named at the call
     repo: Repo,
     d: BatchRecord,
     events: list[EventRecord],
     now: str,
     gone_at: str | None = None,
+    freed_at: Mapping[str, str] | None = None,
 ) -> tuple[list[str], str] | None:
     """The takeable CRs and the time the slot began standing idle, once `IDLE_MIN` minutes have
     passed since, else None. Idle: the batch runs, a slot is free, a CR is takeable
     (`words.takeable`) and nothing `stopped` keeps it. It began where the events' replay
     (`core/idle_slots`) says (the last event's time when the replay finds none), and no earlier
-    than `gone_at`, when a stop was seen gone."""
+    than `gone_at`, when a stop was seen gone. `freed_at`: the CRs whose awaited environment has
+    a free slot, each with the time the watcher first saw it. The replay counts no waiting CR, so
+    with only these takeable the slot stands idle from the earliest of those times."""
     from chantier.core import idle_slots, surface_inputs  # noqa: PLC0415
     from chantier.rails import slot_free  # noqa: PLC0415
     from chantier.status.words import takeable  # noqa: PLC0415
 
     if d.status != "running" or not slot_free(d) or stopped(repo, d, events):
         return None
-    found = takeable(d, events)
+    freed_at = freed_at or {}
+    found = takeable(d, events, freed_at)
     if not found:
         return None
     given = surface_inputs.for_batch(repo, d)
     episode = idle_slots.open_since(idle_slots.episodes(d, events, given, now), now)
-    since = episode.start if episode else events[-1].t if events else now
+    if episode:
+        since = episode.start
+    elif all(x.cr in freed_at for x in found):
+        since = min(freed_at[x.cr] for x in found)
+    else:
+        since = events[-1].t if events else now
     since = max(since, gone_at or "")
     if clock.parse(now) - clock.parse(since) < timedelta(minutes=IDLE_MIN):
         return None

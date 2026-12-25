@@ -343,7 +343,7 @@ roles:
     description: 'Steers the user''s chantier project: grills, plans and runs its batches. Started by the user.'
     unit: none
     rows: null
-    commands: [init, playbook, brief, open, order, status, asks, note, file, triage, close, cancel, foreman, next, msg, host, help]
+    commands: [init, playbook, brief, open, order, status, asks, note, file, triage, close, cancel, foreman, next, environments, msg, host, help]
     hosts:
       claude:
         wrapper: null
@@ -418,7 +418,7 @@ roles:
     description: 'Runs one chantier batch for the Chief of Staff: starts its Drivers and records their ends. Started by the Chief of Staff.'
     unit: none
     rows: null
-    commands: [foreman, next, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, watch, host, help]
+    commands: [foreman, next, environments, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, watch, host, help]
     hosts:
       claude:
         wrapper: null

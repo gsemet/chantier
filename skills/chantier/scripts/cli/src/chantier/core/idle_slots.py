@@ -46,7 +46,7 @@ def takeable_now(d: BatchRecord, tracks: dict[str, Track]) -> list[str]:
     queued: list[str] = []
     for c in sorted(d.crs, key=lambda x: x.order):
         t = tracks.get(c.id)
-        if t is None:
+        if t is None or t.waiting:
             continue
         if t.status == "queued" and not t.held and not t.open_waits:
             if all(tracks.get(a) is not None and tracks[a].status in DONE for a in t.after):

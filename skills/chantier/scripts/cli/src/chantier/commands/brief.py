@@ -39,7 +39,7 @@ from chantier.commands.brief_researcher import RESEARCHER, researcher_facts
 from chantier.commands.brief_start import MARK, own_contract, start_block, worker_options
 from chantier.commands.crs import batch_cr
 from chantier.commands.declared_surface import warn_surface
-from chantier.commands.driver import _cr_driver_block, stack_block
+from chantier.commands.driver import _cr_driver_block
 from chantier.commands.driver_notes import (
     check_step,
     check_step_words,
@@ -50,6 +50,7 @@ from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.holder import first_step, holder_of, put_brief
 from chantier.commands.orders import qa_block, qa_default_branch
 from chantier.commands.session_title import chief_title, foreman_title, session_title
+from chantier.commands.take_stack import stack_block
 from chantier.core import leases, observation, places
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError

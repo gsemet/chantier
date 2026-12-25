@@ -8,7 +8,7 @@ from itertools import takewhile
 from typing import NamedTuple
 
 from chantier.commands.crs import Across
-from chantier.core import lease_stack, leases, no_pr, surface_words
+from chantier.core import environment_slots, lease_stack, leases, no_pr, surface_words
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
@@ -35,7 +35,7 @@ from chantier.status.words import Takeable, takeable
 
 
 class Due(NamedTuple):
-    kind: str  # take, drop, judge, gate, order, restack, reclaim
+    kind: str  # take, check, drop, judge, gate, order, restack, reclaim
     unit: str
     text: str  # the line, without its `due: `
 
@@ -62,20 +62,30 @@ def restack_line(d: BatchRecord, cr_id: str, above: list[str]) -> list[str]:
     ]
 
 
-def _take_command(c: CrEntry | None, t: Takeable) -> str:
-    """The first CR's `take` in full, with the `--note` of its ground; an agent still recorded
-    on it (`rails.check_take`) is cleared first."""
+def _take_command(c: CrEntry | None, t: Takeable, environment: str | None = None) -> str:
+    """The first CR's `take` in full, with the `--note` of its ground, and the environment it
+    waited for; an agent still recorded on it (`rails.check_take`) is cleared first."""
     note = f' --note "{t.note}"' if t.note else ""
+    if environment:
+        note += f' {environment_slots.flag(environment)} --why "<reason>"'
     cmd = f"`take {t.cr}{note} --epoch <n>`"
     if c is not None and c.agent:
         return f"first `agents set {t.cr} - --epoch <n>`, then {cmd}"
     return cmd
 
 
-def _take_item(d: BatchRecord, found: list[Takeable]) -> Due:
+def _named(t: Takeable, freed: dict[str, str]) -> str:
+    """A takeable CR as the take item names it: its ground, and the slot that freed for it."""
+    said = [f"cleared: {t.why}"] if t.why != "queued" else []
+    if t.cr in freed:
+        said.append(f"a slot freed on {freed[t.cr]}")
+    return f"{t.cr} ({'; '.join(said)})" if said else t.cr
+
+
+def _take_item(d: BatchRecord, found: list[Takeable], freed: dict[str, str]) -> Due:
     """The one item that names every takeable CR, with the rule `foreman.md` states."""
     first = found[0]
-    named = ", ".join(f"{t.cr} (cleared: {t.why})" if t.why != "queued" else t.cr for t in found)
+    named = ", ".join(_named(t, freed) for t in found)
     doubt = (
         "in doubt about a dependency, record it (`order after`) and take the next one"
         if d.steering == "direct"
@@ -84,10 +94,25 @@ def _take_item(d: BatchRecord, found: list[Takeable]) -> Due:
     c = next((x for x in d.crs if x.id == first.cr), None)
     text = (
         f"a free slot ({len(held(d))} of {d.slots} held): take now, in this order, as far as the "
-        f"slots go: {named} ({_take_command(c, first)}). The user's priority note on a CR goes "
-        f"before this order. Only an unmet `after`, a hold or a park keeps a CR back; {doubt}"
+        f"slots go: {named} ({_take_command(c, first, freed.get(first.cr))}). The user's "
+        "priority note on a CR goes before this order. Only an unmet `after`, a hold, a park or "
+        f"a wait for an environment keeps a CR back; {doubt}"
     )
     return Due("take", first.cr, text)
+
+
+def _check_item(w: environment_slots.Wait) -> Due:
+    """The ask at each heartbeat for a wait nothing here ends: look at the machine, or, when it
+    is described no more, choose another."""
+    named = "--environment <name>" if w.gone else environment_slots.flag(w.environment)
+    take = f'`take {w.cr} {named} --why "<reason>" --epoch <n>`'
+    ask = (
+        f"{w.environment} is not described any more: choose another machine (`environments`), "
+        f"{take}, or `take {w.cr} --epoch <n>` for the main machine"
+        if w.gone
+        else f"Check that machine by the host's means; when it can take the CR, {take}"
+    )
+    return Due("check", w.cr, f"{w.cr} waits for {w.environment}: {w.why}. {ask}")
 
 
 def _takes(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
@@ -95,9 +120,12 @@ def _takes(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     item; the stack's step when there is one (a `take stack` due, or a note to the running stack
     driver: `stack_upkeep.step_lines`), which holds no slot and shows at 0 slots too."""
     out = []
-    found = takeable(d, events) if d.status == "running" and slot_free(d) else []
+    waits = environment_slots.environment_waits(repo, d) if d.status == "running" else []
+    freed = {w.cr: w.environment for w in waits if w.freed}
+    found = takeable(d, events, freed) if d.status == "running" and slot_free(d) else []
     if found and not surface_words.take_held_back(repo, d, events):  # `next` says why, not `take`
-        out.append(_take_item(d, found))
+        out.append(_take_item(d, found, freed))
+    out += [_check_item(w) for w in waits if w.check]
     out += [Due("take", "stack", x) for x in step_lines(d, events)]
     return out
 

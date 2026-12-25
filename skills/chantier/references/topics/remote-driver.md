@@ -8,8 +8,12 @@ Its session, worktree, workers, tests, gate and push are on that machine; the Bo
 - The network is plain HTTP: the private key and the CR's files travel in clear. A trusted network only, else a VPN or a tunnel the user sets up.
 
 **The Foreman and the Chief of Staff**
-- A Driver goes elsewhere on the user's word only, until environments are described: `take <cr> --environment <name> --epoch <n>`, then `$CHANTIER host start-driver-elsewhere`, its prompt unchanged.
-- A stack batch: only when the main machine can build and test the project, since the stack is put together and tested there; work it cannot build runs in a parallel or series batch. Say so at the batch's start.
+- With no environment described, a Driver goes elsewhere on the user's word only: `take <cr> --environment <name> --epoch <n>`, then `$CHANTIER host start-driver-elsewhere`, its prompt unchanged.
+- With environments described (`help config`), the Foreman chooses, with no word to wait for: what the CR needs (its `machine:` line and files) against each machine's tags, sentence and free slots (`environments`, the last lines of `next`). The CLI matches nothing, never goes over a machine's slots and refuses a name not described.
+- Elsewhere: `take <cr> --environment <name> --why "<one line>" --epoch <n>`, then start it as above. The main machine needs no reason.
+- The only machine that fits is off (the host says so, or a Driver cannot start there) or full: `take <cr> --environment <name> --later --why "<reason>" --epoch <n>`. It starts nothing and takes no slot; try no machine that does not fit, and take the following CRs. `next` names it again when a slot frees there, else asks at each heartbeat to check the machine; a later `take` ends the wait.
+- Both takes print a line for the user: send it with `$CHANTIER asks "<line>"`.
+- A stack batch: only when the main machine can build and test the project, since the stack is put together and tested there; work it cannot build runs in a parallel or series batch. The Foreman judges it, the CLI compares nothing. Say so at the batch's start.
 - A Driver there not heard past its lease is an item of `next --epoch`: message it; refused or no answer at the next wake, it is lost: `help lost-restart` (`take` with `--environment <name>` keeps it there, without brings it to the main machine). One that waits is not lost.
 - At the batch's end and at `close`, a `cleanup:` line names what is left on that machine: give it to the user. chantier removes nothing there.
 

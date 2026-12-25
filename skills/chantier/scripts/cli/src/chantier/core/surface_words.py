@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from chantier.core import surface_slots
+from chantier.core import environment_slots, surface_slots
 from chantier.core.errors import ChantierError
 from chantier.core.repo import Repo
 
@@ -103,13 +103,14 @@ def idle_text(
             return str(e)
     if d.status == "paused":
         return "slots idle: the batch is paused"
-    if next_to_start(d, _events(repo, d, events)) is None:
+    freed = environment_slots.freed(repo, d)
+    if next_to_start(d, _events(repo, d, events), freed) is None:
         queued = [c for c in d.crs if c.status == "queued"]
         if not queued:
             return "slots idle: no queued CR"
         said = "; ".join(f"{c.id} {_why_not(d, c, waits(d, c))}" for c in queued)
         return f"slots idle: every queued CR waits: {said}"
-    return _held_back(repo, d, s)
+    return _environments_full(repo, d) or _held_back(repo, d, s)
 
 
 def _why_not(d: BatchRecord, c: Any, waiting: list[str]) -> str:
@@ -120,6 +121,8 @@ def _why_not(d: BatchRecord, c: Any, waiting: list[str]) -> str:
         return f"waits for {', '.join(waiting)}"
     if rails.is_held(c):
         return f"is held (order {c.held}): only the user's `order unhold` releases it"
+    if c.environment_wait:
+        return f"waits for {c.environment_wait['environment']}"
     return "waits for its turn"
 
 
@@ -132,16 +135,28 @@ def _held_back(repo: Repo, d: BatchRecord, s: surface_slots.Surface | None = Non
         return None
 
 
+def _environments_full(repo: Repo, d: BatchRecord) -> str | None:
+    """The sentence when no described environment has a free slot."""
+    if (full := environment_slots.all_full(repo, d)) is None:
+        return None
+    return (
+        f"{surface_slots.HELD_BACK}no environment has a free slot ({full}): it waits for a "
+        "hand-back, or for the user to raise their slots"
+    )
+
+
 def take_held_back(
     repo: Repo, d: BatchRecord, events: list[EventRecord] | None = None
 ) -> str | None:
-    """The sentence when the project has a free slot and a CR ready that the surface holds back
-    (`next` gives it in place of the `take` line), else None."""
+    """The sentence when the project has a free slot and a CR ready that the surface, or its
+    environments all being full, holds back (`next` gives it in place of the `take` line), else
+    None."""
     from chantier import rails  # noqa: PLC0415
     from chantier.status.words import next_to_start  # noqa: PLC0415
 
     if d.status != "running" or not rails.slot_free(d):
         return None
-    if next_to_start(d, _events(repo, d, events)) is None:
+    freed = environment_slots.freed(repo, d)
+    if next_to_start(d, _events(repo, d, events), freed) is None:
         return None
-    return _held_back(repo, d)
+    return _environments_full(repo, d) or _held_back(repo, d)

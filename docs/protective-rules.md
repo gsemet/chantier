@@ -205,6 +205,7 @@ carries every id (`P1/D1`).
 | D25 | A rounds exception only for a red the batch caused, one per cause, never above `max_rounds` + 2; every other grant is the user's. | `held` | `topics/rounds-exception.md` "never above `max_rounds` + 2"; `topics/rounds-exception.md` "Every other grant of rounds stays the user's." |
 | N1 | A workaround the user allows for one batch's Foreman in a worktree is passed in their words, stays in that batch and never becomes a rule. | `held` | `topics/foreman-start.md` "one the user allows for that batch only is passed to the Foreman in their words, never made a rule" |
 | R5 | A retro is drafted only on the user's yes, and a point is filed only on the user's pick. | `held` | `foreman.md` "(the user's yes) write the retro"; `topics/retro.md` "Draft a retro only once the user has said yes"; `topics/retro-route.md` "File only the user's picks" |
+| R6 | A Driver never goes over a machine's slots, nor, once some machines are described, to one that is not; with none described it goes elsewhere on the user's word only. | `held` | refusal of `take` "no slot on"; refusal of `take` "is not described: add it under environments in"; `foreman.md` "With none described, elsewhere is on the user's word only" |
 
 ## 18. The planning surface
 

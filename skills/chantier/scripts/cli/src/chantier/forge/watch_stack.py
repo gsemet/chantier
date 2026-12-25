@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from chantier import stack_upkeep
 from chantier.board.seats import SEAT_CHECK_S
-from chantier.core import clock, records
+from chantier.core import clock, environment_slots, records
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
@@ -37,6 +37,7 @@ class Look:
         self.told_idle: set[str] = set()  # the episodes (their start) this run has told as idle
         self.was_stopped = False  # at the last read, a hold-back or stop kept a slot unfilled
         self.gone_at: str | None = None  # the moment it saw such a stop gone
+        self.freed_at: dict[str, str] = {}  # each waiting CR, since it saw a slot freed for it
         self.held: list[str] = []  # the lines waiting for the next block
 
     def read(self, repo: Repo, now: float, steering: bool) -> bool:
@@ -50,6 +51,8 @@ class Look:
             try:  # a record it cannot read keeps it up: never "no batch"
                 d = batch_prs.read_followed(repo)
                 self.in_flight = d is not None
+                if d is None or d.status != "running":
+                    self.freed_at = {}  # a pause or an end: a freed slot is timed again
             except ChantierError:
                 d, self.in_flight = None, True
             if steering:
@@ -64,6 +67,8 @@ class Look:
     def _idle(self, repo: Repo, d: BatchRecord) -> bool:
         """One line for a slot left idle, once per episode; a stop (the surface's hold-back, the
         budget or an amount) seen gone times `IDLE_MIN` again from then. Any batch mode."""
+        from chantier.rails import slot_free  # noqa: PLC0415 - lazy pydantic
+
         if d.status != "running":
             self.was_stopped = False
             return False
@@ -73,7 +78,9 @@ class Look:
             if self.was_stopped and not stop:
                 self.gone_at = clock.now()
             self.was_stopped = stop
-            late = stack_upkeep.idle(repo, d, events, clock.now(), self.gone_at)
+            freed = environment_slots.freed(repo, d) if slot_free(d) else set()
+            self.freed_at = {x: self.freed_at.get(x) or clock.now() for x in freed}
+            late = stack_upkeep.idle(repo, d, events, clock.now(), self.gone_at, self.freed_at)
         except (OSError, ValueError, ChantierError):
             return False
         if late is None or late[1] in self.told_idle:

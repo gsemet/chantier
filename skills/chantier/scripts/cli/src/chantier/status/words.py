@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import NamedTuple
 
 from chantier.core import ended, no_pr
@@ -143,11 +144,14 @@ def _cleared(d: BatchRecord, c: CrEntry, t: Track) -> Takeable | None:
     return Takeable(c.id, g.word, note)
 
 
-def takeable(d: BatchRecord, events: list[EventRecord]) -> list[Takeable]:
+def takeable(
+    d: BatchRecord, events: list[EventRecord], freed: Collection[str] = ()
+) -> list[Takeable]:
     """The CRs `take` would accept for a free slot, in order: the cleared blocked CRs first, then
     the queued ones with every `after` met, each group in batch order. Nothing with the budget
-    spent. A held CR, a parked CR with a wait open and a release's CR with its amount spent are
-    left out. Every reader of "which CR is next" calls this one function."""
+    spent. A held CR, a parked CR with a wait open, a release's CR with its amount spent and a CR
+    that waits for an environment (but one in `freed`, a slot having freed there) are left out.
+    Every reader of "which CR is next" calls this one function."""
     if over_budget(d):
         return []
     tracks = tracks_of(events) if any(c.status == "blocked" for c in d.crs) else {}
@@ -155,6 +159,8 @@ def takeable(d: BatchRecord, events: list[EventRecord]) -> list[Takeable]:
     queued: list[Takeable] = []
     for c in sorted(d.crs, key=lambda x: x.order):
         if no_pr.is_study(c):  # `take` refuses a study an earlier version recorded
+            continue
+        if c.environment_wait and c.id not in freed:  # `take --later`
             continue
         if c.status == "queued":
             if not (is_held(c) or waits(d, c) or over_amount(d, c)):
@@ -164,10 +170,12 @@ def takeable(d: BatchRecord, events: list[EventRecord]) -> list[Takeable]:
     return back + queued
 
 
-def next_to_start(d: BatchRecord, events: list[EventRecord]) -> str | None:
+def next_to_start(
+    d: BatchRecord, events: list[EventRecord], freed: Collection[str] = ()
+) -> str | None:
     """The first CR of `takeable`, none when there is none. The Foreman takes them all, as far as
     the slots go, the user's priority note first."""
-    found = takeable(d, events)
+    found = takeable(d, events, freed)
     return found[0].cr if found else None
 
 

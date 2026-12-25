@@ -1,21 +1,30 @@
 """`take <cr> --environment <name>`: the CR's Driver runs on a machine that logged in under that
 name. The refusals come before anything is written; the move records the machine and its paths,
-and says what stays on the machine the CR leaves (nothing is deleted there)."""
+and says what stays on the machine the CR leaves (nothing is deleted there).
+
+Once environments are described (`environment_slots`), a take elsewhere gives its reason
+(`--why`), needs a free slot there, and `--later` records that the CR waits for a machine."""
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 from typing import NamedTuple
 
-from chantier.core import environments, places
-from chantier.core.batch import Batch
+from chantier.core import environment_slots, environments, places, surface_slots
+from chantier.core.batch import Batch, check_epoch, find_cr_batch
 from chantier.core.clock import hm, now
-from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
-from chantier.core.records import CrEntry
+from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
+from chantier.lifecycle.session import RenderedBatch
+from chantier.lifecycle.stages import changes_lock
+from chantier.playbook.environments_check import Described
 
 KINDS = ("change", "fix")
+WHY_FORM = 'take <cr> --environment <name> --why "<reason>" --epoch <n>'
+LATER_FORM = 'take <cr> --environment <name> --later --why "<reason>" --epoch <n>'
 ONLY_A_CR = (
     "only a CR Driver goes elsewhere: --environment goes with `take <cr>`, for a change or a fix"
 )
@@ -122,3 +131,82 @@ def plan(repo: Repo, c: CrEntry, name: str | None) -> Move:
             EXIT_PRECONDITION,
         )
     return Move(found, taken)
+
+
+class Choice(NamedTuple):
+    """Where a `take` sends the CR, as the description reads it."""
+
+    found: list[Described]  # none described: the name is taken as it is
+    name: str | None  # None: the main machine, named or not
+    why: str | None  # the reason of a take elsewhere, once environments are described
+
+
+def _one_line(why: str | None) -> str | None:
+    return " ".join((why or "").split()) or None
+
+
+def choose(repo: Repo, c: CrEntry, name: str | None, why: str | None) -> Choice:
+    """The `--environment` and `--why` of a `take`: a name not described is refused, the main
+    machine's name is the main machine, and a take elsewhere gives its reason."""
+    found = environment_slots.described(repo)
+    if not found or name is None:
+        return Choice(found, name, None)
+    entry = environment_slots.entry_of(found, name)
+    if entry is None:
+        raise environment_slots.undescribed(repo, name)
+    if entry.main:
+        return Choice(found, None, None)
+    if c.kind not in KINDS:
+        refuse_elsewhere(name)
+    if (said := _one_line(why)) is None:
+        raise ChantierError(f"a take elsewhere gives its reason: `{WHY_FORM}`", EXIT_USAGE)
+    return Choice(found, entry.name, said)
+
+
+def check_slot(repo: Repo, d: BatchRecord, c: CrEntry, choice: Choice) -> None:
+    """A free slot on the machine the CR goes to; a new Driver for a CR already working there
+    holds the slot it has."""
+    if not choice.found:
+        return
+    entry = environment_slots.entry_of
+    stays = entry(choice.found, c.environment) == entry(choice.found, choice.name)
+    if not (c.status == "working" and stays):
+        environment_slots.check(repo, d, choice.found, choice.name, c.id)
+
+
+def check_qa(repo: Repo, d: BatchRecord) -> None:
+    """An `order qa` needs a slot of the surface and one of the main machine."""
+    surface_slots.check(repo, d, "a QA driver")
+    environment_slots.check(repo, d, environment_slots.described(repo), None, "a QA driver")
+
+
+def later(repo: Repo, args: argparse.Namespace) -> list[str]:
+    """`take <cr> --environment <name> --later`: the CR waits for that machine. Nothing starts
+    and no slot is taken; the record keeps the wait until a `take` of the CR."""
+    why = _one_line(args.why)
+    if args.cr == "stack" or args.environment is None or why is None:
+        raise ChantierError(
+            f"--later goes with a CR, its machine and why: `{LATER_FORM}`", EXIT_USAGE
+        )
+    batch = find_cr_batch(repo, args.cr, args.batch)
+    with changes_lock(repo), RenderedBatch(repo, batch, actor="foreman") as b:
+        check_epoch(b, args.epoch)
+        c = b.cr(args.cr)
+        found = environment_slots.described(repo)
+        if not found:
+            raise ChantierError(
+                "--later: no environment is described: add the key environments to "
+                f"{environment_slots.where(repo)} (name, slots)"
+            )
+        entry = environment_slots.entry_of(found, args.environment)
+        if entry is None:
+            raise environment_slots.undescribed(repo, args.environment)
+        if not entry.main and c.kind not in KINDS:
+            refuse_elsewhere(args.environment)
+        if c.status not in {"queued", "blocked"}:
+            raise ChantierError(f"{c.id} is {c.status}: only a queued or blocked CR waits")
+        row = next(r for r in environment_slots.rows(repo, b.record, found) if r.entry == entry)
+        wait = {"environment": entry.name, "why": why, "full": not row.free}
+        b.touch(c, environment_wait=wait)
+        b.log("environment-wait", c.id, environment=entry.name, why=why)
+    return [f"{c.id} waits for {entry.name}: {why}"]

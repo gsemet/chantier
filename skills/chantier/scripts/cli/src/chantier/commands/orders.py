@@ -18,7 +18,7 @@ from chantier.commands.orders_handover import given, told
 from chantier.commands.orders_merged import stop_before_merge
 from chantier.commands.orders_waive import USAGE as WAIVE_USAGE
 from chantier.commands.orders_word import Word
-from chantier.commands.take_environment import refuse_elsewhere
+from chantier.commands.take_environment import check_qa, refuse_elsewhere
 from chantier.core import git, leases, surface_slots
 from chantier.core.batch import Batch, check_epoch, require_epoch, resolve_batch
 from chantier.core.clock import now, stamp
@@ -120,7 +120,7 @@ def _qa_folder(repo: Repo, b: Batch, note: str) -> str:
     before anything is created, and the open order holds the slot until `order done`."""
     check_budget(b.record)
     check_slot(b.record, "a QA driver")
-    surface_slots.check(repo, b.record, "a QA driver")
+    check_qa(repo, b.record)  # the surface's slot, then the main machine's
     surface_slots.consume(repo)  # the project's own reservation is used up by this slot
     return shown(
         repo,
