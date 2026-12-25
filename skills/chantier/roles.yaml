@@ -14,7 +14,9 @@
 # orchestration (true: a Driver whose own spend counts in the batch's orchestration share),
 # brief_options (the facts `brief` takes for this role only, each a required option of `brief`
 # the role alone may give: kind -> --kind, crs -> --crs, commit -> --commit, record-cr ->
-# --record-cr; `brief` refuses one missing, or given for a role that does not list it).
+# --record-cr; `brief` refuses one missing, or given for a role that does not list it),
+# session_first (with session_model and a null first: the first line of the prompt `brief`
+# prints for a batch, its <batch>, <n> and <session> filled; with no seat, " <session>" goes).
 # `gone` maps a role the plugin no longer has to the role that replaces it: a chantier.yaml
 # that still sets the old name is read, the entry ignored with a warning naming the new role.
 version: 1
@@ -415,10 +417,11 @@ roles:
     reply: none
     card: foreman.md
     first: null
+    session_first: 'chantier Foreman n°<n> of batch <batch>, for the Chief of Staff <session>.'
     description: 'Runs one chantier batch for the Chief of Staff: starts its Drivers and records their ends. Started by the Chief of Staff.'
     unit: none
     rows: null
-    commands: [foreman, next, environments, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, watch, host, help]
+    commands: [foreman, brief, next, environments, rules, status, asks, judge, conflicts, agents, msg --read, take, handoff, order, gate, pause, playbook, release, retro, note, stack, forge-stack, push, watch, host, help]
     hosts:
       claude:
         wrapper: null

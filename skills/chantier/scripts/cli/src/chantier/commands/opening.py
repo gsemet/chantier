@@ -268,7 +268,10 @@ def delivery_words(data: Any) -> str:
     )
 
 
-START_FOREMAN = "start the Foreman: its first step is `brief foreman --batch <b> --epoch <n>`"
+START_FOREMAN = (
+    "start the Foreman with the output of `brief foreman --batch <b> --epoch <n>` above "
+    "`=== start`, passed unchanged"
+)
 
 
 def _empty_lines(

@@ -160,6 +160,9 @@ def _check_prompt(
         FIRST.search(agent_file(role, name).read_text("utf-8")) if _wrapped(role, name) else None
     )
     assert bool(template) == (role not in UNWRAPPED)
+    numbered = role == "foreman"  # a session with no agent file, its first line in roles.yaml
+    if numbered:
+        assert out[0] == "chantier Foreman n°1 of batch batch-01, for the Chief of Staff."
     titles = [ln for ln in out if ln.startswith("session title: ")]
     assert len(titles) == (role in ("foreman", "issue-griller", "researcher"))
     if template:
@@ -174,7 +177,7 @@ def _check_prompt(
         assert out[0] == line and root_re.search(out[0])
     guarded = [m[1].strip() for ln in out if (m := writes_re.match(ln))]
     trees = [m[1] for ln in out if (m := tree_re.match(ln))]
-    assert len(out) == bool(template) + len(titles + guarded + trees) + 1
+    assert len(out) == bool(template) + numbered + len(titles + guarded + trees) + 1
     if role in ("cr-driver", "pruning-driver", *WORKERS):
         assert guarded == [_writes(facts, role)]
         on_take_trees = [m[1] for ln in took if (m := tree_re.match(ln))]

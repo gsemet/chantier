@@ -168,7 +168,9 @@ def test_the_foremans_brief_states_the_titles_its_reader_needs(
     code, out, err = chantier("brief", "foreman", *(["--epoch", "1"] if steering else []))
     assert code == 0, err
     prompt = prompt_of(out)
-    assert [ln for ln in prompt if ln.startswith("session title")] == wanted
-    assert prompt[-1].startswith("Read ") and prompt[:-1][-len(wanted) or None :] == wanted
+    # in either mode the prompt is for the Foreman one starts: its title alone, unlabelled
+    started = [f"session title: {foreman}"] if steering else []
+    assert [ln for ln in prompt if ln.startswith("session title")] == started
+    assert prompt[-1].startswith("Read ") and prompt[:-1][-len(started) or None :] == started
     lines = _norm(brief_path(out)).split("\n")
     assert [ln for ln in lines if ln.startswith("session title")] == wanted

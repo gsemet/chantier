@@ -32,7 +32,7 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of", "orchestration", "brief_options")
+OPTIONAL = ("session_model", "models_of", "orchestration", "brief_options", "session_first")
 BRIEF_OPTIONS = ("kind", "crs", "commit", "record-cr")  # the facts `brief` may take for a role
 OUT_OF_STEP = "the plugin files are out of step"
 
@@ -56,7 +56,9 @@ class Role:
     whose model and escalation lists (and effort) this one reads, having none of its own;
     `orchestration` a Driver whose
     own spend counts in the batch's orchestration share; `brief_options` the facts `brief` takes
-    for this role alone (each one of `BRIEF_OPTIONS`), all of them required."""
+    for this role alone (each one of `BRIEF_OPTIONS`), all of them required; `session_first` the
+    first line of a session's prompt, which `brief` fills with a batch (a role with a
+    `session_model` and no `first`)."""
 
     name: str
     kind: str
@@ -74,6 +76,7 @@ class Role:
     models_of: str | None = None
     orchestration: bool = False
     brief_options: tuple[str, ...] = ()
+    session_first: str | None = None
 
 
 def roles_file() -> Path:
@@ -139,6 +142,15 @@ def _brief_options(where: str, raw: dict[str, Any]) -> tuple[str, ...]:
     return found
 
 
+def _session_first(where: str, raw: dict[str, Any]) -> str | None:
+    """The optional `session_first`: a text, only for a session with no wrapper's `first`."""
+    if "session_first" not in raw:
+        return None
+    if raw.get("session_model") is not True or raw["first"] is not None:
+        raise _bad(where, "session_first: only with session_model and a null first")
+    return _text(where, "session_first", raw["session_first"])
+
+
 def _role(index: int, raw: Any) -> Role:
     where = f"role {index + 1}"
     if not isinstance(raw, dict):
@@ -179,6 +191,7 @@ def _role(index: int, raw: Any) -> Role:
         models_of=models_of,
         orchestration=_orchestration(where, raw),
         brief_options=_brief_options(where, raw),
+        session_first=_session_first(where, raw),
     )
 
 
