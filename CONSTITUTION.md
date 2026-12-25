@@ -158,9 +158,10 @@ root>/skills/chantier/scripts/chantier.py" …` from uv's own environment, never
 the plugin mode, and, with `--sync` in the dev mode only, runs the checked sync (the check, the
 holders named read-only, the sync when there are none, else `sync pending: held by …`); it stops no
 process, installs nothing, has no dependency of its own and runs no `uv sync` but under `--sync`
-(built on study-fable-v2's measure, the `$CHANTIER` paragraph of about 2.3 KB in each of the four
-skills, and the user's answers simplify-cards-Q18 and Q22); chantier's own sessions never run `uvx
---from <checkout>`, with one exception: the build check before an eval's launch
+(built on study-fable-v2's measure and the user's answers simplify-cards-Q18 and Q22); the skills
+run it at a session's start, `--sync` in the steering session's only and then `--print`, and
+`$CHANTIER` is the line it prints; chantier's own sessions never run `uvx --from <checkout>`, with
+one exception: the build check before an eval's launch
 ([evals/README.md](evals/README.md)), which runs no chantier command, only `python` in the served
 build; other projects run the plugin mode, `uvx --from <plugin root>`, even from chantier's
 checkout.

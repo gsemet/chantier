@@ -9,6 +9,8 @@ from pathlib import Path
 from chantier.launch import (
     dev_launch,
     dev_rule,
+    launcher_line,
+    launcher_rule,
     plugin_launch,
     plugin_rule,
     sync_check_line,
@@ -30,7 +32,7 @@ _BRANCH = "chantier/batch-01/cr-101-example"
 _TREE = "/work/project.worktrees/batch-01-CR-101"
 
 
-# The placeholders of the three chantier rows: the host card shows them, P10 fills them with this
+# The placeholders of the chantier rows: the host card shows them, P10 fills them with this
 # install's real paths from the functions of `plugin_files` (the one source of the launch text).
 CHECKOUT = Path("<checkout>")
 PLUGIN_ROOT = Path("<plugin root>")
@@ -157,6 +159,12 @@ SAMPLES = (
     (
         "batch",
         "dev",
+        f"{launcher_line(PLUGIN_ROOT)} --print",
+        launcher_rule(PLUGIN_ROOT),
+    ),
+    (
+        "batch",
+        "dev",
         f"{dev_launch(CHECKOUT)} status",
         dev_rule(CHECKOUT),
     ),
@@ -171,6 +179,12 @@ SAMPLES = (
         "dev",
         sync_check_line(CHECKOUT),
         sync_check_rule(CHECKOUT),
+    ),
+    (
+        "batch",
+        "plugin",
+        f"{launcher_line(PLUGIN_ROOT)} --print",
+        launcher_rule(PLUGIN_ROOT),
     ),
     (
         "batch",
@@ -314,7 +328,7 @@ RECOMMENDED_ALLOW = (*_allow_for(("batch", "stack")), "SendMessage")
 
 def filled_allow() -> tuple[str, ...]:
     """`RECOMMENDED_ALLOW` filled for this install: the checkout's or plugin's real path in the
-    three chantier rules (the scenario and the tests use it)."""
+    chantier rules (the scenario and the tests use it)."""
     return tuple(fill_rule(rule) for rule in RECOMMENDED_ALLOW)
 
 
@@ -328,6 +342,7 @@ def fill_rule(rule: str) -> str:
             (sync_rule(CHECKOUT), sync_rule(root)),
             (sync_check_rule(CHECKOUT), sync_check_rule(root)),
             (plugin_rule(PLUGIN_ROOT), plugin_rule(root)),
+            (launcher_rule(PLUGIN_ROOT), launcher_rule(root)),
         ):
             if rule == f"{tool}({held})":
                 return f"{tool}({filled})"
@@ -335,10 +350,13 @@ def fill_rule(rule: str) -> str:
 
 
 def fill_sample(sample: tuple[str, str, str, str]) -> tuple[str, str, str, str]:
-    """A sample with its placeholders filled: the exact launch plus ` status`, the exact sync
-    and check lines, and the filled rule; any other sample unchanged."""
+    """A sample with its placeholders filled: the exact launch plus ` status`, the launcher's
+    `--print` call, the exact sync and check lines, and the filled rule; any other sample
+    unchanged."""
     cap, forge, _command, rule = sample
     root = skill_dir().parents[1]
+    if rule == launcher_rule(PLUGIN_ROOT):
+        return cap, forge, f"{launcher_line(root)} --print", launcher_rule(root)
     if rule == plugin_rule(PLUGIN_ROOT):
         return cap, forge, f"{plugin_launch(root, skill_dir())} status", plugin_rule(root)
     if rule == dev_rule(CHECKOUT):

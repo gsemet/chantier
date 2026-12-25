@@ -15,6 +15,7 @@ from chantier.commands.allow_samples import filled_allow
 from chantier.commands.help import section
 from chantier.connectors import CONNECTORS
 from chantier.core.repo import Repo
+from chantier.launch import launcher_line
 from chantier.playbook.copilot_catalog import normalise
 from chantier.playbook.models import MODELS, resolve
 from chantier.plugin_files import sync_check_command
@@ -373,12 +374,11 @@ def test_each_connector_has_its_forge_card_and_the_doc_names_the_step() -> None:
     assert "forges/<name>.md" in doc
 
 
-def test_the_check_line_is_one_text_in_the_skills_the_command_and_the_p10_rule(
+def test_the_launcher_and_check_lines_are_one_text_with_their_p10_rules(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Byte identity: the SKILL.md check line, `<plugin root>` filled in, is the command the dev
-    mode runs and the command inside the rule P10 prints, in the Bash and PowerShell forms."""
-
+    """Byte identity, `<plugin root>` filled in: the launcher line of the six SKILL.md and the check
+    line are what stands inside the rules P10 prints, in the Bash and PowerShell forms."""
     root = tmp_path / "dev"
     (root / "skills" / "chantier").mkdir(parents=True)
     (root / ".git").mkdir()
@@ -391,9 +391,10 @@ def test_the_check_line_is_one_text_in_the_skills_the_command_and_the_p10_rule(
     )
     command = sync_check_command(Repo(project, project / ".git", {}))
     line = 'uv sync --locked --check --project "<plugin root>"'
-    for name in ("chantier", "chief-of-staff", "configure", "griller", "status"):
+    for name in ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-        assert f"`{line}`" in text, name
+        assert f"`{launcher_line(Path('<plugin root>'))}`" in text, name
     assert command == line.replace("<plugin root>", root.resolve().as_posix())
     rules = filled_allow()
-    assert f"Bash({command})" in rules and f"PowerShell({command})" in rules
+    for inside in (command, f"{launcher_line(root.resolve())} *"):
+        assert f"Bash({inside})" in rules and f"PowerShell({inside})" in rules

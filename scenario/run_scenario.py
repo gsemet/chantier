@@ -1192,7 +1192,7 @@ def scenario(w: World) -> None:
           "release create" not in p10, p10)
     sys.path.insert(0, str(SKILL / "scripts" / "cli" / "src"))
     from chantier.commands.allow_samples import filled_allow
-    from chantier.launch import plugin_rule
+    from chantier.launch import launcher_rule, plugin_rule
 
     (home / ".claude").mkdir(parents=True)
     user = ["git push --force-with-lease -u origin chantier/*",
@@ -1242,11 +1242,12 @@ def scenario(w: World) -> None:
     p10 = next((ln for ln in out if ln.startswith("P10")), "")
     mine = {"uvx --from * chantier *": plugin_rule,  # the sandbox project is not chantier: plugin
             "uv run --no-sync --project * chantier *": None,
-            "uv run --script * *": None}
+            "uv run --script * *": launcher_rule}
     root = SKILL.parents[1].resolve()
     check("preflight (P10) names a broad chantier rule as letting any command through, with its "
-          "file, the real-path rule that replaces it only for the plugin mode, and still "
-          "passes", code == 0 and out[-1] == "preflight passed" and p10.startswith("P10 warn")
+          "file, the real-path rule that replaces it only for the plugin mode (the launcher's for "
+          "`uv run --script`), and still passes",
+          code == 0 and out[-1] == "preflight passed" and p10.startswith("P10 warn")
           and "broad rules let any command through" in p10
           and all(f"Bash({r}) (" in p10 and "settings.json" in p10 for r in broad)
           and all(f"replaced by Bash({fn(root)})" in p10 for fn in mine.values() if fn)

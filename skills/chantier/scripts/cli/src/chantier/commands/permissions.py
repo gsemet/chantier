@@ -15,6 +15,7 @@ from chantier.commands.allow_samples import CAPABILITIES, SAMPLES, fill_sample
 from chantier.core.files import read_text
 from chantier.core.git import git
 from chantier.core.repo import Repo
+from chantier.launch import LAUNCHER
 from chantier.plugin_files import is_dev_mode, skill_dir
 
 # P10 asks whether some allow rule of the user's settings lets each sample command of
@@ -244,6 +245,9 @@ PROBES = (
 )
 
 _PLUGIN_FORM = re.compile(r'(?:Bash|PowerShell)\(uvx --from "(.*)" chantier \*\)')
+_LAUNCHER_FORM = re.compile(
+    rf'(?:Bash|PowerShell)\(uv run --script "(.*)/{re.escape(LAUNCHER.as_posix())}" \*\)'
+)
 _DEV_FORM = re.compile(
     r'(?:Bash|PowerShell)\((?:uv run --no-sync --project "(.*)" chantier \*|'
     r'uv sync --locked --project "(.*)"|uv sync --locked --check --project "(.*)")\)'
@@ -276,19 +280,21 @@ def _replacing(rule: str, allow: list[str], samples: list[tuple[str, str, str, s
 
 def _stale(allow: list[str], broad: list[str], dev: bool) -> list[str]:
     """The allow rules in the form of a chantier rule that name another path than this
-    install's and let no probe through: in the plugin mode a plugin-form rule of any other path;
-    in either mode a dev-form rule (dev, sync or check) whose folder no longer exists."""
+    install's and let no probe through: in the plugin mode a plugin-form or launcher rule of any
+    other path; in either mode a dev-form rule (dev, sync or check) or a launcher rule whose
+    folder no longer exists."""
     here = os.path.normcase(skill_dir().parents[1].as_posix())
     stale = []
     for r in dict.fromkeys(allow):
         if r in broad:
             continue
-        m = _PLUGIN_FORM.fullmatch(r)
+        launcher = _LAUNCHER_FORM.fullmatch(r)
+        m = _PLUGIN_FORM.fullmatch(r) or launcher
         if m and not dev and os.path.normcase(m[1]) != here:
             stale.append(r)
             continue
-        m = _DEV_FORM.fullmatch(r)
-        path = m and (m[1] or m[2] or m[3])
+        m = _DEV_FORM.fullmatch(r) or launcher
+        path = m and next(filter(None, m.groups()), None)
         if path and os.path.normcase(path) != here and not Path(path).is_dir():
             stale.append(r)
     return stale
