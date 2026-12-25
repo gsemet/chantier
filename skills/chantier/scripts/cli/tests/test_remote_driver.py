@@ -1,6 +1,6 @@
 """A CR whose Driver runs on another machine: the machine's login, `take --environment`, what the
 main machine reads of a worktree it cannot see, the refusal of a command from the wrong machine,
-and that nothing of the machine is published."""
+what is left there at the end, and that nothing of the machine is published."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from chantier.clients import profiles as store
 from chantier.commands import chain_check, place, tidy
 from chantier.core import observation
 from chantier.core.repo import Repo
+from chantier.forge import journal
 from chantier.history import cr_entry
 from chantier.lifecycle.session import RenderedBatch
 from chantier.status.advice import read_facts
@@ -131,7 +132,7 @@ def test_take_records_the_machine(world: Remote, held: Machine) -> None:
     line = next(x for x in out if x.startswith("worktree: "))
     assert line.endswith("on Mac; not seen yet on Mac"), line
     _, out, _ = world.chantier("status")
-    assert any(x.startswith("CR-101 ") and " on Mac " in x for x in out), out
+    assert any(x.startswith("CR-101 working on Mac, not heard yet ") for x in out), out
 
 
 ONLY = "only a CR Driver goes elsewhere"
@@ -247,21 +248,66 @@ def test_the_main_machine_uses_its_own_worktree_once_the_lease_has_ended(
     assert code == 0 and any(x.startswith(f"worktree: {own.as_posix()},") for x in out), err
 
 
-def test_what_stays_on_the_machine(world: Remote, held: Machine) -> None:
-    held.commit("work.txt")
+@pytest.mark.parametrize("pushed", [True, False])  # merged and closed; dropped and closed
+def test_what_is_left_on_the_machine(world: Remote, held: Machine, pushed: bool) -> None:
+    head = held.commit("work.txt")
+    lease = world.chantier.leases["CR-101"]  # type: ignore[attr-defined]
+    if pushed:
+        sh("git", "remote", "set-url", "--push", "origin", str(world.repo), cwd=held.clone)
+        assert held.run("push", "CR-101", "--lease", lease)[0] == 0
     assert held.run("round", "CR-101")[0] == 0
     d = batch_of(world.repo)
     d.crs[0].status = "merged"
     d.crs[0].agent = None
-    lines, _ = tidy.clean_merged(Repo.find(readonly=True), d)
-    assert lines == [
-        "cleanup: CR-101 ran on Mac: its worktree there is not checked and not removed"
-    ]
+    (line,), _ = tidy.clean_merged(Repo.find(readonly=True), d)
+    worktree, branch = held.worktree().as_posix(), world.entry()["branch"]
+    assert line.startswith(f"cleanup: CR-101 on Mac kept: {worktree} and "), line
+    if pushed:
+        assert f"worktree remove {worktree}, git -C " in line and f"branch -D {branch}, " in line
+    else:
+        assert f"holds work not pushed (head {head[:7]}, 0 files)" in line and "git -C" not in line
     assert held.run("handback", "CR-101", "ready", "done", "--no-pr")[0] == 0
-    assert world.chantier("order", "accept", "CR-101", "--note", "ok")[0] == 0
+    if pushed:
+        assert world.chantier("order", "accept", "CR-101", "--note", "ok")[0] == 0
+    else:  # the CR leaves the batch: its folder gets a `formerly.json`
+        assert world.chantier("order", "drop", "CR-101", "--note", "ready")[0] == 0
+        assert world.chantier("cancel", "CR-101", "--epoch", 1)[0] == 0
     code, out, err = world.chantier("close", "--unpriced")
     assert code == 0, err
-    assert "on other machines, nothing there was removed or stopped: CR-101 on Mac" in out, out
+    assert line.partition("; here ")[0] in out, out
+    code, _, err = world.chantier("close", "--unpriced", "--yes")
+    assert code == 0, err
+    there = held.clone.parent.name + "/my-copy"
+    names = {"STATUS.md", "STATUS.json", "batch-01.md", "batch-01.json", "formerly.json"}
+    published = [p for p in changes(world.repo).rglob("*") if p.name in names]
+    expected = {"batch-01.md", "batch-01.json"} | (set() if pushed else {"formerly.json"})
+    assert expected <= {p.name for p in published}, published
+    assert all(there not in p.read_text("utf-8") for p in published)
+
+
+def test_a_hand_back_from_the_main_machine_appends_nothing(world: Remote) -> None:
+    assert world.take()[0] == 0
+    code, _, err = world.chantier("handback", "CR-101", "blocked", "here")
+    assert code == 0, err
+    repo = Repo.find(readonly=True)
+    read = journal.read(repo.store, repo.changes)[0]
+    assert [e for e in read if e.get("kind") == "handback"] == []
+
+
+@pytest.mark.parametrize("result", ["ready", "blocked"])
+def test_a_hand_back_from_elsewhere_wakes_the_watcher(
+    world: Remote, held: Machine, result: str
+) -> None:
+    def lines() -> list[tuple[str, str, bool]]:
+        repo = Repo.find(readonly=True)
+        read = journal.read(repo.store, repo.changes)[0]
+        return [(e["unit"], e["text"], e["wakes"]) for e in read if e.get("kind") == "handback"]
+
+    held.commit("work.txt")
+    extra = ("--no-pr",) if result == "ready" else ()
+    code, out, err = held.run("handback", "CR-101", result, "why", *extra)
+    assert code == 0, err
+    assert lines() == [("CR-101", out[0], True)]
 
 
 def test_a_carried_pass_is_read_in_the_main_clone(world: Remote, held: Machine) -> None:

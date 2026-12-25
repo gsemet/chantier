@@ -131,12 +131,14 @@ the old form, `chantier serve`, `chantier webui`, `chantier board serve` or `cha
 with the replacement P10 names, and nothing else there.
 
 With a Driver on another machine (see "Fifth exception: a client's command"), the Board keeps the
-machines that logged in under a name in `chantier/environments.json` in its git folder, under
-`chantier/environments.lock` (never published, it holds no key), and saves in the CR's folder the
-files that machine sends. On the Driver's machine, chantier writes the CR's files folder
-(`<worktrees folder>/<batch>-<CR>-files/`, outside the clone, the gate logs in its `work/gates/`)
-and, in the clone's git folder, the CR's brief (`chantier/briefs/`), what it received
-(`chantier/elsewhere/<CR>.json`) and the long gate's lock (`chantier/elsewhere/long-gate.lock`).
+machines that logged in under a name, and when each of them and each CR there was last heard, in
+`chantier/environments.json` in its git folder, under `chantier/environments.lock` (never published,
+it holds no key), and saves in the CR's folder the files that machine sends. On the Driver's machine,
+chantier writes the CR's files folder (`<worktrees folder>/<batch>-<CR>-files/`, outside the clone,
+the gate logs in its `work/gates/`) and, in the clone's git folder, the CR's brief
+(`chantier/briefs/`), what it received (`chantier/elsewhere/<CR>.json`), the long gate's slots and
+queue (`chantier/elsewhere/.long-gate*`) and the gate results the Board does not have yet
+(`chantier/elsewhere/results/<CR>/<run id>.json`, removed once recorded).
 
 ## The package and how it runs
 
@@ -187,6 +189,11 @@ or the project's clone, with no `--force`; a done CR's, ended with no PR by `ord
 and named on a `kept:` line when its branch holds commits of its own, recorded at its hand-back or
 made after it), then pauses the batch; it does nothing else in git; `order merged` clears the
 recorded agent of a merged CR that was handed back.
+
+It cannot reach another machine where a CR's Driver worked: it prints, as `close` does, a `cleanup:`
+line with that machine's paths and the commands that remove them there, or no command when the last
+observation shows work not pushed; the line is never written to `STATUS.md`, the closed record or
+another published file, and chantier removes nothing there (CR-682).
 
 ## The Chantier Board
 
@@ -322,6 +329,10 @@ read only; `verdict`, `ship`, `handback ready` and `note --draft` carry its file
 `gate` and `push` run on that machine, in its own worktree, between two `cli.run` calls (`--step
 begin`, then `end`): the Board checks and records, and never runs a gate command or a push there.
 It never opens a path of that machine, and the read-only key reads none.
+A gate result whose `end` call did not record it is kept there and sent again by `gate <cr>
+--resend`, which runs no gate; the Board records a run once, by its run id, and refuses one whose
+lease was taken over. The request also says that machine's UTC time, used only to say its clock
+differs: every stamp and lease decision uses the Board's (CR-682).
 
 ## The forge reader
 
@@ -478,7 +489,10 @@ refused.
 
 `lease`, an exception to the measured-cost rule and not a git one (with `take --reclaim` and `lease
 hold`), a Driver's, the stack driver's and a QA driver's short lease on their unit, renewed by their
-commands, built on the user's answer of 2026-11-20 ("tout": all five of Board's ideas); `lease hold`
+commands, built on the user's answer of 2026-11-20 ("tout": all five of Board's ideas); a long gate
+that runs or waits on a Driver's machine elsewhere renews its CR's lease every 5 minutes (`gate
+--step queued` and `running`, CR-682), so it runs out within 10 minutes of that machine going down;
+`lease hold`
 runs nothing: it keeps a lease live for a bounded time (45 minutes by default, 90 at most), and the
 forge reader writes nothing for leases. A handed-over CR's lease is `suspended` until `order
 return`, a drop or a merge ends it: no expiry, never `not confirmed`, and the CR's recording
@@ -512,6 +526,9 @@ measured cost.
 `order handover` and `order return` append one `msg@1` line the same way, addressed to the steering
 session and waking its watcher, since they may run in another session; with no watcher they print
 the `not delivered` words and the line to send by hand (CR-678).
+A `ready` or `blocked` `handback` from a Driver on another machine appends one `msg@1` line the same
+way, which wakes the steering session's watcher, since the host's completion notice may not arrive;
+one from the main machine appends none (CR-682).
 
 ### `login` and `logout`
 

@@ -181,26 +181,6 @@ def liveness(repo: Repo, unit: str, lease: Lease) -> Liveness:
     return Liveness(NOT_CONFIRMED, gate)
 
 
-def line(repo: Repo, unit: str, lease: Lease | None) -> str:
-    """The `lease <unit>` command's line."""
-    if lease is None:
-        return f"{unit}: no lease"
-    live = liveness(repo, unit, lease)
-    head = f"lease {lease.n} of {unit}: "
-    if lease.suspended:
-        return f"{head}suspended since {hm(lease.suspended)} (handover {lease.suspended_by})"
-    if live.state == ENDED and lease.ended:
-        return f"{head}ended at {hm(lease.ended)}"
-    if live.state == NOT_CONFIRMED:
-        return (
-            f"{head}not confirmed since {hm(lease.expires)} ({minutes_ago(lease.expires)} min ago)"
-        )
-    text = f"{head}live until {hms(lease.expires)} (renewed {hms(lease.renewed)})"
-    if live.gate:
-        text += f", {live.gate}"
-    return text
-
-
 def driver_line(unit: str, lease: Lease) -> str:
     """What `take` tells a CR's Driver about its lease."""
     return (

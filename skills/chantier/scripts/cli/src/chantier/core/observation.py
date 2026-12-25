@@ -52,6 +52,7 @@ class Caller(_Model):
     environment: str = Field(min_length=1, max_length=64)
     observation: Observation | None = None
     files: dict[str, str] = {}  # the CR's files carried with the command: base64, by place
+    at: str = ""  # the machine's UTC time, to compare the clocks: no record or lease uses it
 
 
 _caller: Caller | None = None

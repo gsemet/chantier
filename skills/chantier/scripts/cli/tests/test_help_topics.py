@@ -56,8 +56,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-686's whole `summary` commands in `spec-writer.md` fit within that references figure: no raise.
 # CR-681 raised REFERENCES_TOTAL by the `remote-driver` topic and the lines that name it.
 # CR-687 raised REFERENCES_TOTAL by the lines naming a worker's `brief` among the steps' commands.
-TOPICS_TOTAL = 391_500
-REFERENCES_TOTAL = 744_800
+# CR-682 raised both by the `remote-driver`, lease, lost-silent and gate trouble topics' lines.
+TOPICS_TOTAL = 391_800
+REFERENCES_TOTAL = 745_800
 
 
 def _run(

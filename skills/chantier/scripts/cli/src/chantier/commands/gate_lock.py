@@ -7,15 +7,16 @@ import contextlib
 import os
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import IO
 
 from chantier import procs
 from chantier.core.errors import ChantierError
 from chantier.core.files import try_lock, unlock
-from chantier.core.repo import Repo
 from chantier.gate_queue import MARK, QUEUE, _shared, ordered, ticket_cr
 from chantier.gate_slots import (
+    Gates,
     Slot,
     lock_text,
     mtime,
@@ -53,10 +54,19 @@ class LongGateLock:
     default): two full suites at once may break each other (app windows, ports, shared caches),
     unless the project's gate is isolated per worktree. A slot's lock file names who holds it and
     the suite's process: when the `gate` command dies, the OS frees the lock, but the suite may
-    live on, so the next gate in that slot waits for that process too."""
+    live on, so the next gate in that slot waits for that process too. `waiting` is called about
+    once a second while it waits."""
 
-    def __init__(self, repo: Repo, cr: str, log: Path, parallel: int = 1):
+    def __init__(
+        self,
+        repo: Gates,
+        cr: str,
+        log: Path,
+        parallel: int = 1,
+        waiting: Callable[[], None] = lambda: None,
+    ):
         self.repo, self.cr, self.log, self.parallel = repo, cr, log, parallel
+        self.waiting = waiting
         self.f: IO[str] | None = None
         self.slot: Slot = slot(repo, 1)
         self.left = False  # the ticket or its mark could not be removed: `__exit__` tries again
@@ -80,7 +90,7 @@ class LongGateLock:
 
     def __enter__(self) -> LongGateLock:
         self.queue = self.repo.changes / QUEUE
-        self.queue.mkdir(exist_ok=True)
+        self.queue.mkdir(parents=True, exist_ok=True)
         self.ticket = self.queue / f"{time.time_ns():020d}-{os.getpid()}"
         tmp = self.queue / f".{self.ticket.name}.tmp"  # atomic: a reader never sees half a ticket
         tmp.write_text(f"{self.cr} pid {os.getpid()}", encoding="utf-8")
@@ -137,6 +147,7 @@ class LongGateLock:
                 self._wait_note(f"{' and '.join(t for t in texts if t) or 'another CR'}{queued}")
             if time.monotonic() - since > LONG_GATE_WAIT_S and (any(texts) or not ahead):
                 raise _refusal(texts, ahead)
+            self.waiting()
             time.sleep(1)
         self._wait_suite()
         self.holding(f"{self.cr} pid {os.getpid()}")
@@ -156,6 +167,7 @@ class LongGateLock:
                     f"the long gate of {h.cr} has ended but its suite "
                     f"(pg{h.pg}) still runs after an hour: check it"
                 )
+            self.waiting()
             time.sleep(1)
 
     def holding(self, text: str) -> None:

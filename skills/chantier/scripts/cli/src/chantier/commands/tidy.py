@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from chantier.core import places
+from chantier.commands.crs import short_head
+from chantier.core import environments, places
 from chantier.core.ended import DONE
 from chantier.core.git import branch_exists, git, refusal
 from chantier.core.heads import same_head
@@ -14,7 +15,7 @@ from chantier.core.no_pr import opens_pr
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 
-__all__ = ["KEPT", "clean_merged", "done_kept"]
+__all__ = ["KEPT", "clean_merged", "done_kept", "elsewhere_line"]
 
 KEPT = (
     "kept: remove them once their Driver has ended, or on the user's word at "
@@ -60,6 +61,34 @@ def done_kept(repo: Repo, c: CrEntry) -> str | None:
     return None
 
 
+def _quoted(path: str) -> str:
+    return f'"{path}"' if " " in path else path
+
+
+def elsewhere_line(repo: Repo, c: CrEntry) -> str:
+    """What to do with a CR's worktree and files folder on another machine, which no command here
+    reaches. The paths are that machine's: printed to the session, never written in a published
+    file. No command for work that the last observation shows as not pushed."""
+    place = c.places.get(c.environment or "") or places.Place()
+    worktree, files = place.worktree or "?", place.files or "?"
+    line = f"cleanup: {c.id} on {c.environment} kept: {worktree} and {files}"
+    look = "look at it before removing anything"
+    seen = place.seen
+    if seen is None:
+        return f"{line}; nothing was seen of its worktree: {look}"
+    if seen.get("changed") or seen.get("pushed") != seen.get("head"):
+        head, changed = short_head(str(seen.get("head", ""))), seen.get("changed", 0)
+        return f"{line}; holds work not pushed (head {head}, {changed} files): {look}"
+    env = environments.find(repo, c.environment or "")
+    if env is None:
+        return f"{line}; {c.environment} is logged out: remove them there"
+    clone = f"git -C {_quoted(env.clone)}"
+    return (
+        f"{line}; remove them there: {clone} worktree remove {_quoted(worktree)}, "
+        f"{clone} branch -D {c.branch}, then delete {_quoted(files)}"
+    )
+
+
 def _cleanup(repo: Repo, c: CrEntry, kept: str | None) -> tuple[str, bool]:
     """One merged or done CR's worktree and branch, removed without `--force`; its line, and
     whether something was left. `kept`: why a done CR's both stay (`done_kept`)."""
@@ -82,8 +111,7 @@ def _cleanup(repo: Repo, c: CrEntry, kept: str | None) -> tuple[str, bool]:
         gone.append(f"branch {c.branch}")
     if c.environment:
         here = f"; here {' and '.join(gone)} removed" if gone else ""
-        there = f"ran on {c.environment}: its worktree there is not checked and not removed"
-        return f"cleanup: {c.id} {there}{here}", False
+        return f"{elsewhere_line(repo, c)}{here}", False
     done = f"{' and '.join(gone)} removed" if gone else "worktree and branch already gone"
     return f"cleanup: {c.id} {done}", False
 

@@ -21,7 +21,7 @@ from chantier.stack_shape import shape_blockers
 from chantier.stack_upkeep import grown, single, single_owed, step_lines
 from chantier.stack_words import PR_IN_DRAFT, STACK_READINESS, is_final, ready_word
 from chantier.stacks import chain
-from chantier.status import handover_words
+from chantier.status import away, handover_words
 from chantier.status.gate import gate_view
 from chantier.status.release_due import (
     done_releases,
@@ -302,15 +302,23 @@ def _reclaims(repo: Repo, d: BatchRecord) -> list[Due]:
     units += [(o.id, o.lease) for o in qa_open(d)]
     out = []
     for unit, lease in units:
-        if lease is not None and (late := leases.not_confirmed(repo, unit, lease)):
-            route = (
-                lease_stack.STACK_RESTART
-                if unit == "stack"
-                else f"`{leases.reclaim_command(unit, lease)}`"
-            )
-            text = f"{unit}: {late}; check with the host that its Driver ended, then {route}"
+        if lease is None or not (late := leases.not_confirmed(repo, unit, lease)):
+            continue
+        if text := _reclaim_text(repo, d, (unit, lease), late):
             out.append(Due("reclaim", unit, text))
     return out
+
+
+def _reclaim_text(repo: Repo, d: BatchRecord, held: tuple[str, Lease], late: str) -> str | None:
+    """What a lease not confirmed asks; none for a Driver elsewhere that said it waits."""
+    unit, lease = held
+    there = next((c for c in d.crs if c.id == unit and c.environment), None)
+    if there is not None:
+        return None if away.waiting(repo, d, there) else away.silent_item(repo, there)
+    route = (
+        lease_stack.STACK_RESTART if unit == "stack" else f"`{leases.reclaim_command(unit, lease)}`"
+    )
+    return f"{unit}: {late}; check with the host that its Driver ended, then {route}"
 
 
 def _studies(d: BatchRecord) -> list[Due]:

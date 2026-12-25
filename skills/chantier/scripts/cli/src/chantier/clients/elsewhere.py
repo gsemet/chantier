@@ -13,6 +13,7 @@ from typing import Any
 
 from chantier.clients.profiles import Profile
 from chantier.core import observation
+from chantier.core.clock import now
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
 from chantier.core.ids import normalize_batch, normalize_cr
@@ -94,7 +95,7 @@ def caller(args: argparse.Namespace, profile: Profile, remote: str) -> dict[str,
                 f"({why}): the Board answers from what it was told before",
                 file=sys.stderr,
             )
-    found = observation.Caller(environment=profile.environment, observation=seen)
+    found = observation.Caller(environment=profile.environment, observation=seen, at=now())
     return found.model_dump(mode="json")
 
 

@@ -1,6 +1,8 @@
 """The machines that logged in to this Board under a name (`login --environment`):
 `chantier/environments.json` in the Board's git folder, under a lock beside it, per project and by
-the name's casefolded form. Never published; it holds no key."""
+the name's casefolded form. Beside what a machine said at its login: when a command was last heard
+from it (`heard`) and for each CR there (`crs`), and how far its clock is from the Board's
+(`skew`, in seconds). Never published; it holds no key."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any, cast
 
+from chantier.core.clock import now, parse
 from chantier.core.errors import ChantierError
 from chantier.core.files import LOCK_TIMEOUT_S, read_json, try_lock, unlock, write_json
 from chantier.core.repo import Repo
@@ -18,6 +21,8 @@ from chantier.core.repo import Repo
 FILE = "environments.json"
 LOCK = "environments.lock"
 NAME_MAX = 64
+SKEW_S = 60  # clocks further apart than this are said
+HEARD = ("heard", "crs", "skew")  # the keys a new login keeps
 
 
 @dataclass(frozen=True)
@@ -64,7 +69,7 @@ def _bad(path: Path) -> ChantierError:
     return ChantierError(f"environments: {path}: unreadable: fix or delete it")
 
 
-def _load(repo: Repo) -> dict[str, dict[str, dict[str, str]]]:
+def _load(repo: Repo) -> dict[str, dict[str, dict[str, Any]]]:
     path = _path(repo)
     if not path.is_file():
         return {}
@@ -74,7 +79,7 @@ def _load(repo: Repo) -> dict[str, dict[str, dict[str, str]]]:
         raise _bad(path) from e
     if not isinstance(data, dict):
         raise _bad(path)
-    return cast("dict[str, dict[str, dict[str, str]]]", data)
+    return cast("dict[str, dict[str, dict[str, Any]]]", data)
 
 
 def _entry(path: Path, raw: Any) -> Environment:
@@ -119,7 +124,10 @@ def register(repo: Repo, env: Environment) -> None:
     """Keep the machine's entry, replacing one of the same name."""
     with _locked(repo):
         data = _load(repo)
-        data.setdefault(project_id(repo), {})[env.name.casefold()] = asdict(env)
+        entries = data.setdefault(project_id(repo), {})
+        old = entries.get(env.name.casefold(), {})
+        kept = {k: old[k] for k in HEARD if k in old}
+        entries[env.name.casefold()] = {**kept, **asdict(env)}
         write_json(_path(repo), data)
 
 
@@ -134,3 +142,52 @@ def remove(repo: Repo, name: str) -> bool:
             del data[project_id(repo)]
         write_json(_path(repo), data)
     return True
+
+
+def _raw(repo: Repo, name: str) -> dict[str, Any]:
+    return _load(repo).get(project_id(repo), {}).get(name.casefold(), {})
+
+
+def clock_line(name: str, skew: int) -> str | None:
+    if abs(skew) <= SKEW_S:
+        return None
+    side = "ahead of" if skew > 0 else "behind"
+    return (
+        f"clock: {name} is {round(abs(skew) / 60)} min {side} the Board; lease times are the "
+        "Board's"
+    )
+
+
+def heard(repo: Repo, name: str, cr: str | None, said: str) -> str | None:
+    """A command from a logged-in machine: keep when it was heard, for it and for the CR it names,
+    and how far its clock (`said`, its UTC time) is from this one; the clock line when over a
+    minute."""
+    try:
+        skew = int((parse(said) - parse(now())).total_seconds()) if said else 0
+    except ValueError:
+        skew = 0
+    with _locked(repo):
+        data = _load(repo)
+        entry = data.get(project_id(repo), {}).get(name.casefold())
+        if entry is None:
+            return None
+        entry["heard"], entry["skew"] = now(), skew
+        if cr:
+            entry["crs"] = {**entry.get("crs", {}), cr: now()}
+        write_json(_path(repo), data)
+    return clock_line(str(entry.get("name", name)), skew)
+
+
+def last_heard(repo: Repo, name: str, cr: str) -> str | None:
+    """When a command about the CR was last heard from that machine."""
+    found = _raw(repo, name).get("crs", {}).get(cr)
+    return None if found is None else str(found)
+
+
+def clock_lines(repo: Repo, names: set[str]) -> list[str]:
+    """The clock line of each of those machines whose last command showed one."""
+    lines = []
+    for name in sorted(names, key=str.casefold):
+        if line := clock_line(name, int(_raw(repo, name).get("skew", 0))):
+            lines.append(line)
+    return lines

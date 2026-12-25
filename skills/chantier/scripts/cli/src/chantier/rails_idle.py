@@ -106,12 +106,13 @@ def _live_lease(repo: Repo, d: BatchRecord, e: Ending) -> str | None:
     """The lease line of a unit that holds this transcript's agent and has a live lease; None
     for none (an ended or not confirmed one does not count; the Foreman holds none)."""
     from chantier.core import leases  # noqa: PLC0415 - imports the rails
+    from chantier.core.lease_line import lease_line  # noqa: PLC0415 - imports the rails
 
     units = [(c.id, c.lease) for c in d.crs if e.agent and c.agent == e.agent]
     units += [(o.id, o.lease) for o in d.orders if e.agent and o.agent == e.agent]
     return next(
         (
-            leases.line(repo, unit, lease)
+            lease_line(repo, d, unit, lease)
             for unit, lease in units
             if lease is not None and leases.liveness(repo, unit, lease).state == leases.LIVE
         ),

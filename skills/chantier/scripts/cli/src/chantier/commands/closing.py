@@ -24,6 +24,7 @@ from chantier.core.ended import ABANDONED, DONE
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import branch_exists
 from chantier.core.ids import normalize_batch
+from chantier.core.lease_line import lease_line
 from chantier.core.records import LIVE, BatchRecord, CrEntry, read_batch_json, read_events
 from chantier.core.repo import Repo
 from chantier.history import unpriced_line
@@ -193,14 +194,6 @@ def _here(c: CrEntry) -> str:
     return f"worktree {c.worktree} "
 
 
-def _elsewhere(d: BatchRecord) -> list[str]:
-    """What the close leaves on other machines: it reaches none of them."""
-    held = [f"{c.id} on {c.environment}" for c in d.crs if c.environment]
-    if not held:
-        return []
-    return [f"on other machines, nothing there was removed or stopped: {', '.join(held)}"]
-
-
 def _to_remove(repo: Repo, d: BatchRecord) -> list[str]:
     """The dropped CRs' worktrees and branches, and what still exists of the merged and done
     CRs', never a done CR's kept with commits of its own (`_done_kept` names those)."""
@@ -268,7 +261,7 @@ def _live_lease_lines(repo: Repo, d: BatchRecord) -> list[str]:
     units = [(c.id, c.lease) for c in d.crs] + [(o.id, o.lease) for o in d.orders]
     units.append(("stack", d.stack_lease))
     lines = [
-        leases.line(repo, unit, lease)
+        lease_line(repo, d, unit, lease)
         for unit, lease in units
         if lease is not None and leases.liveness(repo, unit, lease).state == leases.LIVE
     ]
@@ -314,7 +307,8 @@ def _closing(
         "worktree remove --force`, `git branch -D`; for a folder git no longer knows, "
         f"`git worktree prune` once it is deleted): {'; '.join(dropped) or 'none'}",
         f"kept, moved out with their work: {'; '.join(_kept(repo, d)) or 'none'}",
-        *_elsewhere(d),
+        # on other machines, nothing is removed or stopped: what to do there
+        *[tidy.elsewhere_line(repo, c) for c in d.crs if c.environment],
         *_abandoned(d),
         *_done_kept(repo, d),
         *_apart_lines(batch, apart),

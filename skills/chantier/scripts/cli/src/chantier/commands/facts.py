@@ -16,6 +16,7 @@ from chantier.commands.stack_rows import stack_label as stack_label  # noqa: PLC
 from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC0414 - re-exported
 from chantier.core import leases, no_pr, places
 from chantier.core.batch import stale_epoch
+from chantier.core.lease_line import lease_line
 from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
@@ -304,7 +305,7 @@ def handoff(args: argparse.Namespace) -> list[str]:
         batch, d, c = batch_cr(repo, args.cr, args.batch)
     lines = cr_facts(repo, batch, d, c)
     if c.lease is not None:
-        lines.append(leases.line(repo, c.id, c.lease))
+        lines.append(lease_line(repo, d, c.id, c.lease))
     return lines
 
 

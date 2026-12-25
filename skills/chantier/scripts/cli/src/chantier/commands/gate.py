@@ -9,18 +9,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from chantier import procs
 from chantier.commands.carry import base_keys, head_base
 from chantier.commands.chain_check import off_chain_now
 from chantier.commands.crs import batch_cr, cr_worktree, dirty_files, short_head, work
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.gate_lock import LongGateLock
 from chantier.commands.gate_run import (
+    Ran,
     log_tail,
     result_lines,
+    run_commands,
     run_write,
-    spawn,
-    stop_asked,
     stop_gate,
     verdict_text,
 )
@@ -29,10 +28,10 @@ from chantier.core.batch import check_epoch
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
 from chantier.core.no_pr import refuse_study
-from chantier.core.records import BatchRecord, CrEntry, RunRecord
+from chantier.core.records import BatchRecord, CrEntry, RunRecord, read_events
 from chantier.core.repo import Repo
 from chantier.gate_queue import move_first
-from chantier.gate_slots import Slot, running_crs, slot_of
+from chantier.gate_slots import running_crs, slot_of
 from chantier.lifecycle.session import RenderedBatch
 from chantier.playbook.lines import long_gate_lines
 from chantier.playbook.long_gate import LongGate, load_long_gate
@@ -114,36 +113,18 @@ class GateRun:
         )
 
 
-def _run_commands(
-    g: GateRun, cmds: list[str], lock: LongGateLock
-) -> tuple[list[tuple[str, int]], tuple[str, str]]:
-    """Run the commands in order until one fails or a stop is asked: what ran, and the command
-    and name that were running when a `--stop` came (empty if none)."""
-    ran: list[tuple[str, int]] = []
-    s: Slot = lock.slot  # the slot this gate took: its run file, its stop marker
-    for i, cmd in enumerate(cmds):
-        if stop_asked(s):  # stopped between two commands: none starts
-            # the record names the previous command (the one that last ran), or the first
-            return ran, (ran[-1][0], g.names[i - 1]) if ran else (cmd, g.names[i])
-        p = spawn(cmd, g.names[i], g.log, g.wt)
-        lock.holding(f"{g.cr} pid {os.getpid()} pg{p.pid}")
-        run_write(s, g.record(command=cmd, name=g.names[i], pg=p.pid))
-        if stop_asked(s):  # asked before the stopper could see this group: stop it here
-            procs.stop_group(p.pid)
-        rc = p.wait()
-        if stop_asked(s):  # stopped: no pass, and no failure of the code
-            return ran, (cmd, g.names[i])
-        ran.append((cmd, rc))
-        if rc:
-            break  # the commands after a failure are not run
-    return ran, ("", "")
+def was_recorded(repo: Repo, batch: str, cr: str, run: str) -> bool:
+    """Whether the run's events are in: a result kept elsewhere is recorded once, whatever the
+    number of sends."""
+    events = read_events(repo.store, repo.batch_dir(batch))
+    return any(e.kind == "gate" and e.cr == cr and e.run == run for e in events)
 
 
-def _finish_stopped(
-    g: GateRun, ran: list[tuple[str, int]], stopped: tuple[str, str]
-) -> tuple[list[str], int]:
-    g.note(f"result: stopped at {g.start}: no pass\n")
+def log_stopped(g: GateRun, ran: list[tuple[str, int]], stopped: tuple[str, str]) -> None:
+    """What ran before a `--stop`, then the run `stopped`."""
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
+        if was_recorded(g.repo, g.batch, g.cr, g.run):
+            return
         for (cmd, rc), name in zip(ran, g.names, strict=False):
             b.log(
                 "gate",
@@ -165,6 +146,19 @@ def _finish_stopped(
             run=g.run,
             **g.base,
         )
+        # elsewhere, `status` and `lease` read the mark: cleared with no claim, a stop needs none
+        places.mark_gate(b.cr(g.cr), "")
+
+
+def _run_commands(g: GateRun, cmds: list[str], lock: LongGateLock) -> tuple[Ran, tuple[str, str]]:
+    return run_commands(cmds, g.names, g.wt, lock, g.record(command=""))
+
+
+def _finish_stopped(
+    g: GateRun, ran: list[tuple[str, int]], stopped: tuple[str, str]
+) -> tuple[list[str], int]:
+    g.note(f"result: stopped at {g.start}: no pass\n")
+    log_stopped(g, ran, stopped)
     return [
         f"STOPPED {stopped[0]} at {short_head(g.start)}: no pass",
         f"log {g.log}",
@@ -174,6 +168,8 @@ def _finish_stopped(
 def log_results(g: GateRun, ran: list[tuple[str, int]], end: str) -> None:
     moved = end != g.start
     with RenderedBatch(g.repo, g.batch, actor="driver") as b:
+        if was_recorded(g.repo, g.batch, g.cr, g.run):
+            return
         for (cmd, rc), name in zip(ran, g.names, strict=False):
             result = "fail" if rc else "moved" if moved else "pass"
             b.log(
@@ -274,13 +270,24 @@ def record_step(  # noqa: PLR0913 - the CR, the caller's lease and what it start
 
 def _refuse_away(args: argparse.Namespace, data: BatchRecord, c: CrEntry) -> None:
     """A CR held elsewhere has its gate there: none runs or stops here."""
+    if args.resend:
+        raise ChantierError(
+            f"gate {c.id} --resend: a result is kept on a Driver's machine elsewhere: run it there",
+            EXIT_USAGE,
+        )
     if not places.away(c):
         return
     places.refuse_machine(data, c.id, args.lease)
     if args.stop:
         raise ChantierError(
-            f"gate {c.id} --stop: its gate runs on {c.environment}, not stopped from here: end "
-            "the `gate` command you started there, by its id; it then records nothing",
+            f"gate {c.id} --stop: its gate is on {c.environment}, not stopped from here: "
+            f"its Driver there runs gate {c.id} --stop",
+            EXIT_PRECONDITION,
+        )
+    if args.first:
+        raise ChantierError(
+            f"gate {c.id} --first: its gate is on {c.environment}, whose queue is in arrival "
+            "order: nothing moved",
             EXIT_PRECONDITION,
         )
     raise ChantierError(f"gate {c.id}: held on {c.environment}: run it there", EXIT_PRECONDITION)
@@ -299,9 +306,9 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     refuse_study(c)
     if not args.stop:  # stopping the gate records no work
         handover.refuse(c)
+    _refuse_away(args, data, c)
     if args.first:
         return _gate_first(args, repo, batch)
-    _refuse_away(args, data, c)
     wt = cr_worktree(c)
     names = gate_names(args)
     if args.stop:

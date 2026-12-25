@@ -17,7 +17,8 @@ def register(sub: Subparsers) -> None:
         "worktree, as many at once as chantier.yaml's "
         "long_gate.parallel (1 by default), the others wait their turn: the next "
         "merge's first, then those moved first, then arrival order; --stop stops this CR's "
-        "running one; --first --epoch moves a waiting one first",
+        "running one; --first --epoch moves a waiting one first; --resend, on a Driver's machine "
+        "elsewhere, sends a kept result",
         BATCH_EPOCH,
     )
     s.add_argument("cr")
@@ -38,6 +39,13 @@ def register(sub: Subparsers) -> None:
         action="store_true",
         help="the steering session's: put this CR's waiting long gate at the head of the queue",
     )
+    s.add_argument(
+        "--resend",
+        action="store_true",
+        help="on a Driver's machine elsewhere: send the results the Board did not record; runs "
+        "no gate",
+    )
     add_lease(s)
-    # a logged-in machine's own two calls around the run it does itself (`clients/steps.py`)
-    s.add_argument("--step", choices=("begin", "end"), help=argparse.SUPPRESS)
+    # a logged-in machine's own calls around the run it does itself (`clients/gate_step.py`):
+    # `queued` and `running` renew the lease and say which
+    s.add_argument("--step", choices=("begin", "queued", "running", "end"), help=argparse.SUPPRESS)

@@ -1,5 +1,5 @@
 """The long gate's commands and words, its run file and its stop: shared by `gate`, `gate --stop`,
-`order merged` and a Driver's machine elsewhere (`clients/steps.py`)."""
+`order merged` and a Driver's machine elsewhere (`clients/gate_step.py`)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from chantier import procs
 from chantier.commands.crs import short_head
+from chantier.commands.gate_lock import LongGateLock
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import RunRecord
@@ -113,6 +115,40 @@ def run_write(s: Slot, record: RunRecord) -> None:
             if i == REPLACE_TRIES - 1:
                 raise
             time.sleep(0.05)
+
+
+Ran = list[tuple[str, int]]
+
+
+def run_commands(  # noqa: PLR0913, PLR0917 - the commands, their names, their place
+    cmds: list[str],
+    names: list[str],
+    wt: Path,
+    lock: LongGateLock,
+    run: RunRecord,
+    wait: Callable[[subprocess.Popen[bytes]], int] | None = None,
+) -> tuple[Ran, tuple[str, str]]:
+    """Run the commands in order until one fails or a stop is asked: what ran, and the command
+    and name that were running when a `--stop` came (empty if none). `run` is the run's record,
+    its `log` the file the commands write in."""
+    ran: Ran = []
+    s = lock.slot  # the slot this gate took: its run file, its stop marker
+    for i, cmd in enumerate(cmds):
+        if stop_asked(s):  # stopped between two commands: none starts
+            # the record names the previous command (the one that last ran), or the first
+            return ran, (ran[-1][0], names[i - 1]) if ran else (cmd, names[i])
+        p = spawn(cmd, names[i], Path(run.log), wt)
+        lock.holding(f"{run.cr} pid {os.getpid()} pg{p.pid}")
+        run_write(s, run.model_copy(update={"command": cmd, "name": names[i], "pg": p.pid}))
+        if stop_asked(s):  # asked before the stopper could see this group: stop it here
+            procs.stop_group(p.pid)
+        rc = p.wait() if wait is None else wait(p)
+        if stop_asked(s):  # stopped: no pass, and no failure of the code
+            return ran, (cmd, names[i])
+        ran.append((cmd, rc))
+        if rc:
+            break  # the commands after a failure are not run
+    return ran, ("", "")
 
 
 class Stopped(NamedTuple):

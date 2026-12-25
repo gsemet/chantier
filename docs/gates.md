@@ -27,8 +27,10 @@ Two checks guard every change, in any project. You declare them in your `AGENTS.
 For a change request whose Driver runs on [another
 machine](configuring-a-project.md#a-driver-on-another-machine), `chantier gate` runs there, in its
 worktree, with the commands the main machine's `chantier.yaml` names, and the Board records the
-result. That machine runs one long gate at a time, and `gate --stop` is refused: end the `gate`
-command you started.
+result. That machine counts its own long gates, `long_gate.parallel` at once, in arrival order
+(`gate --first` orders the main machine's queue only), and its Driver stops one with `gate --stop`.
+When the Board does not answer at the end of a gate, the result is kept there, and `gate <cr>
+--resend` sends it with no second run.
 
 The long gate is declared in two places: your `AGENTS.md` names it, and the code repository's root
 `chantier.yaml` (`long_gate.commands`) holds its command; a planning surface's `commands` are

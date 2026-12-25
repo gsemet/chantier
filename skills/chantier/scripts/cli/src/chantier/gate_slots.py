@@ -1,17 +1,33 @@
 """The long gate's slots: one lock file per long gate that may run at once, each with its run file
-and its stop marker. Slot 1 keeps the names of a single-slot lock."""
+and its stop marker. Slot 1 keeps the names of a single-slot lock. They are in the planning folder
+on the main machine, and in a folder of the clone's git folder on a Driver's machine elsewhere."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from chantier import procs
 from chantier.core.files import rel_in
-from chantier.core.repo import Repo
 from chantier.store import PlanStore
+
+
+class Gates(Protocol):
+    """The folder that holds one machine's long gate locks and queue: a `Repo` on the main
+    machine, a `Folder` elsewhere."""
+
+    @property
+    def changes(self) -> Path: ...
+
+    @property
+    def store(self) -> PlanStore: ...
+
+
+class Folder(NamedTuple):
+    changes: Path
+    store: PlanStore
 
 
 class Slot(NamedTuple):
@@ -21,7 +37,7 @@ class Slot(NamedTuple):
     stop: Path  # the stopper's marker
 
 
-def slot(repo: Repo, n: int) -> Slot:
+def slot(repo: Gates, n: int) -> Slot:
     mid = "" if n == 1 else f".{n}"
     return Slot(
         n,
@@ -76,7 +92,7 @@ class SlotView:
         return parse_holder(self.text)
 
 
-def list_slots(repo: Repo) -> list[SlotView]:
+def list_slots(repo: Gates) -> list[SlotView]:
     """Each existing lock file with its holder text, in slot order. It globs the files: it does
     not need the number of slots, so a stop works whatever the key says now."""
     found = []
@@ -87,7 +103,7 @@ def list_slots(repo: Repo) -> list[SlotView]:
     return [SlotView(s, lock_text(s.lock)) for s in (slot(repo, n) for n in sorted(found))]
 
 
-def slot_of(repo: Repo, cr: str) -> SlotView | None:
+def slot_of(repo: Gates, cr: str) -> SlotView | None:
     """The slot whose holder names this CR."""
     for v in list_slots(repo):
         if v.holder and v.holder.cr == cr:
@@ -95,6 +111,6 @@ def slot_of(repo: Repo, cr: str) -> SlotView | None:
     return None
 
 
-def running_crs(repo: Repo) -> list[str]:
+def running_crs(repo: Gates) -> list[str]:
     """The CRs the slots name, in slot order."""
     return [v.holder.cr for v in list_slots(repo) if v.holder]

@@ -1,7 +1,8 @@
 """The Board's side of `gate` and `push` for a CR whose Driver runs on another machine: the command
-runs there (`clients/steps.py`), which asks to begin, then sends the result. Begin checks the
-lease and what the machine says of its worktree, and records the phase; the end records the same
-events as a command run here."""
+runs there (`clients/gate_step.py`, `clients/steps.py`), which asks to begin, then sends the
+result. Begin checks the lease and what the machine says of its worktree, and records the phase;
+while the gate waits or runs there, `queued` and `running` renew the lease; the end records the
+same events as a command run here, once per run."""
 
 from __future__ import annotations
 
@@ -18,8 +19,10 @@ from chantier.commands.gate import (
     gate_commands,
     gate_names,
     log_results,
+    log_stopped,
     long_gate_config,
     record_step,
+    was_recorded,
 )
 from chantier.commands.place import base_told
 from chantier.commands.push import checked, claim_push, record_push, uncommitted, wrong_branch
@@ -31,14 +34,15 @@ from chantier.core.errors import (
     ChantierError,
 )
 from chantier.core.no_pr import refuse_study
-from chantier.core.phases import HOLD_MAX
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
+from chantier.lifecycle.session import RenderedBatch
 
 
 class GateResult(BaseModel):
     """What a gate run elsewhere gave: its id, the head at its start and at its end, the base read
-    at its start (empty: none), each command's name, and each one that ran with its exit code."""
+    at its start (empty: none), each command's name, each one that ran with its exit code, the
+    command and name a `--stop` cut (None: not stopped) and the lease it ran under."""
 
     run: str
     head: str
@@ -46,6 +50,8 @@ class GateResult(BaseModel):
     base: str = ""
     names: list[str]
     ran: list[tuple[str, int]]
+    stopped: tuple[str, str] | None = None
+    lease: int | None = None
 
 
 class PushResult(BaseModel):
@@ -68,23 +74,35 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     repo = Repo.find()
     batch, data, c = batch_cr(repo, args.cr, args.batch)
     refuse_study(c)
-    handover.refuse(c)
     _holder(c)
     if args.step == "end":
         return _gate_end(args, repo, batch, c)
+    handover.refuse(c)
+    if args.step in ("queued", "running"):
+        _renew(args, repo, batch, c, args.step)
+        return [], 0
     return _gate_begin(args, repo, batch, data, c), 0
 
 
-def _renew(args: argparse.Namespace, repo: Repo, batch: str, c: CrEntry) -> None:
+def _renew(
+    args: argparse.Namespace, repo: Repo, batch: str, c: CrEntry, state: str | None = None
+) -> None:
+    """Renew the lease; with `state`, keep what the machine's gate says of itself (empty: it has
+    ended). Saved with a `lease` event."""
     what = f"gate {c.id}"
-    leases.renewed_in_session(repo, batch, c.id, args.lease, what=what, required=False)
+    with RenderedBatch(repo, batch, actor="driver") as b:
+        if leases.claim(b, c.id, args.lease, what=what, required=False) is not None:
+            b.log("lease", c.id, lease=args.lease)
+            if state is not None:
+                places.mark_gate(b.cr(c.id), state)
 
 
 def _gate_begin(
     args: argparse.Namespace, repo: Repo, batch: str, data: BatchRecord, c: CrEntry
 ) -> list[str]:
     names = gate_names(args)
-    cmds = gate_commands(args, names, long_gate_config(repo))
+    found = long_gate_config(repo)
+    cmds = gate_commands(args, names, found)
     _renew(args, repo, batch, c)
     told = places.told_by_holder(c)
     if told.changed:  # a gate binds to a commit: nothing runs, nothing is logged
@@ -93,7 +111,7 @@ def _gate_begin(
             "a gate binds to a commit, commit first",
             EXIT_PRECONDITION,
         )
-    record_step(repo, batch, c.id, args.lease, names, hold=HOLD_MAX)
+    record_step(repo, batch, c.id, args.lease, names)
     observation.give(
         "gate",
         {
@@ -103,6 +121,7 @@ def _gate_begin(
             "base": base_told(repo, data, c, told),
             "names": names,
             "commands": cmds,
+            "parallel": found.parallel,
             "worktree": _place(c).worktree,
             "files": _place(c).files,
         },
@@ -114,13 +133,24 @@ def _gate_end(
     args: argparse.Namespace, repo: Repo, batch: str, c: CrEntry
 ) -> tuple[list[str], int]:
     got = GateResult.model_validate_json(sys.stdin.read())
-    _renew(args, repo, batch, c)
+    if was_recorded(repo, batch, c.id, got.run):
+        observation.give("recorded", got.run)
+        return [f"{c.id}: run {got.run} was recorded before: nothing more"], 0
+    if got.stopped is None:
+        handover.refuse(c)
+    if got.lease is not None and c.lease is not None and got.lease != c.lease.n:
+        raise leases.lost(c.id, got.lease, c.lease)  # taken over since the run
+    if got.stopped is None:  # a stop records no work: a lapsed lease does not refuse it
+        _renew(args, repo, batch, c, "")
     on = {"base": got.base} if got.base else {}
     # the log is the other machine's: the events name neither it nor a folder
     run = GateRun(repo, c.id, batch, Path(), Path(), got.run, got.head, on, got.names)
-    if got.ran:
+    if got.stopped is not None:
+        log_stopped(run, got.ran, got.stopped)
+    elif got.ran:
         log_results(run, got.ran, got.end)
-    failed = got.end != got.head or any(rc for _, rc in got.ran)
+    observation.give("recorded", got.run)
+    failed = got.stopped is not None or got.end != got.head or any(rc for _, rc in got.ran)
     return off_chain_now(repo, batch, c.id), EXIT_EXTERNAL if failed else 0
 
 
