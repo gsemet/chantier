@@ -9,7 +9,14 @@ from conftest import PLUGIN_ROOT, SKILL, Chantier
 
 from chantier.commands.allow_samples import filled_allow
 from chantier.commands.permissions import PROBES, rule_matches
-from chantier.launch import dev_rule, plugin_rule, sync_check_rule, sync_rule
+from chantier.launch import (
+    dev_rule,
+    launcher_line,
+    launcher_rule,
+    plugin_rule,
+    sync_check_rule,
+    sync_rule,
+)
 
 MAX_OUTPUT_LINES = 10  # past ten lines the tool output is cut
 
@@ -51,9 +58,12 @@ def test_preflight_names_the_real_path_rules_and_the_broad_and_stale_ones(
     root = _mode_root(case, tmp_path, monkeypatch, repo)
     mode = "dev" if case == "dev" else "plugin"  # another project from the checkout: plugin mode
     plugin, dev, sync = plugin_rule(root), dev_rule(root), sync_rule(root)
-    check = sync_check_rule(root)
-    mine = [plugin] if mode == "plugin" else [dev, sync, check]
+    check, launcher = sync_check_rule(root), launcher_rule(root)
+    mine = [launcher, plugin] if mode == "plugin" else [launcher, dev, sync, check]
     others = [dev, sync, check] if mode == "plugin" else [plugin]
+    for tool in ("Bash", "PowerShell"):  # the two calls of a session's start
+        for flags in ('--sync --project "/s/projects/chantier"', "--print"):
+            assert rule_matches(f"{tool}({launcher})", tool, f"{launcher_line(root)} {flags}")
     line = _p10_of(repo, chantier, [])  # no chantier rule: the real-path rules are named
     assert all(f"add Bash({r})" in line for r in mine)
     assert not any(f"add Bash({r})" in line for r in others)
@@ -65,6 +75,7 @@ def test_preflight_names_the_real_path_rules_and_the_broad_and_stale_ones(
         "uv sync --locked --project *": [sync] if mode == "dev" else [],
         "uv sync *": [sync, check] if mode == "dev" else [],
         "uv run --locked --project * chantier *": [],
+        "uv run --script * *": [launcher],
     }
     for broad, rules in replacing.items():
         for held, tail in (([], ""), (list(filled_allow()), " present")):
@@ -81,10 +92,12 @@ def test_preflight_names_the_real_path_rules_and_the_broad_and_stale_ones(
     gone, other = tmp_path / "gone", tmp_path / "other"
     other.mkdir()
     old = f'uvx --from "{other.as_posix()}" chantier *'
-    stale = [f"Bash({r(gone)})" for r in (dev_rule, sync_rule, sync_check_rule)]
-    line = _p10_of(repo, chantier, [*filled_allow(), f"Bash({old})", *stale])
-    assert all(r in line.split("stale chantier rules", 1)[1] for r in stale)
-    assert (f"Bash({old})" in line.split("stale chantier rules", 1)[1]) == (mode == "plugin")
+    stale = [f"Bash({r(gone)})" for r in (dev_rule, sync_rule, sync_check_rule, launcher_rule)]
+    elsewhere = [f"Bash({old})", f"Bash({launcher_rule(other)})"]  # named in plugin mode only
+    line = _p10_of(repo, chantier, [*filled_allow(), *elsewhere, *stale])
+    named = line.split("stale chantier rules", 1)[1]
+    assert all(r in named for r in stale)
+    assert all((r in named) == (mode == "plugin") for r in elsewhere)
     line = _p10_of(repo, chantier, [*filled_allow(), f"Bash({dev_rule(other)})"])
     assert line.startswith("P10 ok")  # a dev rule of another existing folder is left alone
 

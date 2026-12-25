@@ -14,10 +14,17 @@ REFS = "skills/chantier/references"
         *[
             (
                 f"skills/{name}/SKILL.md",
-                "Any failure of the sync or of `$CHANTIER`, in either mode, at any call, "
-                "is a stop: report its exact error (floor 4)",
+                "Any failure of the launcher or of `$CHANTIER`, at any call, is a stop: report "
+                "its exact error (floor 4)",
             )
-            for name in ("chantier", "chief-of-staff", "configure", "griller", "status")
+            for name in (
+                "chantier",
+                "chief-of-staff",
+                "configure",
+                "griller",
+                "researcher",
+                "status",
+            )
         ],
         (f"{REFS}/topics/session-shell.md", "A `$CHANTIER` that cannot run is a stop (floor 4)"),
         (f"{REFS}/concepts.md", "works without it, never without `$CHANTIER`"),

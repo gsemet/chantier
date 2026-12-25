@@ -81,8 +81,9 @@ chantier is four things in one repository:
 2. **A CLI** ([`skills/chantier/scripts/cli/`](skills/chantier/scripts/cli/)): a Python package
    declared in the root `pyproject.toml` and locked in `uv.lock`, on Linux, macOS and Windows. Installed
    as a plugin, it runs by `uvx --from "<plugin root>" chantier --skill "<skill folder>"`, from the
-   plugin's own folder; in this checkout (a `.git` at the plugin root), when the session's project
-   is chantier (the dev mode), by `uv run --no-sync --project "<root>" chantier`, the local code,
+   plugin's own folder; a session gets the form from the launcher at its start (`--sync` in the
+   steering session's, then `--print`, and `$CHANTIER` is the printed line); in this checkout (a
+   `.git` at the plugin root), when the session's project is chantier (the dev mode), by `uv run --no-sync --project "<root>" chantier`, the local code,
    live, after the steering session's checked `uv sync --locked --project "<root>"`, which waits
    for holders (a session's
    start, a batch's start, a merge that changes `uv.lock`, before an eval's launch); chantier's own
@@ -282,6 +283,8 @@ with `/reload-plugins`.
 In this checkout, `$CHANTIER` runs the local code, live, with no fetch (the dev mode: the plugin
 root holds `.git`, when the session's project is chantier); an installed plugin, and another
 project's session even from this checkout, runs the plugin mode, `uvx --from "<plugin root>"`.
+At a session's start the skills run the launcher, `uv run --script "<plugin root>/skills/chantier/scripts/chantier.py"`,
+with `--sync` (the steering session only) and then `--print`: `$CHANTIER` is the printed line.
 The checkout's environment is synced by the steering session
 (`uv sync --locked --project "<root>"`, after a check: at a session's start, a batch's start, after
 a merge that changes `uv.lock`, before an eval's launch) and every command then runs

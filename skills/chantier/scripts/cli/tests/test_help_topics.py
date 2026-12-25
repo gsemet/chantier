@@ -58,8 +58,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-687 raised REFERENCES_TOTAL by the lines naming a worker's `brief` among the steps' commands.
 # CR-682 raised both by the `remote-driver`, lease, lost-silent and gate trouble topics' lines.
 # CR-683 raised both by the lines on described environments: `config`, `remote-driver`, the cards.
-TOPICS_TOTAL = 393_400
-REFERENCES_TOTAL = 748_500
+# CR-688 raised both by the launcher's rule: the host card, two topics and the sync page.
+TOPICS_TOTAL = 393_700
+REFERENCES_TOTAL = 749_800
 
 
 def _run(

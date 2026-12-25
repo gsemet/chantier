@@ -110,6 +110,6 @@ def test_the_tree_names_a_removed_name_nowhere() -> None:
 def test_the_blocked_sync_steps_name_the_board_holder_and_its_stop() -> None:
     refs = ROOT / "skills/chantier/references"
     text = (refs / "sync-checkout.md").read_text(encoding="utf-8")
-    step4 = next(s for s in text.splitlines() if s.startswith("4. With any holder"))
-    assert "PID <n> board <project> (started by web)" in step4
+    pending = next(s for s in text.splitlines() if s.startswith("- `sync pending: held by"))
+    assert "PID <n> board <project> (started by web)" in pending
     assert "taskkill /PID <n> /T /F" in text and "kill <n>" in text

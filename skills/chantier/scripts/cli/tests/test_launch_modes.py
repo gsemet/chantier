@@ -10,7 +10,8 @@ from conftest import PLUGIN_ROOT, SKILL
 
 from chantier.core.repo import Repo
 from chantier.host_rows import load_rows
-from chantier.launch import is_chantier_project
+from chantier.launch import is_chantier_project, launcher_line
+from chantier.launcher import IN_SYNC, PENDING, SYNCED
 from chantier.plugin_files import cli_command, sync_check_command, sync_command
 
 
@@ -98,39 +99,39 @@ def test_one_launch_two_modes_one_text(tmp_path: Path, monkeypatch: pytest.Monke
     assert shlex.split(command_for(p, git=False, repo=mine) or "") == uvx
 
 
+SIX_SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status")
+
+LAUNCH_PARAGRAPH_PHRASES = (
+    "once at the session's start",
+    f"`{launcher_line(Path('<plugin root>'))}`",
+    "`<plugin root>` being the folder two above the real path of this file's folder, absolute, "
+    "with forward slashes, quoted, the same path as P10's rule holds",
+    '`--project "<the project\'s folder>"`',
+    "In the steering session only, and never at a reload, run it with `--sync`",
+    "on `sync pending: held by <holders>`, go on unsynced, read `sync-checkout.md`",
+    "never stop or kill a process for a sync, nor ask anyone to",
+    "Run it with `--print`",
+    "the line it prints is `$CHANTIER`, carried verbatim into every brief and command",
+    "Any failure of the launcher or of `$CHANTIER`, at any call, is a stop: report its exact "
+    "error (floor 4). `sync pending` is not a failure.",
+)
+
+
 def test_the_six_skills_hold_one_launch_paragraph() -> None:
-    """The paragraph that defines `$CHANTIER`, the same text in the six SKILL.md files: the dev
-    mode's second condition, the plugin mode for another project, and the path sentence."""
+    """The paragraph that defines `$CHANTIER`, the same text in the six SKILL.md files: it calls
+    the launcher, and no skill spells out the dev or the plugin form."""
     paragraphs = []
-    for name in ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status"):
+    for name in SIX_SKILLS:
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-        for form in (
-            "uv run --no-sync --project",
-            "uvx --from",
-            "--skill",
-            ".git",
-        ):
-            assert form in text, f"{name}/SKILL.md does not name `{form}`"
+        for form in ("uv run --no-sync --project", "uvx --from", "uv sync", "--skill", "`.git`"):
+            assert form not in text, f"{name}/SKILL.md spells out `{form}`"
         assert "git+https" not in text, f"{name}/SKILL.md hard-codes a ref"
         paragraphs.append(
-            next(
-                line
-                for line in text.splitlines()
-                if line.startswith("`$CHANTIER` is the CLI, one launch in two modes")
-            )
+            next(ln for ln in text.splitlines() if ln.startswith("`$CHANTIER` is the CLI"))
         )
     assert len(set(paragraphs)) == 1, "the six SKILL.md launch paragraphs differ"
-    for phrase in (
-        "when the session's project is chantier",
-        "projects/chantier",
-        "a host's plugin copy or another project, even with the plugin loaded from chantier's "
-        "checkout",
-        "`<plugin root>` is written absolute, with forward slashes, quoted, the same path as P10's "
-        "rule holds",
-    ):
+    for phrase in LAUNCH_PARAGRAPH_PHRASES:
         assert phrase in paragraphs[0], phrase
-    sync = (SKILL / "references" / "sync-checkout.md").read_text(encoding="utf-8")
-    assert 'uv sync --locked --project "<plugin root>"' in sync
     shell = _flat(SKILL / "references" / "topics" / "session-shell.md")
     assert "never in a shell variable" in shell
 
@@ -160,7 +161,6 @@ def test_the_shipped_docs_state_the_dev_mode_rule_and_the_checkout_build() -> No
     for path in (
         PLUGIN_ROOT / "CONSTITUTION.md",
         PLUGIN_ROOT / "CONTRIBUTING.md",
-        SKILL / "SKILL.md",
         refs / "hosts" / "claude-code.md",
     ):
         assert "when the session's project is chantier" in _flat(path), path.name
@@ -178,24 +178,18 @@ def _flat(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
-SYNC_PARAGRAPH_PHRASES = (
-    "its mode checked once",
-    'uv sync --locked --check --project "<plugin root>"',
-    "The environment is outdated",
-    "Never stop or kill",
-    "sync pending: held by",
-    "3 minutes",
-    "but a reload",
-    "`sync-checkout.md`",
-    "Any failure of the sync or of `$CHANTIER`, in either mode, at any call, is a stop: report "
-    "its exact error (floor 4), except a sync held as above (`sync pending`).",
-)
-
 SYNC_SECTION_PHRASES = (
-    "Name the holders before syncing",
+    f"`{launcher_line(Path('<plugin root>'))} --sync`",
+    f"`{IN_SYNC}` or `{SYNCED}` (exit 0): done",
+    f"`{PENDING}<holders>` (exit 0)",
+    "names the holders of `<plugin root>/.venv` and syncs only with none; it stops no process",
     "never stop or kill",
-    "sync pending: held by",
     "but a reload",
+    "a reload runs no `--sync`",
+    "any other exit code",
+    "never `sync pending`",
+    "3 minutes",
+    "An ordinary sync failure is, at the session's start, a stop (floor 4)",
 )
 
 SYNC_OFFER_PHRASES = (
@@ -205,24 +199,16 @@ SYNC_OFFER_PHRASES = (
     "unless another session's watcher takes the Board",
     "no third line",
     "the yes covers the restart",
+    "run the `--sync` call again",
 )
 
 
-def test_the_six_skills_hold_the_checked_sync_that_waits_and_never_kills() -> None:
-    for name in ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status"):
-        text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-        paragraph = " ".join(
-            next(ln for ln in text.splitlines() if ln.startswith("`$CHANTIER` is the CLI")).split()
-        )
-        for phrase in SYNC_PARAGRAPH_PHRASES:
-            assert phrase in paragraph, f"{name}/SKILL.md lacks: {phrase}"
-        assert "once, before the first" not in paragraph, name
-    refs = SKILL / "references"
-    section = _flat(refs / "sync-checkout.md")
-    for phrase in SYNC_SECTION_PHRASES:
-        assert phrase in section, f"sync-checkout.md lacks: {phrase}"
-    for phrase in SYNC_OFFER_PHRASES:
-        assert phrase in section, f"sync-checkout.md lacks: {phrase}"
+def test_the_sync_page_holds_the_one_call_that_waits_and_never_kills() -> None:
+    page = _flat(SKILL / "references" / "sync-checkout.md")
+    for phrase in (*SYNC_SECTION_PHRASES, *SYNC_OFFER_PHRASES):
+        assert phrase in page, f"sync-checkout.md lacks: {phrase}"
+    reload = _flat(SKILL / "references" / "topics" / "reload.md")
+    assert "message, `--sync` or `uv sync`" in reload
 
 
 def test_the_cards_and_hosts_state_the_exception_the_row_and_the_for_you_item() -> None:

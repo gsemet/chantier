@@ -2,8 +2,8 @@
 picks the mode (dev or plugin) by the one rule, then runs the CLI by the one method
 `CONSTITUTION.md`, "The package and how it runs", describes, the argument list unchanged (`--skill`
 added in the plugin mode when absent). With `--print` first it prints that launch form and runs
-nothing; with `--sync` first it runs the dev mode's checked sync (`references/sync-checkout.md`,
-steps 1 to 4) and never stops a process.
+nothing; with `--sync` first it runs the dev mode's checked sync (the call
+`references/sync-checkout.md` makes) and never stops a process.
 Standard library only: it runs in uv's own script environment, never the checkout's `.venv`."""
 
 from __future__ import annotations
@@ -237,8 +237,7 @@ def _failed(code: int, text: str) -> int:
 
 
 def sync(which: str, root: Path, runner: Runner) -> int:
-    """The dev mode's checked sync: the check (step 1), then `_sync_held`. The plugin mode syncs
-    nothing."""
+    """The dev mode's checked sync: the check, then `_sync_held`. The plugin mode syncs nothing."""
     if which != "dev":
         print(PLUGIN_NO_SYNC)
         return 0
@@ -253,7 +252,7 @@ def sync(which: str, root: Path, runner: Runner) -> int:
 
 
 def _sync_held(root: Path, runner: Runner) -> int:
-    """Steps 2 to 4: the holders named, the sync when there are none, else `sync pending: held
+    """The holders named, the sync when there are none, else `sync pending: held
     by …` (exit 0: the session goes on unsynced). It stops no process."""
     try:
         held = holders(root, runner)
