@@ -7,17 +7,21 @@ import argparse
 from pathlib import Path
 
 from chantier.commands import carried, place
+from chantier.commands.brief_parts import refuse
 from chantier.commands.chain_check import chain_base_lines, off_chain_lines
 from chantier.commands.context_size import driver_context_line
+from chantier.commands.crs import batch_cr
 from chantier.commands.leases import hold_claimed, refuse_hold
-from chantier.core import handover, leases, observation
+from chantier.core import handover, leases, observation, places
 from chantier.core.batch import Batch, check_epoch, find_cr_batch
 from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
-from chantier.core.phases import PHASE_DETAIL_MAX
+from chantier.core.ids import normalize_cr
+from chantier.core.phases import PHASE_DETAIL_MAX, PHASES
 from chantier.core.records import LIVE, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
+from chantier.roles_data import Role
 
 
 def note(args: argparse.Namespace) -> list[str]:
@@ -86,6 +90,78 @@ def record_own_phase(  # noqa: PLR0913 - the command's claim and what it starts
     hold_claimed(b, cr, claimed, hold)
 
 
+def _refuse_no_driver(c: CrEntry) -> None:
+    handover.refuse(c)
+    if c.status not in LIVE:
+        raise ChantierError(f"{c.id} is {c.status}: no Driver to record a step", EXIT_PRECONDITION)
+
+
+def records_step(role: Role) -> bool:
+    """A role a Driver starts whose name is a step: its `brief --lease` records that step."""
+    return "driver" in role.started_by and role.name in PHASES
+
+
+def check_step_words(role: Role, args: argparse.Namespace, *, driver: bool) -> None:
+    """A worker's step: `--hold` and `--note` are its own, they and `--lease` need its CR, and they
+    need `--lease`; an empty note and a hold out of range are refused. `driver`: a Driver's role,
+    whose `--lease` is its own unit's."""
+    words = (("--lease", args.lease), ("--hold", args.hold), ("--note", args.note))
+    given = [word for word, value in words if value is not None]
+    if not records_step(role):
+        if "--lease" in given and not driver:
+            said = "--lease is for a Driver's unit or a worker it starts only"
+            raise refuse(f"{said}, not {role.name}")
+        if own := [word for word in given if word != "--lease"]:
+            raise refuse(f"{own[0]} is for a worker a Driver starts only, not {role.name}")
+        return
+    if not given:
+        return
+    if not args.unit:
+        raise refuse(f"{given[0]} needs the {role.name}'s unit")
+    cr = normalize_cr(args.unit)
+    if args.lease is None:
+        raise refuse(
+            f"{given[0]} needs --lease <n> (the number take printed); `lease {cr}` prints it"
+        )
+    if args.note is not None and not args.note.strip():
+        raise ChantierError(f"brief {role.name} <cr> --lease <n> --note <text>", EXIT_USAGE)
+    refuse_hold(cr, f"brief {role.name} {cr}", args.lease, args.hold)
+
+
+def check_step(repo: Repo, args: argparse.Namespace) -> str:
+    """The refusals of `brief <role> <cr> --lease`, before it writes anything: a CR with no live
+    Driver, a lease number that is not the CR's. Returns the CR's batch."""
+    batch, d, c = batch_cr(repo, args.unit, args.batch)
+    _refuse_no_driver(c)
+    places.refuse_machine(d, c.id, args.lease)  # the claim's refusal, before the brief
+    held = leases.lease_of(d, c.id)
+    if held is not None and (held.n != args.lease or held.ended):
+        raise leases.refusal(repo, d, c.id, args.lease, held, what=f"brief {c.id}")
+    return batch
+
+
+def record_step(repo: Repo, batch: str, step: str, args: argparse.Namespace) -> list[str]:
+    """What `brief <step> <cr> --lease` records once the worker's brief is written: the lease
+    claimed and renewed, `--note`, the step unless the CR is already at it (its start time kept),
+    `--hold`. Returns the lines `brief` prints for it."""
+    note_text = None if args.note is None else args.note.strip()
+    with RenderedBatch(repo, batch, actor="driver") as b:
+        c = b.cr(args.unit)
+        _refuse_no_driver(c)
+        claimed = leases.claim(b, c.id, args.lease, what=f"brief {c.id}", required=False)
+        if note_text is not None:
+            _record_note(b, c, c.id, note_text)
+        recorded = c.phase != step
+        if recorded:
+            _record_phase(b, c, step, "matrix probe" if args.pass_kind == "matrix" else "")
+        elif claimed is not None and args.hold is None:  # else nothing saves the renewal
+            b.log("lease", c.id, lease=claimed.n)
+        hold_claimed(b, c.id, claimed, args.hold)
+        context = [driver_context_line(repo, b.record, c.agent)] if note_text is not None else []
+    said = f"step: {step} recorded" if recorded else f"step: {step}, already recorded"
+    return [said, *off_chain_lines(repo, b.record, c), *context]
+
+
 def phase(args: argparse.Namespace) -> list[str]:
     """A Driver records the step its CR is at, shown by the status, the board and the pane.
     `--note` records a note first, as `note` does; `--hold` also holds the lease, as `lease hold`
@@ -105,11 +181,7 @@ def phase(args: argparse.Namespace) -> list[str]:
         raise ChantierError("phase <cr> <phase> --note <text>", EXIT_USAGE)
     with RenderedBatch(repo, find_cr_batch(repo, args.cr, args.batch), actor="driver") as b:
         c = b.cr(args.cr)
-        handover.refuse(c)
-        if c.status not in LIVE:
-            raise ChantierError(
-                f"{c.id} is {c.status}: no Driver to record a step", EXIT_PRECONDITION
-            )
+        _refuse_no_driver(c)
         refuse_hold(c.id, f"phase {c.id}", args.lease, args.hold)
         claimed = leases.claim(b, c.id, args.lease, what=f"phase {c.id}", required=False)
         if note_text is not None:

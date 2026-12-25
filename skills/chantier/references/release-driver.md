@@ -25,7 +25,7 @@ Never:
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder;
 - keep or upload an image showing the username or home folder, or publish a user name, personal path, email, private repository or session id from a source.
 
-Your end: `help release-end`'s items, in order (`release published`, the checks, `problem:` notes, your background tasks stopped with `$CHANTIER host stop-own-background-task`), then `$CHANTIER handback <cr> ready <release link or tag>` (with no PR too; nothing published: `help no-pr-handback`), then the host's hand-back.
+Your end: `help release-end`'s items, in order (`release published`, the checks, `problem:` notes, your background tasks stopped with `$CHANTIER host stop-own-background-task`), then `$CHANTIER handback <cr> ready <release link or tag>` (with no PR too; nothing published: `help no-pr-handback`), then do what it prints.
 
 Reply: the one line `handback` printed, unchanged.
 

@@ -364,8 +364,8 @@ def test_next_writes_nothing_and_the_commands_end_with_its_line(leased: Led) -> 
     assert out[-1] == chantier.bare("next", one, "--lease", 1)[1][0]
     assert out[-1].startswith("next: the round's Coder, then its reviews")
     out = chantier("handback", one, "blocked", "the user decides")[1]
-    assert out[-1].startswith("next: send the hand-back line above to the ")
-    assert sum(x.startswith("next: ") for x in out) == 1
+    (said,) = [x for x in out if x.startswith("next: send the hand-back line above to the ")]
+    assert out[out.index(said) + 1].startswith("driver-hand-back: ")  # the host's row
 
 
 def test_order_done_ends_with_the_first_due_item(leased: Led) -> None:  # noqa: F811

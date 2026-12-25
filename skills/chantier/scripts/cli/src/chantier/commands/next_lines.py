@@ -12,7 +12,10 @@ from chantier.commands import push as push_command
 from chantier.commands.checkout_line import main_checkout_lag
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
+from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
+from chantier.host_rows import load_rows, row_lines
+from chantier.plugin_files import detect_host
 from chantier.status.advice import NOTHING_DUE, first_due, handed_back, next_line, step_after
 
 BEHIND = "the main checkout is {n} behind {ref}: `help main-checkout`"
@@ -51,11 +54,21 @@ def gate(args: argparse.Namespace) -> tuple[list[str], int]:
     return _step(args, out), code
 
 
+def _hand_back_rows(d: BatchRecord) -> list[str]:
+    """The host rows a Driver's end needs, as `host <capability>` prints them: how to hand back
+    and, in direct mode, how its message reaches the steering session."""
+    rows = {r.capability: r for r in load_rows(d.host or detect_host())}
+    wanted = ["driver-hand-back"]
+    wanted += ["driver-messages-steering-direct"] if d.steering == "direct" else []
+    return [line for name in wanted for line in row_lines(rows[name])]
+
+
 def handback(args: argparse.Namespace) -> list[str]:
+    """An accepted hand-back, then its `next:` line and the rows that say how to send it."""
     out = driver.handback(args)
     repo = Repo.find(readonly=True)
     d = read_batch(repo, find_cr_batch(repo, args.cr, args.batch))
-    return [*out, *handed_back(d, out)]
+    return [*out, *handed_back(d, out), *_hand_back_rows(d)]
 
 
 def order(args: argparse.Namespace) -> list[str]:

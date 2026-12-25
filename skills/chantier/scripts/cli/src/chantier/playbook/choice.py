@@ -68,15 +68,17 @@ def same_as(written: str) -> tuple[str, str]:
     return provider, _version(model)
 
 
+def matches(written: str, pair: tuple[str, str]) -> bool:
+    """Whether a written entry can start on the offered `(provider, model)` pair."""
+    wanted, slash, model = written.rpartition("/")
+    name, held = pair
+    return (not slash or name == wanted) and _version(held) == _version(model)
+
+
 def _pair(written: str, offered: Offered) -> tuple[str, str] | None:
     """The offered pair a written entry starts on: on the session's own provider when it offers
     the model, else the first one that does."""
-    wanted, slash, model = written.rpartition("/")
-    found = [
-        (name, held)
-        for name, held in offered.pairs
-        if (not slash or name == wanted) and _version(held) == _version(model)
-    ]
+    found = [pair for pair in offered.pairs if matches(written, pair)]
     own = next((pair for pair in found if pair[0] == offered.provider), None)
     return own or (found[0] if found else None)
 

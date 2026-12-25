@@ -22,6 +22,7 @@ from chantier.core.repo import Repo
 from chantier.forge import journal
 from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.lines import ci_lines, team_lines, timing_lines
+from chantier.playbook.models import OPEN_MODEL_HOSTS
 from chantier.plugin_files import (
     archive_path,
     cli_command,
@@ -34,6 +35,9 @@ from chantier.stack_words import state_word
 from chantier.stacks import stack_base, start_base
 from chantier.status import handover_words
 from chantier.status.views import shown_title
+
+UNTOLD = "--provider <provider> --offered <provider>/<model>"
+UNTOLD_WHERE = "; provider and offered: your brief's `workers:` line, else `$CHANTIER host models`"
 
 
 def _place_base(
@@ -92,22 +96,25 @@ def _landed_line(d: BatchRecord, c: CrEntry, repo: Repo, landed: frozenset[str])
     ]
 
 
-def cr_facts(
+def cr_facts(  # noqa: PLR0913, PLR0917 - the CR, its batch and what only one caller knows
     repo: Repo,
     batch: str,
     d: BatchRecord,
     c: CrEntry,
     landed: frozenset[str] | None = None,
+    told: str | None = None,
 ) -> list[str]:
     """Everything an agent needs to work on a CR, on one screen (`unit_facts`), ended by the line
-    naming the command that gives each of a Driver's agents its start."""
+    naming the command that gives each of a Driver's agents its start (`told`: its `--provider`
+    and `--offered` words, known only to a Driver's brief)."""
     facts = unit_facts(repo, batch, d, c, landed)
     at = next((i + 1 for i, x in enumerate(facts) if x.startswith("archive: ")), len(facts))
     return [
         *facts[:at],
         *_archive_rule(facts[at - 1 : at], c),
         *facts[at:],
-        *([] if no_pr.is_study(c) else [_workers_line(batch, c)]),  # nothing starts a study
+        # nothing starts a study
+        *([] if no_pr.is_study(c) else [_workers_line(batch, d, c, told)]),
     ]
 
 
@@ -147,10 +154,23 @@ def unit_facts(
     )
 
 
-def _workers_line(batch: str, c: CrEntry) -> str:
-    """The `brief` command for the roles `roles.yaml` says a Driver starts, in the file's order."""
-    started = ", ".join(r.name for r in load_roles() if "driver" in r.started_by)
-    return f"workers: $CHANTIER brief <role> {c.id} --batch {batch} (roles: {started})"
+def worker_roles() -> list[str]:
+    """The roles `roles.yaml` says a Driver starts, in the file's order."""
+    return [r.name for r in load_roles() if "driver" in r.started_by]
+
+
+def _workers_line(batch: str, d: BatchRecord, c: CrEntry, told: str | None) -> str:
+    """The `brief` command a Driver copies for each of its workers, filling `<role>` alone: with
+    the CR's live lease it records the worker's step, and on a host whose sessions say what they
+    offer it carries those values, as placeholders when they are not known here."""
+    words = f"$CHANTIER brief <role> {c.id} --batch {batch}"
+    if c.lease is not None and not c.lease.ended:
+        words += f" --lease {c.lease.n} --hold"
+    where = ""
+    if d.host in OPEN_MODEL_HOSTS:
+        words += f" {told or UNTOLD}"
+        where = "" if told else UNTOLD_WHERE
+    return f"workers: {words} (roles: {', '.join(worker_roles())}{where})"
 
 
 def worker_writes(repo: Repo, c: CrEntry, folder: Path) -> str:

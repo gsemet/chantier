@@ -1,7 +1,8 @@
 """`chantier brief`: one role's whole start brief, written in the repository's git folder, and the
 short prompt that points at it. It reads the record, the planning folder, the retro critic's
 `--points` file and, for a Driver's `Team:` line, the review steps of the project's `chantier`
-section: it records nothing, renews no lease and appends no journal line, and runs no git write.
+section: it records nothing and runs no git write, except a worker's step, note and lease when the
+Driver passes `--lease`, recorded as `phase` records them once the brief is written.
 It writes, besides the brief, only copies in a CR's `work/scratch/` (never published): for an
 inspector, the diff under review (`inspector-diff-<n>.patch`, untracked files included); for a
 verifier's description pass, the checked description (`pr-body.checked-<n>.md`), which `ship` and
@@ -25,14 +26,26 @@ from chantier.commands.brief_facts import check_words, option_lines
 from chantier.commands.brief_folder import cr_folder
 from chantier.commands.brief_issue import issue_facts
 from chantier.commands.brief_once import check_pass_args, review_lines
-from chantier.commands.brief_parts import card_files, host_rows, read_text
+from chantier.commands.brief_parts import (
+    card_files,
+    check_lease,
+    host_rows,
+    read_text,
+    take_note,
+)
 from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_researcher import RESEARCHER, researcher_facts
-from chantier.commands.brief_start import own_contract, start_block
+from chantier.commands.brief_start import MARK, own_contract, start_block, worker_options
 from chantier.commands.crs import batch_cr
 from chantier.commands.declared_surface import warn_surface
 from chantier.commands.driver import _cr_driver_block, stack_block
+from chantier.commands.driver_notes import (
+    check_step,
+    check_step_words,
+    record_step,
+    records_step,
+)
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.holder import first_step, holder_of, put_brief
 from chantier.commands.orders import qa_block, qa_default_branch
@@ -100,12 +113,11 @@ def _check_words(role: Role, args: argparse.Namespace) -> None:
         raise _refuse(f"--epoch is for {' and '.join(STEERING_ROLES)} only, not {role.name}")
     if unit and role.unit == NONE:
         raise _refuse(f"{role.name} has no unit: give none (got '{unit}')")
-    if role.name not in DRIVERS:
-        if args.lease is not None:
-            raise _refuse(f"--lease is for a Driver's unit only, not {role.name}")
-    elif args.lease is not None and not unit:
+    driver = role.name in DRIVERS
+    check_step_words(role, args, driver=driver)
+    if driver and args.lease is not None and not unit:
         raise _refuse(f"--lease needs the {role.name}'s unit")
-    elif unit and args.lease is None:
+    if driver and unit and args.lease is None:
         raise _refuse(f"{role.name} {unit} needs --lease <n>, the Driver's lease on its unit")
 
 
@@ -117,20 +129,6 @@ def _named_batch(repo: Repo, args: argparse.Namespace) -> str | None:
     if repo.open_batches() or repo.paused_batches():
         return resolve_batch(repo, None, paused=True)
     return None
-
-
-def _check_lease(d: BatchRecord, unit: str, lease: int) -> None:
-    held = leases.lease_of(d, unit)
-    if held is None or held.n != lease or held.ended:
-        raise _refuse(f"lease {lease} is not {unit}'s live lease")
-
-
-def _take_note(repo: Repo, batch: str, cr: str | None, lease: int) -> str:
-    """The note of the `take` that started the unit's lease (`cr` None: the stack's)."""
-    for e in reversed(read_events(repo.store, repo.batch_dir(batch))):
-        if e.kind == "take" and e.cr == cr and e.lease == lease:
-            return str(e.note or "")
-    return ""
 
 
 def _cli(repo: Repo, batch: str | None) -> str:
@@ -161,13 +159,14 @@ def _cr_roles(
         if row.role != role.name:
             raise _refuse(f"{c.id} is a {c.kind} CR: its Driver is the {row.role}, not {role.name}")
         lease = leases.lease_of(d, c.id)
-        _check_lease(d, c.id, args.lease)
+        check_lease(d, c.id, args.lease)
         assert lease is not None
-        facts = cr_facts(repo, batch, d, c)
+        told = worker_options(repo, role.name, (host, batch), (args.offered, args.provider))
+        facts = cr_facts(repo, batch, d, c, told=told)
         block = _cr_driver_block(repo, batch, c, facts)
         block.team, block.reviews = team_lines(d), review_steps(repo, host)
         block.lease, block.number = leases.driver_line(c.id, lease), lease.n
-        block.note = _take_note(repo, batch, c.id, lease.n)
+        block.note = take_note(repo, batch, c.id, lease.n)
         found = _driver_facts(repo, d, (row, block), facts[0])
         found.first = first_step(repo, batch, c, role.name, lease.n)
         found.served = places.served_to(c)
@@ -206,9 +205,9 @@ def _stack_driver(
     d = read_batch(repo, batch)
     if d.mode != "stack":
         raise _refuse(f"batch {batch} is not a stack: it has no stack driver")
-    _check_lease(d, "stack", args.lease)
+    check_lease(d, "stack", args.lease)
     row = driver_row(d.host, "take stack")
-    note = _take_note(repo, batch, None, args.lease)
+    note = take_note(repo, batch, None, args.lease)
     block, _ = stack_block(repo, batch, d, args.lease, note)
     return _driver_facts(repo, d, (row, block)), batch, d.host, d
 
@@ -221,7 +220,7 @@ def _qa_driver(
     order = next((o for o in d.orders if o.id == args.unit), None)
     if order is None or order.kind != "qa" or order.done:
         raise _refuse(f"{args.unit} is not an open QA order of {batch}")
-    _check_lease(d, order.id, args.lease)
+    check_lease(d, order.id, args.lease)
     row = driver_row(d.host, "order qa")
     branch = qa_default_branch(repo)
     block = qa_block(repo, batch, (order.id, order.cr), branch, args.lease, order.note)
@@ -337,10 +336,12 @@ def brief(args: argparse.Namespace) -> list[str]:
     check_points_word(role.name, args.points)
     check_words(role, args)
     check_pass_args(role.name, args)
-    repo = Repo.find(readonly=True)
+    records = records_step(role) and args.lease is not None
+    repo = Repo.find(readonly=not records)
     warn_surface(repo, role.name, args.unit)
     card, floor = card_files(role, args.cards)
     card_text, floor_text = read_text(card), read_text(floor)
+    step_batch = check_step(repo, args) if records else ""  # before anything is written
     facts, batch, host, folder = _facts(repo, role, args)
     start = start_block(repo, role.name, (host, batch), (args.offered, args.provider))
     parts = [
@@ -364,7 +365,10 @@ def brief(args: argparse.Namespace) -> list[str]:
     if last is None:
         shown = put_brief(path, "\n\n".join(parts) + "\n", facts.served)
         last = f"Read {shown} whole, first."
-    return [*_short_prompt(role, host, facts, last), *start]
+    # recorded last: a brief refused above records nothing
+    said = record_step(repo, step_batch, role.name, args) if records else []
+    start = start or ([MARK] if said else [])  # they are never read as part of the prompt
+    return [*_short_prompt(role, host, facts, last), *start, *said]
 
 
 def _short_prompt(role: Role, host: str, facts: Facts, last: str) -> list[str]:

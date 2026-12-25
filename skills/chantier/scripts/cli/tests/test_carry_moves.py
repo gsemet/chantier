@@ -4,6 +4,7 @@ and `ship` record, in-process on a prepared repository."""
 # ruff: noqa: F811 - the `stack` fixture of test_carry_ship, imported by its name
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +28,11 @@ def _context_move(
     *,
     phase: bool,
     ships: int = 0,
+    between: Callable[[dict[str, Any]], object] | None = None,
 ) -> tuple[Path, Chantier, dict[str, Any], Path]:
     """B commits a change of line 20 of f.txt; main then changes line 18 and B is rebased onto it
     (a move that leaves B's own change as it was). `phase`: `phase rebase` ran before the move;
-    `ships`: `ship` ran once before the move."""
+    `ships`: `ship` ran once before the move; `between` runs on B just before it."""
     repo, chantier, (_, b) = stack
     wb = Path(b["worktree"])
     main = commit(repo, "f.txt", _f(), "f")
@@ -41,6 +43,8 @@ def _context_move(
         assert chantier("ship", b["id"], PR)[0] == 0
     if phase:
         assert chantier("phase", b["id"], "rebase")[0] == 0
+    if between:
+        between(b)
     moved = commit(repo, "f.txt", _f((18, "BASE eighteen")), "base")
     remote(repo, "main", moved)
     git_at(wb, "rebase", "-q", moved)

@@ -4,10 +4,12 @@ the prompt: the parent starts the agent with it."""
 
 from __future__ import annotations
 
+import shlex
 import sys
 from typing import Any
 
 from chantier.commands.brief_points import CRITIC
+from chantier.commands.facts import worker_roles
 from chantier.core.batch import read_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
@@ -63,6 +65,38 @@ def _lines(
     if host in OPEN_MODEL_HOSTS and offered is None:
         out.append(choice.NOT_TOLD)
     return out
+
+
+def worker_options(
+    repo: Repo, driver: str, at: tuple[str, str], told: tuple[list[str] | None, str | None]
+) -> str | None:
+    """The `--provider` and `--offered` words of the `workers:` line in the brief of the Driver
+    `driver` (`at`: the host and the batch; `told`: what its parent passed to that brief), None
+    when nothing was offered. The provider is that of the Driver's own model (`inherit`: the one
+    its parent passed); the offered pairs are those an entry of a role the line lists can start
+    on, else all of them, so a worker's brief still knows what is not offered."""
+    host, batch = at
+    offered = choice.read_offered(host, *told)
+    if offered is None:
+        return None
+    starts, _ = read_starts(repo, host, read_batch(repo, batch))  # problems: `start_block` says
+    held = starts.models.get(driver)
+    found = choice.choose(held["list"], offered).chosen if held else None
+    provider = offered.provider
+    if found and found["id"] != "inherit":
+        provider = found["id"].partition("/")[0]
+    entries = [
+        entry["id"]
+        for role in worker_roles()
+        for lists in (starts.models, starts.escalation)
+        for entry in lists.get(role, {}).get("list", [])
+    ]
+    pairs = [p for p in offered.pairs if any(choice.matches(e, p) for e in entries)]
+    words = [f"--provider {shlex.quote(provider)}"] if provider else []
+    words += [
+        f"--offered {shlex.quote('/'.join(p))}" for p in dict.fromkeys(pairs or offered.pairs)
+    ]
+    return " ".join(words)
 
 
 def own_contract(repo: Repo, role: Role, host: str, batch: str | None) -> list[str]:

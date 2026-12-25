@@ -58,9 +58,9 @@ Add the obvious tests for surviving mutants: each new test kills the mutant it w
 - change a shell's folder into a CR folder (`help session-shell`);
 - comment on, close or reopen an issue, or turn a PR ready on a base that is not the default branch;
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder; keep an image showing the username or home folder;
-- call the host's hand-back (`$CHANTIER host driver-hand-back`) before `$CHANTIER handback` is accepted, or start an agent in place of one that may still run.
+- call the host's hand-back before `$CHANTIER handback` is accepted, or start an agent in place of one that may still run.
 
-Your end: stop your background tasks (`$CHANTIER host stop-own-background-task`), then `$CHANTIER handback <cr> ready <link>` (no PR: `help no-pr-handback`) or `blocked <reason>`, then the host's hand-back.
+Your end: stop your background tasks (`$CHANTIER host stop-own-background-task`), then `$CHANTIER handback <cr> ready <link>` (no PR: `help no-pr-handback`) or `blocked <reason>`, then do what it prints.
 
 Reply: the one line `handback` printed, unchanged.
 
