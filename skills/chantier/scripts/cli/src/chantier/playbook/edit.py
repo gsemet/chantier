@@ -308,6 +308,8 @@ def _flat(node: Node, path: tuple[str, ...]) -> list[dict[str, str]]:
         return []  # the page shows it under Settings
     if ".".join(path) in LIMIT_KEYS or path[:1] == ("surface",):
         return []  # the page shows it under Settings, or for all projects
+    if path[:1] == ("environments",):
+        return []  # a list of machines, not a value: the page has no section for it
     value = ", ".join(n.value for n in node.value) if node.kind == "list" else node.value
     return [{"path": ".".join(path), "value": str(value), "layer": node.layer}] if value else []
 
