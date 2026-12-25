@@ -227,17 +227,21 @@ export const waitingForYou = (batch) =>
 // The CRs that wait for the user, the one rule of the Batch page's paused banner and of the Triage
 // lane's fourth counter: the open CRs of the batch with an open wait of type `answer` or `approval`
 // (`open_waits`), each once, with its reasons (the types, in the order of its waits). A blocked CR
-// with no such wait is not in it; only the "blocked" counter shows it. Not `waitingForYou`, which
-// counts the blocked CRs (but one given back) for the Home page.
+// with no such wait is not in it (only the "blocked" counter shows it), nor is a handed-over one
+// (`shownWaits`). Not `waitingForYou`, which counts the blocked CRs (but one given back) for the
+// Home page.
 const USER_WAITS = ['answer', 'approval'];
+
+// The open waits a CR shows: a handed-over CR keeps no ask to the user, the user has it.
+export const shownWaits = (c) =>
+  (c.open_waits ?? []).filter((w) => c.state !== 'handover' || !USER_WAITS.includes(w.type));
+
 export const crsAwaitingUser = (batch) =>
   crsOf(batch)
     .filter(isOpen)
     .map((c) => ({
       cr: c.cr,
-      reasons: [...new Set((c.open_waits ?? []).map((w) => w.type))].filter((x) =>
-        USER_WAITS.includes(x),
-      ),
+      reasons: [...new Set(shownWaits(c).map((w) => w.type))].filter((x) => USER_WAITS.includes(x)),
     }))
     .filter((x) => x.reasons.length);
 

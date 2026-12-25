@@ -133,6 +133,9 @@ FIXTURES: dict[str, dict[str, Any]] = {
     "b-nocr": page(batch={"crs_total": 0}, crs=[]),
     "b-running": page(batch={"state": "running"}, crs=[cr(1, "2-actives")]),
     "b-graph": page(batch={}, crs=[cr(1, "2-actives")], tab="graph"),
+    "b-handed": banner_case(
+        [cr(1, "2-actives", "handover", waits=("approval", "answer", "pipeline"))]
+    ),
 }
 
 
@@ -273,6 +276,12 @@ def test_the_paused_banner_by_the_cell_of_its_table(
     pages: dict[str, dict[str, Any]], name: str, text: str
 ) -> None:
     assert banner(pages, name) == text
+
+
+def test_a_handed_over_cr_asks_the_user_nothing(pages: dict[str, dict[str, Any]]) -> None:
+    assert banner(pages, "b-handed") == "batch-15 is paused No CR is ready for now."
+    assert "0 waiting for you" in pages["b-handed"]["triage"]
+    assert "<span>waits: pipeline</span>" in pages["b-handed"]["batch"]  # no approval, no answer
 
 
 def test_no_banner_for_a_running_batch_or_no_batch(pages: dict[str, dict[str, Any]]) -> None:
