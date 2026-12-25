@@ -3798,8 +3798,12 @@ def remote_cli(w: World) -> None:
         code, remote = sw.chantier("status", "--batch", batch)
         _, local = sw.chantier("status", "--batch", batch, "--profile", "local")
         kept = [x for x in local if not x.startswith("watch:")]
+
+        def steady(lines):  # the path count and the ages may move between the two reads
+            return [re.sub(r"\d+ (paths changed|min ago)", r"N \1", x) for x in lines]
+
         check("a remote `status` prints what `status --profile local` prints, less the `watch:` line",
-              code == 0 and bool(remote) and remote == kept and len(kept) < len(local)
+              code == 0 and bool(remote) and steady(remote) == steady(kept) and len(kept) < len(local)
               and not any(x.startswith("watch:") for x in remote), f"{remote} / {local}")
         code, _ = sw.chantier("gate", cr, "scenario", named=False, expect=1)
         check("`gate` is refused through a profile with no environment (exit 1), with the way out",
@@ -7442,10 +7446,10 @@ def gate_parallel(w: World) -> None:
     named1 = lock_names(w, f"{one} pid")
     second = spawn(two, "a2")
     named2 = lock_names(w, f"{two} pid", 2) and lock_names(w, " pg", 2)
-    wait3 = spawn(three, "a3", hold=False)
+    wait3 = spawn(three, "a3")
     wait_tickets(1)
     time.sleep(1.1)
-    wait4 = spawn(four, "a4", hold=False)
+    wait4 = spawn(four, "a4")
     wait_tickets(2)
     lines = activity()
     check("E2: with `parallel: 2` two long gates run at once, one in each slot",
@@ -7454,10 +7458,21 @@ def gate_parallel(w: World) -> None:
           lines[one] == f"activity {one} gate running" and lines[two] == f"activity {two} gate running"
           and lines[three] == f"activity {three} gate queued behind {one}, {two}"
           and lines[four] == f"activity {four} gate queued behind {one}, {two}", str(lines))
-    release(
-        "a2"
-    )  # the second ends, then the two waiters run in their arrival order, then the first
-    outs = [p.communicate(timeout=240) for p in (second, wait3, wait4)]
+    # One end at a time: a gate records once its slot is free, so two suites that end at once may
+    # record in either order. The one suite that starts in the second's slot says who took it.
+    release("a2")
+    outs = [second.communicate(timeout=240)]
+    deadline = time.monotonic() + 60
+    took = []
+    while not took and time.monotonic() < deadline:
+        time.sleep(0.05)
+        took = [n for n in ("a3", "a4") if (w.root / f"par_{n}.pid").exists()]
+    release("a3")
+    if took != ["a3"]:
+        release("a4")  # a wrong order still ends, and fails below
+    outs.append(wait3.communicate(timeout=240))
+    release("a4")
+    outs.append(wait4.communicate(timeout=240))
     release("a1")
     outs.append(first.communicate(timeout=240))
     order = [e["cr"] for e in kinds("gate")][-4:]
@@ -7466,7 +7481,8 @@ def gate_parallel(w: World) -> None:
           "waiting for the long gate" not in log(two)
           and re.search(rf"waiting for the long gate of {one} pid .* and {two} pid ", log(three))
           and [p.returncode for p in (first, second, wait3, wait4)] == [0, 0, 0, 0]
-          and order == [two, three, four, one] and not tickets(), f"{order} {outs} {log(three)}")
+          and took == ["a3"] and order == [two, three, four, one] and not tickets(),
+          f"{took} {order} {outs} {log(three)}")
 
     # E4. a stop acts on its slot only
     first = spawn(one, "hold")

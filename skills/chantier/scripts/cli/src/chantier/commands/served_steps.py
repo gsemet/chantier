@@ -144,7 +144,7 @@ def _gate_end(
         _renew(args, repo, batch, c, "")
     on = {"base": got.base} if got.base else {}
     # the log is the other machine's: the events name neither it nor a folder
-    run = GateRun(repo, c.id, batch, Path(), Path(), got.run, got.head, on, got.names)
+    run = GateRun(repo, c.id, batch, Path(), Path(), got.run, got.head, on, got.names, sent=True)
     if got.stopped is not None:
         log_stopped(run, got.ran, got.stopped)
     elif got.ran:

@@ -600,7 +600,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
     `board.get`; a watcher's board still runs `board --seat ... --stop-idle`;
   - remote commands (CR-458, unit: surface-board): `login <private link>` stores the profile for the served project and prints
     no key; through it a `file` lands in the server's inbox, a `note` shows in the record, and a `status` prints what
-    `status --profile local` prints less the `watch:` line; `gate` is refused (exit 1), naming the way out, a login with
+    `status --profile local` prints less the `watch:` line (the planning sync's path count and the ages, which may move
+    between the two reads, apart); `gate` is refused (exit 1), naming the way out, a login with
     `--environment`; `login <read link> --profile ro
     --no-default` then a `note --profile ro` is refused with nothing written; `logout` ends the profiles; with the server
     stopped and a profile set, a remote `status` exits 4 with its `error: remote:` line and a command for another
