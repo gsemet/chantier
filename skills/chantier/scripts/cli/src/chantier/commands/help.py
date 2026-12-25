@@ -1,10 +1,12 @@
 """`help`: the plugin's help topics, read-only. A topic names the readings of `references/` a
-rare case needs; the command prints one whole, or lists them. It reads the plugin's own cards,
-and the roles `--for` takes from `roles.yaml`, with each role's commands, printed before its
-topics. A dev-only reading (`{"dev": ...}`) is printed in chantier's own dev mode only, one line
-in its place otherwise. It reads no batch and no network, and needs no project: only for a topic
-with a dev-only reading does it find the session's project, read-only (git reads included), to
-know the mode."""
+rare case needs; the command prints each one named whole, or lists them. A name that is no topic
+but a command of the CLI prints that command's `--help`; a name that is neither is named on the
+last line, and a call with no known name is refused. It reads the plugin's own cards, and the
+roles `--for` takes from `roles.yaml`, with each role's commands, printed before its topics. A
+dev-only reading (`{"dev": ...}`) is printed in chantier's own dev mode only, one line in its
+place otherwise. It reads no batch and no network, and needs no project: only for a topic with a
+dev-only reading does it find the session's project, read-only (git reads included), to know the
+mode."""
 
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
 
 HOSTS = ("claude", "copilot", "t3code")
+NEAR = 0.8  # how alike a name must be to be suggested: `leas` and `leese` for `lease`
 
 
 class Topic(NamedTuple):
@@ -150,18 +153,54 @@ def _print_topic(topic: Topic, explicit: str | None, base: Path, dev: bool = Fal
     return out
 
 
-def _unknown(names: list[str], topics: dict[str, Topic]) -> ChantierError:
-    """The refusal of a call that names a topic that does not exist: every unknown name, each
-    with its near match."""
+def _commands() -> dict[str, argparse.ArgumentParser]:
+    """Every name the root parser accepts, old names included, with that command's own parser:
+    the CLI's, so there is no second list of commands."""
+    from chantier.cli import _parser  # noqa: PLC0415 - the CLI imports every command
+
+    actions = _parser()._actions
+    return next(a for a in actions if isinstance(a, argparse._SubParsersAction)).choices
+
+
+def _unknown(names: list[str], known: list[str]) -> str:
+    """The line on the names that are no topic and no command: every one, each with its near
+    matches among `known`."""
     parts = []
     for name in names:
-        close = difflib.get_close_matches(name, list(topics))
+        close = difflib.get_close_matches(name, known, cutoff=NEAR)
         guess = " (did you mean " + " or ".join(close) + "?)" if close else ""
         parts.append(f"{name}{guess}")
-    word = "topic" if len(names) == 1 else "topics"
-    return ChantierError(
-        f"no {word} {', '.join(parts)}; nothing printed; help lists them all", EXIT_PRECONDITION
+    return (
+        f"no topic or command: {', '.join(parts)}; help lists the topics, chantier --help the "
+        "commands"
     )
+
+
+def _named(names: list[str], topics: dict[str, Topic], explicit: str | None) -> list[str]:
+    """Each name in the order given: its topic printed whole, else its command's `--help`, else
+    kept for the last line. With no name known, that line is the refusal."""
+    base = plugin_files.skill_dir() / "references"
+    chosen = [topics[n] for n in names if n in topics]
+    # the commands are looked up only when a name is not a topic
+    commands = _commands() if len(chosen) < len(names) else {}
+    # the project is looked for only when a requested topic has a dev-only reading
+    dev = any(_dev_only(r) for t in chosen for r in t.readings) and _dev_mode()
+    out: list[str] = []
+    unknown: list[str] = []
+    for name in names:
+        if name in topics:
+            out += _print_topic(topics[name], explicit, base, dev)
+        elif name in commands:
+            out.append(f"command {name}: chantier {name} --help")
+            out += commands[name].format_help().rstrip("\n").split("\n")
+        else:
+            unknown.append(name)
+    if unknown:
+        line = _unknown(unknown, list(dict.fromkeys([*topics, *commands])))
+        if not out:
+            raise ChantierError(line, EXIT_PRECONDITION)
+        out.append(line)
+    return out
 
 
 def show(args: argparse.Namespace) -> list[str]:
@@ -172,14 +211,7 @@ def show(args: argparse.Namespace) -> list[str]:
         raise ChantierError("help takes topics or --for, not both", EXIT_USAGE)
     topics = load_topics()
     if names:
-        unknown = [n for n in names if n not in topics]
-        if unknown:
-            raise _unknown(unknown, topics)
-        base = plugin_files.skill_dir() / "references"
-        chosen = [topics[n] for n in names]
-        # the project is looked for only when a requested topic has a dev-only reading
-        dev = any(_dev_only(r) for t in chosen for r in t.readings) and _dev_mode()
-        return [line for t in chosen for line in _print_topic(t, args.host, base, dev)]
+        return _named(names, topics, args.host)
     if role:
         known = roles_data.names()
         if role not in known:
