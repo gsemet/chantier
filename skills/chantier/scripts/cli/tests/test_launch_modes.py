@@ -103,14 +103,17 @@ SIX_SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "researcher"
 
 LAUNCH_PARAGRAPH_PHRASES = (
     "once at the session's start",
-    f"`{launcher_line(Path('<plugin root>'))}`",
-    "`<plugin root>` being the folder two above the real path of this file's folder, absolute, "
+    # the command written whole: the launcher takes the flag before `--project`, never after
+    f'`{launcher_line(Path("<plugin root>"))} --print --project "<the project\'s folder>"`',
+    "the flag first, then `--project` (planning surface only), never the reverse",
+    "`<plugin root>` is the folder two above the real path of this file's folder, absolute, "
     "with forward slashes, quoted, the same path as P10's rule holds",
-    '`--project "<the project\'s folder>"`',
-    "In the steering session only, and never at a reload, run it with `--sync`",
-    "on `sync pending: held by <holders>`, go on unsynced, read `sync-checkout.md`",
+    "Only the steering session (Chief of Staff or Foreman) first runs the command with `--sync` "
+    "in place of `--print`, never at a reload",
+    "a Griller, a Researcher, `status`, `configure` and the router run `--print` only",
+    "On `sync pending: held by <holders>`, go on unsynced, read `sync-checkout.md`",
     "never stop or kill a process for a sync, nor ask anyone to",
-    "Run it with `--print`",
+    "Run it with `--print`, again when the line is lost",
     "the line it prints is `$CHANTIER`, carried verbatim into every brief and command",
     "Any failure of the launcher or of `$CHANTIER`, at any call, is a stop: report its exact "
     "error (floor 4). `sync pending` is not a failure.",
