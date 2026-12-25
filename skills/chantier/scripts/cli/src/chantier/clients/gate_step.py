@@ -227,10 +227,17 @@ def _locked_run(
     return found
 
 
+def _stamps() -> tuple[str, str]:
+    """This run's time to the second, for its log, and its id. The Board records an id once and
+    `--resend` sends by id order: the id holds the time to the nanosecond, all its digits."""
+    second, part = divmod(time.time_ns(), 10**9)
+    stamped = time.strftime("%Y%m%d-%H%M%S", time.localtime(second))
+    return stamped, f"{stamped}.{part:09d}-{os.getpid()}"
+
+
 def _run(args: argparse.Namespace, step: dict[str, Any], folder: Path, send: Send) -> int:
     cr, start = step["cr"], step["head"]
-    stamped = time.strftime("%Y%m%d-%H%M%S")
-    run_id = f"{stamped}-{os.getpid()}"
+    stamped, run_id = _stamps()
     log = Path(step["files"]) / "work" / "gates" / f"{stamped}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     _note(log, f"gate {cr} branch {step['branch']} head {start}\n")
