@@ -84,14 +84,16 @@ generic, or as your own agent, is counted with the Chief of Staff's steering, no
 of `chantier cost` (`cost --explain` says so).
 
 On T3 Code a Driver starts through `delegate_task` with its `brief` prompt, with no agent file of
-the plugin, on the model the start block prints. A worker starts as the plugin's agent
-(`chantier:<role>`) through the native `Agent` tool when the `Agent` tool's or the session's model
-list gives the printed model an alias, else (another provider's model, or an id no listed alias
-names) through `delegate_task` with that model. `model: inherit` runs the parent's model for every
-role, a worker too, which then starts through `delegate_task` with no model. A worker that runs your
-own agent with no model of yours runs your agent file's model. On a provider with no
-`chantier:<role>` type, a worker starts through that provider's own subagent tool with its brief's
-prompt unchanged, else through `delegate_task`; neither was tried ([supported hosts](hosts.md)).
+the plugin, on the model the start block prints. A worker, the Spec-writer, the Spec critic and the
+Retro critic start as the plugin's agent (`chantier:<role>`) through the native `Agent` tool when
+the `Agent` tool's or the session's model list gives the printed model an alias, else (another
+provider's model, or an id no listed alias names) through `delegate_task` with that model. The
+session that starts one of the last three through `Agent` waits for its reply. `model: inherit` runs
+the parent's model for every role: a worker, or one of those three, then starts through
+`delegate_task` with no model. One that runs your own agent with no model of yours runs your agent
+file's model. On a provider with no `chantier:<role>` type, a worker starts through that provider's
+own subagent tool with its brief's prompt unchanged, else through `delegate_task`; neither was tried
+([supported hosts](hosts.md)).
 
 ### The file's keys
 

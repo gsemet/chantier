@@ -275,15 +275,58 @@ Proved (2026-11-29, macOS, T3 Code):
 
 ## start-spec-writer
 
-Untested. Intended path: `delegate_task(role="design", mode="async", isolation="shared", ...)`.
+Way `Agent`, proved (2026-12-16, Windows, T3 Code on the Claude provider, Claude Code 2.1.347; read
+from the session's transcripts): from session `b3be5b00`, which ran `claude-opus-5-5`, `Agent` with
+`subagent_type: "chantier:spec-writer"`, `run_in_background: false`, no `model` and no `effort`, at
+15:32 UTC. The meta (`subagents/agent-a8101c5517bf12a7f.meta.json`) reads
+`agentType: "chantier:spec-writer"`, `requestShape: "foreground"`, `model: "claude-opus-5-5"` and
+`modelNotNamed: true`; the transcript's records carry entrypoint `t3-code`, its replies
+`claude-opus-5-5` and effort `medium`. The reply came back to the parent after 170 s; the parent
+then resumed the agent with `SendMessage`, and the transcript ends 248 s after the start. The parent
+and the agent ran the same model, so this start does not tell which of the two an unnamed model
+takes.
+
+The chantier project's transcripts on that machine, as read on 2026-12-24, hold 4 foreground
+spec-writers, 2 spec critics and 3 retro critics on T3 Code.
+
+Not seen: a spec-writer on `claude-opus-5-6`; an `effort` passed at the start (the row's `high`);
+several starts in one message, on T3 Code; an agent the user named.
+
+Way `delegate_task`, untested: no spec-writer was seen to start through it.
 
 ## start-spec-critic
 
-Untested. Intended path: `delegate_task(role="review", mode="async", isolation="shared", ...)`.
+Way `Agent`, proved (2026-12-13, Windows, T3 Code on the Claude provider, Claude Code 2.1.340; read
+from the session's transcripts): two starts from session `ff244635`, which ran `claude-sonnet-5-5`,
+each `Agent` with `subagent_type: "chantier:spec-critic"`, `model: "fable"`,
+`run_in_background: false` and no `effort`:
+
+- at 01:04 UTC (`subagents/agent-a47f404ca070d5b90.meta.json`), 160 s;
+- at 01:30 UTC (`subagents/agent-aa9c52a0e9db62ba2.meta.json`), 207 s.
+
+Each meta reads `agentType: "chantier:spec-critic"`, `requestShape: "foreground"` and
+`model: "fable"`; each transcript's records carry entrypoint `t3-code`, its replies
+`claude-fable-5-2`, not the parent's model, and effort `medium`.
+
+Not seen: an `effort` passed at the start (the row's `high`); an agent the user named.
+
+Way `delegate_task`, untested: no spec critic was seen to start through it.
 
 ## start-retro-critic
 
-Untested. Intended path: `delegate_task(role="review", mode="wait", isolation="shared", ...)`.
+Way `Agent`, proved (2026-12-04, Windows, T3 Code on the Claude provider, Claude Code 2.1.336; read
+from the session's transcripts): from session `6a961e37`, which ran `claude-sonnet-5-5`, `Agent`
+with `subagent_type: "chantier:retro-critic"`, `run_in_background: false`, no `model` and no
+`effort`, at 10:31 UTC, 51 s. The meta (`subagents/agent-af52c7e515931148d.meta.json`) reads
+`agentType: "chantier:retro-critic"`, `requestShape: "foreground"`, `model: "claude-opus-5-5"` and
+`modelNotNamed: true`; the transcript's records carry entrypoint `t3-code`, its replies
+`claude-opus-5-5`, the model `agents/retro-critic.md` named then, and effort `medium`. An earlier
+native start of a retro critic (session `41d73ddb`) is told under `start-driver`.
+
+Not seen: a native retro critic on Fable 5.2 on this host; a `model` or an `effort` passed at the
+start; an agent the user named.
+
+Way `delegate_task`, untested: no retro critic was seen to start through it.
 
 ## start-study-reviewer
 

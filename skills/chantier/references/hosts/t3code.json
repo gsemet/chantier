@@ -283,10 +283,32 @@
         "griller"
       ],
       "means": [
-        "`delegate_task` with `role: \"design\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-writer`.",
-        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+        "The prompt is the output of `$CHANTIER brief spec-writer <CR folder>` above `=== start`, unchanged.",
+        "The agent, the model and the effort are those of that `=== start` block: start it by the ways below.",
+        "Several specifications at once: send their starts in one message."
       ],
-      "mark": "untested"
+      "ways": [
+        {
+          "tool": "Agent",
+          "means": [
+            "`subagent_type: \"chantier:spec-writer\"`, also for a bare role name, and `run_in_background: false`: the reply comes in the same turn.",
+            "An agent the user named is passed as printed; when the block prints `model: (its file's)` for it, pass no `model`.",
+            "`model`: the printed one, by the alias `Agent` lists for it (`model-at-start`), always passed when one is printed.",
+            "`effort`: the printed one; none printed: `high`."
+          ],
+          "mark": "proved"
+        },
+        {
+          "tool": "delegate_task",
+          "means": [
+            "Only for another provider's model, an id no listed `Agent` alias names, `inherit`, or a provider with no native subagent tool; say why.",
+            "`delegate_task` with `role: \"design\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying that prompt.",
+            "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+          ],
+          "mark": "untested"
+        }
+      ],
+      "mark": "proved"
     },
     {
       "capability": "start-spec-critic",
@@ -296,10 +318,31 @@
         "griller"
       ],
       "means": [
-        "`delegate_task` with `role: \"review\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying the brief prompt from `$CHANTIER brief spec-critic`.",
-        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+        "The prompt is the output of `$CHANTIER brief spec-critic <CR folder>` above `=== start`, unchanged.",
+        "The agent, the model and the effort are those of that `=== start` block: start it by the ways below."
       ],
-      "mark": "untested"
+      "ways": [
+        {
+          "tool": "Agent",
+          "means": [
+            "`subagent_type: \"chantier:spec-critic\"`, also for a bare role name, and `run_in_background: false`: the reply comes in the same turn.",
+            "An agent the user named is passed as printed; when the block prints `model: (its file's)` for it, pass no `model`.",
+            "`model`: the printed one, by the alias `Agent` lists for it (`model-at-start`), always passed when printed, so a critic never takes the parent's.",
+            "`effort`: the printed one; none printed: `high`."
+          ],
+          "mark": "proved"
+        },
+        {
+          "tool": "delegate_task",
+          "means": [
+            "Only for another provider's model, an id no listed `Agent` alias names, `inherit`, or a provider with no native subagent tool; say why.",
+            "`delegate_task` with `role: \"review\"`, `mode: \"async\"`, `isolation: \"shared\"`, `task` carrying that prompt.",
+            "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+          ],
+          "mark": "untested"
+        }
+      ],
+      "mark": "proved"
     },
     {
       "capability": "start-retro-critic",
@@ -309,10 +352,31 @@
         "chief-of-staff"
       ],
       "means": [
-        "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying the prompt of `$CHANTIER brief retro-critic --points <file>`.",
-        "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+        "The prompt is the output of `$CHANTIER brief retro-critic --points <file>` above `=== start`, unchanged.",
+        "The agent, the model and the effort are those of that `=== start` block: start it by the ways below."
       ],
-      "mark": "untested"
+      "ways": [
+        {
+          "tool": "Agent",
+          "means": [
+            "`subagent_type: \"chantier:retro-critic\"`, also for a bare role name, and `run_in_background: false`: the reply comes in the same turn.",
+            "An agent the user named is passed as printed; when the block prints `model: (its file's)` for it, pass no `model`.",
+            "`model`: the printed one, by the alias `Agent` lists for it (`model-at-start`), always passed when printed, so a critic never takes the parent's.",
+            "`effort`: see `effort-at-start`."
+          ],
+          "mark": "proved"
+        },
+        {
+          "tool": "delegate_task",
+          "means": [
+            "Only for another provider's model, an id no listed `Agent` alias names, `inherit`, or a provider with no native subagent tool; say why.",
+            "`delegate_task` with `role: \"review\"`, `mode: \"wait\"`, `isolation: \"shared\"`, `task` carrying that prompt.",
+            "`target`: the `model:` pair of `brief`'s start block (`inherit`: none), `options` for its effort (`effort-at-start`)."
+          ],
+          "mark": "untested"
+        }
+      ],
+      "mark": "proved"
     },
     {
       "capability": "start-study-reviewer",

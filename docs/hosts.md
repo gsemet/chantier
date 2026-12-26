@@ -40,10 +40,11 @@ hand-back. On Claude Code it reads the transcripts, the lease only shown beside 
 On T3 Code (`t3code`), chantier detects the host automatically from `T3CODE_THREAD_ID` (ahead of
 Claude and Copilot environment variables so threads running Claude or Copilot inside T3 Code use T3
 Code's MCP orchestration; `CHANTIER_HOST` overrides it). Drivers run through `delegate_task` with
-their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory, and their workers as
-native `Agent` subagents of the plugin's agent types (`chantier:<role>`); each role has an ordered
-list of models in `config/chantier.defaults.yml` (Claude first, then Gemini, then OpenAI), and a
-start takes the first one the session says is offered ([the role's
+their `$CHANTIER brief <role>` prompt and no wrapper `.agent.md` directory, and their workers, like
+the spec-writer, the spec critic and the retro critic, as native `Agent` subagents of the plugin's
+agent types (`chantier:<role>`); each role has an ordered list of models in
+`config/chantier.defaults.yml` (Claude first, then Gemini, then OpenAI), and a start takes
+the first one the session says is offered ([the role's
 list](agents-and-models.md#the-roles-list)). Under `hosts.t3code.roles` in `chantier.yaml` an entry is
 `<model>` or `<provider>/<model>`, and `model: inherit` runs the parent's model, a worker's too. Expose the six skills in `~/.agents/skills/` with
 `just install-t3code-skills` so every T3 Code provider discovers them. `close` tracks liveness by

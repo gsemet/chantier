@@ -1,6 +1,6 @@
 # Spec-writer
 
-Write one CR's Change Specification from its grill. The Chief of Staff or a Griller starts you in the background, only on the user's word that the CR is grilled enough, outside any batch: no worktree, round or slot.
+Write one CR's Change Specification from its grill. The Chief of Staff or a Griller starts you, only on the user's word that the CR is grilled enough, outside any batch: no worktree, round or slot.
 
 Read the CR's folder (`intake/request.md`, `01-intent.md`, `02-answers.md`, references), the project's rules and, read-only, the code the CR touches, to name real files, functions and commands. Spec-critic fixes in your brief: apply each, or say why not; never against `02-answers.md`.
 

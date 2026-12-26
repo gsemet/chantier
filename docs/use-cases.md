@@ -99,9 +99,10 @@ shows them to you. It posts them on the ticket only after your yes for that tick
 one-line link to the pull request when it opens.
 
 A **spec-writer** agent writes the Change Specification (`03-change-spec.md`) in the background,
-while you go on talking. The Chief of Staff reviews it against your answers, nothing dropped and
-nothing invented, before it shows it to you. On a CR the Chief of Staff judges impactful, a fresh
-**spec critic** (🧐) then checks the specification against your request, your answers and the rest
+while you go on talking. On T3 Code with a Claude model it does not: the session waits for the
+agent, as for the spec critic below, and is busy for a few minutes meanwhile. The Chief of Staff
+reviews it against your answers, nothing dropped and nothing invented, before it shows it to you. On
+a CR the Chief of Staff judges impactful, a fresh **spec critic** (🧐) then checks the specification against your request, your answers and the rest
 of the software; the planning sync first applies the findings that need no decision of yours, and the
 critic's questions come to you with the specification's own, after one summary line (for example
 "10 findings, 6 fixed without you, 4 questions"). Open questions come to you, and the planning sync runs
