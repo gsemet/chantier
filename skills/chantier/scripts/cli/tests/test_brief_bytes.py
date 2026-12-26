@@ -60,6 +60,8 @@ CR-678 raised the CR Driver's and the Pruning Driver's by the line on `pause han
 `message-paused-driver` row their briefs name.
 CR-683 raised the Foreman's by its bullet on described machines, and the Grillers' and the
 specification writer's by the lines on a CR's machine need.
+CR-692 lowered the CR Driver's by its card's shorter list of rare topics, and set the Chief of
+Staff's to its new measure.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -77,7 +79,7 @@ FLOOR_BYTES = 1200
 
 # role -> the brief's bytes on the claude host, rounded up to the next 100
 BRIEF_BYTES: dict[str, int] = {
-    "cr-driver": 8_300,
+    "cr-driver": 7_700,
     "release-driver": 8_000,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
@@ -95,7 +97,7 @@ BRIEF_BYTES: dict[str, int] = {
     "study-reviewer": 3_000,
     "demo-driver": 6_200,
     "issue-griller": 5_700,
-    "chief-of-staff": 12_900,
+    "chief-of-staff": 12_600,
     "griller": 9_200,
     "researcher": 5_300,
     "foreman": 8_700,

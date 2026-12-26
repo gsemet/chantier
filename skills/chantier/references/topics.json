@@ -200,13 +200,7 @@
           "copilot": "topics/ci-wait.md",
           "t3code": "topics/ci-wait-t3code.md"
         },
-        "topics/ci.md",
-        "topics/ci-no-check.md",
-        {
-          "claude": "topics/ci-beside-gate.md",
-          "copilot": "topics/ci-beside-gate.md",
-          "t3code": "topics/ci-beside-gate-t3code.md"
-        }
+        "topics/ci.md"
       ],
       "roles": [
         "cr-driver",
@@ -241,7 +235,7 @@
         "pruning-driver",
         "release-driver"
       ],
-      "trigger": "a pipeline job named as the long gate, the `ci: beside the long gate` line"
+      "trigger": "the `ci: beside the long gate` line"
     },
     "conflicts": {
       "readings": [
@@ -334,7 +328,27 @@
         "pruning-driver",
         "chief-of-staff"
       ],
-      "trigger": "writing `pr-body.md` from the shipped template"
+      "trigger": "writing `pr-body.md`: the scope and the rules"
+    },
+    "pr-template-body": {
+      "readings": [
+        "topics/pr-template-body.md"
+      ],
+      "roles": [
+        "cr-driver",
+        "pruning-driver",
+        "chief-of-staff"
+      ],
+      "trigger": "`take`'s `template: shipped` line"
+    },
+    "own-pr-template": {
+      "readings": [
+        "topics/own-pr-template.md"
+      ],
+      "roles": [
+        "chief-of-staff"
+      ],
+      "trigger": "the user wants their own PR template"
     },
     "pr-audit": {
       "readings": [

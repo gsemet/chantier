@@ -40,6 +40,7 @@ another way or change its package. A new exception is written here, not in `AGEN
   - `environments`
   - `brief`
   - `open`, `preflight`, `brief`: a declared planning surface
+  - `take`, `round`, `handoff`, `brief`: the PR template
   - `models`
   - `host`
   - `issues`
@@ -698,6 +699,17 @@ no network, no fetch, no clone and no forge call. `open` refuses on an empty in-
 folder and writes nothing; `preflight` (`P6 warn`) and `brief` (stderr) only warn; none switches
 to the surface by itself. Built on a real mistake of 2026-12-21 (a batch opened in a repository
 whose instructions named a surface), with no measured cost (CR-659).
+
+### `take`, `round`, `handoff`, `brief`: the PR template
+
+`take`, `round`, `handoff` and a Driver's `brief` look in the project's code repository (with an
+external planning surface, its clone) for the template files a forge reads and print the one found
+on the CR's `template:` line, else `template: shipped`: GitHub `pull_request_template.md` in
+`.github/`, the root or `docs/`, then the folder `.github/PULL_REQUEST_TEMPLATE/`; GitLab
+`.gitlab/merge_request_templates/`, `Default.md` first; names compared without regard to case.
+Read-only, with no git and no forge: no template is opened and nothing is written. Not for a
+release or a CR that opens no PR, and never in a worker's brief. Built on a measure: 88 of 126
+ordinary Drivers, in projects that have their own PR template, also read chantier's (CR-692).
 
 ### `models`
 

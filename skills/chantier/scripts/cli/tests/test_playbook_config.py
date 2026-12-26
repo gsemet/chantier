@@ -145,6 +145,7 @@ def test_ci_beside_the_gate_is_printed_recorded_and_kept_after_the_key_is_droppe
     assert code == 0 and len(ci_line(out)) == 1 and "(repository)" in ci_line(out)[0]
     assert record(repo)["playbook"]["ci"] == {"beside_gate": True}
     assert len(ci_line(took)) == 1 and len(ci_line(shown)) == 1
+    assert all(x.endswith("(`help ci-beside-gate`)") for x in ci_line(out + took + shown))
     assert "CI beside the long gate: on (repository)" in brief
     yaml.write_text(DRIVER)
     _, took, _ = chantier("take", ids[1], "--epoch", 1)
