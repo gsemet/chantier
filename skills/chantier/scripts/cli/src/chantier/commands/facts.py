@@ -30,6 +30,7 @@ from chantier.plugin_files import (
     project_instructions,
     recorded_timing,
 )
+from chantier.pr_template import project_pr_template
 from chantier.rails import ENDED
 from chantier.roles_data import load_roles
 from chantier.stack_words import state_word
@@ -114,6 +115,8 @@ def cr_facts(  # noqa: PLR0913, PLR0917 - the CR, its batch and what only one ca
         *facts[:at],
         *_archive_rule(facts[at - 1 : at], c),
         *facts[at:],
+        *_elsewhere_line(c),
+        *_template_line(repo, c),
         # nothing starts a study
         *([] if no_pr.is_study(c) else [_workers_line(batch, d, c, told)]),
     ]
@@ -136,6 +139,26 @@ def _archive_rule(fact: list[str], c: CrEntry) -> list[str]:
             "diff, no `delivery.md`"
         ]
     return []
+
+
+def _elsewhere_line(c: CrEntry) -> list[str]:
+    """The `elsewhere:` line of a CR whose Driver runs on another machine: it names the page
+    that holds that Driver's rules."""
+    if not c.environment:
+        return []
+    return [f"elsewhere: its Driver runs on {c.environment} (help remote-driver)"]
+
+
+def _template_line(repo: Repo, c: CrEntry) -> list[str]:
+    """The Driver's `template:` line: the PR template to use, for a CR that opens a PR (a
+    release's PR keeps its own form)."""
+    if c.kind == "release" or c.no_pr is not None or not no_pr.opens_pr(c):
+        return []
+    found = project_pr_template(repo)
+    if found is None:
+        return ["template: shipped (help pr-template pr-template-body)"]
+    held = holder_of(repo, c)
+    return [f"template: {held.inside_clone(repo, found) if held else found.as_posix()}"]
 
 
 def unit_facts(

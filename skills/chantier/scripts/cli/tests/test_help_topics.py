@@ -59,7 +59,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-682 raised both by the `remote-driver`, lease, lost-silent and gate trouble topics' lines.
 # CR-683 raised both by the lines on described environments: `config`, `remote-driver`, the cards.
 # CR-688 raised both by the launcher's rule: the host card, two topics and the sync page.
-TOPICS_TOTAL = 393_700
+# CR-692 raised TOPICS_TOTAL by the PR template and its customised version moving out of
+# `pr-template.md` into two topics; the references total did not grow.
+TOPICS_TOTAL = 396_100
 REFERENCES_TOTAL = 749_800
 
 
@@ -267,16 +269,15 @@ Blocking: a false or unproven claim, a delivered change or a gap left out, a dec
 
 
 def test_the_pr_audit_list_has_its_own_file_beside_the_template() -> None:
-    template = (REFERENCES / "pr-template.md").read_text(encoding="utf-8")
-    assert "## The audit" not in template
-    for part in (
-        "## Scope and precedence",
-        "## The rules",
-        "## The template",
-        "```markdown",
-        "## A customised version",
+    for name, parts in (
+        ("pr-template.md", ("## Scope and precedence", "## The rules")),
+        ("topics/pr-template-body.md", ("## The template", "```markdown")),
+        ("topics/own-pr-template.md", ("## A customised version",)),
     ):
-        assert part in template, part
+        page = (REFERENCES / name).read_text(encoding="utf-8")
+        assert "## The audit" not in page, name
+        for part in parts:
+            assert part in page, part
     audit = (REFERENCES / "pr-audit.md").read_text(encoding="utf-8").splitlines()
     assert [ln for ln in _AUDIT.strip().splitlines() if ln not in audit] == []
 

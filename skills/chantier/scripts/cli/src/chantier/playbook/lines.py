@@ -209,7 +209,7 @@ def ci_lines(resolved: dict[str, Any] | None) -> list[str]:
         return []
     return [
         f"ci: beside the long gate ({_layer_names(resolved, 'ci')}): push at the approved round, "
-        "run the long gate while CI runs"
+        "run the long gate while CI runs (`help ci-beside-gate`)"
     ]
 
 

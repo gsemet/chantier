@@ -35,8 +35,8 @@ It keeps the backlog, asks you the questions a change needs, and starts work onl
    step you added. Then it commits, rebases, pushes, opens the PR and watches its CI itself,
    with `git` and `gh` or `glab`, as your project says. The Driver writes the PR description from
    the default template shipped in the skill
-   (`skills/chantier/references/pr-template.md`), unless your project has its own template,
-   which ranks above it.
+   (`skills/chantier/references/topics/pr-template-body.md`), unless your project has its own
+   template, which ranks above it.
 6. **The Foreman reports back** (the Chief of Staff, in direct mode). You steer through the Chief
    of Staff (add, drop, a note on a CR; "I merged #42"); it forwards one `order` line to the
    Foreman. You merge; the Foreman merges only a release's PR or fix, on your word.
@@ -69,9 +69,10 @@ chantier is four things in one repository:
    `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
    `griller.md` for the board's Griller, and `researcher.md` for a study's session); `topics/` (the pieces read at their moment, with
    `chantier help <name>`, each listed in `topics.json`); `status-layout.md`, `sync-checkout.md` (the
-   dev-mode sync, which `help sync` prints in dev mode only), `routing.md`, `init.md` and `forges/` (one reference per forge); `pr-template.md` is
-   the default PR description a CR Driver writes, `pr-audit.md` the list the Driver
-   audits it against; `release-template.md` is the
+   dev-mode sync, which `help sync` prints in dev mode only), `routing.md`, `init.md` and `forges/` (one reference per forge);
+   `topics/pr-template-body.md` is the default PR description a CR Driver writes, `pr-template.md`
+   its scope and rules, `pr-audit.md` the list the Driver audits it against;
+   `release-template.md` is the
    default release notes and announcement thread the release Driver writes when the project has none of
    its own; `hosts/claude-code.json` and `hosts/copilot.json` hold what is proper to a host (tools,
    heartbeat, sessions), each behaviour marked proved or untested, which `chantier host` prints, and
@@ -243,7 +244,8 @@ skills/chantier/
 ├── references/             ← the cards: floor, concepts, one card per role, topics/ and
 │                             topics.json (`chantier help`), status-layout, sync-checkout,
 │                             routing, init, forges/ (one reference per forge: GitHub,
-│                             GitLab), pr-template, pr-audit, release-template, and
+│                             GitLab), pr-template (the template itself:
+│                             topics/pr-template-body.md), pr-audit, release-template, and
 │                             hosts/ (one data file per host: Claude Code, Copilot, and
 │                             Claude Code's allow rules)
 ├── roles.yaml              ← the roles as data (`brief`, `help --for`, `just roles`)

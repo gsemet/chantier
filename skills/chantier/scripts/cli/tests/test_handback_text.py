@@ -133,7 +133,7 @@ def test_the_default_branch_is_the_configured_one(base: str, refused: bool) -> N
 
 
 def test_the_shipped_pr_template_holds_no_gap_until_a_bullet_is_added() -> None:
-    card = (SKILL / "references" / "pr-template.md").read_text(encoding="utf-8")
+    card = (SKILL / "references" / "topics" / "pr-template-body.md").read_text(encoding="utf-8")
     template = re.search(r"^```markdown\n(.*?)^```$", card, re.M | re.S)
     assert template is not None and "\n## Known gaps\n" in template[1]
     assert handback_text.known_gaps(template[1]) == []
