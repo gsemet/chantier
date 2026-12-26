@@ -195,6 +195,7 @@ GATE = ev("gate", head=H, result="pass")
 VERIFIED = ev("verdict", head=H, result="VERIFIED")
 NEW = "a new round (`round CR-1 --lease 2`)"
 TO_GATE = "`gate CR-1 tests --lease 2`"
+STOP = "stop your background tasks (`host stop-own-background-task`), then "
 # (id, the CR's fields over BASE, the facts' fields over FACTS, the events, the line)
 STEPS: list[Any] = [
     ("no round", {"round": 0}, {}, [], "`round CR-1 --lease 2` before the round's Coder"),
@@ -279,15 +280,15 @@ STEPS: list[Any] = [
         {},
         {},
         [ROUND, GATE, VERIFIED],
-        f"`handback CR-1 ready {PR} --lease 2`, then send its line to the Foreman",
+        f"{STOP}`handback CR-1 ready {PR} --lease 2`, then send its line to the Foreman",
     ),
     (
         "handback direct",
         {},
         {"gates": ()},
         [ROUND, VERIFIED],
-        f'`handback CR-1 ready {PR} --no-gate "<the project\'s rule>" --lease 2`, then send its '
-        "line to the Chief of Staff",
+        f'{STOP}`handback CR-1 ready {PR} --no-gate "<the project\'s rule>" --lease 2`, then send '
+        "its line to the Chief of Staff",
     ),
 ]
 
@@ -311,7 +312,7 @@ def test_the_handback_step_is_one_the_handbacks_checks_accept(
 ) -> None:
     d = batch([BASE])
     c, f = d.crs[0], FACTS._replace(gates=() if no_gate else FACTS.gates)
-    assert driver_step(d, c, events, f).startswith("`handback CR-1 ready")
+    assert driver_step(d, c, events, f).startswith(f"{STOP}`handback CR-1 ready")
     tree = Tree(Path(WT), str(f.head), " M x" if f.dirty else "", str(f.pushed))
     monkeypatch.setattr(driver_checks, "cr_events", lambda *_: events)
     monkeypatch.setattr(driver_checks, "tree_of", lambda *_: tree)

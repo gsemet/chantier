@@ -7194,7 +7194,7 @@ def next_advice(w: World) -> None:
         elif text.startswith(f"the Verifier's `verdict {one}"):
             steps.append("verdict")
             _, out = w.verified(one)
-        elif text.startswith(f"`handback {one} ready "):
+        elif text.startswith("stop your background tasks ") and f"`handback {one} ready " in text:
             steps.append("handback")
             _, out = w.chantier("handback", one, "ready", link)
             ended = handed_back(w, out)[1]
@@ -7932,9 +7932,9 @@ def driver_liveness(w: World) -> None:
           and "`resume: closing`" in flat_driver and "`context: closing:" in flat_driver
           and "resume: closing" in flat_foreman)
     check("the CR Driver's card and topics name no context figure (the host compacts; past the "
-          "maximum the `context:` line ends `; maximum reached`) and the three `closing:` step "
-          "notes; the Foreman's name the second `context: closing:` ask",
-          not re.search(r"\d{2,3}[,_]?000\b", flat_driver) and "`; maximum reached`" in flat_driver
+          "maximum the `context:` line says `maximum reached` and the step) and the three "
+          "`closing:` step notes; the Foreman's name the second `context: closing:` ask",
+          not re.search(r"\d{2,3}[,_]?000\b", flat_driver) and "`maximum reached`" in flat_driver
           and "100,000 tokens" not in flat_foreman and "`closing: body posted at <sha7>`" in flat_driver
           and "`closing: description pass VERIFIED at <sha7>`" in flat_driver
           and "`closing: PR ready`" in flat_driver and "`closing: PR kept draft on <base>`" in flat_driver
@@ -7977,8 +7977,11 @@ def context_limits(w: World) -> None:
     (sub / f"agent-agent-{cr}.jsonl").write_text(call + "\n", encoding="utf-8")
     reached = "autocompact 300000 (Claude Code compacts), maximum 4000 [repository]; maximum reached"
     _, out = w.chantier("note", cr, "past the maximum")
-    check("`note` past the maximum: the line names the maximum's layer and ends `; maximum reached`",
-          out == ["ok", f"context: 4240 tokens (agent agent-{cr}); {reached}"], str(out))
+    step = (f': hand back now: `note {cr} "<state>" --lease 1` if your state is not noted yet, then '
+            f'`handback {cr} blocked "context: <where you stopped, what is next>" --lease 1`')
+    check("`note` past the maximum: the line names the maximum's layer, `; maximum reached` and the "
+          "CR's step",
+          out == ["ok", f"context: 4240 tokens (agent agent-{cr}); {reached}{step}"], str(out))
     w.chantier("order", "budget", "--note", "10")
     _, out = w.chantier("order", "qa", "--note", "try it past the maximum")
     m = re.search(r"order (O-\d+): qa ", out[0] if out else "")
@@ -7986,9 +7989,13 @@ def context_limits(w: World) -> None:
     w.chantier("agents", "set", oid, "agent-qa", "--epoch", 1)
     (sub / "agent-agent-qa.jsonl").write_text(call + "\n", encoding="utf-8")
     code, out = w.chantier("lease", oid, "renew", "--lease", 1, lease=False, expect=None)
-    check("`lease O-k renew` of a QA order with a recorded agent prints its `context:` line",
+    folder = next(o["cr"] for o in w.batch()["orders"] if o["id"] == oid)
+    qa_step = (": remove your worktree, stop your background tasks, then reply `[qa→foreman] qa "
+               f"blocked context {folder}: <where you stopped, what is next>`")
+    check("`lease O-k renew` of a QA order with a recorded agent prints its `context:` line with the "
+          "QA step",
           code == 0 and len(out) == 2 and out[0].startswith(f"lease 1 of {oid}: live until")
-          and out[1] == f"context: 4240 tokens (agent agent-qa); {reached}", str(out))
+          and out[1] == f"context: 4240 tokens (agent agent-qa); {reached}{qa_step}", str(out))
     yaml.write_text(before, encoding="utf-8")
     w.sync_gates()
 
@@ -11999,7 +12006,8 @@ def ready_words(w: World) -> None:
           and all((w.folder() / n).read_bytes() == v for n, v in kept.items()), w.last_stderr)
     code, out = w.chantier("stack", "--out-of-draft", a, b, c)
     check("5. `stack --out-of-draft a b c` records the three and each reads `ready to merge`",
-          code == 0 and out == [f"{x} ready to merge" for x in (a, b, c)]
+          code == 0 and out == [*(f"{x} ready to merge" for x in (a, b, c)),
+                                "next: `forge-stack show`, then the hand-back; `help stack-gate`"]
           and all(w.cr(x)["pr_draft"] is False for x in (a, b, c))
           and all(ready_of(x) == "ready to merge" for x in (a, b, c)), str(out))
     for x in (a, b, c):

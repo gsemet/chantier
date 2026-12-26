@@ -11,7 +11,7 @@ You own the branches of the CRs with no live Driver (handed back `ready` or `blo
 - A CR joins on top as a draft; a `to come:` check line is no failure, nor a release CR with no PR yet; a release's PR stays a draft until its CR hands back ready, and while held for its grant; a fix CR is not in the stack.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
 - A long wait: `$CHANTIER lease stack hold --lease <n>`, then `help ci`, `help stack-gate`, `host end-turn-background`.
-- When the `context:` line of `$CHANTIER next stack --lease <n>` ends `; maximum reached`, send `[stack→foreman] hand-back blocked context: <where it stopped, what is next>` (by `$CHANTIER host driver-messages-steering-direct`) and end. `context: not measured`: go on.
+- When the `context:` line of `$CHANTIER next stack --lease <n>` says `maximum reached`, do what it says. `context: not measured`: go on.
 - Never end your turn to wait for a worker. Never take a large output whole.
 
 Never:

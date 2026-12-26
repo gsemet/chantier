@@ -15,7 +15,7 @@ from test_batch_end import cr, patch
 from test_gate_carry import git_at
 from test_stack_chain import build, push
 
-from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE
+from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.records import BatchRecord
 from chantier.stacks import chain
 
@@ -203,6 +203,47 @@ def test_an_old_record_is_read_and_written_back_without_loss(
     moved = cr(repo, first)["grant"]
     assert moved["fixes"] is True and moved["budget_usd"] == AMOUNT
     assert moved["autonomous"] == 0 and moved["published"] == 0 and "cr" not in moved
+
+
+def test_each_release_command_ends_with_its_one_next_line(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (a,), first = releases_after(repo, chantier, monkeypatch, "Alpha", args=("--budget", 10))
+    patch(repo, a, status="merged")
+    assert chantier("order", "approve", first, "--note", "tag v1")[0] == 0
+    code, _, err = chantier("take", first, "--epoch", 1)
+    assert code == 0, err
+    n = cr(repo, first)["lease"]["n"]
+
+    def unread(*_: object) -> None:
+        raise ChantierError("no transcript")
+
+    monkeypatch.setattr("chantier.commands.batch_status.refresh_spend", unread)  # a spend line
+
+    def said(code: int, *args: object) -> str:
+        got, out, err = chantier("release", *args)
+        assert got == code, err
+        if args[0] == "go" and code == 0:
+            assert out[-2].startswith("spend not refreshed: "), out
+        lines = [x for x in out if x.startswith("next: ")]
+        assert lines == ([out[-1]] if code == 0 else []), out
+        return lines[0] if lines else ""
+
+    go = f'`release go {first} --note "<the action>" --lease {n}`'
+    start = said(0, "start", first)
+    asked = f'`phase {first} release "<step>" --lease {n}`'
+    assert start.startswith("next: the procedure's first step; " + asked)
+    assert go in start
+    working = said(0, "go", first, "--note", "tag v1")
+    assert working.startswith("next: do that action and only it") and go in working
+    assert f'`release published {first} --note "<version and link>" --lease {n}`' in working
+    said(EXIT_PRECONDITION, "go", first, "--note", "tag v2")  # answered no: none
+    published = said(0, "published", first, "--note", "v1")
+    assert published == "next: the rest of `help release-end`"
+    patch(repo, first, status="ready", pr=PR)
+    assert chantier("order", "grant", first, "--note", "releases=2")[0] == 0
+    merge = said(0, "go", first, "--note", f"merge {PR}")
+    assert merge == "next: merge that PR at its judged head; `help merge-under-grant`"
 
 
 @pytest.mark.parametrize("source", ["published", "merged_pr"])

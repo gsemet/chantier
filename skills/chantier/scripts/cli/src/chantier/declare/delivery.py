@@ -56,7 +56,7 @@ def register(sub: Subparsers) -> None:
     s = add_command(
         sub,
         "stack",
-        "chantier.commands.delivery:stack",
+        "chantier.commands.next_lines:stack",
         "the stack's order, as its driver set it",
         BATCH,
     )

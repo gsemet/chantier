@@ -11,7 +11,7 @@ You own the release PR and its branch, the drafts (notes, announcement), the pub
 - A new attempt starts on the base `take` printed, in a new worktree.
 - Open your PR as the base says: ready on the default branch, a draft on another base, and in a stack a draft while your grant allows the merge.
 - A `[foreman→driver <cr>]` message is answered, never ignored (`help steering-messages`). On `stop hold:`, commit nothing new, leave the worktree as it is, answer `stopped: held; worktree clean|dirty: <files>`.
-- When the last `context:` line ends `; maximum reached` (`phase` and `note` print it): `$CHANTIER note <cr> "<state>" --lease <n>`, then `$CHANTIER handback <cr> blocked context: <where you stopped, what is next>`. Never say `context:` otherwise, but for a hand-back the host asks for (`help handback-other`). `context: not measured`: go on. Never take a large output whole.
+- When a `context:` line (`phase` and `note` print it) says `maximum reached`, do what it says. Never say `context:` otherwise, but for a hand-back the host asks for (`help handback-other`). `context: not measured`: go on. Never take a large output whole.
 
 Never:
 - run a procedure step meant for the main checkout (the steering session runs `just tag`): hand back `blocked waits: …`;

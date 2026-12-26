@@ -5,11 +5,12 @@
 applies from a Driver's next take. `context_line` prints the measured size with those limits:
 
     context: <n> tokens (agent <id>); autocompact <w> (<host> compacts), maximum <m>[ [<layer>]]
-    [; maximum reached]
+    [; maximum reached: <the unit's step>]
 
-`<w>` is the window the Driver really compacts at: on Claude Code, for a role that runs the
-plugin's agent, that agent file's `autoCompactWindow`; else the recorded autocompact. A unit with
-no recorded limits (taken before this version) reads the current settings and says so."""
+The step (`core/driver_steps.py`) is what that unit's Driver does past its maximum. `<w>` is the
+window the Driver really compacts at: on Claude Code, for a role that runs the plugin's agent, that
+agent file's `autoCompactWindow`; else the recorded autocompact. A unit with no recorded limits
+(taken before this version) reads the current settings and says so."""
 
 from __future__ import annotations
 
@@ -17,19 +18,16 @@ from typing import Any
 
 from chantier.core import observation, places
 from chantier.core.driver_roles import CR_DRIVER, KIND_ROLES, agent_unit
+from chantier.core.driver_steps import AT_MAXIMUM_CR, AT_MAXIMUM_QA, AT_MAXIMUM_STACK
 from chantier.core.errors import ChantierError
 from chantier.core.record_base import Record
-from chantier.core.records import BatchRecord, CrEntry
+from chantier.core.records import BatchRecord, CrEntry, OrderRecord
 from chantier.core.repo import Repo
 from chantier.playbook.context import agent_window, role_agents
 from chantier.playbook.models import HOST_NAMES
 from chantier.plugin_files import read_limits
 
 KEY = "context_limits"
-# The hosts that measure a Driver's context but cannot compact it: none today. The host references
-# carry no capability flag for it (every host's `compact` row says the host compacts), so the list
-# lives here; a host added to it gets `does not compact` on its `context:` line.
-NO_COMPACT: frozenset[str] = frozenset()
 
 
 def current_limits(repo: Repo) -> dict[str, Any] | None:
@@ -73,6 +71,17 @@ def _shown(value: int | None) -> str:
     return "not set" if value is None else str(value)
 
 
+def _past_maximum(unit: Record | None) -> str:
+    """What follows `maximum reached`: the unit's step; nothing for an agent the record does not
+    hold."""
+    if isinstance(unit, CrEntry):
+        n = unit.lease.n if unit.lease else "<n>"
+        return f": {AT_MAXIMUM_CR.format(cr=unit.id, n=n)}"
+    if isinstance(unit, OrderRecord):
+        return f": {AT_MAXIMUM_QA.format(folder=unit.cr)}"
+    return f": {AT_MAXIMUM_STACK}" if isinstance(unit, BatchRecord) else ""
+
+
 def limits_text(
     repo: Repo, d: BatchRecord, agent: str | None, tokens: int | None, cr: CrEntry | None = None
 ) -> str:
@@ -86,8 +95,7 @@ def limits_text(
     auto, most, layer = limits.get("autocompact"), limits.get("maximum"), limits.get("layer")
     window = _window(d, role, auto)
     host = HOST_NAMES.get(d.host, d.host or "the host")
-    compacts = "does not compact" if d.host in NO_COMPACT else "compacts"
-    text = f"autocompact {_shown(window)} ({host} {compacts})"
+    text = f"autocompact {_shown(window)} ({host} compacts)"
     if auto is not None and window != auto:
         text += f" (setting {auto} does not reach this agent)"
     text += f", maximum {_shown(most)}"
@@ -95,7 +103,7 @@ def limits_text(
         text += f" [{layer}]"
     text += current
     if tokens is not None and isinstance(most, int) and tokens > most:
-        text += "; maximum reached"
+        text += f"; maximum reached{_past_maximum(rec)}"
     return text
 
 
