@@ -227,6 +227,23 @@ def test_the_t3code_driver_starts_by_delegate_task_and_its_worker_by_agent() -> 
     assert "starts every child" not in " ".join(rows["start-generic-agent"].means)
 
 
+@pytest.mark.parametrize("role", ["spec-writer", "spec-critic", "retro-critic"])
+def test_the_t3code_spec_writer_and_critics_start_by_a_foreground_agent(role: str) -> None:
+    """A full thread only for what `Agent` cannot run, as for a worker."""
+    (row,) = [r for r in load_rows("t3code") if r.capability == f"start-{role}"]
+    native, delegated = row.ways
+    assert (native.tool, delegated.tool) == ("Agent", "delegate_task")
+    assert (row.mark, native.mark, delegated.mark) == ("proved", "proved", "untested")
+    said = " ".join(native.means)
+    assert f'`subagent_type: "chantier:{role}"`' in said
+    assert "`run_in_background: false`" in said
+    assert "`model`: the printed one" in said and "always passed when" in said
+    assert ("none printed: `high`" in said) == (role != "retro-critic")  # its brief prints one
+    limit = delegated.means[0]
+    cases = ("another provider's model", "no listed `Agent` alias", "`inherit`", "no native")
+    assert limit.startswith("Only for ") and all(case in limit for case in cases)
+
+
 @pytest.mark.parametrize("name", HOSTS)
 def test_every_capability_is_a_heading_in_the_proof_file(name: str) -> None:
     text = (PLUGIN_ROOT / "docs" / "proofs" / f"{CARDS[name]}.md").read_text(encoding="utf-8")

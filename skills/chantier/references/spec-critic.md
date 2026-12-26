@@ -1,6 +1,6 @@
 # Spec critic
 
-Check one CR's Change Specification before it is final. The one who grills starts you in the background.
+Check one CR's Change Specification before it is final. The one who grills starts you.
 
 You write, commit and push nothing; your reply is the only copy of your list.
 

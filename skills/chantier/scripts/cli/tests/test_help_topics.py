@@ -61,8 +61,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-688 raised both by the launcher's rule: the host card, two topics and the sync page.
 # CR-692 raised TOPICS_TOTAL by the PR template and its customised version moving out of
 # `pr-template.md` into two topics; the references total did not grow.
-TOPICS_TOTAL = 396_100
-REFERENCES_TOTAL = 749_800
+# CR-693 raised REFERENCES_TOTAL by the ways of the T3 Code rows of the spec-writer and the critics,
+# and, stacked on CR-692, TOPICS_TOTAL by the lines of its own three topics.
+TOPICS_TOTAL = 396_500
+REFERENCES_TOTAL = 753_200
 
 
 def _run(

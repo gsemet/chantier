@@ -5,7 +5,8 @@
   with `t3_thread_send`.
 - Drivers run as child threads started with `delegate_task` (`mode: "async"`), stopped with
   `task_cancel` (never `t3_thread_interrupt` on a child thread); their workers run as native
-  `Agent` subagents (`chantier:<role>`, `host start-driver`).
+  `Agent` subagents (`chantier:<role>`, `host start-driver`), as do the spec-writer and the two
+  critics (`host start-spec-writer` and the like).
 - `t3_thread_list` and `t3_thread_read` inspect active threads and their `status` (`running`,
   `idle`, `completed`, ...), so a new session can tell whether the seat's thread is still live.
 - `t3_thread_update` (`action: "rename"`) renames the current thread.
