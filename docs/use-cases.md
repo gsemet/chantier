@@ -55,7 +55,9 @@ See [Running batch or next batch](../README.md#running-batch-or-next-batch).
 says which it created and which existed. In a
 planning surface it also creates the project's `project.md`, `checkout.yml` and `chantier.yaml`,
 and prints the lines to add elsewhere and what is still missing
-([setting one up](planning-modes.md#setting-one-up)). The
+([setting one up](planning-modes.md#setting-one-up)). For a project that already plans in its own
+`.agents/changes/`, `chantier migrate` moves that plan into the surface, after a dry run and on your
+yes ([moving a plan](planning-modes.md#moving-a-projects-plan-to-a-surface)). The
 Chief of Staff then gives a guided tour of your project: it reads your instructions, your build
 files and your CI lightly, and tells the story of one CR of your project, from the request to the
 archive. You choose the chat or an HTML page. The tour writes nothing in the project, except what

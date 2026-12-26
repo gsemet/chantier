@@ -195,6 +195,37 @@ The planning folder, in the project or external, is the tactical, short-term pla
 the work site. Jira, GitLab work items or GitHub issues keep the strategic, long-term plan, or
 serve as the interface for outside customers and support.
 
+## Moving a project's plan to a surface
+
+A project that plans in its own `.agents/changes/` keeps its CRs when it moves. Set the surface's
+project up first (below), with its clone at `checkout.yml`'s path, then:
+
+1. `chantier migrate --project <surface>/projects/<name>` is a dry run: it checks everything, lists
+   what would move and what would be deleted, and changes nothing. `init` names the command while
+   CRs or batch records are still in the clone and the surface's project holds no plan.
+2. On your yes, `migrate --yes` moves every CR of every stage (the trash included), the batch
+   records, the number counters, `issues.json` and any file it does not know, byte for byte, then
+   deletes the clone's `.agents/changes/`. This machine's state (seat, locks, `STATUS` files,
+   journals) is not moved. A link is named, neither followed nor moved, and its target is untouched.
+   What changed or appeared in the source during the move stays there and is named: compare it with
+   the surface's copy before you delete it.
+3. The planning sync publishes the plan on the surface, **what was kept only on your machine until
+   then included**. Wait for `planning sync: synced` (`sync now`).
+4. When git tracks files of `.agents/changes/`, their removal goes through a PR, which the agent
+   opens from a worktree of the clone on a branch of its own and you merge. Until it is merged and
+   pulled, the main checkout shows the files as deleted: restore none. With nothing tracked, there
+   is nothing to commit.
+5. Point the project to its surface (the `- planning:` line above).
+
+`migrate` refuses, having written nothing, and says the way out: a batch running or paused, or a CR
+left under `4-batch/`; a surface project that already holds a plan (it merges nothing), or a file in
+the way; a stage folder, `4-batch/` or `5-archives/batches/` that is a link; no `--project`, project
+folder, clone or CR; a linked worktree; no running planning sync; a Chantier Board or watcher of the
+code repository still running, or a specification being written there; a run through a profile. A
+failed copy leaves the source whole, so it can be run again; after one killed while copying, the
+refusal says that the surface's `changes/` holds only copies and can be removed. It moves all or
+nothing, only from the clone to a surface, and does not rewrite the links inside the files.
+
 ## Setting one up
 
 1. Start the Chief of Staff in the surface and say `init`, with the project's name and its
@@ -202,7 +233,10 @@ serve as the interface for outside customers and support.
    which creates `projects/<name>/` with `project.md`, `checkout.yml`, `chantier.yaml` and the
    stage folders. Run again, it completes what is missing and overwrites nothing. With no
    `--remote`, the repository is the one of the clone at `checkout.yml`'s path, else of
-   `project.md`'s `Remote:` line.
+   `project.md`'s `Remote:` line. With no repository yet (no remote, nothing at the clone's path),
+   it prints the commands that create it (`gh repo create <name> --private --add-readme`, or `glab
+   repo create` on GitLab), clone it and run `init --remote` again; it runs none of them, and the
+   agent runs each on your yes (`--public` only on your word).
 2. On your yes to each, it runs the printed `git clone` and writes the proposed lines (the
    project's `planning:` line, the row of the surface's `README.md`, which you commit). Each other
    `left:` line says what to do.

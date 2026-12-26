@@ -88,6 +88,14 @@ EXEMPT: dict[tuple[str, str], str] = {
     ): "a CR's worktree (is_dir, and its untracked files' bytes)",
     ("commands/crs.py", "cr_worktree"): "a CR's worktree, a folder of the code repository",
     (
+        "lifecycle/plan_survey.py",
+        "*",
+    ): "a move between two planning folders: links, which the store's listing hides, are read here",
+    (
+        "lifecycle/plan_move.py",
+        "*",
+    ): "a move between two planning folders: copies, compares and deletes its bytes, on two drives",
+    (
         "commands/cost/sent.py",
         "_Walk.thread",
     ): "the host's Claude transcripts, not the planning folder",

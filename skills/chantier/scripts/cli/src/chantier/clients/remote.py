@@ -43,6 +43,10 @@ PUSH = (
     "push runs on the machine that holds the worktree, not through a profile: run it there, or "
     f"here with --profile local{NAMED}"
 )
+MIGRATE = (
+    "migrate runs on the machine that holds the clone and the planning surface, not through a "
+    "profile: run it there, or here with --profile local"
+)
 
 
 class Unreachable(Exception):
@@ -301,6 +305,8 @@ def _not_forwarded(args: argparse.Namespace, profile: Profile) -> int | None:
         from chantier.clients import held  # noqa: PLC0415 - the commands, not at start-up
 
         return held.rules(profile)
+    if args.cmd == "migrate":
+        raise ChantierError(MIGRATE, EXIT_USAGE)
     if args.cmd in ("gate", "push") and not profile.environment:
         raise ChantierError(GATE if args.cmd == "gate" else PUSH, EXIT_USAGE)
     return None

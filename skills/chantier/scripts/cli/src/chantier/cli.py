@@ -63,6 +63,7 @@ MAX_LINES = 10
 # short.
 FULL_OUTPUT = {
     "init",  # in a surface: each path, what differs and what is still missing
+    "migrate",  # what moves, what is deleted and what is left to do
     "take",
     "round",
     "brief",  # the prompt, and below it the start block and a worker's step lines

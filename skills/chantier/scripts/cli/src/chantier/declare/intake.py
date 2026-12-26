@@ -31,6 +31,16 @@ def register(sub: Subparsers) -> None:
     )
 
     s = add_command(
+        sub,
+        "migrate",
+        "chantier.commands.migrate:migrate",
+        "move the plan of the clone's .agents/changes/ into the planning folder of --project "
+        "<surface>/projects/<name>, and delete the source; without --yes, check and list only",
+        NO_BATCH,
+    )
+    s.add_argument("--yes", action="store_true", help="move and delete, on the user's yes")
+
+    s = add_command(
         sub, "file", "chantier.commands.intake:file_cr", "file a request in the inbox", NO_BATCH
     )
     s.add_argument("item", help="request text, or @path to the raw request")
