@@ -1322,7 +1322,9 @@ page holds. The environments are the exception: a refused list stays as typed, t
 stand under the row they are about, none of the list is held, and "Save" is disabled until it is
 accepted or cancelled (a failure no row is about leaves "Save" to ask again). When a save of both
 files finds that another writer changed the list, the rows show the new list with the user's changes
-put on it, before anything is written over it. A save writes the project's file, then the surface's; if the second is refused, or its
+put on it, before anything is written over it. What is done to the rows while a save is under way
+stays on screen, put on the list the file holds then, and is judged and named in the bar as a new
+change. A save writes the project's file, then the surface's; if the second is refused, or its
 file changed since the page read it, the bar says what was saved, shows the refusal and keeps the
 rest pending. A project file that changed loses its pending changes, with the refusal; the surface's
 stay pending, and the bar also shows the surface's refusal when its file changed too.

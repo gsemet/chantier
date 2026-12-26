@@ -7,11 +7,11 @@ export const rowsOf = (list) =>
     id: `e${i}`,
     was: held.name,
     name: held.name,
-    tags: held.tags.join(', '),
-    kept: held.tags,
+    tags: (held.tags ?? []).join(', '),
+    kept: held.tags ?? [],
     slots: String(held.slots),
-    about: held.about,
-    main: held.main,
+    about: held.about ?? '',
+    main: held.main ?? false,
   }));
 
 export const blankRow = (id) => ({
@@ -91,13 +91,21 @@ function added(before, mine, after) {
     if (own.was === null) return [own];
     const old = named(before, own.was);
     if (named(after, own.was) || !differs(old, own)) return [];
-    return [{ ...own, id: `o${++orphans}`, was: null, main: own.main && !old.main }];
+    return [{ ...own, was: null, main: own.main && !old.main }];
   });
 }
 
-// The rows `mine`, typed over the list `before`, put on the list `after` another writer left; a
-// mark the user set stays the only one.
-export function merged(before, mine, after) {
+// The rows once the list made from `sent` is written: the file holds each under the name sent.
+export function filed(rows, sent) {
+  const names = new Map(filled(sent).map((row) => [row.id, row.name.trim()]));
+  return rows.map((row) => (names.has(row.id) ? { ...row, was: names.get(row.id) } : row));
+}
+
+// The rows `mine`, typed over the list `before`, put on the list `list` the file holds now; a mark
+// the user set stays the only one. A machine keeps the id its row has on the page, so what is done
+// to the row before the next draw still finds it.
+export function merged(before, mine, list) {
+  const after = list.map((row) => ({ ...row, id: named(mine, row.was)?.id ?? `o${++orphans}` }));
   const out = [...theirsWith(before, mine, after), ...added(before, mine, after)];
   const set = mine.find((own) => own.main && !named(before, own.was)?.main);
   if (!set) return out;
