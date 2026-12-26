@@ -139,6 +139,7 @@ GROUPS = (
         (
             "preflight",
             "init",
+            "migrate",
             "seat",
             "rules",
             "playbook",

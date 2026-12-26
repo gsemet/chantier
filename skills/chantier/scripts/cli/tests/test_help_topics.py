@@ -63,8 +63,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # `pr-template.md` into two topics; the references total did not grow.
 # CR-693 raised REFERENCES_TOTAL by the ways of the T3 Code rows of the spec-writer and the critics,
 # and, stacked on CR-692, TOPICS_TOTAL by the lines of its own three topics.
-TOPICS_TOTAL = 396_500
-REFERENCES_TOTAL = 753_200
+# CR-694 raised both by the creation steps and the migration in `init.md` and the surface topic.
+TOPICS_TOTAL = 396_700
+REFERENCES_TOTAL = 754_000
 
 
 def _run(

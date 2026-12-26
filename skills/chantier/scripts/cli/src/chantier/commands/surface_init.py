@@ -22,9 +22,10 @@ from chantier.core.git import git
 from chantier.core.origin import host_of, normalize_origin, public_url, remote_url, remote_value
 from chantier.core.repo import CHANGES, Repo
 from chantier.lifecycle.filing import make_stages, shown, stage_folders
+from chantier.lifecycle.plan_survey import in_project, linked_structure, survey, traces
 from chantier.plansync import lines as sync_lines
 from chantier.playbook.long_gate import load_long_gate
-from chantier.plugin_files import project_instructions
+from chantier.plugin_files import cli_command, project_instructions
 from chantier.store.base import CONFIG_FILES
 
 UNKNOWN = "to be filled in"  # a remote or a default branch `project.md` cannot name yet
@@ -82,6 +83,11 @@ def _check_target(repo: Repo) -> None:
     for path in (root / "projects", folder, repo.changes):
         if path.exists() and not path.is_dir():
             refuse(f"{path.as_posix()} is not a folder")
+    if linked := linked_structure(repo):
+        refuse(
+            f"{linked[0].as_posix()} is a link, which init does not write through (put what it "
+            "points to in its place)"
+        )
 
 
 # --- the files -----------------------------------------------------------------------------------
@@ -203,9 +209,8 @@ def _declarable(origin: str, root: Path) -> str:
     return (root / url).resolve().as_uri()
 
 
-def _proposals(repo: Repo) -> list[str]:
-    """The lines of the two files `init` never writes, until they are there."""
-    out = []
+def planning_proposal(repo: Repo) -> str | None:
+    """The `- planning:` line to propose, until the project's instructions declare the surface."""
     root, name = repo.surface_root, repo.project_folder.name
     instructions = project_instructions(repo)
     origin = git("remote", "get-url", "origin", cwd=root, check=False)
@@ -217,15 +222,22 @@ def _proposals(repo: Repo) -> list[str]:
         and said["name"] == name
         and normalize_origin(said["url"]) in (normalize_origin(url), normalize_origin(origin))
     )
-    if not declared:
-        target = shown(repo, instructions or repo.clone / "AGENTS.md")
-        line = (
-            f"- planning: {url}, projects/{name}"
-            if url
-            else "the surface has no origin, which the `- planning:` line needs: add one, then "
-            "run init again"
-        )
-        out.append(f"propose {target}: {line}")
+    if declared:
+        return None
+    target = shown(repo, instructions or repo.clone / "AGENTS.md")
+    line = (
+        f"- planning: {url}, projects/{name}"
+        if url
+        else "the surface has no origin, which the `- planning:` line needs: add one, then "
+        "run init again"
+    )
+    return f"propose {target}: {line}"
+
+
+def _proposals(repo: Repo) -> list[str]:
+    """The lines of the two files `init` never writes, until they are there."""
+    out = [said] if (said := planning_proposal(repo)) else []
+    root, name = repo.surface_root, repo.project_folder.name
     readme = root / "README.md"
     link = rf"\](?:\(|:)\s*<?(?:\./)?projects/{re.escape(name)}(?![\w.-])"
     if not re.search(link, project_text(readme)):
@@ -247,6 +259,39 @@ def _forge_left(url: str) -> list[str]:
     return [f"{tool} is not logged in on {host}: run {login}"]
 
 
+def _creation(repo: Repo) -> list[str]:
+    """What creates the project's repository, clones it and tells `init` of it. Printed only: the
+    CLI runs none of them."""
+    name, at = repo.project_folder.name, repo.clone.as_posix()
+    return [
+        f"to create it, on the user's yes: gh repo create {name} --private --add-readme",
+        f"(on GitLab instead: glab repo create {name} --private --readme --skipGitInit)",
+        f'then clone it: git clone <the URL it printed> "{at}"',
+        f"then run: {cli_command(repo)} init --remote <the URL it printed>",
+    ]
+
+
+def _unmigrated(repo: Repo) -> list[str]:
+    """The `left:` line of a clone that still plans in its own folder while the surface's project
+    holds no plan, which `migrate` would move."""
+    try:
+        source = in_project(repo.clone)
+        linked, found = linked_structure(source), survey(source)
+        if not (linked or found.crs or found.records) or traces(repo, survey(repo)):
+            return []
+    except (OSError, ChantierError):
+        return []  # a clone or a folder that cannot be read: migrate says why
+    if linked:
+        return [
+            f"{linked[0].as_posix()} is a link, which migrate does not follow: put what it points "
+            f"to in its place, then run migrate: {cli_command(repo)} migrate"
+        ]
+    n = len(found.crs)
+    what = f"{n} CR{'s' if n > 1 else ''}" if n else "batch records"
+    where = source.changes.as_posix()
+    return [f"{what} still in {where}/: run migrate: {cli_command(repo)} migrate"]
+
+
 def _left(repo: Repo, url: str | None, failure: str | None) -> list[str]:
     """One line per missing thing, each with what to do."""
     left = []
@@ -257,6 +302,7 @@ def _left(repo: Repo, url: str | None, failure: str | None) -> list[str]:
         if not clone.exists():
             yml = shown(repo, repo.project_folder / "checkout.yml")
             left.append(f"nothing at {clone.as_posix()}: edit repo: and worktrees: in {yml}")
+            left += _creation(repo)
     else:
         if failure:
             left.append(f"remote unreachable: {failure}")
@@ -265,6 +311,8 @@ def _left(repo: Repo, url: str | None, failure: str | None) -> list[str]:
             left.append(
                 f'clone missing: on the user\'s yes, run git clone {arg} "{clone.as_posix()}"'
             )
+    if cloned:
+        left += _unmigrated(repo)
     if cloned and not load_long_gate(repo).commands:
         left.append(
             "no long gate command: the clone's root chantier.yaml has no long_gate.commands; "

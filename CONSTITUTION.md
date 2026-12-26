@@ -49,6 +49,7 @@ another way or change its package. A new exception is written here, not in `AGEN
   - `retro draft`
   - `live`
   - `init`
+  - `migrate`
 - The forge calls of the batch's commands
 - The git exceptions
 
@@ -86,7 +87,9 @@ and Copilot's session data; on the machine of a Driver that runs elsewhere, its 
 `gate` (at its end), `ship`, `handback`, `note`, `phase` and `brief` read that machine's store and
 its Driver's transcripts, read-only, and send the Board figures, see "The cost of a Driver on
 another machine"), and chantier writes only in the planning folder (`.agents/changes/`, or
-the project's folder of an external planning surface), as plain JSON and Markdown (among them the
+the project's folder of an external planning surface; `migrate --yes` also deletes the
+`.agents/changes/` of that project's clone, once all of it is in the project's folder), as plain
+JSON and Markdown (among them the
 project's `issues.json`, written by `issues on|off`, its `issues` entries by `issues assign`,
 `claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Chief of Staff's, or the issue
 Griller's on the user's yes) and `sync --posted`, and its `read_at` by the forge reader, never
@@ -808,8 +811,30 @@ reads the network twice, with the user's own credentials and never prompting: on
 --symref <url> HEAD`, bounded in time, for the remote's default branch, and `gh auth status` or
 `glab auth status --hostname <host>` for a remote on GitHub or GitLab. It runs no git write, no
 clone and no forge write: it prints the `git clone`, the project's `planning:` line and the row of
-the surface's `README.md`, which the steering session applies on the user's yes. Built on the
-user's answers to CR-679's questions (2026-12-24), with no measured cost.
+the surface's `README.md`, which the steering session applies on the user's yes. With no remote and
+nothing at the clone's path, it also prints the commands that create the repository (`gh repo
+create`, or `glab repo create`, never run here), clone it and run `init --remote`: they are only
+printed, and an agent runs each on the user's yes. Built on the user's answers to CR-679's questions
+(2026-12-24) and to CR-694's, with no measured cost.
+
+### `migrate`
+
+`migrate`: `migrate [--yes]` with `--project <surface>/projects/<name>` moves a project's plan from
+`.agents/changes/` of the clone `checkout.yml` names into the project's `changes/` in the surface.
+Without `--yes` it checks everything, lists what would move and be deleted, and writes nothing. It
+reads both planning folders, `checkout.yml`, `project.md`, the clone's project instructions, the
+liveness of the planning sync, of the code repository's Board and watchers, and, with `git
+ls-files`, how many of the old files git tracks. With `--yes`, holding the lifecycle lock of both
+folders, it copies every CR folder of every stage, the batch records and every file but this
+machine's state into the target, byte for byte, writes over nothing, and only then deletes the
+clone's `.agents/changes/`: a copied file only while the target holds its very bytes, anything else
+only while it is as it was before the copy. What changed or appeared since stays, is named, and the
+run does not report a complete success. A failed copy removes what that run wrote, and a link is
+never followed. It runs no git write and no forge call: the planning sync publishes the plan, and
+the agent commits the removal in a worktree of the clone and opens its PR. It refuses, before any
+write, what it cannot do whole (a batch in the source, a plan in the target, a link in either
+folder's layout, a running writer, a linked worktree, no planning sync, a run through a profile).
+Built on the user's answers to CR-694's questions, with no measured cost.
 
 ## The forge calls of the batch's commands
 

@@ -42,6 +42,21 @@ LOCK_WAIT_S = 30  # how long `lock()` waits for another holder
 LOCK_FILE = ".lifecycle.lock"
 
 
+@contextlib.contextmanager
+def file_lock(path: Path) -> Iterator[None]:
+    """The lifecycle lock's file, held: what `lock()` takes, with nothing else written."""
+    with open(path, "a+") as lock:
+        deadline = time.monotonic() + LOCK_WAIT_S
+        while not try_lock(lock):
+            if time.monotonic() > deadline:
+                raise ChantierError("CR lifecycle is locked for over 30 s")
+            time.sleep(0.05)
+        try:
+            yield
+        finally:
+            unlock(lock)
+
+
 class FolderStore:
     """Writes the files of the planning folder directly, atomically, under the lifecycle lock.
     It publishes nothing and refuses nothing. Building one creates no file."""
@@ -307,16 +322,8 @@ class FolderStore:
     def lock(self) -> Iterator[None]:
         self.root.mkdir(parents=True, exist_ok=True)
         self.ensure_gitignore()
-        with open(self.root / LOCK_FILE, "a+") as lock:
-            deadline = time.monotonic() + LOCK_WAIT_S
-            while not try_lock(lock):
-                if time.monotonic() > deadline:
-                    raise ChantierError("CR lifecycle is locked for over 30 s")
-                time.sleep(0.05)
-            try:
-                yield
-            finally:
-                unlock(lock)
+        with file_lock(self.root / LOCK_FILE):
+            yield
 
     def ensure_gitignore(self) -> None:
         """The planning folder's own `.gitignore`: written here, never refused."""
