@@ -1,6 +1,8 @@
-"""The `next:` line at the end of the eight commands that move a CR or the batch: each handler here
-runs the command's own, then reads the record again and adds the advice `chantier next` gives
-(`status/advice.py`). A refusal raises before it: no `next:` line, the refusal names its command."""
+"""The `next:` line at the end of the commands that move a CR or the batch: each handler here
+runs the command's own, then adds its one line, the last: the advice `chantier next` gives on the
+record read again (`status/advice.py`), or for `stack` and `release` their words in
+`core/driver_steps.py`. A refusal raises before it: no `next:` line, the refusal names its
+command."""
 
 from __future__ import annotations
 
@@ -9,12 +11,14 @@ import argparse
 from chantier.commands import delivery, driver, msg, orders, served_steps
 from chantier.commands import gate as gate_command
 from chantier.commands import push as push_command
+from chantier.commands import release as release_command
 from chantier.commands.checkout_line import main_checkout_lag
+from chantier.core import driver_steps as steps
 from chantier.core import observation
 from chantier.core.batch import find_cr_batch, read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.ids import normalize_cr
-from chantier.core.records import BatchRecord
+from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.repo import Repo
 from chantier.host_rows import load_rows, row_lines
 from chantier.plugin_files import detect_host
@@ -46,6 +50,48 @@ def ship(args: argparse.Namespace) -> list[str]:
 
 def verdict(args: argparse.Namespace) -> list[str]:
     return _step(args, delivery.verdict(args))
+
+
+def stack(args: argparse.Namespace) -> list[str]:
+    """The writing forms only: `stack` with no CR reads, and prints what `next stack` prints."""
+    out = delivery.stack(args)
+    if not args.crs:  # a draft form with no CR is refused before
+        return out
+    repo = Repo.find(readonly=True)
+    lease = read_batch(repo, resolve_batch(repo, args.batch)).stack_lease
+    n = args.lease if args.lease is not None else lease.n if lease else "<n>"
+    if args.out_of_draft:
+        text = steps.STACK_OUT_OF_DRAFT
+    elif args.draft:
+        text = steps.STACK_IN_DRAFT.format(n=n)
+    else:
+        text = steps.STACKED.format(n=n)
+    return [*out, *next_line(out, text)]
+
+
+def _release_step(action: str, c: CrEntry, lease: int | None) -> str:
+    """The step after an accepted `release` command. A `go` of a working release CR lets its
+    Driver act; any other `go` (a ready release PR, a fix) lets a merge under the grant."""
+    if action == "go" and (c.kind != "release" or c.status != "working"):
+        return steps.RELEASE_MERGE
+    words = {
+        "start": steps.RELEASE_STARTED,
+        "go": steps.RELEASE_GO,
+        "published": steps.RELEASE_PUBLISHED,
+    }[action]
+    n = lease if lease is not None else c.lease.n if c.lease else "<n>"
+    return words.format(cr=c.id, n=n)
+
+
+def release(args: argparse.Namespace) -> tuple[list[str], int]:
+    """No `next:` line when `go` answers no; the exit code unchanged."""
+    out, code = release_command.release(args)
+    if code:
+        return out, code
+    repo = Repo.find(readonly=True)
+    d = read_batch(repo, find_cr_batch(repo, args.cr, args.batch))
+    c = next(x for x in d.crs if x.id == normalize_cr(args.cr))
+    return [*out, *next_line(out, _release_step(args.action, c, args.lease))], code
 
 
 def gate(args: argparse.Namespace) -> tuple[list[str], int]:

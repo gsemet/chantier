@@ -11,6 +11,7 @@ import pytest
 from batch_helpers import open_batch
 from conftest import Chantier
 from test_leases import Led, leased  # noqa: F401 - the fixture
+from test_stack_chain import World, ready_stack, stack3  # noqa: F401 - the fixture
 
 from chantier.cli import main
 from chantier.core.errors import EXIT_CONFLICT, EXIT_PRECONDITION, EXIT_USAGE
@@ -39,8 +40,42 @@ def test_the_stack_drivers_card_form_of_next_runs_on_a_stack_batch(
     assert code == 0, err
     assert out[0].startswith("the stack of batch ") and out[-1].startswith("context: ")
     assert out == bare("stack")[1]  # what `stack` prints, after the lease check
+    assert not any(x.startswith("next:") for x in out)  # a read: no step of its own
     code, out, err = bare("next", "stack", "--lease", n + 5)
     assert code == EXIT_CONFLICT and out == [] and "claim lost: stack was taken again" in err
+
+
+def test_each_writing_form_of_stack_ends_with_its_one_next_line(stack3: World) -> None:  # noqa: F811
+    w = stack3
+    ids = [c["id"] for c in w.crs[:3]]
+    ready_stack(w, False)
+
+    def said(*args: str) -> str:
+        code, out, err = w.chantier("stack", *args)
+        assert code == 0, err
+        assert [x for x in out if x.startswith("next: ")] == [out[-1]], out
+        return out[-1]
+
+    stacked = said(*ids)
+    assert stacked.startswith("next: first pass on any `send to the steering session:` line above")
+    assert "bring each moved CR with no live Driver onto the one below it" in stacked
+    assert "`push <cr> --unit stack --lease " in stacked and "`help stack-restack`" in stacked
+    out_of_draft_ = said("--out-of-draft", *ids)
+    assert out_of_draft_ == "next: `forge-stack show`, then the hand-back; `help stack-gate`"
+    drafted = said("--draft", *ids)
+    assert drafted.startswith("next: restack, `push <cr> --unit stack --lease ")
+    # no CR named: `--out-of-draft` refuses a held one and each case of `held_reason`
+    assert "`stack --out-of-draft <cr>… --lease " in drafted
+    assert not any(x in drafted for x in ids)
+    for barred in (
+        "carrying the changes of a dropped or abandoned CR, a release included",
+        "one a running release does not wait for",
+        "a release PR held for its grant",
+    ):
+        assert barred in drafted
+    code, out, err = w.chantier("stack")
+    assert code == 0, err
+    assert not any(x.startswith("next:") for x in out)
 
 
 def test_next_stack_on_a_batch_that_is_no_stack_prints_the_cr_form(leased: Led) -> None:  # noqa: F811

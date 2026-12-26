@@ -276,8 +276,8 @@ def test_a_held_cr_is_refused_by_stack_out_of_draft_and_take_but_its_draft_is_re
         assert code != 0 and words in err
     assert (path.read_bytes(), log.read_bytes()) == before
     code, out, err = chantier("stack", "--draft", b)
-    assert code == 0 and out == [f"{b} PR in draft"], err
-    assert record(repo)["crs"][1]["pr_draft"] is True
+    assert (code, out[0], len(out)) == (0, f"{b} PR in draft", 2), err
+    assert out[1].startswith("next: ") and record(repo)["crs"][1]["pr_draft"] is True
 
 
 @pytest.mark.parametrize("to", ["series", "parallel"])

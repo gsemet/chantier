@@ -268,8 +268,9 @@ context:
 - `context.autocompact` (300,000 tokens shipped): the window at which the host compacts a Driver,
   which then reads its brief again and carries on in the same session.
 - `context.maximum` (400,000 tokens shipped): the safety net for a missing or badly configured
-  autocompact. A Driver whose `context:` line ends `; maximum reached` ends itself by a
-  `blocked context` hand-back; the steering session stops nothing.
+  autocompact. Past it, the Driver's `context:` line says `; maximum reached:` and then the step
+  its unit takes, by which the Driver ends itself (`blocked context`); the steering session stops
+  nothing.
 
 Each is a whole number of 1 or more, set in any layer ([The layers](#the-layers)) or on the board's
 Configuration page (Settings), and `default` takes it back. `chantier playbook --context` lists both with their value
@@ -289,7 +290,6 @@ agent (its `agent:` key), whose file you set.
 | Claude Code, your own Driver agent | The host | Your agent file, which carries the value | Measured | Yes |
 | Copilot | The host's own, unproved | Not set by chantier | `not measured` alone for a Driver's round, note and phase; `playbook --context` gives the limits | No (not measured) |
 | T3 Code | The host's own, unproved | Not set by chantier | `not measured` alone for a Driver's round, note and phase; `playbook --context` gives the limits | No (not measured) |
-| A host that measures but cannot compact (none today) | Nobody | - | `does not compact` | Yes, and the autocompact acts as the hand-back point |
 
 A setting that looks wrong is warned about, never refused, by `playbook --context`, plain
 `playbook`, `open` (after its `next:` line), the board's Configuration page and the reply to a save:
