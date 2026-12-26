@@ -24,6 +24,7 @@ TABLE = """
 chantier: --version --project= --profile= --skill= <sub>!
 preflight: --project= --profile= --skill= --direct --mode={parallel,series,stack} --autonomous-releases= --grant-fixes
 init: --project= --profile= --skill= --remote=
+migrate: --project= --profile= --skill= --yes
 file: --project= --profile= --skill= item --title= --slug= --unpublished
 triage: --project= --profile= --skill= item --priority={P1,P2,P3,P4} --ready --inbox --running-batch --done --abandon --restore --note= --unpublished
 abandon: --project= --profile= --skill= item

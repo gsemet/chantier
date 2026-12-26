@@ -85,8 +85,10 @@ STACK_OUT_OF_DRAFT = "`forge-stack show`, then the hand-back; `help stack-gate`"
 STACK_IN_DRAFT = (
     "restack, `push <cr> --unit stack --lease {n}` and `ship <cr> <pr link>` (not a held CR, nor a "
     "`working` one: its branch is its Driver's), then `stack --out-of-draft <cr>… --lease {n}` "
-    "again, naming only CRs handed back ready that are not held or parked (nor waiting on one "
-    "that is), read no `do not merge:` and have no other draft under them"
+    "again, naming only CRs handed back ready that have no other draft under them, are not held "
+    "or parked (nor waiting on one that is) and are not barred from merging (one carrying the "
+    "changes of a dropped or abandoned CR, a release included, one a running release does not "
+    "wait for, or a release PR held for its grant)"
 )
 # After `release start`, `go` (of a working release CR, or a merge under the grant) and `published`.
 _RELEASE_GO_CALL = '`release go {cr} --note "<the action>" --lease {n}`'

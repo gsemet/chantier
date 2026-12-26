@@ -64,9 +64,15 @@ def test_each_writing_form_of_stack_ends_with_its_one_next_line(stack3: World) -
     assert out_of_draft_ == "next: `forge-stack show`, then the hand-back; `help stack-gate`"
     drafted = said("--draft", *ids)
     assert drafted.startswith("next: restack, `push <cr> --unit stack --lease ")
-    # no CR named: `--out-of-draft` refuses a held one and a `do not merge:` one
+    # no CR named: `--out-of-draft` refuses a held one and each case of `held_reason`
     assert "`stack --out-of-draft <cr>… --lease " in drafted
-    assert not any(x in drafted for x in ids) and "read no `do not merge:`" in drafted
+    assert not any(x in drafted for x in ids)
+    for barred in (
+        "carrying the changes of a dropped or abandoned CR, a release included",
+        "one a running release does not wait for",
+        "a release PR held for its grant",
+    ):
+        assert barred in drafted
     code, out, err = w.chantier("stack")
     assert code == 0, err
     assert not any(x.startswith("next:") for x in out)
