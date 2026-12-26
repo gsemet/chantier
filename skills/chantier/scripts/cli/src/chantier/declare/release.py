@@ -10,7 +10,7 @@ def register(sub: Subparsers) -> None:
     s = add_command(
         sub,
         "release",
-        "chantier.commands.release:release",
+        "chantier.commands.next_lines:release",
         "release driver: start an attempt, go for an irreversible action, published",
         BATCH,
     )

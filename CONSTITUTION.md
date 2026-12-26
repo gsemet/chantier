@@ -626,7 +626,8 @@ the user's answers simplify-cards-Q18 and Q22 (the tools first, child 15 of the 
 `next`: read-only advice: the steering session's due list (`next --epoch`, which names every takeable CR, cleared ones first), a CR's next step (`next
 <cr> --lease`) and the Chief of Staff's view (plain `next`), and the one `next:` line that `round`,
 `gate`, `push`, `ship`, `verdict`, `handback`, `order merged`, `order accept` and `order done` print
-from the same function; it records nothing (but its issue reminders may write `issues.json`: a moved
+from the same function; `stack` (its writing forms) and `release` end with one fixed `next:` line of
+their own, none when `release go` answers no; it records nothing (but its issue reminders may write `issues.json`: a moved
 CR's folder in the issue's entry), renews no lease, reads no forge, and never decides a merge or a
 take-back (a safety step stays a refusal); built on the user's answer simplify-cards-Q11 and on
 study-behaviour 3.5 (the Foreman's heartbeat, 37 to 64 % of its weighted tokens), its measured cost.

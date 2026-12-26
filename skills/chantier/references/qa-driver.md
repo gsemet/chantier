@@ -16,6 +16,6 @@ Never:
 - change a shell's folder into a CR folder (`help session-shell`);
 - send a session a message (`msg` is refused): your end is your reply.
 
-Your end: remove your worktree, stop your background tasks (`$CHANTIER host stop-own-background-task`), then reply `[qa→foreman] qa done <folder> <n> findings`. When the `context:` line of `lease O-k renew` ends `; maximum reached`, make this end but reply `[qa→foreman] qa blocked context <folder>: <where you stopped, what is next>`.
+Your end: remove your worktree, stop your background tasks (`$CHANTIER host stop-own-background-task`), then reply `[qa→foreman] qa done <folder> <n> findings`. When the `context:` line of `lease O-k renew` says `maximum reached`, do what it says.
 
 Rare cases: `$CHANTIER help <topic>`: `session-shell` (chaining or `X=1 cmd`; a wait or a background task; a file write; a text for the forge; a step that is the user's); `qa-results` (the result file, a screenshot, the worktree); `lease` (a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes); `pr-images` (an image to keep or upload).

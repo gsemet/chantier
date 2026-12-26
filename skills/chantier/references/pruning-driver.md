@@ -60,7 +60,9 @@ Add the obvious tests for surviving mutants: each new test kills the mutant it w
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder; keep an image showing the username or home folder;
 - call the host's hand-back before `$CHANTIER handback` is accepted, or start an agent in place of one that may still run.
 
-Your end: stop your background tasks (`$CHANTIER host stop-own-background-task`), then `$CHANTIER handback <cr> ready <link>` (no PR: `help no-pr-handback`) or `blocked <reason>`, then do what it prints.
+When a `context:` line says `maximum reached`, do what it says.
+
+Your end, your background tasks stopped first, blocked too: `$CHANTIER handback <cr> ready <link>` (no PR: `help no-pr-handback`) or `blocked <reason>`, then do what it prints.
 
 Reply: the one line `handback` printed, unchanged.
 

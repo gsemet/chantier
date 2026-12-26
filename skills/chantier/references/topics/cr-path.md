@@ -59,7 +59,7 @@ Carry it out yourself, one note as each step ends; a fresh Driver resumes at the
 4. `handback <cr> ready <link>` (a draft kept on another base adds `draft on <base>: waits for <what>`), gaps below.
 
 - Once after `VERIFIED` (unless the log holds a `closing: VERIFIED at` note): `closing: VERIFIED at <sha7>; PR <link>; base <branch>; pr-body.md posted at <sha7 or not yet>; evidence: <files verify.md names>; UNVERIFIED: <claims or none>; next: <the steps>`. A matrix probe's `VERIFIED` and a verdict `ship` carries need none.
-- Past the maximum (last `context:` line ends `; maximum reached`), or when the host asks: `handback <cr> blocked <reason>`, reason `context: closing: <last step done>; next: <what is left>`, end; a fresh Driver gets `resume: closing`.
+- Past the maximum (a `context:` line says `maximum reached`), or when the host asks: `handback <cr> blocked <reason>`, reason `context: closing: <last step done>; next: <what is left>` in place of the line's, end; a fresh Driver gets `resume: closing`.
 - No move and no later edit starts the check again: after it, the Driver corrects drift and posts.
 
 ## Ready hand-back
