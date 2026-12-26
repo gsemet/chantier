@@ -63,6 +63,8 @@ export default {
   'costs.th_cost': 'Coût',
   'costs.th_batch': 'Batch',
   'costs.copy_image': 'Copier en image',
+  'costs.copy_short': 'Court, sans le détail',
+  'costs.copy_long': 'Long, le ticket entier',
   'costs.copying': 'copie…',
   'costs.copied': 'Ticket copié en image',
   'costs.copy_failed': "L'image n'a pas pu être copiée : {error}",

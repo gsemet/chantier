@@ -43,6 +43,7 @@ const data = {
   historyPage: null, // History: the `history` topic's last value, kept across a failed read
   historyView: null, // History: 'chronological' or 'state', read from the device's preference on first use
   copying: false, // Costs: the receipt is being copied as an image
+  copyMenu: false, // Costs: the menu under "Copy as image" (the short or the long receipt) is open
   recomputing: false, // Costs: a recompute was asked and its figure has not arrived
   spendBy: 'model', // Costs: the card's switch, by 'model' or by 'role'
   selection: [], // Triage: the slugs selected
@@ -74,6 +75,9 @@ export function update(patch) {
   Object.assign(data, patch);
   for (const listener of listeners) listener(data);
 }
+
+// A patch nobody is told of: for a view's cleanup, which runs inside a redraw.
+export const forgetState = (patch) => Object.assign(data, patch);
 
 // What the browser keeps between visits.
 export const pref = (key) => localStorage.getItem(`chantier.${key}`);

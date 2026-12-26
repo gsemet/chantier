@@ -63,6 +63,8 @@ export default {
   'costs.th_cost': 'Cost',
   'costs.th_batch': 'Batch',
   'costs.copy_image': 'Copy as image',
+  'costs.copy_short': 'Short, without the detail',
+  'costs.copy_long': 'Long, the whole receipt',
   'costs.copying': 'copying…',
   'costs.copied': 'Receipt copied as an image',
   'costs.copy_failed': 'The image could not be copied: {error}',
