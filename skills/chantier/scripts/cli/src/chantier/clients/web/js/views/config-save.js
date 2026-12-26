@@ -5,7 +5,7 @@
 
 import { changeConfig, readConfig } from '../api/config.js';
 import { flat, listOf, mine } from '../model/choices.js';
-import { filled, listValue, merged, rowsOf } from '../model/environments.js';
+import { filed, filled, listValue, merged, rowsOf } from '../model/environments.js';
 import { t } from '../model/words.js';
 
 export const draft = {};
@@ -20,6 +20,7 @@ export function reset(project) {
     surface: [], // the pending changes of the surface root's file
     surfaceView: null,
     rows: null, // the environments as the page's rows, null while they are the file's
+    sent: null, // the rows the last list sent to the board was made from
     refused: null, // the refused list's lines by row id, null while it is not refused
     lines: [], // a refusal
     saved: [], // what the last save said
@@ -35,12 +36,6 @@ export function editRows(edit) {
   draft.rows = edit(rows());
 }
 const forgetRows = () => Object.assign(draft, { rows: null, refused: null });
-
-// A file's pending changes go, and with the surface's the rows.
-function drop(surface) {
-  keep(surface, [], null);
-  if (surface) forgetRows();
-}
 
 const isMachines = (change) => change.key === ENVIRONMENTS;
 const isSurface = (change) => change.key.startsWith('surface.') || isMachines(change);
@@ -112,9 +107,21 @@ function rebase(before, after) {
   draft.surface = draft.surface.map((h) => (isMachines(h) ? { ...h, value } : h));
 }
 
+// The surface's file moved. `hold`: its pending changes stay, the rows put on the new list. Else
+// they were written (`written`: the list sent) or are dropped, and the rows with them, unless
+// something was done to them while the board answered: that stays, put on the new list too.
+function surfaceMoved(before, after, hold, written) {
+  if (!hold) {
+    draft.surface = [];
+    if (draft.rows === draft.sent) return forgetRows();
+  }
+  if (written && draft.rows) draft.rows = filed(draft.rows, draft.sent);
+  rebase(written ?? before, after);
+}
+
 // After a write or a stale file: the pending changes of a file that did not move stay. `hold` (a
 // save of both files) keeps the surface's even when its file moved: nothing is dropped unsaid.
-async function reload(hold = false) {
+async function reload({ hold = false, written } = {}) {
   const old = draft.base;
   const view = await readConfig(draft.project);
   draft.base = view;
@@ -123,11 +130,7 @@ async function reload(hold = false) {
     draft.shown = view;
   }
   if (view.surface?.sha256 === old.surface?.sha256) return;
-  if (hold) rebase(old.surface?.environments, view.surface?.environments);
-  else {
-    draft.surface = [];
-    forgetRows();
-  }
+  surfaceMoved(old.surface?.environments, view.surface?.environments, hold, written);
 }
 
 const refusalOf = (res) => res.data?.error ?? `the board answered ${res.status}`;
@@ -158,7 +161,10 @@ async function judgeFile(surface, changes) {
   const held = surface ? draft.surface : draft.pending;
   const machines = changes.some(isMachines);
   const sent = machines ? filled(rows()) : []; // a refusal names its entry by its place
-  if (machines) draft.refused = null;
+  if (machines) {
+    draft.refused = null;
+    draft.sent = rows();
+  }
   const next = [
     ...held.filter((h) => !changes.some((c) => same(c, h))),
     ...changes.filter((c) => !unchanged(draft.base, c)),
@@ -176,7 +182,7 @@ async function judgeFile(surface, changes) {
   }
   draft.lines = [refusalOf(res)];
   if (isStale(res)) {
-    drop(surface);
+    keep(surface, [], null);
     await reload();
   } else if (machines) {
     // the list accepted before must not be written behind the rows now shown; a failure no row
@@ -215,17 +221,19 @@ export const judge = (ask) =>
 
 // `hold`: a save of both files, where a stale surface file keeps its changes pending.
 async function write(surface, { sha, hold = false } = {}) {
-  const res = await send(surface, surface ? draft.surface : draft.pending, false, sha);
+  const sent = surface ? draft.surface : draft.pending;
+  const res = await send(surface, sent, false, sha);
   if (accepted(res)) {
     draft.saved.push(...res.data.lines);
-    drop(surface);
-    await reload(hold);
+    const list = sent.find(isMachines);
+    keep(surface, [], null);
+    await reload({ hold: hold && !surface, written: list && (list.value ?? []) });
     return true;
   }
   draft.lines.push(refusalOf(res));
   if (isStale(res)) {
-    if (!(surface && hold)) drop(surface);
-    await reload(hold);
+    if (!(surface && hold)) keep(surface, [], null);
+    await reload({ hold });
   }
   return false;
 }
@@ -244,7 +252,8 @@ async function saveBoth() {
     if (!accepted(res)) draft.lines.push(refusalOf(res));
   }
   const said = draft.lines;
-  await judgeFile(true, draft.surface);
+  const shown = draft.surface.map((h) => (isMachines(h) ? { ...h, value: listValue(rows()) } : h));
+  await judgeFile(true, shown);
   draft.lines = [...said, ...draft.lines];
 }
 
@@ -262,7 +271,9 @@ export function unheld() {
 // Save writes the rows as shown, judged first where they are not yet held.
 async function catchUp() {
   const change = unheld();
-  return !change || judgeFile(true, [change]);
+  if (change) return judgeFile(true, [change]);
+  draft.sent = draft.rows;
+  return true;
 }
 
 export const save = () =>

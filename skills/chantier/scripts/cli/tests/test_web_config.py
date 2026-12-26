@@ -142,3 +142,8 @@ def test_another_writers_machines_are_shown_before_the_list_is_written_over(prob
     assert done["written"][0]["tags"] == ["big, fast"], done  # an untouched tag stays one tag
     assert done["emptied"] == {"rows": [["empty"]], "names": ["A", "", "ByHand"]}, done
     assert done["failed"] == {"named": True, "off": False} and done["retried"] == [3], done
+
+
+def test_what_is_done_to_the_machines_while_a_save_is_out_stays(probe: Any) -> None:
+    done = probe("flight")
+    assert not done["lost"], done

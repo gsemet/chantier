@@ -3,9 +3,9 @@
 // with the act to run: `draw` (each host's flows, a role no flow names added), `change`
 // ("Everywhere, replace" and the list changes), `save` (a two-file save whose surface write the
 // board refuses), `stale` (two-file saves over a file another writer changed), `machines` (the
-// environments' rows, a list the board refuses, and their section) or `moved` (a list of machines
-// another writer changes under the page, a row emptied, a board that fails). Prints what it read, as
-// JSON.
+// environments' rows, a list the board refuses, and their section), `moved` (a list of machines
+// another writer changes under the page, a row emptied, a board that fails) or `flight` (the rows
+// changed while a Save waits for the board). Prints what it read, as JSON.
 import { pathToFileURL } from 'node:url';
 
 const stub = (name, value) =>
@@ -251,5 +251,134 @@ async function moved() {
   return out;
 }
 
-const acts = { draw, change, save, stale, machines, moved };
+// What can be done to the rows, as the page's handlers do it on the ids drawn at the Save click, and
+// whether a list of machines shows it. `blank` is "Add" with nothing typed: a row, not yet a change.
+const named = (list, name) => list.find((e) => e.name === name);
+const set = (id, typed) => (list) => list.map((r) => (r.id === id ? { ...r, ...typed } : r));
+const ACTIONS = {
+  none: { edits: () => [] },
+  type: {
+    edits: (id) => [set(id.B, { about: 'typed' })],
+    seen: (list) => named(list, 'B')?.about === 'typed',
+  },
+  remove: {
+    edits: (id) => [(list) => list.filter((r) => r.id !== id.C)],
+    seen: (list) => !named(list, 'C'),
+  },
+  mark: {
+    edits: (id) => [(list) => rows.marked(list, id.B, true)],
+    seen: (list) => named(list, 'B')?.main === true && !named(list, 'A')?.main,
+  },
+  add: {
+    edits: () => [
+      (list) => [...list, rows.blankRow('new')],
+      set('new', { name: 'Rig', slots: '1' }),
+    ],
+    seen: (list) => named(list, 'Rig')?.slots === 1,
+  },
+  blank: { edits: () => [(list) => [...list, rows.blankRow('new')]] },
+};
+
+// How the Save goes: the files with a change pending, the request the action is made during, what
+// another writer moved before the click and whether the board refuses the surface's write.
+const SAVES = {
+  alone: { files: ['surface'], during: 'surface' },
+  first: { files: ['project', 'surface'], during: 'project' },
+  second: { files: ['project', 'surface'], during: 'surface' },
+  secondMoved: { files: ['project', 'surface'], during: 'surface', moved: true },
+  stale: { files: ['surface'], during: 'surface', moved: true },
+  refused: { files: ['surface'], during: 'surface', refuse: true },
+  project: { files: ['project'], during: 'project' },
+  projectMoved: { files: ['project'], during: 'project', moved: true },
+};
+
+async function flown(how, action) {
+  const machine = (name, more) => ({ name, tags: [], slots: 1, about: '', main: false, ...more });
+  let list = [machine('A', { main: true }), machine('B'), machine('C')];
+  const sha = { project: view.sha256, surface: view.surface.sha256 };
+  const now = () => ({
+    ...view,
+    sha256: sha.project,
+    surface: { ...view.surface, sha256: sha.surface, environments: list },
+  });
+  let during = null;
+  let refuse = how.refuse;
+  stub('fetch', async (path, { body }) => {
+    const args = JSON.parse(body);
+    const answer = (status, held) => ({ ok: status === 200, status, json: async () => held });
+    if (path.endsWith('config.get')) return answer(200, { data: now() });
+    const file = args.changes[0].key.startsWith('surface.') ||
+      args.changes[0].key === 'environments' ? 'surface' : 'project';
+    if (!args.dry_run && file === how.during) {
+      during?.();
+      during = null;
+    }
+    if (args.base_sha256 !== sha[file])
+      return answer(409, { error: 'moved', data: { error: 'moved', stale: true } });
+    if (args.dry_run) return answer(200, { data: { ok: true, view: now() } });
+    if (file === 'surface' && refuse) return answer(409, { error: 'refused' });
+    const found = args.changes.find((c) => c.key === 'environments');
+    if (found) list = found.value.map((e) => machine(e.name, e));
+    sha[file] += '+';
+    return answer(200, { data: { ok: true, lines: ['written'] } });
+  });
+  const ask = () => [{ key: 'environments', value: rows.listValue(changes.rows()) }];
+  changes.reset('demo');
+  await changes.load();
+  const id = Object.fromEntries(changes.rows().map((r) => [r.name, r.id]));
+  if (how.files.includes('project'))
+    await changes.judge(() => [{ host: 'claude', role: 'coder', key: 'model', value: ['x'] }]);
+  if (how.files.includes('surface')) {
+    changes.editRows(set(id.A, { slots: '9' }));
+    await changes.judge(ask);
+  }
+  if (how.moved) {
+    list = [...list, machine('ByHand')];
+    sha.surface += '+';
+  }
+  const queued = [];
+  during = () => {
+    for (const edit of action.edits(id)) changes.editRows(edit);
+    if (action.edits(id).length) queued.push(changes.judge(ask));
+  };
+  await changes.save();
+  await Promise.all(queued);
+  const shown = rows.listValue(changes.rows());
+  const held = changes.draft.surface.find((c) => c.key === 'environments')?.value;
+  const out = {
+    shown,
+    held,
+    blank: changes.rows().some((r) => !r.name),
+    bar: textOf(page.dock(changes.shownView(), 'claude', true)).includes('data-save'),
+    other: !how.moved || Boolean(named(changes.rows(), 'ByHand')),
+    early: action.seen?.(list) ?? false,
+  };
+  refuse = false;
+  await changes.save();
+  return { ...out, file: list };
+}
+
+// Every action against every way a Save goes; the lines name what did not survive.
+async function flight() {
+  const lost = [];
+  for (const [save, how] of Object.entries(SAVES)) {
+    for (const [name, action] of Object.entries(ACTIONS)) {
+      const got = await flown(how, action);
+      const say = (ok, what) => ok || lost.push(`${save} ${name}: ${what}`);
+      if (action.seen) {
+        say(action.seen(got.shown), 'not on screen');
+        say(got.held && action.seen(got.held), 'not judged');
+        say(got.bar, 'not in the Save bar');
+        say(!got.early, 'written before its own Save');
+        say(action.seen(got.file), 'not written by the next Save');
+      }
+      if (name === 'blank') say(got.blank, 'the added row is gone');
+      // another writer's machine stays, unless the page dropped its change and shows their list
+      if (how.files.length > 1 || action.seen) say(got.other, "another writer's machine is gone");
+    }
+  }
+  return { lost };
+}
+
+const acts = { draw, change, save, stale, machines, moved, flight };
 process.stdout.write(JSON.stringify(await acts[act]()));
