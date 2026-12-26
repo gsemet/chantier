@@ -1,6 +1,6 @@
 // Renders the cost shares of the web client's three places for a Python test: the receipt, the
-// Costs page and the Home, from fixture states given as JSON on stdin ({ name: { lang, state } }).
-// Prints { name: { receipt, costs, home } } as the HTML each view builds. Browser globals the
+// Costs page and the Home, from fixture states given as JSON on stdin ({ name: { lang, state,
+// page } }). `page` says what the browser offers to "Copy as image": { secure, write }. Prints { name: { receipt, costs, home } } as the HTML each view builds. Browser globals the
 // modules read at import are stubbed; nothing here draws.
 import { pathToFileURL } from 'node:url';
 
@@ -23,8 +23,11 @@ const { receipt } = await load('js/views/costs-receipt.js');
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const out = {};
-for (const [name, { lang = 'en', state }] of Object.entries(JSON.parse(input))) {
+for (const [name, { lang = 'en', state, page = {} }] of Object.entries(JSON.parse(input))) {
   words.setLanguage(lang);
+  stub('isSecureContext', page.secure);
+  stub('navigator', { clipboard: page.write ? { write() {} } : {} });
+  stub('ClipboardItem', class {});
   const r = rec.receiptOf(state);
   out[name] = {
     receipt: r ? textOf(receipt(r)) : '',

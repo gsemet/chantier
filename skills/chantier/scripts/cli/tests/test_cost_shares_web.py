@@ -1,8 +1,8 @@
-"""The cost shares in the web client, rendered for real: the receipt, the Costs page's tiles and the
-Home are built by the client's own modules under Node (`web_cost_shares_render.mjs`, browser
-globals stubbed) from fixture states. Plus two reads of the shipped files: the words in both
-languages and the trend colours. Node is on every runner the project's CI uses; a machine with
-none skips the renders."""
+"""The cost shares in the web client, rendered for real: the receipt, the Costs page's tiles and
+the Home are built by the client's own modules under Node (`web_cost_shares_render.mjs`, browser
+globals stubbed) from fixture states, the "Copy as image" button and its menu with them. Plus two
+reads of the shipped files: the words in both languages and the trend colours. Node is on every
+runner the project's CI uses; a machine with none skips the renders."""
 
 from __future__ import annotations
 
@@ -118,6 +118,32 @@ STAMPS: dict[str, tuple[dict[str, Any], str | None]] = {
 for _name, (_state, _) in STAMPS.items():
     FIXTURES[f"stamp-{_name}"] = {"state": _state}
 FIXTURES["stamp-french"] = {"lang": "fr", "state": STAMPS["ended"][0]}
+
+# "Copy as image": what the browser offers, and whether the menu was asked open or a copy runs.
+ABLE = {"secure": True, "write": True}
+COPIES: dict[str, tuple[dict[str, bool], dict[str, bool]]] = {
+    "shut": (ABLE, {}),
+    "open": (ABLE, {"copyMenu": True}),
+    "busy": (ABLE, {"copyMenu": True, "copying": True}),
+    "unsupported": ({"secure": True, "write": False}, {"copyMenu": True}),
+    "insecure": ({"secure": False, "write": True}, {"copyMenu": True}),
+}
+LANGS = ("en", "fr")
+for _lang in LANGS:
+    for _name, (_page, _ui) in COPIES.items():
+        FIXTURES[f"copy-{_name}-{_lang}"] = {
+            "lang": _lang,
+            "page": _page,
+            "state": {**state(MEASURED), **_ui},
+        }
+ENTRIES = {
+    "en": ("Short, without the detail", "Long, the whole receipt"),
+    "fr": ("Court, sans le détail", "Long, le ticket entier"),
+}
+WHY_NOT = {
+    "unsupported": {"en": "cannot copy an image", "fr": "ne sait pas copier une image"},
+    "insecure": {"en": "only works on this machine", "fr": "ne marche que sur cette machine"},
+}
 
 
 @pytest.fixture(scope="module")
@@ -237,3 +263,27 @@ def test_the_stamp_variant_is_green_and_the_base_stamp_stays_red() -> None:
     assert base and variant
     assert "var(--bad-ink)" in base.group(1)
     assert "var(--ok-ink)" in variant.group(1) and "--bad-ink" not in variant.group(1)
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_copy_menu_holds_the_short_then_the_long_entry_only_when_open(
+    pages: dict[str, dict[str, str]], lang: str
+) -> None:
+    page = pages[f"copy-open-{lang}"]["costs"]
+    assert 'aria-haspopup="menu" aria-expanded="true"' in page and 'role="menu"' in page
+    found = re.findall(r'role="menuitem" data-copy="(\w+)"[^>]*>([^<]+)<', page)
+    assert found == list(zip(("short", "long"), ENTRIES[lang], strict=True))
+    for name in ("shut", "busy"):
+        other = pages[f"copy-{name}-{lang}"]["costs"]
+        assert 'aria-expanded="false"' in other and 'role="menu' not in other
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("name", WHY_NOT)
+def test_a_page_that_cannot_copy_greys_the_button_says_why_and_has_no_menu(
+    pages: dict[str, dict[str, str]], name: str, lang: str
+) -> None:
+    page = pages[f"copy-{name}-{lang}"]["costs"]
+    assert re.search(r"data-copy-receipt[^>]* disabled>", page)
+    assert WHY_NOT[name][lang] in page
+    assert 'role="menu' not in page and "aria-haspopup" not in page

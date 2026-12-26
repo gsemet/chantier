@@ -166,11 +166,17 @@ user left it. Collapsed:
 **The touch screen** keeps its own window step, `(max-width: 1100px) and (pointer: coarse)`
 ("The Batch views"), and `css/views/costs-receipt.css` and `costs-stamp.css` keep their
 `@media (max-width: 760px)` rules: "Copy as image" inlines them into an image that has no page
-container, and its output does not change.
+container, and the long image's output does not change.
 
 **The Costs receipt.** The stamp ("NOT FINISHED") follows the receipt's head in the page and sits
 below it (`margin-top`, not a place of its own), so a head that wraps pushes the stamp down and never
 meets it. A receipt is at most `--ticket-width` wide and as wide as the page when that is less.
+"Copy as image" asks on every click, by a small menu under its button, for the short or the long
+version, and nothing is remembered. The long one is the whole receipt; the short one leaves out the
+detail (the dashed rule, "Detail · per Change Request", the CRs, their sum and the rest) and ends, as
+the long one, with the barcode and the thanks. The menu stays open through a redraw, stays in the
+page at every width, and closes with no copy on Escape (that menu only), a click outside it, a second
+click on the button or leaving the page.
 
 ## The last column of Triage
 
@@ -464,7 +470,8 @@ on the user's word.
 - Its two stamps on a batch that is not closed (`css/views/costs-stamp.css`): the green
   "READY TO CLOSE" / "PRÊT À CLORE" on a paused batch with at least one CR and none open, the red
   "NOT FINISHED" / "PAS FINI" on every other batch not closed.
-- The receipt's "Copy as image", which carries both (`js/views/costs-image.js`).
+- The receipt's "Copy as image", whose two versions, short and long, both carry the stamps
+  (`js/views/costs-image.js`).
 - The Batch page's time card: a paper card, the receipt's paper, ink and shadow, one ruled line per
   round and its rubber stamps tilted (the `paper` variant and the `card-stamp-*` classes of
   `css/components/card.css`, built by `js/ui/card.js`; `js/views/batch-timecards.js`).

@@ -4,9 +4,10 @@
 // the navigator chose; by default the running one, else the last closed one.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup.
 
-import { delegate, html } from '../core/dom.js';
+import { $, $$, delegate, html, setVars } from '../core/dom.js';
 import { age } from '../core/format.js';
 import { href } from '../core/router.js';
+import { forgetState, snapshot, update } from '../core/store.js';
 import { recordState } from '../model/history.js';
 import { money, receiptOf } from '../model/receipt.js';
 import { pendingShares } from '../model/shares.js';
@@ -47,11 +48,22 @@ function whyNot(state) {
   return t('costs.copy_unsupported');
 }
 
+// The two versions of the image, in the menu's order.
+const copyMenu = () =>
+  html`<span class="copy-menu" role="menu" aria-label="${t('costs.copy_image')}">${[
+    'short',
+    'long',
+  ].map(
+    (version) =>
+      html`<button type="button" role="menuitem" data-copy="${version}" data-key="copy-${version}">${t(`costs.copy_${version}`)}</button>`,
+  )}</span>`;
+
 function copyButton(state) {
   const busy = state.copying;
   const label = busy ? t('costs.copying') : t('costs.copy_image');
   if (canCopy()) {
-    return html`<button class="btn" type="button" data-copy-receipt data-key="copy-receipt" ${busy ? 'disabled' : ''}>${label}</button>`;
+    const open = Boolean(state.copyMenu) && !busy;
+    return html`<span class="copywrap"><button class="btn" type="button" data-copy-receipt data-key="copy-receipt" aria-haspopup="menu" aria-expanded="${open}" ${busy ? 'disabled' : ''}>${label}</button>${open ? copyMenu() : ''}</span>`;
   }
   return html`<span class="tipwrap" tabindex="0" data-key="copy-receipt-tip"><button class="btn" type="button" data-copy-receipt data-key="copy-receipt" disabled>${label}</button><span class="tip" role="tooltip">${whyNot(state)}</span></span>`;
 }
@@ -124,9 +136,81 @@ export function render(state) {
   return html`<div class="costs"><div class="cwrap">${receipt(r)}${side}</div></div>`;
 }
 
+const focusCopy = (root) => $('[data-copy-receipt]', root)?.focus();
+
+// Close the menu with nothing copied, the focus back on its button.
+function closeMenu(root) {
+  update({ copyMenu: false });
+  focusCopy(root);
+}
+
+function toggleMenu(root) {
+  if (snapshot().copyMenu) return closeMenu(root);
+  update({ copyMenu: true });
+  $('[data-copy]', root)?.focus();
+}
+
+async function copy(root, version) {
+  // the menu goes with the redraw: left focused, its entry would hand the focus to another control
+  document.activeElement?.blur();
+  await copyReceipt(root, version);
+  // the focus goes back to the button, unless the user moved it while the copy ran
+  if (document.activeElement === document.body) focusCopy(root);
+}
+
+// Escape closes the menu and only it (heard before the frame's own Escape, which closes a panel);
+// the up and down arrows move between its entries.
+function keys(root, event) {
+  if (!snapshot().copyMenu) return;
+  if (event.key === 'Escape') {
+    if ($('dialog[open]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu(root);
+    return;
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  if (!event.target.closest('.copywrap')) return;
+  const items = $$('[data-copy]', root);
+  if (!items.length) return;
+  event.preventDefault();
+  const at = items.indexOf(document.activeElement);
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  items[(at + step + items.length) % items.length].focus();
+}
+
+// The menu, and what closes it from outside: a click elsewhere and leaving the page.
+function copyHandlers(root) {
+  const onKey = (event) => keys(root, event);
+  const onClick = (event) => {
+    if (snapshot().copyMenu && !event.target.closest('.copywrap')) update({ copyMenu: false });
+  };
+  document.addEventListener('keydown', onKey, true);
+  document.addEventListener('click', onClick);
+  return [
+    delegate(root, 'click', '[data-copy-receipt]', () => toggleMenu(root)),
+    delegate(root, 'click', '[data-copy]', (_, el) => copy(root, el.dataset.copy)),
+    () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('click', onClick);
+      forgetState({ copyMenu: false });
+    },
+  ];
+}
+
+// The menu opens at the button's left edge; where that would pass the page's right edge, it moves
+// left.
+export function after(root) {
+  const menu = $('.copy-menu', root);
+  if (!menu) return;
+  setVars(menu, { '--shift': '0px' });
+  const over = menu.getBoundingClientRect().right - root.getBoundingClientRect().right;
+  if (over > 0) setVars(menu, { '--shift': `${-over}px` });
+}
+
 export function mount(root) {
   const offs = [
-    delegate(root, 'click', '[data-copy-receipt]', () => copyReceipt(root)),
+    ...copyHandlers(root),
     bindOpen(root),
     bindHistory(root),
     bindSpendBy(root),

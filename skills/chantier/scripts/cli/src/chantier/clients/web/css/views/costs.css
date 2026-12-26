@@ -88,6 +88,41 @@
   display: block;
 }
 
+/* the menu under "Copy as image": the short or the long receipt; `--shift` keeps it in the page */
+.costs .copywrap {
+  position: relative;
+  display: inline-block;
+}
+
+.costs .copy-menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: var(--shift, 0px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  box-shadow: var(--shadow-menu);
+}
+
+.costs .copy-menu button {
+  padding: var(--space-off-6) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.costs .copy-menu button:hover,
+.costs .copy-menu button:focus-visible {
+  background: var(--hover);
+}
+
 .costs .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
