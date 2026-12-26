@@ -280,7 +280,8 @@ def test_stack_prints_the_rebase_note_for_a_working_cr_off_the_head_below(
     code, out, err = w.chantier("stack", a, b)
     assert code == 0, err
     assert out[0] == f"stack order: {a} → {b}"
-    assert out[1:] == ([MESSAGE.format(b, a)] if case == "lacks" else [])
+    assert out[1:-1] == ([MESSAGE.format(b, a)] if case == "lacks" else [])
+    assert out[-1].startswith("next: first pass on any `send to the steering session:` line above")
     assert [x.get("stacked") for x in record(w.repo)["crs"][:2]] == [True, True]
 
 
