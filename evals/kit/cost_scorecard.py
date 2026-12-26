@@ -10,9 +10,10 @@ and the batch's Claude transcripts, found as the audit finds them (`audit.load_a
 `audit.load_t3_agents`). A role is the one the agent's prompt names; calls
 are read and priced by `chantier.costs.transcripts` with its built-in prices; cards, briefs, help
 texts, usage errors and refusals are classified as `behaviour.py` does, with one addition: the calls
-of a shell function a command defines for the CLI count as chantier calls. It reads; the one file it
-writes is `--save`'s. `audit.py --sandbox` prints the same block with its result and the judge's,
-which read `unknown (run by the audit)` here.
+of a shell function a command defines for the CLI count as chantier calls. An agent's `text read` is the
+characters of the briefs, help texts and cards it read (a brief it prints for a worker it starts is brief
+text it read). It reads; the one file it writes is `--save`'s. `audit.py --sandbox` prints the same block
+with its result and the judge's, which read `unknown (run by the audit)` here.
 
 A closed batch (no `4-batch/batch.json`) is read from its closed record,
 `.agents/changes/5-archives/batches/batch-NN.json` (the last one), and the results say
@@ -61,6 +62,10 @@ BY_AUDIT = "unknown (run by the audit)"
 WORKER_ROLES = audit.WORKERS | {"retro-critic"}
 BOOKKEEPING = ("note", "phase", "lease")
 EFFORT_HERE = "assistant record, top level"
+# printed in every block, which the run's report pastes: measured figures, not computed here
+EVAL_COST = ("This eval does not show what a real CR costs: run 13 cost $2.19 per CR, batch-37 $8.82 as measured "
+             "on 2026-12-24 while it was running. The eval has no long wait, a small `AGENTS.md` and no "
+             "spec-writer.")
 CLOSED = "closed"  # the results of a batch read from its closed record
 NO_EVENTS = "the batch's events.jsonl holds no event"
 NO_EVENTS_CLOSED = "`close` removed the batch's events.jsonl (the record is the closed one)"
@@ -81,6 +86,7 @@ FIGURES = (
     ("brief_chars", "characters read, briefs"),
     ("help_chars", "characters read, help text"),
     ("instruction_chars", "characters read, help and cards"),
+    ("text_read_highest", "characters read, briefs, help and cards, highest agent"),
     ("help_requests", "help requests (topics and --help)"),
     ("help_topic_calls", "`help <topic>` calls"),
     ("dash_help_calls", "`--help` calls"),
@@ -232,6 +238,11 @@ def shell_call(block: dict, names: set, count: Counter, topics: Counter) -> None
 
 # ---- one scope -----------------------------------------------------------------------------------
 
+def text_read(agent: dict) -> int:
+    """The characters of the briefs, help texts and cards one agent read."""
+    return agent["chars"]["brief"] + agent["chars"]["help"] + agent["chars"]["card"]
+
+
 def dollars(agents: list[dict]):
     lost = sum(a["unpriced"] for a in agents)
     if lost:
@@ -254,6 +265,7 @@ def scope(agents: list[dict], host: str) -> dict:
         "brief_chars": total(lambda a: a["chars"]["brief"]),
         "help_chars": helps,
         "instruction_chars": cards + helps,
+        "text_read_highest": max((text_read(a) for a in agents), default=none),
         "help_requests": total(lambda a: a["count"]["help"] + a["dash_help"]),
         "help_topic_calls": total(lambda a: a["count"]["help"]),
         "dash_help_calls": total(lambda a: a["dash_help"]),
@@ -315,6 +327,7 @@ def transcript_figures(loaded: tuple, host: str, lost: list[str]) -> dict:
                      "first_call_tokens": a["first_call"] if a["first_call"] is not None
                      else unknown("no priced call"),
                      "calls": a["calls"], "chantier_commands": a["count"]["chantier"],
+                     "text_read": text_read(a),
                      **{word: a["count"][word] for word in BOOKKEEPING}}
                     for a in read if a["role"] in audit.DRIVERS],
     }
@@ -554,7 +567,7 @@ def block(results: dict, baselines: list[dict]) -> str:
             lines += behaviour.table([head, "this run", *names], table)
 
     scopes = [("run", "run")] + [(r, f"roles.{r}") for r in every("roles")]
-    lines += ["### Figures", ""]
+    lines += [EVAL_COST, "", "### Figures", ""]
     if is_unknown(figures["roles"]):
         lines += [f"By role: {figures['roles']}", ""]
     lines += behaviour.table(["figure", "scope", "this run", *names],
@@ -574,9 +587,10 @@ def block(results: dict, baselines: list[dict]) -> str:
     drivers = figures["drivers"]
     if isinstance(drivers, list) and drivers:
         keys = ["role", "cr", "transcript", "effort_record", "first_call_tokens", "calls", "chantier_commands",
-                *BOOKKEEPING]
+                "text_read", *BOOKKEEPING]
         lines += behaviour.table(["role", "CR", "transcript id", "record holding effort", "first-call tokens",
-                                  "model calls", "chantier commands", "`note`", "`phase`", "`lease`"],
+                                  "model calls", "chantier commands", "text read", "`note`", "`phase`",
+                                  "`lease`"],
                                  [[d[k] for k in keys] for d in drivers])
     else:
         lines += [shown(drivers) if drivers else "none", ""]
