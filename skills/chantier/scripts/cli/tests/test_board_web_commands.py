@@ -4,6 +4,7 @@ two surfaces on one machine, each server's own cookie, and `webui`'s start."""
 from __future__ import annotations
 
 import errno
+import random
 import re
 import socket
 import types
@@ -78,14 +79,15 @@ def test_the_old_serve_and_webui_are_refused_by_the_parser(
 
 
 def _hold(count: int = 1) -> tuple[list[socket.socket], int]:
-    """`count` consecutive ports held on 127.0.0.1, and the free one right above them."""
+    """`count` consecutive ports held on 127.0.0.1, and the free one right above them. They are
+    drawn from 20000-29999, not picked by the system: its next picks follow its last one, so
+    another program could take the free port before the board does."""
     while True:
-        first = socket.socket()
-        first.bind(("127.0.0.1", 0))
-        base = first.getsockname()[1]
-        held, spare = [first], socket.socket()
+        base = random.randrange(20000, 30000 - count)
+        held: list[socket.socket] = []
+        spare = socket.socket()
         try:
-            for port in range(base + 1, base + count):
+            for port in range(base, base + count):
                 held.append(socket.socket())
                 held[-1].bind(("127.0.0.1", port))
             spare.bind(("127.0.0.1", base + count))
