@@ -3,10 +3,10 @@
 // arrows, and the user's own scroll that stops the following.
 import { $, $$ } from '../core/dom.js';
 import { centreFor, signature, stopsFollowing } from '../model/centring.js';
-import { indexIn, ladderOf } from '../model/graph-widths.js';
+import { FILL, indexIn, ladderOf } from '../model/graph-widths.js';
 import { shadeOf } from '../ui/shade.js';
 import { drawEdges } from './batch-graph.js';
-import { v, wanted } from './batch-graph-state.js';
+import { chosen, v, wanted } from './batch-graph-state.js';
 
 const INTENT_MS = 1500; // a scroll this soon after the user's wheel, key, touch or press is theirs
 
@@ -30,7 +30,8 @@ export function scrollerOf(root) {
 const headOf = (box) => $('.bhd', box)?.offsetHeight ?? 0;
 
 // The part of the screen the view is read in: under the column heads in the box, or, when the page
-// scrolls, below the sticky breadcrumb bar and above the phone's bottom bar.
+// scrolls, below the sticky breadcrumb bar and the line of buttons stuck under it, and above the
+// phone's bottom bar.
 function regionOf(root, box) {
   if (!isPaged(root)) {
     const r = box.getBoundingClientRect();
@@ -40,9 +41,13 @@ function regionOf(root, box) {
     };
   }
   const head = $('.main > .head');
+  const line = $('.vbar', viewOf(root));
+  const stuck = line && getComputedStyle(line).position === 'sticky';
   const bar = $('.bnav')?.getBoundingClientRect();
   return {
-    top: head ? Math.max(0, head.getBoundingClientRect().bottom) : 0,
+    top:
+      (head ? Math.max(0, head.getBoundingClientRect().bottom) : 0) +
+      (stuck ? line.getBoundingClientRect().height : 0),
     bottom: bar?.height ? Math.min(window.innerHeight, bar.top) : window.innerHeight,
   };
 }
@@ -103,11 +108,22 @@ function align(root) {
   v.heights = tallest;
 }
 
-export function width(root) {
+// The steps the box leaves and the one asked of it. A narrow page is told by the sheet's own rule
+// (`--gfill`), so the two never disagree; with no width chosen, one column fills the box there.
+export function steps(root) {
   const single = isSingle(root);
   const box = boxOf(root);
-  const ladder = ladderOf(single, box?.clientWidth);
-  const px = ladder[indexIn(ladder, wanted(single))].px;
+  const narrow =
+    !single && !!box && getComputedStyle(box).getPropertyValue('--gfill').trim() === '1';
+  return {
+    ladder: ladderOf(single, box?.clientWidth, narrow),
+    want: narrow ? (chosen(single) ?? FILL) : wanted(single),
+  };
+}
+
+export function width(root) {
+  const { ladder, want } = steps(root);
+  const px = ladder[indexIn(ladder, want)].px;
   v.px = px;
   $('.gcols', root)?.style.setProperty('--gw', `${px}px`);
 }

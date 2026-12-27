@@ -184,6 +184,49 @@ def test_the_view_steps_its_widths_and_always_draws_the_three_bands(probe: dict[
     assert probe["liveBands"] == probe["emptyBands"] == ["finished", "progress", "coming"]
     assert "Nothing in progress" in probe["emptyText"] and "Nothing queued" in probe["emptyText"]
     assert probe["closedBands"] == ["finished"]
+
+
+def test_a_narrow_batches_page_steps_its_widths_up_to_one_column_filling_the_box(
+    probe: dict[str, Any],
+) -> None:
+    narrow = probe["narrow"]
+    assert [[w["px"] for w in ladder] for ladder in narrow["ladders"]] == [
+        [124, 180, 260, 340],  # a box under 400: never past it
+        [124, 180, 260, 400, 500],
+        [124, 180, 260, 400, 540, 676],  # over every width of the list: one more step fills it
+    ]
+    # no width chosen (`None` once in JSON) is the widest step: `+` off, `-` on
+    assert narrow["ladders"][2][-1]["step"] is None
+    assert narrow["steps"] == {
+        "phone": [260, None, None],
+        "kept": None,
+        "tablet": [540, 540, None],
+    }
+    assert narrow["one"] == probe["ladders"]["oneNarrow"]  # one project's steps are not changed
+    # the page's own flow: [width drawn, `-` on, `+` on, `z=`] as it opens, after `-`, after `+`,
+    # with 400 chosen and with 540 chosen; `z=` says any width but that page's default
+    flow = probe["flow"]
+    assert flow["phone"] == [
+        ["340px", True, False, None],
+        ["260px", True, True, "260"],
+        ["340px", True, False, "540"],
+        ["340px", True, False, "400"],
+        ["340px", True, False, "540"],
+    ]
+    assert flow["tablet"] == [
+        ["676px", True, False, None],
+        ["540px", True, True, "540"],
+        ["676px", True, False, None],
+        ["400px", True, True, "400"],
+        ["540px", True, True, "540"],
+    ]
+    assert flow["wide"] == [
+        ["400px", True, True, None],
+        ["260px", True, True, "260"],
+        ["400px", True, True, None],
+        ["400px", True, True, None],
+    ]
+    assert flow["adopted"] == "400"
     assert probe["legend"] == [["working", "queued", "merged"], ["merged"]]
 
 

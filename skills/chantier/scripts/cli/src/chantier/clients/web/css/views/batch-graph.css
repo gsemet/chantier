@@ -209,6 +209,17 @@
   min-height: 24px;
 }
 
+/* paged, the line of buttons stays under the page's bar while the page scrolls (`--head-height`, the
+   bar's real height, `ui/header.js`), on an opaque ground, over the cards and the arrows and under the
+   tooltips, the menus and the panel; not in the full page, where the box scrolls under it */
+.app:not([data-fullpage]) .batch .gview.paged .vbar {
+  position: sticky;
+  top: var(--head-height, var(--crumb-height));
+  z-index: 3;
+  background: var(--panel);
+  box-shadow: 0 var(--space-1) 0 var(--panel);
+}
+
 /* a narrow column: the card gives up what it can (`components/card.css`, by the width of `.gin`);
    the phase goes first, then the rest of the card but its number, icon and title */
 @container gin (width < 300px) {
@@ -250,23 +261,21 @@
   }
 }
 
-/* a phone: the Batches page's column takes the box's width and the box snaps from one to the next;
-   the widths' buttons have nothing to do there */
+/* a phone: the Batches page's box snaps from one column to the next, and its widest step is one column
+   filling the box (`--gfill`, read by the script); `−` draws narrower columns, so **Narrow columns**
+   is not needed there */
 @container page (width <= 760px) {
-  .batch .gview:not(.one) .gcols {
-    width: auto;
-  }
-
   .batch .gview:not(.one) .bcol {
     scroll-snap-align: start;
-    width: 100%;
   }
 
   .batch .gview:not(.one) .gbox {
+    --gfill: 1;
+
     scroll-snap-type: x mandatory;
   }
 
-  .batch .gview:not(.one) :is([data-zoom], .gnarrow) {
+  .batch .gview:not(.one) .gnarrow {
     display: none;
   }
 }

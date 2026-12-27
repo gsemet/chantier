@@ -107,6 +107,16 @@ export function crumbs(state) {
   return html`<span>${first}</span>${sepc}<span class="cur">${page}</span>`;
 }
 
+// The bar's height as `--head-height` on the main area: what sticks under the bar (a paged Batch
+// view's line of buttons) follows it, however many lines the bar takes.
+export function bindHeight(main, head) {
+  if (typeof ResizeObserver === 'undefined') return;
+  const set = () =>
+    main.style.setProperty('--head-height', `${head.getBoundingClientRect().height}px`);
+  new ResizeObserver(set).observe(head, { box: 'border-box' });
+  set();
+}
+
 // The shadow under the bar, once the main area has scrolled away from its top.
 export function bindScroll(main, head) {
   const mark = () => head.classList.toggle('scrolled', main.scrollTop > 0);
