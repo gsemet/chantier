@@ -9,17 +9,24 @@ export const FIRST = { many: 400, one: 720 };
 export const KEYS = { many: 'batchGraphWidthMany', one: 'batchGraphWidthOne' };
 export const modeOf = (single) => (single ? 'one' : 'many');
 
-// The steps a box leaves: with one project a column is never wider than its box, so two steps that
-// would draw the same width are one (the largest keeps its name, so a wider box shows it again).
+// The step "one column fills the box" where no width of the list reaches the box (several projects on a
+// narrow page), and what no chosen width means there. It is never kept: choosing it drops the choice.
+export const FILL = Infinity;
+
+// The steps a box leaves: with one project, or on a narrow page, a column is never wider than its box,
+// so two steps that would draw the same width are one (the largest keeps its name, so a wider box
+// shows it again). On a narrow page with several projects the widest step is the box's width.
 // `box` is the box's width, none before it is laid out.
-export function ladderOf(single, box = 0) {
-  const cap = box > 0 ? Math.floor(box) : Infinity;
+export function ladderOf(single, box = 0, narrow = false) {
+  const fills = narrow && !single;
+  const cap = (single || fills) && box > 0 ? Math.floor(box) : Infinity;
   const out = [];
   for (const step of WIDTHS[modeOf(single)]) {
-    const px = single ? Math.min(step, cap) : step;
+    const px = Math.min(step, cap);
     if (out.at(-1)?.px === px) out[out.length - 1] = { px, step };
     else out.push({ px, step });
   }
+  if (fills && cap < Infinity && out.at(-1).px < cap) out.push({ px: cap, step: FILL });
   return out;
 }
 

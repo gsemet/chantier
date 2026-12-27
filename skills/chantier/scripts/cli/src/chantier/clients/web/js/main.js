@@ -16,7 +16,7 @@ import { afterPanel, bindPanel, closePanel, panelMarkup, syncPanel } from './pan
 import { navigator } from './ui/batch-nav.js';
 import { bottomBar } from './ui/bottombar.js';
 import { bindFullPage, syncFullPage } from './ui/fullpage.js';
-import { bindScroll, crumbs, notice, stats, title } from './ui/header.js';
+import { bindHeight, bindScroll, crumbs, notice, stats, title } from './ui/header.js';
 import { show } from './ui/host.js';
 import { bindKeyNotice } from './ui/key-notice.js';
 import { menu, trigger } from './ui/picker.js';
@@ -256,6 +256,7 @@ listenToFrame();
 bindFullPage();
 delegate(document.body, 'click', '[data-fold]', () => toggleSidebar());
 bindScroll($('.main'), $('#head'));
+bindHeight($('.main'), $('#head'));
 subscribe(draw);
 watchInbox();
 draw(snapshot());

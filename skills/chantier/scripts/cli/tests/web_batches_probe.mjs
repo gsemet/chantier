@@ -6,8 +6,27 @@ import { pathToFileURL } from 'node:url';
 const stub = (name, value) =>
   Object.defineProperty(globalThis, name, { value, configurable: true });
 stub('matchMedia', () => ({ matches: false, addEventListener() {} }));
-stub('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
-stub('document', { documentElement: {}, addEventListener() {}, querySelector: () => null });
+const stored = new Map();
+stub('localStorage', {
+  getItem: (k) => stored.get(k) ?? null,
+  setItem: (k, v) => stored.set(k, v),
+  removeItem: (k) => stored.delete(k),
+});
+let pageWidth = null; // the `page` container's width, none before the view is there
+stub('document', {
+  documentElement: {},
+  addEventListener() {},
+  querySelector: () => null,
+  getElementById: (id) => (id === 'view' && pageWidth ? { clientWidth: pageWidth } : null),
+});
+// `--gfill` is the sheet's mark of a narrow page on the box (`css/views/batch-graph.css`)
+stub('getComputedStyle', () => ({
+  paddingLeft: '0px',
+  paddingRight: '0px',
+  getPropertyValue: (name) => (name === '--gfill' && pageWidth <= 760 ? '1' : ''),
+}));
+let address = '';
+stub('history', { state: null, replaceState: (_s, _t, url) => (address = url) });
 stub('location', { search: '', hash: '', pathname: '/', origin: 'http://x', href: 'http://x/' });
 stub('window', globalThis);
 
@@ -103,6 +122,70 @@ out.steps = {
   down: view.stepFrom(l600, 600, -1),
   up: view.stepFrom(l600, 600, 1),
 };
+// a narrow page of the Batches page: capped at the box, the widest step filling it (`null` in JSON:
+// no width chosen), for a box under 400, one between 400 and 540 and one over 540
+const fill = (await load('js/model/graph-widths.js')).FILL;
+const [phone, between, tablet] = [340, 500, 676].map((box) => view.ladderOf(false, box, true));
+out.narrow = {
+  ladders: [phone, between, tablet],
+  steps: {
+    phone: [view.stepFrom(phone, fill, -1), view.stepFrom(phone, fill, 1), view.stepFrom(phone, 124, -1)],
+    kept: view.stepFrom(phone, 400, 1), // as wide as the box or wider: it fills, `+` is off
+    tablet: [view.stepFrom(tablet, fill, -1), view.stepFrom(tablet, 400, 1), view.stepFrom(tablet, 540, 1)],
+  },
+  one: view.ladderOf(true, 600, true),
+};
+// the same through the page's own flow: the width drawn (`width`), the buttons (`steps`), a press
+// (`keep`), the browser's kept width and the address's `z=`
+const layout = await load('js/views/batch-graph-layout.js');
+const state = await load('js/views/batch-graph-state.js');
+const store = await load('js/core/store.js');
+store.update({ view: 'batches' });
+const many = (boxWidth) => {
+  const drawnAt = {};
+  const nodes = {
+    '.gview': { classList: { contains: () => false } },
+    '.gbox': { clientWidth: boxWidth },
+    '.gcols': { style: { setProperty: (name, value) => (drawnAt[name] = value) } },
+  };
+  return { drawnAt, querySelector: (sel) => nodes[sel] ?? null };
+};
+const z = () => new URLSearchParams(address.split('?')[1] ?? '').get('z');
+const flow = (page, box) => {
+  pageWidth = page;
+  stored.clear();
+  state.reset();
+  address = '';
+  const root = many(box);
+  const seen = () => {
+    layout.width(root);
+    const { ladder, want } = layout.steps(root);
+    const can = (way) => view.stepFrom(ladder, want, way) !== null;
+    return [root.drawnAt['--gw'], can(-1), can(1), z()];
+  };
+  const press = (way) => {
+    const { ladder, want } = layout.steps(root);
+    state.keep(false, view.stepFrom(ladder, want, way));
+    return seen();
+  };
+  const choose = (step) => {
+    state.keep(false, step);
+    return seen();
+  };
+  return { seen, press, choose };
+};
+const opened = (page, box) => {
+  const f = flow(page, box);
+  return [f.seen(), f.press(-1), f.press(1), f.choose(400), f.choose(540)];
+};
+out.flow = { phone: opened(366, 340), tablet: opened(700, 676), wide: opened(1400, 1360).slice(0, 4) };
+// an address's width on a narrow page stays in the address
+pageWidth = 700;
+stored.clear();
+address = '';
+store.update({ zoomAsked: '400' });
+state.adoptWidth(false);
+out.flow.adopted = z();
 const grow = [row('CR-1', 'merged'), row('CR-2', 'working'), row('CR-3', 'queued'), row('CR-4', 'queued')];
 const bands = (html) => {
   const t = textOf(html);

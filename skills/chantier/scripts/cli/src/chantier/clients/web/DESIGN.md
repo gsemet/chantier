@@ -577,6 +577,8 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
   400, 540, 720, 960; a single column never above the box's width), set by the `‹ › − +` bar
   (`panControls`), Ctrl and the wheel, and, on several columns, **Narrow columns**; the choice is kept
   (`batchGraphWidthMany`, `batchGraphWidthOne`) and an unknown value gives 400 (many) or 720 (one).
+  Several columns on a narrow page ("The Batches page", **Phone**) end the ladder at the box's width,
+  and there an unknown value gives the column that fills the box.
   The card changes its variant with its column's width (container query `gin`): below 300px the
   folder chip and the right end go, below 240px the meta line goes, the title takes two lines at
   most (an ellipsis, its whole text in `title`) and the top row wraps instead of pushing the number
@@ -591,8 +593,14 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
 - **Shadows.** A soft fade (`--shadow-scroll`, `--shade-graph`) at the box's top and end while content
   is hidden there (`data-shade` on `.gframe`, no pointer event).
 - On a wide Batch page the Graph tab fills the window like the Kanban (`.batch.fill`); on a narrow
-  window or a narrow touch screen the box is the page's own scroll and the view is paged: the
-  centring runs between the breadcrumb bar and the bottom bar, with no box of its own.
+  window or a narrow touch screen the box is the page's own scroll and the view is paged, with no box
+  of its own.
+- **Paged: the line of buttons stays.** While the page scrolls, the view's whole line of buttons
+  (`.vbar`) sticks under the page's bar (`.head`, its real height as `--head-height` on `.main`,
+  `bindHeight` of `js/ui/header.js`), on the view's opaque ground (`--panel`), above the cards and the
+  arrows and below the page's bar, the menus, the tooltips and the file panel. At the top of the page
+  it is where the view draws it. The centring runs between this line, once stuck, and the bottom bar.
+  Not in the full page, where the box scrolls under the line.
 - The state badge shows its word.
 - No new colour.
 
@@ -624,7 +632,7 @@ draws the same view from its record (`closed`), with no link to the CRs' folders
   (`panControls` with `zoom`); kept as `dagZoom`; in the address `z=` is the percentage (50 to 150).
 - **The full page** and the box: as the Graph. One box scrolls (`.dagbox`, `data-scroll="dag-box"`),
   both ways, with the shades at its top and end; on a narrow window or a narrow touch screen the
-  view is paged and the page scrolls.
+  view is paged and the page scrolls, its line of buttons stuck under the page's bar as the Graph's.
 
 ## The Batch Timeline
 
@@ -1088,8 +1096,11 @@ Its words are "Batches" and, in French, "Batchs". It shows no count.
   one target for all the columns, a drag moves the one box.
 - **A CR** opens the file panel of its own column's project; on every other page "All projects"
   opens nothing in the panel. The panel's close and its leave check are the others'.
-- **Phone.** At 760px of page width or less, one column fills the box's width and the box snaps
-  from one column to the next; the width buttons are hidden.
+- **Phone.** At 760px of page width or less, the box snaps from one column to the next and `−` and
+  `+` set the columns' width. Until the user chooses one, one column fills the box's width; `−` steps
+  down the ladder, `+` up to the column that fills the box, which is its last step. A kept width
+  narrower than the box is drawn as chosen, the next column in sight; a wider one fills the box. The
+  filling column is the default there: `z=` says any other width. Only **Narrow columns** is hidden.
 - No new colour; the page fills the window like Triage (`.view:has(> .batches)`).
 
 ## History

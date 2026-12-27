@@ -12,7 +12,7 @@
 //   The pure rules (`ladderOf`, `stepFrom`, `legendStates`) are exported for the probes; the layout,
 //   the centring and the user's scroll are `batch-graph-layout.js`, the state `batch-graph-state.js`.
 import { $$, delegate, html, vars } from '../core/dom.js';
-import { onPageResize, pageNarrow, STACK } from '../core/page-width.js';
+import { onPageResize } from '../core/page-width.js';
 import { FIRST, indexIn, ladderOf, modeOf, NARROW, stepFrom } from '../model/graph-widths.js';
 import { STATE_ORDER, vstate } from '../model/semantics.js';
 import { t } from '../model/words.js';
@@ -27,6 +27,7 @@ import {
   later,
   layout,
   setFollowing,
+  steps,
   watch,
   width,
 } from './batch-graph-layout.js';
@@ -86,10 +87,9 @@ export function graphView(columns, { single = false, closed = false, paged = fal
 // ---- the width
 
 function step(root, way, clientX) {
-  const single = isSingle(root);
-  const box = boxOf(root);
-  if (!box) return;
-  const next = stepFrom(ladderOf(single, box.clientWidth), wanted(single), way);
+  if (!boxOf(root)) return;
+  const { ladder, want } = steps(root);
+  const next = stepFrom(ladder, want, way);
   if (next !== null) setWidth(root, next, clientX);
 }
 
@@ -124,30 +124,28 @@ function syncControls(root) {
   v.pan?.sync();
 }
 
-const zooming = (root) => {
-  const locked = () => !isSingle(root) && pageNarrow(STACK);
-  const ladder = () => ladderOf(isSingle(root), boxOf(root)?.clientWidth);
-  return {
-    atMin: () => locked() || indexIn(ladder(), wanted(isSingle(root))) <= 0,
-    atMax: () => {
-      const l = ladder();
-      return locked() || indexIn(l, wanted(isSingle(root))) >= l.length - 1;
-    },
-    by(factor, clientX) {
-      if (locked()) return;
-      const now = performance.now();
-      if (now - v.accAt > 400) v.acc = 0;
-      v.accAt = now;
-      const log = Math.log(factor);
-      if (log * v.acc < 0) v.acc = 0;
-      v.acc += log;
-      if (Math.abs(v.acc) < Math.log(ZOOM_STEP) - 1e-9) return;
-      const way = v.acc > 0 ? 1 : -1;
-      v.acc = 0;
-      step(root, way, clientX);
-    },
-  };
-};
+const zooming = (root) => ({
+  atMin: () => {
+    const { ladder, want } = steps(root);
+    return indexIn(ladder, want) <= 0;
+  },
+  atMax: () => {
+    const { ladder, want } = steps(root);
+    return indexIn(ladder, want) >= ladder.length - 1;
+  },
+  by(factor, clientX) {
+    const now = performance.now();
+    if (now - v.accAt > 400) v.acc = 0;
+    v.accAt = now;
+    const log = Math.log(factor);
+    if (log * v.acc < 0) v.acc = 0;
+    v.acc += log;
+    if (Math.abs(v.acc) < Math.log(ZOOM_STEP) - 1e-9) return;
+    const way = v.acc > 0 ? 1 : -1;
+    v.acc = 0;
+    step(root, way, clientX);
+  },
+});
 
 function bindHover(root) {
   const lit = (node, id) => {
