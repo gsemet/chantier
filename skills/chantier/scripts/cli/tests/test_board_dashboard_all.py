@@ -8,13 +8,13 @@ from typing import Any
 
 import pytest
 from conftest import Surface
-from dashboard_world import cr, model, part, rec
+from dashboard_world import cr, model, part, rec, shares
 from test_board_overview import Served
 from test_server_api import BAD
 
 from chantier.board import history_page
 from chantier.board.api import ops
-from chantier.board.dashboard_page import answer
+from chantier.board.dashboard_page import answer, answer_all
 
 OK = 200
 NINE, TWO, FORTY, TOTAL = 9, 2, 40.0, 60.0
@@ -107,6 +107,27 @@ def test_all_projects_pools_the_ratios_and_never_sums_or_averages_them(two: Serv
     assert per_cr["values"][0] == pytest.approx((ALPHA_5 + BETA_5) / 3)  # 2 + 1 merged CRs
     assert (per_cr["cost"], per_cr["merged"]) == (43.0, 5)
     assert per_cr["ratio"] == pytest.approx(43.0 / 5)
+
+
+def test_all_projects_weights_a_shared_batch_s_orchestration_share_by_cost() -> None:
+    histories = {
+        "alpha": [
+            rec(5, cost=30.0, shares=shares(20)),
+            rec(6, cost=10.0, shares=shares(33)),
+            rec(7, cost=10.0, shares=shares(30)),
+        ],
+        "beta": [
+            rec(5, cost=10.0, shares=shares(40, floor=True)),
+            rec(7, cost=10.0, shares=shares(31)),
+        ],
+    }
+    assert answer_all(histories, "all")["spending"]["orchestration"] == {
+        "values": [25, 33, 31],  # 25, not the plain 30; 30.5 rounds up
+        "floors": [True, False, False],
+        "covered": 3,
+        "pct": 28,  # 1940 over 70
+        "floor": True,
+    }
 
 
 def test_all_projects_duration_is_a_mean_per_point_and_a_median_over_the_batches(

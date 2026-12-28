@@ -3,11 +3,12 @@
 // attribute: a colour or a count reaches the sheet through `data-vars`.
 //   lineChart(spec) and stackChart(spec) return markup; bindCharts(root) (ui/chart-read.js) binds
 //   the reading of a point.
-// A spec is { id, label, points, series, values, format, unpriced }: `points` are the answer's
+// A spec is { id, label, points, series, values, format, unpriced, floors }: `points` are the answer's
 // { batch, n, closed, unpriced }; `values` is aligned with `points` (null, a number for a
 // one-series chart, or a dict keyed by series); `series` are { key, word, color, dash }, `color`
 // a token (`var(--…)`); `format(value)` writes a value; `unpriced` marks a point the record says
-// is not all priced in its reading.
+// is not all priced in its reading. `floors`, optional and aligned with `points`, marks a point
+// whose value is a floor: its reading writes it with `format(value, true)`; the axis never does.
 import { html, raw, vars } from '../core/dom.js';
 import { dayOf } from '../model/history.js';
 import { t } from '../model/words.js';
@@ -88,6 +89,9 @@ function barOf(spec, value, i, top) {
   return html`<g>${rects}</g>`;
 }
 
+// A figure of the point `i`, written as a floor when the spec says that point's value is one.
+const written = (spec, v, i) => (spec.floors?.[i] ? spec.format(v, true) : spec.format(v));
+
 // The text of a point: its batch, its day when the record holds one, each series' figure.
 function reading(spec, p, i) {
   const value = spec.values[i];
@@ -102,7 +106,7 @@ function reading(spec, p, i) {
     : t('dashboard.batch_n', { n });
   const head = [name, day].filter(Boolean).join(', ');
   const have = spec.series.map((s) => ({ s, v: figure(value, s.key) })).filter((x) => x.v !== null);
-  const items = have.map(({ s, v }) => `${s.word} ${spec.format(v)}`);
+  const items = have.map(({ s, v }) => `${s.word} ${written(spec, v, i)}`);
   if (have.length > 1 && spec.stacked) {
     items.push(t('dashboard.total_of', { x: spec.format(sum(have.map((x) => x.v))) }));
   }

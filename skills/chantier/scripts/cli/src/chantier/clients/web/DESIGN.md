@@ -1004,6 +1004,14 @@ computed from the closed batch records and apart from the drawing: the views com
 - Colours are existing tokens: the Costs card's part shades, `--m1` to `--m8` by the project's
   all-time model cost order (`--m8` is also "other models" when there are more than eight),
   `--queued-bar` for "not split", `--accent-light` dashed and `--state-merged` for held and merged.
+- The Spending tab holds, between "Spend per batch" and the ranking, "Orchestration share of the
+  spend": one `--accent` line, one point per batch, from the share each closed record holds (the
+  Foreman plus the CR Drivers, never computed again from the split; the Chief of Staff's is not in
+  it, but a direct batch has no Foreman and counts the steering done inside the batch instead). The headline is the share over the whole range and the sub-line "Foreman + CR Drivers" then
+  the coverage. A figure over several records (the headline, a point of "All projects") is the mean
+  of their percentages weighted by cost, to the whole percent, half up. A floor reads "at least
+  N %", in the headline and in a point's reading (the chart's optional `floors`); the axis keeps
+  plain percentages.
 - Never a series by colour alone: its word in the legend, a dash for a line, the stack's order, and
   every value in the readout. A value is read on hover, on focus and on a tap; the read slot's band
   is drawn behind the series (the drawing is stacked above the columns), so it never hides a line,
@@ -1239,6 +1247,9 @@ Drivers" in a direct batch) and the mark of a trend that rests on a floor are in
 points since the previous closed batch: `.trend.up` (a rise) in `--bad-ink`, `.trend.down` (a fall)
 in `--ok-ink`, no change in `--ink3`. With no previous batch, or a share not measured on either
 side, there is no trend line. Tokens only, no new one.
+
+The orchestration share also shows on the Dashboard, as a series over the closed batches
+("Dashboard").
 
 ## The board's Griller
 
