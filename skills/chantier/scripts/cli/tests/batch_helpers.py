@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 from conftest import Chantier, sh
 
+from chantier.board import key as board_key
+from chantier.board import start_lines
 from chantier.core import clock
 from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.repo import Repo
@@ -155,3 +157,19 @@ def name_server(git_dir: Path, pid: int = 0, version: str = "9.9.9") -> None:
         "started": clock.now(),
     }
     state.modify(git_dir, lambda data: data.__setitem__(state.BOARD, entry))
+
+
+def recorded_board(port: int = 4321) -> str:
+    """A live Chantier Board on the record (this process's PID) with its keys; the read key."""
+    home = Repo.find()
+    board_key.load_or_create(home)
+    state.write_board(home.git_dir, "127.0.0.1", port, "1", "x")
+    return board_key.public_key(home)
+
+
+def progress_links(out: list[str]) -> list[str]:
+    """The addresses an output declares, each on its own line right under the instruction."""
+    links = [out[i + 1] for i, x in enumerate(out) if x == start_lines.DECLARE]
+    assert all(x.startswith("progress link: ") and x.endswith("#t3progress") for x in links), out
+    assert len(links) == sum("#t3progress" in x for x in out), out
+    return [x.removeprefix("progress link: ") for x in links]

@@ -43,6 +43,12 @@ answers HTTP 403 (over a WebSocket, a `result` or `error` frame) with `refused: 
 acts on nothing: use the private link`, and runs nothing. `board.get` and the `board` topic give the
 read key a link holding the read key. `--new-key` replaces both keys.
 
+A T3 Code session declares its batch's progress to its thread with one line holding only
+`http://<address>:<port>/?k=<read key>&p=<project id>#t3progress`: `p` is the project's id,
+URL-encoded, `#t3progress` comes last, and the last such line of a thread wins. A client reads the
+address, port, key and project from it; a `GET` of it, without the fragment, answers `303` to
+`./?p=<project id>` with the read key's cookie.
+
 No key, a wrong one, or a cookie from another origin: HTTP 401, and on a WebSocket the error
 `key` and the close code 4401. A body is `application/json` (415 otherwise). A page load (`GET` or
 `HEAD`, outside `/api/`, with `Accept: text/html`) gets the HTML refusal page instead of the 401

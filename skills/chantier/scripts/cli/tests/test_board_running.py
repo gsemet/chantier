@@ -8,9 +8,10 @@ import os
 import socket
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from batch_helpers import prepared
+from batch_helpers import prepared, progress_links
 from conftest import Chantier
 
 from chantier import __version__, procs
@@ -234,3 +235,48 @@ def test_board_seat_adds_the_foreign_build_line_only_for_the_sessions_own_projec
         if chosen
         else []
     )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "starts",
+        "new-key",
+        "another-port",
+        "running",
+        "new-key-running",
+        "seat",
+        "no-project",
+    ],
+)
+def test_on_t3code_every_way_of_board_declares_the_progress_link_of_a_chosen_project(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    served = open_projects().served.as_posix()
+    up = case in ("running", "new-key-running", "seat", "no-project")
+    plan = _plans(served)["same"] if up else (False, None, None)
+    _, bound = _prepare_board(repo, chantier, monkeypatch, plan)
+    monkeypatch.setattr(command, "register_seat", lambda *_a: True)
+    if case == "no-project":  # a surface opened with no `--project`
+        found = open_projects()
+        found.chosen = False
+        monkeypatch.setattr(command, "open_projects", lambda: found)
+    args = {
+        "new-key": ("--new-key", "--port", "0"),
+        "new-key-running": ("--new-key",),
+        "seat": ("--seat", "s-1"),
+    }.get(case, () if up else ("--port", "0"))
+    if case == "another-port":
+        assert chantier("board", "--port", "0")[0] == 0
+    code, out, err = chantier("board", *args)
+    assert code == 0, err
+    if case == "no-project":
+        assert out[0].startswith("board already running") and progress_links(out) == []
+        return
+    (link,) = progress_links(out)
+    home = open_projects().home
+    read = board_key.public_key(home)
+    assert parse_qs(urlsplit(link).query) == {"k": [read], "p": [repo.name]}
+    assert read != state.read(home.git_dir)["key"]
+    assert urlsplit(link).port == (LINK_PORT if up else bound[-1])

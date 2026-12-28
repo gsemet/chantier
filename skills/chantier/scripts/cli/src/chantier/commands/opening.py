@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from chantier.board.start_lines import recorded_progress_lines
 from chantier.commands.closing import record_born_paused
 from chantier.commands.crs import grant_line
 from chantier.commands.declared_surface import refuse_declared_surface
@@ -339,8 +340,9 @@ def open_batch(args: argparse.Namespace) -> list[str]:
             if not b.record.crs:
                 record_born_paused(b)
     warned = context_warnings(limits, host, team)  # never blocking: after the `next:` line
+    link = recorded_progress_lines(repo)  # before the CR list, which the ten-line cut takes
     if not args.items:
-        return _empty_lines(repo, b, args, (host, data, brief, where)) + warned
+        return _empty_lines(repo, b, args, (host, data, brief, where)) + link + warned
     lines = [
         f"opened {b.id} on {host}: {len(args.items)} CRs, {args.slots} slots{where}, "
         f"{data.mode}, steering {data.steering}{delivery_words(data)}"
@@ -350,7 +352,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
         f"next: complete the brief {shown(repo, brief)}, then "
         + ("steer it yourself" if args.direct else START_FOREMAN)
     )
-    lines += warned
+    lines += link + warned
     for c, src in zip(b.record.crs, selected, strict=False):
         lines.append(f"{c.id} {c.title[:40]}: {_short(src)} -> {_short(c.path or '')}")
         lines += [told[c.id]] if c.id in told else []

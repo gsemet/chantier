@@ -1,6 +1,7 @@
 """The `watch: not running` line by the seat, finding 8 (the seat named before the watcher) followed
 to the end, and finding 7: `foreman transcript` records the session's own id whole, so the
-Foreman's session gets the Foreman's line and watcher (CR-566)."""
+Foreman's session gets the Foreman's line and watcher (CR-566). With them, the progress link a
+T3 Code session declares: the outputs that hold it."""
 
 from __future__ import annotations
 
@@ -9,14 +10,29 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import FROM_AGENTS_MD, events, host, open_batch, prepared, record, write_seat
+from batch_helpers import (
+    DEAD,
+    FROM_AGENTS_MD,
+    events,
+    host,
+    open_batch,
+    prepared,
+    progress_links,
+    record,
+    recorded_board,
+    write_seat,
+)
 from conftest import Chantier
+from test_board_running import _prepare_board
+from test_watcher_autostart import _paused
 from watch_fakes import FakeBoard, served, serving
 
-from chantier.core.errors import EXIT_CONFLICT
+from chantier import cli
+from chantier.board import start_lines
+from chantier.core.errors import EXIT_CONFLICT, EXIT_USAGE
 from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
-from chantier.forge import autostart, feed, journal
+from chantier.forge import autostart, feed, journal, state
 from chantier.forge.watch import END, SEAT, Watch
 from chantier.plugin_files import cli_command
 
@@ -219,3 +235,132 @@ def test_a_record_that_holds_the_bare_id_is_left_as_it_is(
     code, out, err = chantier("foreman", "transcript", UUID, "--epoch", 1)
     assert code == 0 and out[0] == f"transcript {UUID}", err
     assert record(repo)["foreman_transcript"] == UUID
+
+
+DECLARING = [
+    "open",
+    "open-empty",
+    "seat-take",
+    "seat-take-paused",
+    "transcript",
+    "transcript-paused",
+]
+SILENT = [
+    "seat-take-no-batch",
+    "status",
+    "next",
+    "take",
+    "seat-get",
+    "seat-leave",
+    "foreman-set",
+]
+
+
+def _on_t3code(
+    repo: Path, chantier: Chantier, mp: pytest.MonkeyPatch, command: str
+) -> tuple[object, ...]:
+    """The state `command` runs in on T3 Code, and its arguments."""
+    host(mp, "t3code")
+    if command == "open":
+        return ("open", str(prepared(repo, chantier, "Alpha")), *FROM_AGENTS_MD)
+    if command == "open-empty":
+        return ("open", *FROM_AGENTS_MD)
+    if command == "seat-take-no-batch":
+        return ("seat", "take", "s-chief")
+    cr = open_batch(repo, chantier, mp, "Alpha", on="t3code")[0]
+    if command.endswith("-paused") or command == "take":
+        _paused(repo, chantier, mp)
+    if command in ("seat-get", "seat-leave"):
+        assert chantier("seat", "take", "s-chief")[0] == 0
+    what = command.removesuffix("-paused")
+    return {
+        "seat-take": ("seat", "take", "s-chief"),
+        "transcript": ("foreman", "transcript", "uuid-foreman", "--epoch", 1),
+        "status": ("status",),
+        "next": ("next",),
+        "take": ("take", cr, "--epoch", 1),
+        "seat-get": ("seat", "get"),
+        "seat-leave": ("seat", "leave", "s-chief"),
+        "foreman-set": ("foreman", "set", "s-next", "--epoch", 2),
+    }[what]
+
+
+@pytest.mark.parametrize("command", DECLARING + SILENT)
+def test_on_t3code_only_these_outputs_declare_the_progress_link(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    read = recorded_board()
+    argv = _on_t3code(repo, chantier, monkeypatch, command)
+    code, out, err = chantier(*argv)
+    assert code == 0, err
+    link = f"http://127.0.0.1:4321/?k={read}&p={repo.name}#t3progress"
+    assert progress_links(out) == ([link] if command in DECLARING else [])
+    if command == "open":
+        assert out[-1].startswith("watch: not running")
+
+
+@pytest.mark.parametrize("why", ["no-board", "dead-board", "no-read-key", "via-server"])
+def test_on_t3code_with_no_link_to_give_the_output_is_as_before_and_no_error(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, why: str
+) -> None:
+    recorded_board()
+    argv = _on_t3code(repo, chantier, monkeypatch, "seat-take")
+    assert chantier(*argv)[0] == 0  # the first take marks what it tells once
+    whole = chantier(*argv)[1]
+    (link,) = progress_links(whole)
+    git_dir = Repo.find().git_dir
+    if why == "no-board":
+        state.modify(git_dir, lambda data: data.pop("board"))
+    elif why == "dead-board":
+        state.modify(git_dir, lambda data: data["board"].update(pid=DEAD))
+    elif why == "no-read-key":
+        state.modify(git_dir, lambda data: data.pop("read_key"))
+    else:  # run for a client: it prints no watcher line either
+        monkeypatch.setenv("CHANTIER_VIA_SERVER", "1")
+        whole = [x for x in whole if not x.startswith("watch:")]
+    code, out, err = chantier(*argv)
+    assert code == 0, err
+    assert out == [x for x in whole if x not in (start_lines.DECLARE, f"progress link: {link}")]
+
+
+def test_the_ten_line_cut_of_an_open_keeps_both_lines_and_the_watcher_line(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded_board()
+    host(monkeypatch, "t3code")
+    folders = [str(prepared(repo, chantier, f"CR number {n}")) for n in range(6)]
+    code, out, err = chantier("open", *folders, *FROM_AGENTS_MD)
+    assert code == 0, err
+    assert len(out) == cli.MAX_LINES and any("more lines" in x for x in out)
+    assert len(progress_links(out)) == 1 and out[-1].startswith("watch: not running")
+
+
+HOSTS: dict[str, tuple[dict[str, str], bool]] = {  # its environment, and whether it declares
+    "t3code": ({"T3CODE_THREAD_ID": "mcp:thread"}, True),
+    "named-t3code": ({"CHANTIER_HOST": "t3code"}, True),
+    "claude": ({"CLAUDE_CODE_ENTRYPOINT": "cli"}, False),
+    "copilot": ({"COPILOT_CLI": "1"}, False),
+    "bare-terminal": ({}, False),
+}
+
+
+@pytest.mark.parametrize("command", ["open", "board"])
+@pytest.mark.parametrize("name", HOSTS)
+def test_the_host_matrix_of_the_progress_link(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, name: str, command: str
+) -> None:
+    env, declares = HOSTS[name]
+    if command == "board":
+        _prepare_board(repo, chantier, monkeypatch, (False, None, None))
+        argv: tuple[str, ...] = ("board", "--port", "0")
+    else:
+        recorded_board()
+        argv = ("open", *FROM_AGENTS_MD)
+    for var, value in env.items():
+        monkeypatch.setenv(var, value)
+    code, out, err = chantier(*argv)
+    if command == "open" and not env:  # an `open` needs a host, with or without a link
+        assert (code, out) == (EXIT_USAGE, []) and "cannot tell the host" in err
+        return
+    assert code == 0, err
+    assert len(progress_links(out)) == declares

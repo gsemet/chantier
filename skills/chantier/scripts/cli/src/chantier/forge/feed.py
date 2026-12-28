@@ -18,6 +18,9 @@ from typing import Any, Protocol
 from chantier import __version__
 from chantier.board import address, restart
 from chantier.board.command import BEYOND, NO_NETWORK, files_line
+from chantier.board.key import public_key
+from chantier.board.projects import project_name
+from chantier.board.start_lines import progress_lines
 from chantier.clients.tui.link import Idle, Item, Link, Linked, Refusal
 from chantier.core.repo import Repo
 from chantier.forge import state
@@ -195,10 +198,11 @@ class Board:
         time.sleep(seconds)
 
 
-def passed_on(repo: Repo, entry: dict[str, Any]) -> list[str]:
+def passed_on(repo: Repo, entry: dict[str, Any], started: bool = False) -> list[str]:
     """The lines of the board's start that the Chief of Staff passes on, which a board started
     detached cannot print itself: its exposure beyond this machine, or the local network it did
-    not find, then its file watch's mode."""
+    not find, then its file watch's mode and, when this run `started` the board, the progress
+    link."""
     host = str(entry.get("host"))
     lines: list[str] = []
     if not address.is_loopback(host):
@@ -207,4 +211,7 @@ def passed_on(repo: Repo, entry: dict[str, Any]) -> list[str]:
         lines.append(NO_NETWORK)
     if found := files_line(entry.get("files")):
         lines.append(found)
+    if started:
+        port, read_key = int(entry["port"]), public_key(repo)
+        lines += progress_lines(host, port, read_key, project_name(repo))
     return lines

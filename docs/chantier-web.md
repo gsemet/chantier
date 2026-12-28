@@ -249,7 +249,14 @@ files, and declare the next batch ready (`next-batch.json`, the time and the CRs
   link, the `read-only:` line of the start lines: it shows the board and acts on nothing (no write,
   no Grill, no configuration save, no command run through `cli.run`), so it can be shared; the page
   shows a read-only mark and hides what it cannot do. See [the Board's key](server-api.md#the-key). `chantier board --new-key` replaces the key
-  while the board runs: the old link, the cookies and the open pages stop working at once. The key lives in the repository's git folder
+  while the board runs: the old link, the cookies and the open pages stop working at once. On T3
+  Code, the session also gets a `progress link:` line, the read-only link of its project marked
+  `#t3progress`, under a sentence that asks it to write that address alone on a line of its thread,
+  where a T3 Code interface that shows the batch's progress finds it. It comes when a batch opens,
+  when the Chief of Staff's seat or the steering is taken with a batch running or paused, and when
+  the board starts, restarts, or has a new port or key (`board`, `web`, and a `watch` that starts
+  it). It holds the read key, so it stays in the thread; `chantier board --new-key` revokes it, and
+  the next such command prints the new one. The key lives in the repository's git folder
   (`chantier/board.json`), so it survives restarts and is never pushed. While the board runs,
   the same file holds its record next to the key (`board`: PID, address, port, version): one
   board serves a planning surface, on whatever port, so a second session finds it and gets its
