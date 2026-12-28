@@ -55,6 +55,14 @@ def side(grill: float | None = None, steering: float | None = None) -> dict[str,
     }
 
 
+def shares(orchestration: Any, floor: bool = False, chief: int = 20) -> dict[str, Any]:
+    """A receipt's `shares`, as `close` records them."""
+    return {
+        "orchestration": {"pct": orchestration, "floor": floor, "cause": "c" if floor else None},
+        "chief": {"pct": chief, "floor": False, "cause": None},
+    }
+
+
 def rec(  # noqa: PLR0913, PLR0917 - one record is one keyword list
     n: int,
     crs: Any = (),
@@ -62,12 +70,14 @@ def rec(  # noqa: PLR0913, PLR0917 - one record is one keyword list
     split: Any = None,
     models: Any = None,
     outside: Any = None,
+    shares: Any = None,
     opened: Any = OPENED,
     closed: Any = CLOSED,
     state: str = "closed",
     **more: Any,
 ) -> dict[str, Any]:
-    """A record; `split`, `models` and `outside` (each `None` for none) make its `cost_receipt`."""
+    """A record; `split`, `models`, `outside` and `shares` (each `None` for none) make its
+    `cost_receipt`."""
     out: dict[str, Any] = {
         "schema": 1,
         "batch": f"batch-{n:02d}",
@@ -82,7 +92,12 @@ def rec(  # noqa: PLR0913, PLR0917 - one record is one keyword list
     }
     receipt = {
         k: v
-        for k, v in (("split", split), ("models", models), ("outside", outside))
+        for k, v in (
+            ("split", split),
+            ("models", models),
+            ("outside", outside),
+            ("shares", shares),
+        )
         if v is not None
     }
     if receipt:

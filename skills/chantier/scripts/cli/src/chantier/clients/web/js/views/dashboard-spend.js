@@ -1,5 +1,6 @@
 // The Dashboard's Spending tab: the cost per merged CR, the spend per batch (by model or by role,
-// the Costs card's switch), the outside-the-batches line and the ranking of the most expensive CRs.
+// the Costs card's switch), the outside-the-batches line, the orchestration share of the spend and
+// the ranking of the most expensive CRs.
 //   spending(a, by, all) returns the tab's markup; bindTop(root) opens a ranked CR's PR in a new tab.
 import { delegate, html, whole } from '../core/dom.js';
 import { safeUrl, title } from '../core/format.js';
@@ -94,6 +95,30 @@ function perCrTile(a) {
   });
 }
 
+// A share in the receipt's words: "30 %", or "at least 30 %" for a floor.
+const share = (n, floor) => t(floor ? 'costs.share_atleast' : 'costs.share_value', { n });
+
+function orchestrationTile(a) {
+  const o = a.spending.orchestration;
+  const name = t('dashboard.orchestration');
+  return tile(a, {
+    title: name,
+    value: o.pct == null ? '—' : share(o.pct, o.floor),
+    note: t('costs.share_tip_foreman'),
+    covered: o.covered,
+    chart: () =>
+      lineChart({
+        id: 'orchestration',
+        label: name,
+        points: a.points,
+        values: o.values,
+        floors: o.floors,
+        series: [{ key: 'v', word: t('dashboard.orchestration_series'), color: 'var(--accent)' }],
+        format: share,
+      }),
+  });
+}
+
 // A ranked CR: its number links to its PR in a new tab when it has one, and so does its row. On
 // All projects the row shows its project's mark and opens that project instead.
 function row(c, all) {
@@ -130,7 +155,7 @@ function topTable(a, all) {
 }
 
 export const spending = (a, by, all = false) =>
-  html`${perCrTile(a)}${spendTile(a, by)}${topTable(a, all)}`;
+  html`${perCrTile(a)}${spendTile(a, by)}${orchestrationTile(a)}${topTable(a, all)}`;
 
 // A click on a ranked row (not on its link) opens the same address in a new tab.
 export const bindTop = (root) =>

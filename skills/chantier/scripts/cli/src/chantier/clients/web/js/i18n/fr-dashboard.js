@@ -39,6 +39,8 @@ export default {
   'dashboard.per_cr': 'Coût par CR mergé',
   'dashboard.per_cr_sub': '{cost} pour {merged} CRs mergés',
   'dashboard.spend': 'Dépense par batch',
+  'dashboard.orchestration': "Part de l'orchestration dans la dépense",
+  'dashboard.orchestration_series': 'orchestration',
   'dashboard.other_models': 'autres modèles',
   'dashboard.unsplit': 'non réparti',
   'dashboard.outside': 'Hors des batches (grill, Chief of Staff) : {x}, hors du total',

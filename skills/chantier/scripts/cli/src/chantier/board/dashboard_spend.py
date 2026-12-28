@@ -1,9 +1,11 @@
 """The Dashboard's Spending figures (cost per merged CR, spend per batch by part and by model, the
-cost outside the batches, the most expensive CRs). Pure, over the records `dashboard_page`
-selects; a figure a record lacks is `None`, never a zero."""
+cost outside the batches, the orchestration share, the most expensive CRs). Pure, over the records
+`dashboard_page` selects; a figure a record lacks is `None`, never a zero."""
 
 from __future__ import annotations
 
+import math
+from fractions import Fraction
 from typing import Any
 
 from chantier.board.dashboard_records import (
@@ -15,6 +17,7 @@ from chantier.board.dashboard_records import (
     ordered,
     point_of,
     receipt_of,
+    shares_of,
     unpriced,
 )
 
@@ -148,6 +151,43 @@ def _per_cr(groups: Groups) -> dict[str, Any]:
     }
 
 
+def _orchestration_of(rec: dict[str, Any]) -> dict[str, Any] | None:
+    """The record's recorded orchestration share with the cost it is weighted by; `None` with no
+    measured `pct` or no `cost_usd` above zero."""
+    shares = shares_of(rec)
+    if shares is None or not num(rec.get("cost_usd")) or rec["cost_usd"] <= 0:
+        return None
+    share = shares["orchestration"]
+    if share["pct"] is None:
+        return None
+    return {"pct": share["pct"], "floor": share["floor"], "cost": rec["cost_usd"]}
+
+
+def _pooled(shares: list[dict[str, Any]]) -> int | None:
+    """The mean of the shares' `pct` weighted by cost, to the whole percent, half up (in exact
+    fractions, so that a half stays a half); a single share is its own `pct`."""
+    if not shares:
+        return None
+    weighted = sum(s["pct"] * Fraction(s["cost"]) for s in shares)
+    total = sum(Fraction(s["cost"]) for s in shares)
+    pct: int = math.floor(weighted / total + Fraction(1, 2))
+    return pct
+
+
+def _orchestration(groups: Groups) -> dict[str, Any]:
+    """The orchestration share at each point and over the range, from the shares the records hold:
+    never computed again from the split. A figure is a floor when a share it rests on is one."""
+    found = [[s for r in g if (s := _orchestration_of(r)) is not None] for g in groups]
+    got = [s for f in found for s in f]
+    return {
+        "values": [_pooled(f) for f in found],
+        "floors": [any(s["floor"] for s in f) for f in found],
+        "covered": sum(bool(f) for f in found),
+        "pct": _pooled(got),
+        "floor": any(s["floor"] for s in got),
+    }
+
+
 def _outside_of(rec: dict[str, Any]) -> list[dict[str, Any]] | None:
     """The grill's and the steering's parts outside the batch (`receipt.js:outsideOf`):
     `None` when the record holds none, or a part without a number `usd`."""
@@ -216,5 +256,6 @@ def spending(groups: Groups, closed: list[dict[str, Any]]) -> dict[str, Any]:
         "per_cr": _per_cr(groups),
         "spend": _spend(groups, rank(closed)),
         "outside": _outside(groups),
+        "orchestration": _orchestration(groups),
         "top": _top(groups),
     }

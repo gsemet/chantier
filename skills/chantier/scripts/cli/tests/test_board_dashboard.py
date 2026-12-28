@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from dashboard_world import CLOSED, OPENED, batch29, cr, model, old, part, rec, side
+from dashboard_world import CLOSED, OPENED, batch29, cr, model, old, part, rec, shares, side
 from test_board_prs import Board
 from test_server_api import BAD, NOT_FOUND, board, call  # noqa: F401 - the fixture
 
@@ -340,6 +340,51 @@ def test_the_outside_line_sums_what_every_record_holds_and_is_not_in_the_total()
         "usd": 1.0,
         "covered": 1,
         "unpriced": True,
+    }
+
+
+def _share(history: list[dict[str, Any]]) -> dict[str, Any]:
+    got: dict[str, Any] = answer(history, "all")["spending"]["orchestration"]
+    return got
+
+
+def test_the_orchestration_share_is_each_record_s_own_and_weighted_by_cost_over_the_range() -> None:
+    history = [  # newest first, as the state holds them
+        rec(3, cost=30.0, shares=shares(10)),
+        rec(2, cost=100.0, shares=shares(33)),
+        rec(1, cost=10.0, shares=shares(30, floor=True)),
+    ]
+    wanted = {"values": [30, 33, 10], "floors": [True, False, False], "covered": 3, "pct": 28,
+              "floor": True}  # fmt: skip
+    assert _share(history) == wanted  # 3900 over 140; the plain mean of the three would be 24
+    for r in history:  # only the chief share changes: nothing of the answer moves
+        r["cost_receipt"]["shares"]["chief"] = {"pct": 55, "floor": True, "cause": "c"}
+    assert _share(history) == wanted
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"cost": 5.0},
+        {"cost": 5.0, "shares": shares(None, floor=True)},
+        {"cost": 5.0, "shares": shares("30", floor=True)},
+        {"cost": 5.0, "shares": {"orchestration": shares(30)["orchestration"]}},
+        {"shares": shares(30, floor=True)},
+        {"cost": 0.0, "shares": shares(30)},
+    ],
+    ids=["no shares", "pct null", "wrong type", "no chief", "no cost", "cost zero"],
+)
+def test_a_record_without_a_usable_share_has_no_value_and_a_recorded_zero_stays(
+    bad: dict[str, Any],
+) -> None:
+    none = {"floors": [False], "covered": 0, "pct": None, "floor": False}
+    assert _share([rec(1, **bad)]) == {"values": [None], **none}
+    assert _share([rec(1, **bad), rec(2, cost=5.0, shares=shares(0))]) == {
+        "values": [None, 0],
+        "floors": [False, False],
+        "covered": 1,
+        "pct": 0,
+        "floor": False,
     }
 
 
