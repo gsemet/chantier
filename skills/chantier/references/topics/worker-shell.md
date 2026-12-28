@@ -18,19 +18,19 @@ A worker's rare shell cases; the rules of every call are in your card.
 1. Start it once, in a host background shell, with that shell's time limit above what the command may take, 2 hours at most.
 2. Its output goes to a file of its own, new for each run (no earlier run's name), in your CR folder's `work/gates/`. Name it `.txt`, never `.log`: a `.log` there is read as a gate's log.
 3. The same shell then writes the command's exit code as the last line, `wait-end exit=<code>`. `<command>` is one command, with no pipe, `&&` or `;`, so the code is its own.
-4. Wait in foreground calls of 4 minutes at most each, one wait per call, the call's time limit set above the wait. A call returns once the end line is there: no shorter waits. The total wait has no limit.
+4. Wait in foreground calls of 4 minutes at most each, one wait call per response, never two (they run back to back, and the cache expires), the call's time limit set above the wait. A call returns once the end line is there: no shorter waits. The total wait has no limit.
 5. No end line: still running. Wait again; never start it again. A foreground command that the host moved to the background at its time limit is still running too: no second copy.
 6. A command that hangs: wait until the background shell's time limit. A shell that has ended, or passed its limit, with no end line gives no result: say so, never a pass.
-7. Never end your turn while it runs, whatever your `end-turn-background` host row says: in a trial on Claude Code, the subagent's final reply killed the task and no notice followed.
+7. Never end your turn while it runs, whatever `$CHANTIER host end-turn-background` says: in a trial on Claude Code, the subagent's final reply killed the task and no notice followed.
 
-`<file>` is the output file's full path. The start (background), then the wait (foreground), in Git Bash:
+`<file>` is the output file's full path. Start and wait in the same shell (`powershell.exe -NoProfile` writes UTF-16LE, which `grep` does not read). The start (background), then the wait (foreground), in Git Bash:
 
 ```sh
 L="<file>"; mkdir -p "${L%/*}"; <command> > "$L" 2>&1; printf '\nwait-end exit=%s\n' "$?" >> "$L"
 ```
 
 ```sh
-L="<file>"; for i in $(seq 23); do grep -q '^wait-end exit=' "$L" 2>/dev/null && break; sleep 10; done; tail -n 20 "$L"
+L="<file>"; end=$((SECONDS+210)); until grep -q '^wait-end exit=' "$L" 2>/dev/null || [ $SECONDS -ge $end ]; do sleep 10; done; tail -n 20 "$L"
 ```
 
 The same two in Windows PowerShell 5.1:
@@ -40,7 +40,7 @@ $L = "<file>"; New-Item -ItemType Directory -Force (Split-Path $L) | Out-Null; <
 ```
 
 ```powershell
-$L = "<file>"; foreach ($i in 1..23) { if (Select-String -Quiet -ErrorAction SilentlyContinue '^wait-end exit=' $L) { break }; Start-Sleep 10 }; Get-Content $L -Tail 20
+$L = "<file>"; $end = (Get-Date).AddSeconds(210); while (-not (Select-String -Quiet -ErrorAction SilentlyContinue '^wait-end exit=' $L) -and (Get-Date) -lt $end) { Start-Sleep 10 }; Get-Content $L -Tail 20
 ```
 
 Only the end line tells the result, not the host's notice on the shell. The card's `Gate:` line then holds the command itself, not the shell around it: `pass` on exit code 0 only (an empty code, PowerShell's for no program run, is no pass), else `fail:` and the first failing line, read from the file.
