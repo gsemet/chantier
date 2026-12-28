@@ -64,8 +64,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-693 raised REFERENCES_TOTAL by the ways of the T3 Code rows of the spec-writer and the critics,
 # and, stacked on CR-692, TOPICS_TOTAL by the lines of its own three topics.
 # CR-694 raised both by the creation steps and the migration in `init.md` and the surface topic.
-TOPICS_TOTAL = 396_700
-REFERENCES_TOTAL = 754_000
+# CR-699 raised both by the `worker-shell` topic's exception for a command over 4 minutes, the
+# references one by the five cards' `Shell:` lines and the Inspector's exception too.
+TOPICS_TOTAL = 399_600
+REFERENCES_TOTAL = 756_700
 
 
 def _run(

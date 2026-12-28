@@ -18,4 +18,4 @@ Never:
 
 Reply in at most ten lines, naming `conflicts.md`, not repeating it.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a command that may last more than 4 minutes, a wait or a background task, a file to overwrite, or a raw log to keep.
