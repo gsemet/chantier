@@ -212,14 +212,14 @@ class FolderStore:
             return
         yield from self._walk(rel_in(self.root, top), os.fspath(top))
 
-    def _walk(self, here: str, path: str) -> Iterator[tuple[str, list[str], list[str]]]:
-        dirs: list[str] = []
-        files: list[str] = []
-        links: set[str] = set()
+    def _entries(self, path: str) -> list[tuple[os.DirEntry[str], bool, bool]] | None:
+        """A folder's listed entries (not a link that leaves the folder), each with whether it is
+        a folder and whether it is a link; None for a folder that cannot be read."""
         try:
             found = os.scandir(path)
         except OSError:
-            return
+            return None
+        listed: list[tuple[os.DirEntry[str], bool, bool]] = []
         with found:
             for entry in found:
                 kept, link = self._kept(entry)
@@ -229,14 +229,58 @@ class FolderStore:
                     folder = entry.is_dir()
                 except OSError:
                     folder = False
-                (dirs if folder else files).append(entry.name)
-                if link:
-                    links.add(entry.name)
+                listed.append((entry, folder, link))
+        return listed
+
+    def _walk(self, here: str, path: str) -> Iterator[tuple[str, list[str], list[str]]]:
+        listed = self._entries(path)
+        if listed is None:
+            return
+        dirs = [entry.name for entry, folder, _ in listed if folder]
+        files = [entry.name for entry, folder, _ in listed if not folder]
+        links = {entry.name for entry, _, link in listed if link}
         yield here, dirs, files
         for name in dirs:
             if name not in links:
                 sub = name if here == "." else f"{here}/{name}"
                 yield from self._walk(sub, os.path.join(path, name))
+
+    def scan(
+        self, rel: str, *, folder_stats: bool = False
+    ) -> Iterator[tuple[str, list[str], dict[str, tuple[int, int] | None]]]:
+        """As `walk`, each listed name with its size and modification time: the folder's rel, its
+        folder names (edit in place to prune) and `{name: (size, mtime_ns)}` of all it lists. A
+        file's come from the folder's listing, with no check of its path: on Windows those of a
+        file a program still holds open may be old until it is closed. A link gives what it points
+        to; None for what cannot be read. A plain folder gives None, but with `folder_stats` what
+        a `stat` of it says (on Windows the listing's time of a folder does not move with what is
+        added in it)."""
+        top = self._r(rel, True)
+        if top is None:
+            return
+        yield from self._scan(rel_in(self.root, top), os.fspath(top), folder_stats)
+
+    def _scan(
+        self, here: str, path: str, folder_stats: bool
+    ) -> Iterator[tuple[str, list[str], dict[str, tuple[int, int] | None]]]:
+        listed = self._entries(path)
+        if listed is None:
+            return
+        dirs = [entry.name for entry, folder, _ in listed if folder]
+        links = {entry.name for entry, _, link in listed if link}
+        found: dict[str, tuple[int, int] | None] = {}
+        for entry, folder, link in listed:
+            found[entry.name] = None
+            if folder and not link and not folder_stats:
+                continue
+            with contextlib.suppress(OSError):
+                st = os.stat(entry.path) if folder or link else entry.stat()
+                found[entry.name] = st.st_size, st.st_mtime_ns
+        yield here, dirs, found
+        for name in dirs:
+            if name not in links:
+                sub = name if here == "." else f"{here}/{name}"
+                yield from self._scan(sub, os.path.join(path, name), folder_stats)
 
     def links(self, rel: str) -> list[str]:
         """Every link (a symlink, a junction) under the folder `rel`, at any depth, as sorted

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from chantier.board.fingerprint import is_scratch
 from chantier.core import waits
 from chantier.core.files import FRONTMATTER, is_lock, rel_in, subject
 from chantier.lifecycle.running_batch import MARK
@@ -66,10 +67,10 @@ def description(store: PlanStore, folder: Path) -> str:
 
 
 def count_files(store: PlanStore, folder: Path) -> int:
-    """The files under a folder, the locks left out."""
+    """The files under a folder, the locks and `work/scratch/` left out."""
     total = 0
-    for _, dirs, names in store.walk(rel_in(store.root, folder)):
-        dirs[:] = [d for d in dirs if not is_lock(d)]
+    for here, dirs, names in store.walk(rel_in(store.root, folder)):
+        dirs[:] = [d for d in dirs if not is_lock(d) and not is_scratch(f"{here}/{d}")]
         total += sum(1 for n in names if not is_lock(n))
     return total
 

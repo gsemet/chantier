@@ -1,12 +1,15 @@
-"""The socket of the Chantier Board: bound before anything is printed, a port held said."""
+"""The socket of the Chantier Board: bound before anything is printed, a port held said, and
+bound again after a failed accept."""
 
 from __future__ import annotations
 
+import asyncio
 import errno
 import ipaddress
 import socket
 import sys
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.playbook.board_check import MAX_PORT
@@ -16,6 +19,16 @@ NO_FREE_PORT = "no free port from {port} to {last} on {host}: pass --port <n> (0
 WSAEADDRINUSE = 10048  # Windows' "address in use"
 WSAEACCES = 10013  # Windows' "access denied": a port in a reserved range, or held exclusively
 PROBE_S = 0.2  # how long the held-anywhere check waits for a listener to accept
+ACCEPT_FAILED = "Accept failed on a socket"  # asyncio's report as it closes a listener (Windows)
+# asyncio's own task on the same accept, which nothing reads: a second report of the one failure
+ACCEPT_TASK = "IocpProactor.accept.<locals>.accept_coro"
+REOPEN_GAP_S = 1.0  # at least this long between two tries to listen again
+REOPEN_TRIES = 5  # a refusal other than a port held: tried this many times, then the board stops
+LISTENS_AGAIN = "board: an accept failed ({why}); the board still listens"
+GIVES_UP = (
+    "board: an accept failed ({why}) and port {port} cannot be listened on again ({reason}): "
+    "the board stops"
+)
 
 
 def _held(e: OSError) -> bool:
@@ -85,6 +98,84 @@ def _stop_or_walk(
             raise not_started(none_free) from e
         return
     raise not_started(held() if is_held and held is not None else e) from e
+
+
+class Relisten:
+    """What keeps a board listening. On Windows one accept that fails (`WinError 64`: the client
+    left before it was accepted) makes asyncio report it and close the listening socket for good,
+    the server still saying it serves. This loop exception handler then binds a new exclusive
+    socket at the same address and gives it to `serve`; the connections already open are not
+    touched. A port taken meanwhile ends the board (`stop`), with its reason on stderr."""
+
+    def __init__(
+        self,
+        serve: Callable[[socket.socket], Awaitable[None]],
+        stopping: Callable[[], bool],
+        stop: Callable[[], None],
+    ) -> None:
+        self.serve, self.stopping, self.stop = serve, stopping, stop
+        self._timer: asyncio.TimerHandle | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._last: float | None = None  # the loop's time of the last try
+        self._failed = 0  # tries in a row that could not listen
+
+    def handle(self, loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
+        """The loop's exception handler: a failed accept is answered here, the rest as ever."""
+        task = context.get("future")
+        coro = task.get_coro() if isinstance(task, asyncio.Task) else None
+        if getattr(coro, "__qualname__", "") == ACCEPT_TASK:
+            return  # the board's line says it: no "never retrieved" traceback beside it
+        listener = context.get("socket")
+        if context.get("message") != ACCEPT_FAILED or listener is None:
+            loop.default_exception_handler(context)
+            return
+        address = listener.getsockname()  # before asyncio closes it, once this returns
+        self._later(loop, address[0], address[1], context.get("exception"))
+
+    def _later(self, loop: asyncio.AbstractEventLoop, host: str, port: int, error: object) -> None:
+        """One try, at once, or `REOPEN_GAP_S` after the last one: no spin."""
+        if self._timer is not None or self.stopping():
+            return
+        wait = 0.0 if self._last is None else max(0.0, self._last + REOPEN_GAP_S - loop.time())
+
+        def go() -> None:
+            self._timer = None
+            if not self.stopping():
+                self._last = loop.time()
+                self._task = loop.create_task(self._listen(loop, host, port, error))
+
+        self._timer = loop.call_later(wait, go)
+
+    async def _listen(
+        self, loop: asyncio.AbstractEventLoop, host: str, port: int, error: object
+    ) -> None:
+        why = " ".join(str(error).split())
+        sock = None
+        try:
+            sock = _open(host, port)
+            await self.serve(sock)
+        except Exception as e:  # never left in the task: the board would stay deaf in silence
+            if sock is not None:
+                sock.close()
+            self._failed += 1
+            if (isinstance(e, OSError) and _held(e)) or self._failed >= REOPEN_TRIES:
+                reason = " ".join(str(e).split())
+                print(GIVES_UP.format(why=why, port=port, reason=reason), file=sys.stderr)
+                sys.stderr.flush()
+                self.stop()
+            else:
+                self._later(loop, host, port, error)
+            return
+        self._failed = 0
+        print(LISTENS_AGAIN.format(why=why), file=sys.stderr, flush=True)
+
+    async def close(self) -> None:
+        """The board stops: no try left to run, the one running ended."""
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+        if self._task is not None:
+            await self._task
 
 
 def bind(

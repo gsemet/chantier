@@ -29,6 +29,7 @@ ABSENT_READS: dict[str, tuple[Callable[[PlanStore, str], object], object]] = {
     "stat": (lambda s, rel: s.stat(rel), None),
     "glob": (lambda s, rel: s.glob(rel, "*"), []),
     "walk": (lambda s, rel: list(s.walk(rel)), []),
+    "scan": (lambda s, rel: list(s.scan(rel)), []),
 }
 MISSING_READS: dict[str, Callable[[PlanStore, str], object]] = {
     "listdir": lambda s, rel: s.listdir(rel),

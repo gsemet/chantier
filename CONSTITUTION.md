@@ -243,7 +243,7 @@ another live PID stops itself, cleanly, without writing that entry. It serves th
 planning folder's files (it alone reads the planning files for the live clients, told of changes by
 the system's file notifications (inotify, FSEvents, ReadDirectoryChangesW), or, on a system where
 none works, by a check every 5 s (the user's own decision of 2026-11-21, not a fallback), and
-publishes 1 s after the last change), and the web client's files (another folder's with `--ui
+publishes 1 s after the last change it follows), and the web client's files (another folder's with `--ui
 <folder>`, none with `--ui none`), one client among others, and it edits the backlog (the inbox,
 `2-backlog/P1`...`P4`, `3-ready`: files and folder moves) and each role's agent and its model and
 escalation lists, per host, and the limits (`specifying.parallel`, `batch.slots`,
