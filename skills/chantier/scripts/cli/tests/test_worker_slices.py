@@ -31,6 +31,11 @@ NAMED = "a command that may last more than 4 minutes"
         "On Copilot",
         "Never end your turn while it runs",
         "wait-end exit=",
+        "Name it `.txt`, never `.log`",
+        "one wait call per response, never two",
+        "Start and wait in the same shell",
+        "SECONDS+210",
+        "AddSeconds(210)",
     ],
 )
 def test_the_page_says_the_exception(phrase: str) -> None:

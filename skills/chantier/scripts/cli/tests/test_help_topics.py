@@ -66,8 +66,8 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-694 raised both by the creation steps and the migration in `init.md` and the surface topic.
 # CR-699 raised both by the `worker-shell` topic's exception for a command over 4 minutes, the
 # references one by the five cards' `Shell:` lines and the Inspector's exception too.
-TOPICS_TOTAL = 399_600
-REFERENCES_TOTAL = 756_700
+TOPICS_TOTAL = 399_800
+REFERENCES_TOTAL = 757_000
 
 
 def _run(
