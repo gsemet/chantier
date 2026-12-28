@@ -218,7 +218,7 @@ class Watch:
             line += f"; {foreign}"
         if self.note:
             line += f"; configuration: {self.note}"
-        return [line, *([] if self.waiting else passed_on(self.repo, self.entry))]
+        return [line, *([] if self.waiting else passed_on(self.repo, self.entry, pid is not None))]
 
     # what comes
 

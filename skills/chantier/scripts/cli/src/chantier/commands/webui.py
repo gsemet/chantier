@@ -9,9 +9,10 @@ from typing import Any
 
 from chantier.board import running
 from chantier.board.address import is_loopback, local_url, url
-from chantier.board.command import BEYOND, _running_lines, read_only_lines
+from chantier.board.command import BEYOND, _own_project, _running_lines, read_only_lines
 from chantier.board.key import public_key
 from chantier.board.projects import open_projects
+from chantier.board.start_lines import progress_lines
 from chantier.clients.remote import profile_for
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.forge.feed import Board
@@ -45,7 +46,12 @@ def webui(args: argparse.Namespace, board: Board | None = None) -> list[str]:
             raise ChantierError(f"web: {running.silent_text(found[0])}", EXIT_EXTERNAL)
         entry, key = found
         return _running_lines(
-            (entry["host"], entry["port"]), key, False, entry, read_key=public_key(repo)
+            (entry["host"], entry["port"]),
+            key,
+            False,
+            entry,
+            read_key=public_key(repo),
+            project=_own_project(projects),
         )
     cli = cli_command(repo)
     board.spawn([*shlex.split(cli), "board", "--stop-idle"], projects.surface or repo.root)
@@ -64,6 +70,7 @@ def webui(args: argparse.Namespace, board: Board | None = None) -> list[str]:
     if local := local_url(host, port, key):
         lines.append(f"on this machine: {local}")
     lines.extend(read_only_lines(host, port, public_key(repo)))
+    lines.extend(progress_lines(host, port, public_key(repo), _own_project(projects)))
     if not is_loopback(host):
         lines.append(BEYOND.format(host=host))
     lines.append(STOPS_IDLE)

@@ -7,16 +7,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 import pytest
 from api_client import settled
-from batch_helpers import changes, record, write_record
+from batch_helpers import changes, progress_links, record, write_record
 from conftest import PLUGIN_ROOT, Chantier
 from dashboard_world import cr, rec
 from test_board_history import entry
 from test_board_prs import Board, served
 
-from chantier.board import guard, links, reads, routes
+from chantier.board import command, guard, links, reads, routes, start_lines
 from chantier.board import key as keys
 from chantier.board.api import auth, ops, protocol, times, topics
 from chantier.board.api.push import PushLoop
@@ -286,3 +287,36 @@ def test_the_read_key_reads_the_all_projects_dashboard_as_a_projects_and_no_more
     top_all, top_own = got["all"]["spending"]["top"]["rows"], got["own"]["spending"]["top"]["rows"]
     assert set(top_all[0]) - set(top_own[0]) == {"project"} and top_all[0]["project"] == board.id
     assert "projects" not in got["own"]["points"][0]
+
+
+@pytest.mark.parametrize("listening", ["0.0.0.0", "127.0.0.1"])
+def test_the_progress_link_is_the_read_only_links_address_with_the_project(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], listening: str
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    monkeypatch.setattr(links, "default_route_address", lambda: LAN)
+    command._announce(listening, 8765, "private", "/served", [], "shared", "my project&co")
+    out = capsys.readouterr().out.splitlines()
+    (link,) = progress_links(out)
+    read_only = next(x for x in out if x.startswith("read-only: ")).split()[1]
+    assert link.startswith(f"{read_only}&p=") and "private" not in link
+    assert parse_qs(urlsplit(link).query) == {"k": ["shared"], "p": ["my project&co"]}
+    assert urlsplit(link).netloc == f"{LAN if listening == '0.0.0.0' else listening}:8765"
+
+
+def test_the_progress_link_keeps_the_project_through_the_exchange_until_a_new_key(
+    board: Board, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    read, project = _read_key(board), "a b&c"
+    declared = start_lines.progress_lines("127.0.0.1", 8765, read, project)
+    address = urlsplit(progress_links(declared)[0])  # a browser never sends the fragment
+    asked = Request("GET", address.path, dict(parse_qsl(address.query)), {"host": HOST})
+    reply = routes.handle(board.ctx, asked)
+    headers = reply.all_headers()
+    target = urlsplit(headers["Location"])
+    assert reply.status == SEE_OTHER and not target.fragment
+    assert parse_qsl(target.query) == [("p", project)]
+    assert headers["Set-Cookie"].startswith(f"{board.ctx.cookie}_read={read};")
+    keys.load_or_create(board.ctx.projects.home, new=True)
+    assert routes.handle(board.ctx, asked).status == NO_KEY

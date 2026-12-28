@@ -14,6 +14,7 @@ import os
 import re
 from pathlib import Path
 
+from chantier.board.start_lines import recorded_progress_lines
 from chantier.commands.arrival_line import arrival_lines
 from chantier.commands.plansync_line import plansync_lines
 from chantier.commands.session_title import chief_title
@@ -26,7 +27,7 @@ from chantier.core.remote_wire import VIA_SERVER
 from chantier.core.repo import Repo
 from chantier.core.seat import read_seat
 from chantier.forge import state
-from chantier.forge.autostart import holds_seat, no_seat_line, not_running_line
+from chantier.forge.autostart import holds_seat, no_seat_line, not_running_line, open_record
 from chantier.host_rows import load_rows
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock
@@ -122,6 +123,7 @@ def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[
         # each steering stint is priced from its claim to the next one, a returning session too
         b.record.append("foreman_claims", ClaimRecord(transcript=value, since=now()))
     out = [f"transcript {value}"]
+    watch: list[str] = []
     chief = b.record.chief_transcript
     if b.record.steering == "direct" and chief and value != chief:
         b.record.steering = "foreman"  # a Foreman took the batch over from the Chief of Staff
@@ -131,9 +133,14 @@ def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[
         b.log("steering", None, steering="direct", transcript=value)
         n = b.record.foreman_epoch
         out.append(f"steering direct: the Chief of Staff steers {b.id} as Foreman n°{n}")
-        out += not_running_line(repo)
+        watch = not_running_line(repo)
     b.log("foreman-transcript", None, transcript=value)
-    return out
+    return out + _batch_link(repo) + watch
+
+
+def _batch_link(repo: Repo) -> list[str]:
+    """The progress link lines of a taken seat or steering, with a batch running or paused."""
+    return recorded_progress_lines(repo) if open_record(repo) is not None else []
 
 
 def _own_watch_line(repo: Repo, transcript: str | None) -> list[str]:
@@ -255,6 +262,7 @@ def _take(repo: Repo, path: Path, args: argparse.Namespace) -> list[str]:
         f"seat {args.session}",
         *(_record_transcript(repo, transcript) if transcript else []),
         *([] if args.title else _title_lines(repo, host, args)),
+        *_batch_link(repo),
         *_own_watch_line(repo, transcript),
         *plansync_lines(repo),
     ]

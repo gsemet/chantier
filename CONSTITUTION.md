@@ -251,7 +251,11 @@ escalation lists, per host, and the limits (`specifying.parallel`, `batch.slots`
 surface (`projects/<name>/chantier.yaml`), only through the CLI's role-free commands and its own
 reading, checking and writing of that file, and the board's Griller's writes in one CR's folder; it
 never edits a batch and never messages an agent (the board's Griller, below, is not one); it never
-edits a batch itself, but for the fifth exception below, a client's command.
+edits a batch itself, but for the fifth exception below, a client's command. On T3 Code, `open`,
+`seat take` and `foreman transcript` with a batch running or paused, `board`, `web`, and a `watch`
+that starts the Board read its record, read-only, to build and print the read-only link with the
+project's id, for the session to write in its thread; its exposure is that of the `read-only:` line,
+and `board --new-key` revokes it (CR-702).
 
 ## The Chantier Board's exceptions
 

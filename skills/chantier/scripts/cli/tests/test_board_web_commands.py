@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from batch_helpers import progress_links
 from conftest import Chantier
 from test_board_running import _answer, _prepare_board
 
@@ -270,6 +271,24 @@ def test_webui_prints_the_link_and_starts_a_server_when_none_runs(
     else:
         assert code == EXIT_EXTERNAL and err.startswith("error: web: a chantier board")
         assert "then run board again" in err and not fake.spawned
+
+
+@pytest.mark.parametrize("case", ["running", "starts", "profile"])
+def test_on_t3code_web_declares_the_progress_link_unless_a_profile_serves_it(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    fake = FakeBoard(*WEBUI_STATES["starts" if case == "starts" else "running"])
+    monkeypatch.setattr(webui, "Board", lambda: fake)
+    if case == "profile":
+        far = types.SimpleNamespace(url="http://far/", key="k", access="read")
+        monkeypatch.setattr(webui, "profile_for", lambda _args: ("far", far))
+    home = open_projects().home
+    keys.load_or_create(home)
+    code, out, err = chantier("web")
+    assert code == 0, err
+    link = f"http://127.0.0.1:4321/?k={keys.public_key(home)}&p={repo.name}#t3progress"
+    assert progress_links(out) == ([] if case == "profile" else [link])
 
 
 @pytest.mark.parametrize(

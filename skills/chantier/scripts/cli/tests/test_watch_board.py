@@ -13,9 +13,11 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from batch_helpers import progress_links
 from watch_fakes import PID, FakeBoard, JournalFeed, entry, served, serving
 
 from chantier import __version__
+from chantier.board import key as keys
 from chantier.board import running
 from chantier.board.command import BEYOND, CHECKS, NO_NETWORK, WATCHES
 from chantier.board.seats import SEAT_CHECK_S
@@ -199,6 +201,23 @@ def test_the_boards_lines_follow_the_start_line(
     w = Watch(found, 0, __version__, board=FakeBoard(found, entry(host=host, files=files)))
     assert w.start()[1:] == passed
     w.close()
+
+
+@pytest.mark.parametrize("joins", [False, True], ids=["starts", "joins"])
+def test_on_t3code_the_watcher_declares_the_link_of_the_board_it_starts(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, joins: bool
+) -> None:
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    monkeypatch.setattr(autostart, "session_key", lambda: ME)
+    seat(repo, ME)
+    found = Repo.find()
+    keys.load_or_create(found)
+    board = served(found) if joins else FakeBoard(found, starts=serving)
+    w = Watch(found, 0, __version__, board=board)
+    lines = w.start()
+    w.close()
+    link = f"http://127.0.0.1:1/?k={keys.public_key(found)}&p={repo.name}#t3progress"
+    assert progress_links(lines) == ([] if joins else [link])
 
 
 def test_a_lost_link_is_opened_again_from_the_cursor_and_repeats_no_line(repo: Path) -> None:

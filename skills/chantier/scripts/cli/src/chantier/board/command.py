@@ -45,6 +45,7 @@ from chantier.board.start_lines import (
     STOPS_IDLE,
     WATCHES,
     files_line,
+    progress_lines,
     read_only_lines,
 )
 from chantier.board.start_lines import running_lines as _running_lines
@@ -275,14 +276,23 @@ def _writing(write: Callable[[], T]) -> T:
 
 
 def _announce(  # noqa: PLR0913, PLR0917 - the address, the link's keys, then what to print
-    host: str, bound: int, key: str, served: str, after: list[str], read_key: str = ""
+    host: str,
+    bound: int,
+    key: str,
+    served: str,
+    after: list[str],
+    read_key: str = "",
+    project: str = "",
 ) -> None:
     """The start lines: the private link, this machine's link, the read-only link(s), the
-    exposure, then `after` (the `NO_NETWORK` line, the file watch's)."""
+    progress link of `project` on T3 Code, the exposure, then `after` (the `NO_NETWORK` line,
+    the file watch's)."""
     print(f"board on {url(host, bound, key)} over {served}", flush=True)
     if local := local_url(host, bound, key):
         print(f"on this machine: {local}", flush=True)
     for line in read_only_lines(host, bound, read_key):
+        print(line, flush=True)
+    for line in progress_lines(host, bound, read_key, project):
         print(line, flush=True)
     if not is_loopback(host):
         print(BEYOND.format(host=host), flush=True)
@@ -308,6 +318,11 @@ def _migrated(projects: Projects, args: argparse.Namespace, host: str, port: int
         restart_with_key(projects, host, port)
 
 
+def _own_project(projects: Projects) -> str:
+    """The id of the session's project; none when no project was chosen on a surface."""
+    return projects.home_id if projects.chosen else ""
+
+
 def _joined(projects: Projects, args: argparse.Namespace, key: str, won: bool) -> list[str] | None:
     """The lines of the board that already serves this surface, this start's seat registered on
     it; None when none does. A start that did not win the claim waits for the winner's board."""
@@ -322,7 +337,8 @@ def _joined(projects: Projects, args: argparse.Namespace, key: str, won: bool) -
     if args.seat and not register_seat(*there, key, projects.home_id, args.seat):
         raise _not_started("the board already running there did not take the seat")
     ui_given, read = args.ui != SHIPPED_UI, public_key(projects.home)
-    lines = _running_lines(there, key, ui_given, run, args.forge_always, read)
+    mine = _own_project(projects)
+    lines = _running_lines(there, key, ui_given, run, args.forge_always, read, mine)
     if run and projects.chosen and (found := foreign_build_clause(projects.home, __version__, run)):
         lines.append(found)
     return lines
@@ -378,6 +394,7 @@ def _start(
         served + (TOOK_OVER.format(pid=old) if old else ""),
         [NO_NETWORK] * no_network + [files_line(files.mode) or WATCHES],
         public_key(projects.home),
+        _own_project(projects),
     )
     _run(ctx, sock, files, args)
     return []

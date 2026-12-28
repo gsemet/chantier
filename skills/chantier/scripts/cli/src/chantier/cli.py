@@ -65,6 +65,8 @@ FULL_OUTPUT = {
     "init",  # in a surface: each path, what differs and what is still missing
     "migrate",  # what moves, what is deleted and what is left to do
     "take",
+    "board",  # a running board's lines, and on T3 Code the progress link's two
+    "web",
     "round",
     "brief",  # the prompt, and below it the start block and a worker's step lines
     "issues",  # one line per issue, and the `gh` commands to run

@@ -11,8 +11,10 @@ import os
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from batch_helpers import progress_links
 from conftest import SKILL, Chantier, Surface
 from test_board_running import LINK_PORT, _prepare_board
 from test_server_api import board as server_board  # noqa: F401 - the fixture
@@ -21,6 +23,7 @@ from test_watch_board import SESSION, seat
 from watch_fakes import FakeBoard, serving
 
 from chantier import __version__, procs
+from chantier.board import key as board_key
 from chantier.board import restart, running
 from chantier.board.api import ops
 from chantier.board.projects import open_projects
@@ -144,11 +147,16 @@ def test_a_board_of_the_older_build_is_stopped_by_its_own_op_name_once(
 def test_serve_restart_waits_for_the_old_board_then_serves_here(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    bound, _ = _restart_world(repo, chantier, monkeypatch, "stops")
+    monkeypatch.setenv("CHANTIER_HOST", "t3code")
+    bound, asked = _restart_world(repo, chantier, monkeypatch, "stops")
     code, out, err = chantier("board", "--restart", "--port", "0")
-    assert code == 0 and err == "" and len(bound) == 1
+    assert code == 0 and err == "" and len(bound) == 1 and len(asked) == 1
     assert out == [f"board stopped: chantier 0.0.1 (PID 4242, {state.UNKNOWN})", *out[1:]]
     assert out[1].startswith("board on http://")  # the usual start lines, on this build
+    (link,) = progress_links(out)  # once, for the board that now serves
+    assert urlsplit(link).port == bound[0]
+    read = board_key.public_key(open_projects().home)
+    assert parse_qs(urlsplit(link).query) == {"k": [read], "p": [repo.name]}
 
 
 def test_serve_restart_with_no_board_says_so_and_serves(
