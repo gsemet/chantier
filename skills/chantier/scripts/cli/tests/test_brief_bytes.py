@@ -62,6 +62,8 @@ CR-683 raised the Foreman's by its bullet on described machines, and the Griller
 specification writer's by the lines on a CR's machine need.
 CR-692 lowered the CR Driver's by its card's shorter list of rare topics, and set the Chief of
 Staff's to its new measure.
+CR-699 raised the Coder's and the Conflict resolver's by their `Shell:` line's words on a command
+over 4 minutes.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -84,8 +86,8 @@ BRIEF_BYTES: dict[str, int] = {
     "stack-driver": 8_000,
     "qa-driver": 3_500,
     "pruning-driver": 11_300,
-    "coder": 4_400,
-    "conflict-resolver": 4_200,
+    "coder": 4_500,
+    "conflict-resolver": 4_300,
     "debugger": 4_000,
     "inspector": 5_700,
     "investigator": 4_200,

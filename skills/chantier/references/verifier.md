@@ -33,7 +33,7 @@ The look, on each image you capture or the PR carries: open it as an image and l
 Never:
 - commit, push, rebase or merge, create a worktree (but the detached base of the before and after), or run `git stash`;
 - write by another way a path the guard refused outside `writes:`;
-- claim a check you did not run, or keep an image showing the username or home folder;
+- claim a check you did not run;
 - aim a test, smoke run or probe of the board's write paths at the live planning folder, or the prompt's `$CHANTIER` at the scratch project (`help verifier-scratch`);
 - write scripts/kept files in temp/scratchpad (whatever the host says), or secrets or personal data in a CR folder.
 
@@ -50,4 +50,4 @@ Line one is exactly one of the two words; one `Failed:` line per failed claim, n
 
 Rare cases, `$CHANTIER help <topic>`: `verifier-scratch`, `verifier-delta-matrix`, `verifier-before-after`.
 
-Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a wait or a background task, a file to overwrite, or a raw log to keep.
+Shell: `$CHANTIER` whole, one command per call, no `X=1 cmd`, no `cd` into a CR folder (`git -C`, absolute paths); read `help worker-shell` before a command that may last more than 4 minutes, a wait or a background task, a file to overwrite, or a raw log to keep.

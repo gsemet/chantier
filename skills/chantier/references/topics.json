@@ -36,7 +36,7 @@
         "retro-critic",
         "study-reviewer"
       ],
-      "trigger": "a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English"
+      "trigger": "for a role that runs tests, a command that may last more than 4 minutes; a wait or a background task, a gate to stop; a file to overwrite, a raw log; a target to name; a text not in English"
     },
     "verifier-scratch": {
       "readings": [
