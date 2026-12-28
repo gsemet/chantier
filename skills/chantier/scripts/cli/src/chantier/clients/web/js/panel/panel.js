@@ -65,7 +65,9 @@ export function panelMarkup(shown) {
   const doc = grilling
     ? grillerPlace()
     : fileView(target, list, file, state.editing, frozen(state));
-  const count = list?.length ?? target.files ?? 0;
+  // as the card's figure: the scratch files are listed, never counted
+  const counted = list?.filter((f) => !f.rel.startsWith('work/scratch/'));
+  const count = counted?.length ?? target.files ?? 0;
   return html`${head(target, state.data?.batch, count, grillAction(state, target))}<div class="pbody"><nav class="tree" data-scroll="tree" aria-label="${t('panel.tree')}">${treeMarkup(list, file?.path, tree?.failed)}</nav><div class="doc" data-scroll="${open}" tabindex="0" role="region" aria-label="${t('panel.doc')}">${doc}</div></div>`;
 }
 

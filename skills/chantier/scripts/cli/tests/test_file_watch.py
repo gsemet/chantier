@@ -36,6 +36,7 @@ from chantier.core.repo import Repo
 WAIT_S = 10.0  # the real threads' bound
 PASSES = 10
 STEP_S = 0.5
+ADDED = 1  # the backend's kind of a change that appeared
 
 
 def _ctx() -> Context:
@@ -102,7 +103,7 @@ def test_a_project_settles_once_quiet_or_at_the_latest_with_one_walk(
     watch = FileWatchThread(ctx)
     path = _idea(ctx)
     for at in changes:
-        watch.feed([str(path)], at)
+        watch.feed([(ADDED, str(path))], at)
         assert watch.tick(at) == []
     assert watch.tick(early) == [] and walks == []
     assert watch.tick(settles) == [ctx.projects.home_id] and len(walks) == 1
@@ -122,7 +123,8 @@ def test_two_projects_settle_once_each_and_a_lock_or_an_uncounted_file_settles_n
     watch = FileWatchThread(ctx)
     root = ctx.projects.home.changes
     batch = root / "4-batch"
-    watch.feed([str(batch / ".lock"), str(batch / ".long-gate.x"), str(root / "notes.txt")], 0.0)
+    left = (batch / ".lock", batch / ".long-gate.x", root / "notes.txt")
+    watch.feed([(ADDED, str(p)) for p in left], 0.0)
     assert watch.tick(10.0) == [] and walks == []
 
 
@@ -142,7 +144,7 @@ def test_the_push_loop_walks_nothing_per_pass_and_one_settle_moves_the_topics(
         loop.poll(100.0 + 10.0 * i)
     assert walks == [] and len(seen) == sent
     watch = FileWatchThread(ctx)
-    watch.feed([str(_idea(ctx))], 300.0)
+    watch.feed([(ADDED, str(_idea(ctx)))], 300.0)
     watch.tick(300.0 + QUIET_S)
     assert len(walks) == 1 and loop.woken.is_set()
     loop.poll(400.0)
@@ -233,7 +235,7 @@ def test_a_cr_the_writers_pull_brought_settles_the_project_and_the_project_topic
     other_commit(r, "arrives", (None, "1-inbox/arrived-cr"))
     r.tick()
     assert [x["folder"] for x in arrived(r)] == ["1-inbox/arrived-cr"]
-    written = [str(r.root / CH / "1-inbox" / "arrived-cr" / "01-intent.md")]
+    written = [(ADDED, str(r.root / CH / "1-inbox" / "arrived-cr" / "01-intent.md"))]
     watch = FileWatchThread(ctx)
     watch.feed(written, 500.0)
     assert watch.tick(500.0 + QUIET_S) == [project.id]

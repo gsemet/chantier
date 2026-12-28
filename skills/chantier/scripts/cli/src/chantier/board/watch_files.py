@@ -27,6 +27,7 @@ from chantier.core.errors import ChantierError
 NOTIFY, CHECK = "notify", "check"  # the mode, as `board.json`'s `board` entry says it
 QUIET_S = 1.0  # a project settles once its files are quiet this long
 MOST_S = 5.0  # and at the latest this long after the first change of a stream
+MODIFIED = 2  # the backend's kind of change for what was there: 1 is added, 3 deleted
 DEBOUNCE_MS, STEP_MS = 200, 50  # the notification backend's grouping of changes
 TIMEOUT_MS = 250  # the backend returns this often with no change, so a quiet project settles
 POLL_DELAY_MS = 300  # the backend's poll delay, used only if it polls (never forced here)
@@ -136,23 +137,24 @@ class FileWatchThread:
             if got == "stop":
                 return
             if isinstance(got, set):
-                self.feed((path for _change, path in got), time.monotonic())
+                self.feed(got, time.monotonic())
             self.tick(time.monotonic())
 
-    def feed(self, paths: Iterable[str], now: float) -> None:
-        """Changed paths: each one the fingerprint covers opens or extends its project's window;
-        a path of a surface's `projects/` outside any planning folder may add or remove a
-        project. Locks and other files count for nothing."""
+    def feed(self, changes: Iterable[tuple[int, str]], now: float) -> None:
+        """Changes as the backend gives them, (kind, path): each one the fingerprint covers opens
+        or extends its project's window; a path of a surface's `projects/` outside any planning
+        folder may add or remove a project. Locks, scratch files, a growing gate log and other
+        files count for nothing."""
         projects = self.ctx.projects
         homes = [(_key(p.repo.changes.resolve()), p.id) for p in projects.all()]
         surface = projects.surface
         base = _key((surface / "projects").resolve()) if surface is not None else None
         listed = False
-        for path in paths:
+        for kind, path in changes:
             key = _key(path)
             hit = _home_of(key, homes)
             if hit is not None:
-                if counts_for(hit[1]):
+                if counts_for(hit[1], modified=kind == MODIFIED):
                     self.settler.change(hit[0], now)
             elif base is not None and key.startswith(base + os.sep):
                 listed = listed or key[len(base) + 1 :].count(os.sep) <= 1

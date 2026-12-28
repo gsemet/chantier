@@ -275,9 +275,14 @@ files, and declare the next batch ready (`next-batch.json`, the time and the CRs
   change by the system's file notifications (inotify, FSEvents, ReadDirectoryChangesW); where none
   works, it checks every 5 s. Its last start line names which: `board: watches the planning
   files`, or `board: no file notifications here; checks every 5 s`. A change shows about 1 s after
-  the last write (up to 5 s in the check mode, or while writes never pause). Known limit: on a
-  network share or a WSL `/mnt` folder (`/mnt/c`), the system may accept the watch and send no
-  notification; the board then does not update there (keep the planning folder on a local disk).
+  the last write (up to 5 s in the check mode, or while writes never pause); on Windows, a file a
+  program keeps open may show only once it is closed. Two things in a CR's folder are not followed,
+  so a running CR's throwaway output costs the board nothing: what is under `work/scratch/`, which
+  the CR's "N files" also leaves out (the file panel still lists those files, as they were when it
+  read the folder), and the text a log under `work/gates/` gains (a log that appears or goes
+  shows). Known limit: on a network share or a WSL `/mnt` folder (`/mnt/c`), the system may accept
+  the watch and send no notification; the board then does not update there (keep the planning
+  folder on a local disk).
 - **The API.** The page talks to the server through the Board's published API, [protocol 1](server-api.md): a WebSocket (`/api/v1/ws`), or HTTP with a long-poll when the socket does not open, behind a proxy for instance (`?transport=http` in the address asks for it). The old `/api/...` routes are gone; `GET /api/board` stays, with fewer fields, as the probe a client finds a board with.
 - **A client of your own.** A script, or a page served by another site, uses the same API with the key in a header (`X-Chantier-Board-Key`), which passes from any origin; the cookie counts only for the board's own page. See [the Board's API](server-api.md).
 - **The planning sync.** On a planning surface the board also runs the surface's planning sync, one per surface

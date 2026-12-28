@@ -9,6 +9,7 @@ from typing import Any
 
 from chantier.board.api import times, ws
 from chantier.board.api.auth import PREFIX, cors
+from chantier.board.binding import Relisten
 from chantier.board.context import Context, Request
 from chantier.board.reply import text
 from chantier.board.routes import handle
@@ -78,7 +79,24 @@ def make_server(ctx: Context) -> Any:
     import uvicorn
 
     class Server(uvicorn.Server):
+        relisten: Relisten | None = None
+
+        async def startup(self, sockets: list[Any] | None = None) -> None:
+            serve = super().startup
+
+            async def again(sock: Any) -> None:
+                await serve([sock])  # it replaces `servers`: `shutdown` closes the new listener
+
+            def stop() -> None:
+                self.should_exit = True
+
+            self.relisten = Relisten(again, lambda: self.should_exit, stop)
+            asyncio.get_running_loop().set_exception_handler(self.relisten.handle)
+            await serve(sockets)
+
         async def shutdown(self, sockets: list[Any] | None = None) -> None:
+            if self.relisten is not None:  # no listener is opened again from here on
+                await self.relisten.close()
             if ctx.griller is not None:  # a running turn ends first, `stopped`
                 await asyncio.to_thread(ctx.griller.stop_all, "the board stopped")
             closes = asyncio.gather(*(conn.close(GOING_AWAY) for conn in list(ctx.sockets)))
