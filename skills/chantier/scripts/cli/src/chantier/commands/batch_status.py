@@ -118,7 +118,7 @@ def refresh_spend(
     figure and its time, each CR's share, a `cost` event, a paused batch's summary). `data` is a
     copy read outside any session, so the lock is not held while the transcripts are parsed.
     Raises the ChantierError of an unreadable spend. Returns the spend and what is not priced."""
-    rows = cost_rows(repo, data, data.host, foreman_uuid(data))
+    rows = cost_rows(repo, data, foreman_uuid(data))
     with RenderedBatch(repo, batch, actor=actor) as b:
         total = record_costs(repo, b, rows)
         if b.record.status == "paused":  # the header and the Cost section read one figure

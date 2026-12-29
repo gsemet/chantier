@@ -43,7 +43,7 @@ def record_pause(repo: Repo, b: RenderedBatch, trigger: str) -> list[str]:
     event naming its trigger. Returns the cost summary."""
     paused = now()
     try:
-        rows = cost_rows(repo, b.record, b.record.host, foreman_uuid(b.record))
+        rows = cost_rows(repo, b.record, foreman_uuid(b.record))
         record_costs(repo, b, rows)
         summary = [
             *cost_summary(

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 
+from chantier.commands.host_move import starting_host
 from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.repo import Repo
@@ -15,7 +16,8 @@ from chantier.plugin_files import detect_host
 
 def _batch_host(args: argparse.Namespace) -> tuple[str, str]:
     """The host and its label: the batch's recorded host when a batch resolves, else the
-    session's."""
+    session's. `start-foreman` takes the calling session's when a Foreman it starts would move
+    the batch there."""
     try:
         repo = Repo.find(readonly=True)
     except ChantierError:
@@ -25,6 +27,8 @@ def _batch_host(args: argparse.Namespace) -> tuple[str, str]:
         return detect_host(), "this session"
     batch = resolve_batch(repo, args.batch, paused=True)
     record = read_batch(repo, batch)
+    if args.capability == "start-foreman" and (other := starting_host(record)):
+        return other, "this session"
     if record.host:
         return record.host, batch
     return detect_host(), batch

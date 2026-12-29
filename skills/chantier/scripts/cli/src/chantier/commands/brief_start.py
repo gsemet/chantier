@@ -12,6 +12,7 @@ from chantier.commands.brief_points import CRITIC
 from chantier.commands.facts import worker_roles
 from chantier.core.batch import read_batch
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
 from chantier.playbook import choice, newest
 from chantier.playbook.config import default_agent
@@ -109,18 +110,25 @@ def own_contract(repo: Repo, role: Role, host: str, batch: str | None) -> list[s
 
 
 def start_block(
-    repo: Repo, role: str, at: tuple[str, str | None], told: tuple[list[str] | None, str | None]
+    repo: Repo,
+    role: str,
+    at: tuple[str, str | None],
+    told: tuple[list[str] | None, str | None],
+    *,
+    record: BatchRecord | None = None,
 ) -> list[str]:
     """The block for `role` (`at`: the host and the batch; `told`: `--offered` and `--provider`),
     none for a role with no model on the host. An invalid configuration refuses, with its problem
     lines, and so does a list of models none of which is offered: nothing a batch recorded stands
     in. The flags are refused on a host that offers nothing. A model newer than the last one
-    recorded for a `newest-` entry is journaled and told on stderr, never in the prompt."""
+    recorded for a `newest-` entry is journaled and told on stderr, never in the prompt.
+    `record`: the batch to read for, when it is not the one on disk."""
     host, batch = at
     offered = choice.read_offered(host, *told)
     if role in NO_START:
         return []
-    starts, problems = read_starts(repo, host, read_batch(repo, batch) if batch else None)
+    held = record or (read_batch(repo, batch) if batch else None)
+    starts, problems = read_starts(repo, host, held)
     if problems:
         files = ", ".join(user_files(repo)) or "no user file"
         head = f"brief: the configuration ({files}) is not valid ({len(problems)} problems)"

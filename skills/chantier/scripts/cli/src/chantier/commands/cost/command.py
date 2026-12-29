@@ -24,6 +24,7 @@ from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
+from chantier.core.stints import stint_hosts
 from chantier.plugin_files import read_playbook
 from chantier.rails import SENT_PART, not_priced
 
@@ -128,24 +129,26 @@ T3_NOTE = (
 )
 
 
-def _explain_notes(rows: list[dict[str, Any]], repo: Repo, host: str) -> list[str]:
+def _explain_notes(rows: list[dict[str, Any]], repo: Repo, d: BatchRecord) -> list[str]:
+    """What the figures do not measure, on each host a steering stint ran on."""
+    t3 = "t3code" in stint_hosts(d)
     n = sum(r.get("compactions", 0) for r in rows)
     return [
-        *_grill_notes(repo, host),
+        *_grill_notes(repo, d.host),
         EXPIRY_NOTE
         if all("models" in r for r in rows)
         else "Cache expiry: not measured on this host",
         f"Not counted: {n} compaction calls, which leave no record (about "
         f"${COMPACTION_USD:.2f} each, ${n * COMPACTION_USD:.2f})"
-        if all("compactions" in r for r in rows) and host != "t3code"
+        if all("compactions" in r for r in rows) and not t3
         else "Not counted: compaction calls are not measured on this host",
-        *([T3_NOTE] if host == "t3code" else []),
+        *([T3_NOTE] if t3 else []),
     ]
 
 
 def batch_rows(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
-    """The batch's spend rows, read from the steering session's transcripts on the batch's host;
-    refused when no steering transcript is recorded (`cost` and `retro draft` read them)."""
+    """The batch's spend rows, read from the steering session's transcripts, each on its stint's
+    host; refused when no steering transcript is recorded (`cost` and `retro draft` read them)."""
     if not (d.foreman_transcripts or d.foreman_transcript):
         var = {
             "copilot": "$COPILOT_AGENT_SESSION_ID",
@@ -157,11 +160,11 @@ def batch_rows(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
             f"no {what} transcript recorded: the {who} runs "
             f"`chantier foreman transcript {var} --epoch <n>`"
         )
-    return cost_rows(repo, d, d.host, foreman_uuid(d))
+    return cost_rows(repo, d, foreman_uuid(d))
 
 
 def cost(args: argparse.Namespace) -> list[str]:
-    """The batch's spend, read from the Foreman's transcript on the batch's host; `status
+    """The batch's spend, read from the Foreman's transcripts, each on its stint's host; `status
     --refresh`, `pause` and the budget checks record it."""
     repo = Repo.find()
     batch = resolve_batch(repo, args.batch, paused=True)
@@ -203,5 +206,5 @@ def cost(args: argparse.Namespace) -> list[str]:
     if got is not None:
         out.append(chief_text(got["chief"]))
     if args.explain:
-        out += _explain_notes(rows, repo, d.host)
+        out += _explain_notes(rows, repo, d)
     return list(dict.fromkeys(out))  # a model the Chief of Staff shares gets one hint

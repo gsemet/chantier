@@ -157,7 +157,7 @@ def final_rows(repo: Repo, batch: str, d: BatchRecord, stopped: Sequence[str] = 
     if never_steered(d):
         return []  # nothing to price: cost stays None (never a false $0.00)
     try:
-        return cost_rows(repo, d, d.host, foreman_uuid(d))
+        return cost_rows(repo, d, foreman_uuid(d))
     except ChantierError as e:
         raise Unpriceable(batch, e, stopped) from e
 

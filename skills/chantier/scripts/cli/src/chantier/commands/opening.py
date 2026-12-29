@@ -11,6 +11,7 @@ from chantier.board.start_lines import recorded_progress_lines
 from chantier.commands.closing import record_born_paused
 from chantier.commands.crs import grant_line
 from chantier.commands.declared_surface import refuse_declared_surface
+from chantier.commands.host_move import freeze_rules
 from chantier.commands.joining import check_joins, join_cr
 from chantier.commands.opening_record import (
     instruction_files,
@@ -298,20 +299,6 @@ def _direct_needs_a_chief(args: argparse.Namespace, chief: str | None) -> None:
         )
 
 
-READ_AT_EACH_START = ("model", "escalation", "effort")
-
-
-def _freeze_rules(data: Any, team: Any, timing: Any) -> None:
-    """A running batch keeps the agents, skills, tools and timing it opened with."""
-    if team:  # the prices are read live at each pricing, not frozen with the roles
-        data.playbook = {k: v for k, v in team.items() if k not in ("prices", "price_layers")}
-        data.playbook["roles"] = {
-            role: {k: v for k, v in rec.items() if k not in READ_AT_EACH_START}
-            for role, rec in team.get("roles", {}).items()
-        }
-    data.timing = timing
-
-
 def open_batch(args: argparse.Namespace) -> list[str]:
     repo = Repo.find(readonly=True)
     refuse_declared_surface(repo)  # before anything is read or written
@@ -329,7 +316,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
     if len(set(selected)) != len(selected):
         raise ChantierError("the same CR was selected more than once", EXIT_USAGE)
     data = new_record(args, host, settings, chief)
-    _freeze_rules(data, team, timing)
+    freeze_rules(data, team, timing)
     with changes_lock(repo):
         check_no_open_batch(repo)
         with RenderedBatch(repo, None, actor="chief-of-staff", create=data) as b:

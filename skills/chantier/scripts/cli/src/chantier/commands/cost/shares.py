@@ -13,6 +13,7 @@ from chantier.commands.cost.pricing import left_out, sum_unpriced
 from chantier.core.driver_roles import unit_role
 from chantier.core.records import BatchRecord, read_events
 from chantier.core.repo import Repo
+from chantier.core.stints import stint_hosts
 from chantier.roles_data import load_roles
 
 NO_PARENT_LINK = "no parent link on this host"
@@ -72,7 +73,7 @@ def orchestration_share(
     not priced; a floor where untied agents of T3 Code hold spend."""
     if steering_unknown:
         return share(None, cause=steering_unknown)
-    if d.host == "copilot":
+    if "copilot" in stint_hosts(d):
         return share(None, cause=NO_PARENT_LINK)
     if left_out(sum_unpriced(rows)):
         return share(None, cause=NOT_PRICED)

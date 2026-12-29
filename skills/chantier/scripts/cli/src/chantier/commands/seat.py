@@ -4,8 +4,11 @@
 value given (T3 Code's `mcp:<uuid>` for `<uuid>`), so that the watcher's key and the record
 agree.
 
-On T3 Code, `foreman set` records this session's own thread id, whatever value is typed, and
-says so when the two differ. A command a Board runs for a profile records the typed value."""
+On T3 Code, `foreman set` and `foreman transcript` record this session's own thread id, whatever
+value is typed, and say so when the two differ. A command a Board runs for a profile records the
+typed value.
+
+`foreman set` from a session on another host moves the batch there (`host_move`)."""
 
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ from pathlib import Path
 
 from chantier.board.start_lines import recorded_progress_lines
 from chantier.commands.arrival_line import arrival_lines
+from chantier.commands.host_move import follow_claim, session_host
 from chantier.commands.plansync_line import plansync_lines
 from chantier.commands.session_title import chief_title
 from chantier.core.batch import check_epoch, read_batch, require_epoch, resolve_batch
@@ -48,12 +52,12 @@ def foreman(args: argparse.Namespace) -> list[str]:
         require_epoch(args.epoch, "foreman transcript <transcript id> --epoch <n>")
     with RenderedBatch(repo, batch, actor="foreman") as b:
         if args.action == "set":
-            return _claim(b, args)
+            return _claim(repo, b, args)
         check_epoch(b, args.epoch)
         return _transcript(repo, b, args)
 
 
-def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
+def _claim(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     current = b.record.foreman_epoch
     if args.epoch != current + 1:  # one number per Foreman: the first to claim it runs it
         raise ChantierError(
@@ -69,19 +73,29 @@ def _claim(b: RenderedBatch, args: argparse.Namespace) -> list[str]:
     epoch = b.record.foreman_epoch
     out = [f"foreman {session} epoch {epoch}"]
     if session != args.value:
-        out.append(f"recorded this session's own thread id ($T3CODE_THREAD_ID), not {args.value}")
-    return [
-        *out,
+        out.append(_recorded_own(args.value))
+    hosted, moved = follow_claim(repo, b)
+    follow = (
         "next: read whole the brief your prompt names, if not done yet; with no such prompt (you "
         f"steer in direct mode), run $CHANTIER brief foreman --batch {b.id} --epoch {epoch} "
-        "and read its file whole",
-    ]
+        "and read its file whole"
+    )
+    if moved:
+        follow += (
+            f"; if the brief's `=== host rows:` line does not name {moved}, run $CHANTIER brief "
+            f"foreman --batch {b.id} --epoch {epoch} again and read its file whole"
+        )
+    return [*out, *hosted, follow]
+
+
+def _recorded_own(typed: str) -> str:
+    return f"recorded this session's own thread id ($T3CODE_THREAD_ID), not {typed}"
 
 
 def _claimed(typed: str) -> str:
-    """The id `foreman set` records: on T3 Code, this session's own thread id when the host gives
-    one, else `typed`. Under a Board (a profile's command) the environment is not the typing
-    session's: `typed`."""
+    """The id `foreman set` and `foreman transcript` record: on T3 Code, this session's own
+    thread id when the host gives one, else `typed`. Under a Board (a profile's command) the
+    environment is not the typing session's: `typed`."""
     if os.environ.get(VIA_SERVER):
         return typed
     try:
@@ -107,7 +121,8 @@ def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[
     if not args.value:
         raise ChantierError("foreman transcript <transcript id>", EXIT_USAGE)
     claimed = b.record.foreman_transcript
-    value = _whole_id(args.value, claimed)
+    own = _claimed(args.value)  # a record that holds the typed value is left as it is
+    value = args.value if claimed == args.value else _whole_id(own, claimed)
     if claimed and claimed != value:
         # One number, one Foreman: a second session that starts as Foreman must not take over.
         raise ChantierError(
@@ -121,8 +136,11 @@ def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[
     claims = b.record.foreman_claims
     if not claims or claims[-1].transcript != value:
         # each steering stint is priced from its claim to the next one, a returning session too
-        b.record.append("foreman_claims", ClaimRecord(transcript=value, since=now()))
+        host = session_host() or b.record.host
+        b.record.append("foreman_claims", ClaimRecord(transcript=value, since=now(), host=host))
     out = [f"transcript {value}"]
+    if own != args.value and value == own:
+        out.append(_recorded_own(args.value))
     watch: list[str] = []
     chief = b.record.chief_transcript
     if b.record.steering == "direct" and chief and value != chief:

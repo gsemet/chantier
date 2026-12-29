@@ -122,6 +122,13 @@ class Shared:
     steer: Windows = ()  # the claimed Chief of Staff's windows, the grill's strict rule
     unpriced: dict[str, Any] = field(default_factory=dict[str, Any])
 
+    def add(self, windows: Windows, steering: bool, claimed: bool) -> None:
+        """Another steering session on this transcript, a Chief of Staff's or a Foreman's."""
+        self.steering = self.steering or steering
+        self.windows += windows
+        if steering and claimed:
+            self.steer += windows
+
     def scope(self, prices: dict[str, Any] | None) -> Scope:
         return Scope(
             "chief-of-staff" if self.steering else "foreman",
@@ -152,10 +159,7 @@ def steering_reads(
         windows = steering_windows(d, uuid)
         for i, path in enumerate(paths):
             s = shared.setdefault(path, Shared())
-            s.steering = s.steering or steering
-            s.windows += windows
-            if steering and uuid in claimed:
-                s.steer += windows
+            s.add(windows, steering, uuid in claimed)
             if not i:
                 add_unpriced(s.unpriced, un)
         threads += [(t, windows) for t in [store.thread_of(uuid)] if t]
@@ -174,6 +178,8 @@ class TaskWalk:
     seen: set[str] = field(default_factory=set[str])
     rows: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     priced: set[Path] = field(default_factory=set[Path])  # transcripts priced already: not again
+    # recorded agents the store is not asked for: priced in another host's steering transcript
+    elsewhere: set[str] = field(default_factory=set[str])
 
     def task(self, t: Task, parent: str | None, untied: bool, depth: int = 0) -> None:
         if t.agent in self.seen or depth > MAX_DEPTH:
@@ -207,6 +213,8 @@ class TaskWalk:
         and the tasks it started, then the tasks a steering thread started in its windows that
         the record ties to no CR (`untied`, on the line `agents not tied to a CR`)."""
         for agent in self.tied:
+            if agent in self.elsewhere:
+                continue
             t = self.store.task(agent)
             if t is not None:
                 self.task(t, None, False)
