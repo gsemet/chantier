@@ -455,6 +455,7 @@ The classes in backticks; a trailing `-*` is a prefix.
 | dagcard   | `css/components/card-dag.css`   | `js/ui/card.js`   | `card-dag`                             |
 | stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`           |
 | rolecard  | `css/components/card-role.css`  | `js/ui/card.js`   | `card-role`, `card-lead`, `card-focus` |
+| papercard | `css/components/card-paper.css` | `js/ui/card.js`   | `card-paper`                           |
 | card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                       |
 | column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`                   |
 | chip      | `css/components/chip.css`       | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb`        |
@@ -474,7 +475,8 @@ on the user's word.
   (`js/views/costs-image.js`).
 - The Batch page's time card: a paper card, the receipt's paper, ink and shadow, one ruled line per
   round and its rubber stamps tilted (the `paper` variant and the `card-stamp-*` classes of
-  `css/components/card.css`, built by `js/ui/card.js`; `js/views/batch-timecards.js`).
+  `css/components/card-paper.css` and `css/components/card-stamp.css`, built by `js/ui/card.js`;
+  `js/views/batch-timecards.js`).
 
 ## A batch with no CR yet
 
@@ -539,6 +541,9 @@ translation. Only the labels ("Surface", "running", "limit") are in `js/i18n`.
   waits for it, so it crosses no card, whether the two are neighbours in the column or not; a wait
   that points upward is drawn upward as it is.
 - Two arrows whose spans overlap run in two lanes, the shortest nearest the column.
+- No lane leaves its column: on the narrow columns of a narrow page the arrowheads are shorter and
+  the lanes share the room between them and the column's edge, however close, so no lane runs through
+  another CR's head.
 - All of a CR's arrows share that point, under one arrowhead drawn once per CR
   (`path.head[data-to]`), never one per arrow.
 - Unlit arrows are drawn behind the cards.
@@ -577,8 +582,8 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
   400, 540, 720, 960; a single column never above the box's width), set by the `‹ › − +` bar
   (`panControls`), Ctrl and the wheel, and, on several columns, **Narrow columns**; the choice is kept
   (`batchGraphWidthMany`, `batchGraphWidthOne`) and an unknown value gives 400 (many) or 720 (one).
-  Several columns on a narrow page ("The Batches page", **Phone**) end the ladder at the box's width,
-  and there an unknown value gives the column that fills the box.
+  On several columns of a narrow page ("The Batches page", **Phone**) a step is not a width but a
+  number of columns in view, and there an unknown value gives the narrowest step.
   The card changes its variant with its column's width (container query `gin`): below 300px the
   folder chip and the right end go, below 240px the meta line goes, the title takes two lines at
   most (an ellipsis, its whole text in `title`) and the top row wraps instead of pushing the number
@@ -589,7 +594,9 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
   top of Coming alone), `js/model/centring.js` (`signature`, `scrollFor`, `centreFor`, pure). The
   view follows it after each paint while the states do not change and the box is not resized; the
   user's own vertical scroll stops following and shows **Recentre**, which follows again and centres
-  at once. Resizes keep the anchor.
+  at once. Resizes keep the anchor. On several columns of a narrow page it then moves to the nearest
+  place where the heads cover no card in part (`clearScroll`), so the band's middle may be a little
+  off the centre; the user's own scroll passes the cards under the heads.
 - **Shadows.** A soft fade (`--shadow-scroll`, `--shade-graph`) at the box's top and end while content
   is hidden there (`data-shade` on `.gframe`, no pointer event).
 - On a wide Batch page the Graph tab fills the window like the Kanban (`.batch.fill`); on a narrow
@@ -1096,7 +1103,10 @@ Its words are "Batches" and, in French, "Batchs". It shows no count.
 - **Head.** Sticky at the top of the box: the project's mark and name and the batch id, a link to
   that project's Batch page (a plain click goes there, through `confirmLeave`); the state with its
   glyph and word; the CRs merged of the total; the spend. **Recentre** is one button for the page,
-  in the bar above the box.
+  in the bar above the box. On a narrow page every head is three lines of the same height: the small
+  mark and the name (an ellipsis, the link's `title` holding the whole name), the batch id, the
+  state's glyph and the merged count, whose word goes before its figures (a screen reader still
+  reads it); the state's word and the spend show from 240px a column.
 - **Body.** The batch's graph, the Batch page's own, in the page's one box, with its arrows drawn
   per column. Its keys are scoped by the project, and its hover light is the column's own. A
   column with no record yet says why (loading, or the server's refusal).
@@ -1104,11 +1114,20 @@ Its words are "Batches" and, in French, "Batchs". It shows no count.
   one target for all the columns, a drag moves the one box.
 - **A CR** opens the file panel of its own column's project; on every other page "All projects"
   opens nothing in the panel. The panel's close and its leave check are the others'.
-- **Phone.** At 760px of page width or less, the box snaps from one column to the next and `−` and
-  `+` set the columns' width. Until the user chooses one, one column fills the box's width; `−` steps
-  down the ladder, `+` up to the column that fills the box, which is its last step. A kept width
-  narrower than the box is drawn as chosen, the next column in sight; a wider one fills the box. The
-  filling column is the default there: `z=` says any other width. Only **Narrow columns** is hidden.
+- **Phone.** At 760px of page width or less, with several projects, the box snaps from one column
+  to the next and only whole columns are in view. A step gives their number: the box's width over
+  the step, the nearest whole number, from 1 to the number of projects, and they share the box's
+  width equally; two steps with the same number are one, so each press of `−` or `+` changes what is
+  seen. With no choice the page opens at the narrowest step (`−` off), which `z=` leaves out; one
+  column filling the box is a kept choice like any other. A card has the same room at its left and
+  at its right; its number and its state's icon stay on one line, what else that row holds gives
+  way, the folder's name (shown from 300px a column) is cut with an ellipsis to the room they leave,
+  and its title takes three lines at most, no word hyphenated. Below the box, one dot per
+  project (those in view filled) and "swipe for the other projects", both only when a project is out
+  of view, then **Legend**, a button (`aria-expanded`) that unfolds the legend, folded when the page
+  opens and left as it is by a live update. Only **Narrow columns** is hidden. A wider page and the
+  Batch page's Graph tab have none of this (`css/views/batch-graph-narrow.css`,
+  `css/components/card.css`).
 - No new colour; the page fills the window like Triage (`.view:has(> .batches)`).
 
 ## History

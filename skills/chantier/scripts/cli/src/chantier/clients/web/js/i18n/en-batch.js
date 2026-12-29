@@ -6,6 +6,8 @@ export default {
   'batch.graph_wide': 'Wide columns',
   'batch.graph_narrower': 'Narrower columns',
   'batch.graph_wider': 'Wider columns',
+  'batch.graph_swipe': 'swipe for the other projects',
+  'batch.graph_legend': 'Legend',
   'batch.legend_dep': 'Dependency: B depends on A, A finishes first',
   'batch.legend_met': 'A is finished: nothing to wait for',
   'state.abandoned': 'abandoned',

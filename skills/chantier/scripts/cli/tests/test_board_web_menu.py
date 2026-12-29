@@ -170,6 +170,8 @@ def test_the_centring_puts_the_bands_middle_in_the_middle_and_stops_at_the_ends(
 ) -> None:
     # free: the band's middle; near the top: 0; near the end: the last scroll; nothing to scroll: 0
     assert probe["centres"] == [60, 0, 1600, 0]
+    # a narrow Batches page then moves off any card the heads would cover in part
+    assert probe["clear"] == [50, 89, 201]
 
 
 def test_the_view_steps_its_widths_and_always_draws_the_three_bands(probe: dict[str, Any]) -> None:
@@ -186,48 +188,49 @@ def test_the_view_steps_its_widths_and_always_draws_the_three_bands(probe: dict[
     assert probe["closedBands"] == ["finished"]
 
 
-def test_a_narrow_batches_page_steps_its_widths_up_to_one_column_filling_the_box(
+def test_a_narrow_batches_page_opens_at_the_least_zoom_on_whole_columns(
     probe: dict[str, Any],
 ) -> None:
     narrow = probe["narrow"]
-    assert [[w["px"] for w in ladder] for ladder in narrow["ladders"]] == [
-        [124, 180, 260, 340],  # a box under 400: never past it
-        [124, 180, 260, 400, 500],
-        [124, 180, 260, 400, 540, 676],  # over every width of the list: one more step fills it
+    # [step, columns in view] for boxes of 349, 467 and 676, equal counts being one step
+    assert narrow["columns"] == [
+        [[124, 3], [180, 2], [540, 1]],
+        [[124, 4], [180, 3], [260, 2], [540, 1]],
+        [[124, 5], [180, 4], [260, 3], [400, 2], [540, 1]],
     ]
-    # no width chosen (`None` once in JSON) is the widest step: `+` off, `-` on
-    assert narrow["ladders"][2][-1]["step"] is None
-    assert narrow["steps"] == {
-        "phone": [260, None, None],
-        "kept": None,
-        "tablet": [540, 540, None],
-    }
+    assert narrow["two"] == [174.5, 349]  # two projects: never more than two columns
     assert narrow["one"] == probe["ladders"]["oneNarrow"]  # one project's steps are not changed
-    # the page's own flow: [width drawn, `-` on, `+` on, `z=`] as it opens, after `-`, after `+`,
-    # with 400 chosen and with 540 chosen; `z=` says any width but that page's default
+    # the page's own flow: [columns in view, `-` on, `+` on, `z=`, kept width]
     flow = probe["flow"]
     assert flow["phone"] == [
-        ["340px", True, False, None],
-        ["260px", True, True, "260"],
-        ["340px", True, False, "540"],
-        ["340px", True, False, "400"],
-        ["340px", True, False, "540"],
+        [3, False, True, None, None],  # the least zoom, `-` off
+        [2, True, True, "180", "180"],
+        [1, True, False, "540", "540"],  # one filling column is a choice like any other
+        [2, True, True, "180", "180"],
     ]
-    assert flow["tablet"] == [
-        ["676px", True, False, None],
-        ["540px", True, True, "540"],
-        ["676px", True, False, None],
-        ["400px", True, True, "400"],
-        ["540px", True, True, "540"],
-    ]
-    assert flow["wide"] == [
-        ["400px", True, True, None],
-        ["260px", True, True, "260"],
-        ["400px", True, True, None],
-        ["400px", True, True, None],
-    ]
-    assert flow["adopted"] == "400"
+    assert flow["sidebar"] == [5, False, True, None, None]
+    assert flow["kept"] == [1, True, False, None, "540"]
+    assert flow["empty"] == [3, False, True, None, ""]  # an empty kept value is no choice
+    assert flow["asked"] == [2, True, True, "180", "540"]  # `z=` wins and keeps nothing
+    assert flow["wide"][1:] == [True, True, None, None]  # a wide page still opens at 400
     assert probe["legend"] == [["working", "queued", "merged"], ["merged"]]
+
+
+def test_a_narrow_batches_page_folds_its_legend_and_dots_its_projects(
+    probe: dict[str, Any],
+) -> None:
+    # [the button's `aria-expanded`, the legend open, the dots]: folded at first, a click unfolds it
+    # (a real button: the keyboard clicks it), a repaint leaves it so, a second click folds it
+    folded, unfolded = ["false", False, 3], ["true", True, 3]
+    assert probe["legendButton"] == [folded, ["true", True], unfolded, ["false", False], folded]
+    # [dots and sentence hidden, projects in view]: before and after a swipe, then all in view
+    assert probe["dots"] == [
+        [False, [True, True, False]],
+        [False, [False, True, True]],
+        [True, [True, True, False]],
+    ]
+    # on a narrow column the head is shorter and every lane runs past it, inside the column
+    assert probe["lanes"] == [[8, [16, 26, 36]], [5, [6, 7.5, 9]]]
 
 
 def test_arrows_are_met_from_finished_crs_only_and_implied_ones_stay(probe: dict[str, Any]) -> None:

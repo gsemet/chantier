@@ -41,7 +41,9 @@ function head(p) {
   const word = t(`costs.receipt_state_${p.batch.state}`);
   const glyph = stateGlyph(GLYPH[p.batch.state]);
   const open = t('batches.open', { project: p.id });
-  return html`<header class="bhd"><a class="btitle" href="${href({ project: p.id, view: 'batch' })}" data-batch-open="${p.id}" data-key="bopen-${p.id}" title="${open}">${mark(p.id)}<span class="bpn">${p.id}</span><span class="bsep"> · </span><span class="bbn">${p.batch.id}</span></a><div class="bfacts"><span class="bst ${p.batch.state}" title="${word}">${glyph}<span class="bstw">${word}</span></span><span>${whole(t('overview.merged', { a: p.merged, b: p.total }))}</span><span class="bspend">${usd(spent)}</span></div></header>`;
+  const figures = `${p.merged}/${p.total}`;
+  const [, rest = ''] = t('overview.merged', { a: p.merged, b: p.total }).split(figures);
+  return html`<header class="bhd"><a class="btitle" href="${href({ project: p.id, view: 'batch' })}" data-batch-open="${p.id}" data-key="bopen-${p.id}" title="${open}">${mark(p.id)}<span class="bpn">${p.id}</span><span class="bsep"> · </span><span class="bbn">${p.batch.id}</span></a><div class="bfacts"><span class="bst ${p.batch.state}" title="${word}">${glyph}<span class="bstw">${word}</span></span><span class="bcount"><span class="bfig">${whole(figures)}</span> <span class="bword">${rest.trim()}</span></span><span class="bspend">${usd(spent)}</span></div></header>`;
 }
 
 // What the view draws for a project: its rows, or, while they are not there, the sentence that says

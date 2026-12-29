@@ -1,0 +1,155 @@
+/* the line below the box of a narrow page with several projects: the dots and the sentence, then the
+   button of the legend; shown by the narrow page's rules below */
+.batch .gfoot {
+  display: none;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  color: var(--ink2);
+  font-size: var(--text-small);
+}
+
+.batch .gmore {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.batch .gmore[hidden] {
+  display: none;
+}
+
+.batch .gdots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.batch .gdots i {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--line);
+}
+
+.batch .gdots i.on {
+  background: var(--accent);
+}
+
+.batch .glgd {
+  margin-left: auto;
+}
+
+.batch .glgd::after {
+  content: " \25B8";
+}
+
+.batch .glgd[aria-expanded="true"]::after {
+  content: " \25BE";
+}
+
+/* a phone: the Batches page's box snaps from one column to the next and draws whole columns only, in
+   equal shares of its width (`--gfill`, read by the script); `−` draws narrower columns, so
+   **Narrow columns** is not needed there */
+@container page (width <= 760px) {
+  .batch .gview:not(.one) .bcol {
+    scroll-snap-align: start;
+  }
+
+  .batch .gview:not(.one) .gbox {
+    --gfill: 1;
+
+    scroll-snap-type: x mandatory;
+  }
+
+  .batch .gview:not(.one) .gnarrow {
+    display: none;
+  }
+
+  .batch .gview:not(.one) .gfoot {
+    display: flex;
+  }
+
+  .batch .gview:not(.one) .glegend:not(.open) {
+    display: none;
+  }
+
+  /* three lines in every head, whatever its texts: the mark and the name, the batch, the state's
+     icon and the merged count */
+  .batch .gview:not(.one) .bhd {
+    padding-inline: var(--space-off-6);
+  }
+
+  .batch .gview:not(.one) .btitle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-off-6);
+    align-items: center;
+  }
+
+  .batch .gview:not(.one) .btitle .mark {
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-s);
+    font-size: var(--text-badge);
+  }
+
+  .batch .gview:not(.one) .bsep {
+    display: none;
+  }
+
+  /* a line tall enough to keep the link's underline inside the cut box */
+  .batch .gview:not(.one) :is(.bpn, .bbn) {
+    overflow: hidden;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .batch .gview:not(.one) .bbn {
+    grid-column: 1 / -1;
+  }
+
+  .batch .gview:not(.one) .bfacts {
+    flex-wrap: nowrap;
+    gap: var(--space-off-6);
+    min-width: 0;
+    overflow: hidden;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  /* a count too long for its column loses its word, never its figures: the word wraps to a line
+     that is cut off, and a screen reader still reads it */
+  .batch .gview:not(.one) .bcount {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-1);
+    min-width: 0;
+    height: 1.4em;
+    overflow: hidden;
+  }
+
+  /* the same room at the left and at the right of a card; the arrows run in the right one */
+  .batch .gview:not(.one) .gin {
+    padding-inline: var(--space-off-10);
+  }
+}
+
+/* after the rule above: a wider column of a narrow page keeps the arrows' usual room, both sides */
+@container page (width <= 760px) {
+  @container gcol (width >= 240px) {
+    .batch .gview:not(.one) .gin {
+      padding-inline: var(--space-5);
+    }
+  }
+
+  @container gcol (width >= 400px) {
+    .batch .gview:not(.one) .gin {
+      padding-inline: var(--space-off-50);
+    }
+  }
+}

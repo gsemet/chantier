@@ -51,7 +51,14 @@ export function legend(rows) {
   const arrow = (met) =>
     html`<svg class="lgarr${met ? ' met' : ''}" viewBox="0 0 32 10" aria-hidden="true"><circle cx="3.5" cy="5" r="3" /><path d="M3.5,5 H25"></path><path class="head" d="M24,1 L32,5 L24,9 z"></path></svg>`;
   const states = legendStates(rows);
-  return html`<div class="glegend" data-key="glegend"><span class="lgi"><b>A</b>${arrow(false)}<b>B</b> ${t('batch.legend_dep')}</span><span class="lgi">${arrow(true)} ${t('batch.legend_met')}</span>${states.map((s) => html`<span class="lgi">${stateIcon(s)} ${t(`state.${s}`)}</span>`)}</div>`;
+  return html`<div class="glegend${v.legend ? ' open' : ''}" id="glegend" data-key="glegend"><span class="lgi"><b>A</b>${arrow(false)}<b>B</b> ${t('batch.legend_dep')}</span><span class="lgi">${arrow(true)} ${t('batch.legend_met')}</span>${states.map((s) => html`<span class="lgi">${stateIcon(s)} ${t(`state.${s}`)}</span>`)}</div>`;
+}
+
+// Below the box of a narrow page with several projects (the sheet shows it there only): a dot per
+// project and the sentence, when some project is out of view (`dots` of the layout), and the button
+// that unfolds the legend.
+function foot(columns) {
+  return html`<div class="gfoot" data-key="gfoot"><span class="gmore" data-key="gmore" hidden><span class="gdots" aria-hidden="true">${columns.map(() => html`<i></i>`)}</span><span class="gswipe">${word('swipe')}</span></span><button type="button" class="tag off glgd" data-legend data-key="glgd" aria-expanded="${v.legend}" aria-controls="glegend">${word('legend')}</button></div>`;
 }
 
 function column(c, now, closed) {
@@ -81,7 +88,7 @@ export function graphView(columns, { single = false, closed = false, paged = fal
   const label = single ? word('box') : t('batches.row');
   const klass = `gview${single ? ' one' : ''}${paged ? ' paged' : ''}${closed ? ' closed' : ''}`;
   const width = v.px || wanted(single);
-  return html`<div class="${klass}" data-key="gview">${controls(single, closed)}<div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox" data-scroll="graph-box" data-pan-box tabindex="0" role="region" aria-label="${label}"><div class="gcols" data-vars="${vars({ '--gw': `${width}px` })}">${columns.map((c) => column(c, now, closed))}</div></div><div class="gshade end"></div></div>${legend(columns.flatMap((c) => c.rows))}</div>`;
+  return html`<div class="${klass}" data-key="gview">${controls(single, closed)}<div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox" data-scroll="graph-box" data-pan-box tabindex="0" role="region" aria-label="${label}"><div class="gcols" data-vars="${vars({ '--gw': `${width}px` })}">${columns.map((c) => column(c, now, closed))}</div></div><div class="gshade end"></div></div>${single ? '' : foot(columns)}${legend(columns.flatMap((c) => c.rows))}</div>`;
 }
 
 // ---- the width
@@ -185,6 +192,11 @@ export function bindGraphView(root, columnsNow) {
     delegate(root, 'click', '[data-narrow]', () => {
       const single = isSingle(root);
       setWidth(root, wanted(single) === NARROW ? FIRST[modeOf(single)] : NARROW);
+    }),
+    delegate(root, 'click', '[data-legend]', (_e, button) => {
+      v.legend = !v.legend;
+      button.setAttribute('aria-expanded', String(v.legend));
+      $$('.glegend', root)[0]?.classList.toggle('open', v.legend);
     }),
     ...bindHover(root),
   ];

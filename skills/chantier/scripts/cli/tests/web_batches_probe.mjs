@@ -32,7 +32,9 @@ stub('window', globalThis);
 
 const root = `${pathToFileURL(process.argv[2]).href}/`;
 const load = (path) => import(new URL(path, root).href);
-const { centreFor, scrollFor, signature, stopsFollowing } = await load('js/model/centring.js');
+const { centreFor, clearScroll, scrollFor, signature, stopsFollowing } = await load(
+  'js/model/centring.js'
+);
 const { edges, isMet } = await load('js/model/semantics.js');
 const { metEdges } = await load('js/model/targets.js');
 const { textOf } = await load('js/core/dom.js');
@@ -47,6 +49,12 @@ out.centres = [
   centreFor({ mid: 100, top: 40, bottom: 440, scrollTop: 0, max: 1600 }), // near the top: 0
   centreFor({ mid: 900, top: 40, bottom: 440, scrollTop: 1500, max: 1600 }), // near the end: max
   centreFor({ mid: 100, top: 40, bottom: 440, scrollTop: 0, max: -50 }), // nothing to scroll: 0
+];
+// no card cut under the heads: free already; inside a card, the nearer side that no other card covers
+out.clear = [
+  clearScroll(50, [[100, 200]], 500),
+  clearScroll(120, [[100, 200], [90, 150]], 500),
+  clearScroll(180, [[100, 200]], 500),
 ];
 out.scrolls = [
   scrollFor(100, 400, 2000), // near the top: stops at 0
@@ -122,18 +130,14 @@ out.steps = {
   down: view.stepFrom(l600, 600, -1),
   up: view.stepFrom(l600, 600, 1),
 };
-// a narrow page of the Batches page: capped at the box, the widest step filling it (`null` in JSON:
-// no width chosen), for a box under 400, one between 400 and 540 and one over 540
-const fill = (await load('js/model/graph-widths.js')).FILL;
-const [phone, between, tablet] = [340, 500, 676].map((box) => view.ladderOf(false, box, true));
+// a narrow page of the Batches page: whole columns in equal shares of the box. Each step as
+// [its name, the columns it shows], for the boxes of five projects, and the widths with two projects
+const shares = (box, projects) =>
+  view.ladderOf(false, box, true, projects).map((w) => [w.step, Math.round((box / w.px) * 1e6) / 1e6]);
 out.narrow = {
-  ladders: [phone, between, tablet],
-  steps: {
-    phone: [view.stepFrom(phone, fill, -1), view.stepFrom(phone, fill, 1), view.stepFrom(phone, 124, -1)],
-    kept: view.stepFrom(phone, 400, 1), // as wide as the box or wider: it fills, `+` is off
-    tablet: [view.stepFrom(tablet, fill, -1), view.stepFrom(tablet, 400, 1), view.stepFrom(tablet, 540, 1)],
-  },
-  one: view.ladderOf(true, 600, true),
+  columns: [349, 467, 676].map((box) => shares(box, 5)),
+  two: view.ladderOf(false, 349, true, 2).map((w) => w.px),
+  one: view.ladderOf(true, 600, true, 1),
 };
 // the same through the page's own flow: the width drawn (`width`), the buttons (`steps`), a press
 // (`keep`), the browser's kept width and the address's `z=`
@@ -141,6 +145,7 @@ const layout = await load('js/views/batch-graph-layout.js');
 const state = await load('js/views/batch-graph-state.js');
 const store = await load('js/core/store.js');
 store.update({ view: 'batches' });
+const KEPT = 'chantier.batchGraphWidthMany';
 const many = (boxWidth) => {
   const drawnAt = {};
   const nodes = {
@@ -148,44 +153,46 @@ const many = (boxWidth) => {
     '.gbox': { clientWidth: boxWidth },
     '.gcols': { style: { setProperty: (name, value) => (drawnAt[name] = value) } },
   };
-  return { drawnAt, querySelector: (sel) => nodes[sel] ?? null };
+  return {
+    drawnAt,
+    querySelector: (sel) => nodes[sel] ?? null,
+    querySelectorAll: (sel) => (sel === '.bcol' ? [1, 2, 3, 4, 5] : []),
+  };
 };
 const z = () => new URLSearchParams(address.split('?')[1] ?? '').get('z');
-const flow = (page, box) => {
+// a page opened: `saved` is the browser's kept width, `asked` the address's `z=`
+const flow = (page, box, { saved, asked } = {}) => {
   pageWidth = page;
   stored.clear();
+  if (saved !== undefined) stored.set(KEPT, saved);
   state.reset();
   address = '';
+  store.update({ zoomAsked: asked ?? null });
+  state.adoptWidth(false);
   const root = many(box);
   const seen = () => {
     layout.width(root);
     const { ladder, want } = layout.steps(root);
     const can = (way) => view.stepFrom(ladder, want, way) !== null;
-    return [root.drawnAt['--gw'], can(-1), can(1), z()];
+    const columns = Math.round((box / Number.parseFloat(root.drawnAt['--gw'])) * 100) / 100;
+    return [columns, can(-1), can(1), z(), stored.get(KEPT) ?? null];
   };
   const press = (way) => {
     const { ladder, want } = layout.steps(root);
     state.keep(false, view.stepFrom(ladder, want, way));
     return seen();
   };
-  const choose = (step) => {
-    state.keep(false, step);
-    return seen();
-  };
-  return { seen, press, choose };
+  return { seen, press };
 };
-const opened = (page, box) => {
-  const f = flow(page, box);
-  return [f.seen(), f.press(-1), f.press(1), f.choose(400), f.choose(540)];
+const phone = flow(366, 349);
+out.flow = {
+  phone: [phone.seen(), phone.press(1), phone.press(1), phone.press(-1)],
+  sidebar: flow(700, 674).seen(),
+  kept: flow(366, 349, { saved: '540' }).seen(),
+  empty: flow(366, 349, { saved: '' }).seen(),
+  asked: flow(366, 349, { saved: '540', asked: '180' }).seen(),
+  wide: flow(1400, 1360).seen(),
 };
-out.flow = { phone: opened(366, 340), tablet: opened(700, 676), wide: opened(1400, 1360).slice(0, 4) };
-// an address's width on a narrow page stays in the address
-pageWidth = 700;
-stored.clear();
-address = '';
-store.update({ zoomAsked: '400' });
-state.adoptWidth(false);
-out.flow.adopted = z();
 const grow = [row('CR-1', 'merged'), row('CR-2', 'working'), row('CR-3', 'queued'), row('CR-4', 'queued')];
 const bands = (html) => {
   const t = textOf(html);
@@ -237,4 +244,69 @@ out.stops = [
   stopsFollowing({ ...base, moved: 40, closed: true }),
   stopsFollowing({ ...base, moved: 40, following: false }),
 ];
+// below the box of a narrow page: the legend's button, driven by its click, the page painted again
+// (a live update) and the dots, one per project, before and after a swipe
+const three = mk(['a', 'b', 'c'].map((id) => project(id, 'running')));
+const painted = () => {
+  const t = textOf(page.render(three));
+  return [
+    t.match(/data-legend [^>]*aria-expanded="(\w+)"/)?.[1],
+    /class="glegend open"/.test(t),
+    t.match(/<i><\/i>/g)?.length,
+  ];
+};
+stub('addEventListener', () => {});
+stub('removeEventListener', () => {});
+stub('cancelAnimationFrame', () => {});
+document.removeEventListener = () => {};
+const heard = [];
+const legendBox = { open: false, classList: { toggle: (_n, on) => (legendBox.open = on) } };
+const button = {
+  expanded: null,
+  setAttribute: (_n, value) => (button.expanded = value),
+  closest: (sel) => (sel === '[data-legend]' ? button : null),
+};
+const unbind = view.bindGraphView(
+  {
+    addEventListener: (type, listener) => type === 'click' && heard.push(listener),
+    removeEventListener() {},
+    contains: () => true,
+    querySelector: () => null,
+    querySelectorAll: (sel) => (sel === '.glegend' ? [legendBox] : []),
+  },
+  () => []
+);
+const click = () => {
+  for (const listener of heard) listener({ target: button });
+  return [button.expanded, legendBox.open];
+};
+out.legendButton = [painted(), click(), painted(), click(), painted()];
+unbind();
+const marks = [0, 1, 2].map(() => {
+  const m = { on: false, classList: { toggle: (_n, on) => (m.on = on) } };
+  return m;
+});
+const more = { hidden: true, querySelectorAll: () => marks };
+const dotsAt = (scrolled, content) => {
+  const cols = [0, 1, 2].map((i) => ({
+    getBoundingClientRect: () => ({ left: i * 150 - scrolled, width: 150 }),
+  }));
+  const box = {
+    scrollWidth: content,
+    clientWidth: 300,
+    getBoundingClientRect: () => ({ left: 0, right: 300 }),
+  };
+  layout.dots({
+    querySelector: (sel) => (sel === '.gmore' ? more : box),
+    querySelectorAll: () => cols,
+  });
+  return [more.hidden, marks.map((m) => m.on)];
+};
+out.dots = [dotsAt(0, 450), dotsAt(150, 450), dotsAt(0, 300)];
+// the arrows' lanes beside 46px of room, then beside the 10px of a narrow column: [head, lanes]
+const { headFor, laneAt } = await load('js/model/graph-lanes.js');
+out.lanes = [
+  [46, 2],
+  [10, 0],
+].map(([side, floor]) => [headFor(side), [0, 1, 2].map(laneAt(side, 3, floor))]);
 process.stdout.write(JSON.stringify(out));

@@ -2,8 +2,8 @@
 // the measures, the centring on the In progress band, the aligned bands, the width, the shadows, the
 // arrows, and the user's own scroll that stops the following.
 import { $, $$ } from '../core/dom.js';
-import { centreFor, signature, stopsFollowing } from '../model/centring.js';
-import { FILL, indexIn, ladderOf } from '../model/graph-widths.js';
+import { centreFor, clearScroll, signature, stopsFollowing } from '../model/centring.js';
+import { indexIn, ladderOf, NARROW } from '../model/graph-widths.js';
 import { shadeOf } from '../ui/shade.js';
 import { drawEdges } from './batch-graph.js';
 import { chosen, v, wanted } from './batch-graph-state.js';
@@ -15,6 +15,15 @@ const viewOf = (root) => $('.gview', root);
 export const isSingle = (root) => viewOf(root)?.classList.contains('one') ?? false;
 const isPaged = (root) => viewOf(root)?.classList.contains('paged') ?? false;
 export const isClosed = (root) => viewOf(root)?.classList.contains('closed') ?? false;
+
+// Several projects on a narrow page, told by the sheet's own rule (`--gfill`), so the two never
+// disagree.
+function fitsColumns(root) {
+  const box = boxOf(root);
+  return (
+    !isSingle(root) && !!box && getComputedStyle(box).getPropertyValue('--gfill').trim() === '1'
+  );
+}
 
 // What scrolls: the box, or, when the page scrolls, the nearest ancestor that does.
 export function scrollerOf(root) {
@@ -63,18 +72,27 @@ export function measure(root) {
   return { sc, region, mid: b.top + b.height / 2 };
 }
 
+// For each card, the scrolls between which the lower edge of the column heads (at `top`) is inside it.
+const underHead = (root, sc, top) =>
+  $$('.node', root).map((node) => {
+    const r = node.getBoundingClientRect();
+    return [r.top - top + sc.scrollTop, r.bottom - top + sc.scrollTop];
+  });
+
 export function centre(root) {
   const m = measure(root);
   if (!m) return;
   const { sc, region, mid } = m;
+  const max = sc.scrollHeight - sc.clientHeight;
   const to = centreFor({
     mid,
     top: region.top,
     bottom: region.bottom,
     scrollTop: sc.scrollTop,
-    max: sc.scrollHeight - sc.clientHeight,
+    max,
   });
-  sc.scrollTo({ top: to, behavior: 'instant' });
+  const clear = fitsColumns(root) ? clearScroll(to, underHead(root, sc, region.top), max) : to;
+  sc.scrollTo({ top: clear, behavior: 'instant' });
   v.last = sc.scrollTop;
   v.anchor = measure(root)?.mid - region.top;
 }
@@ -108,16 +126,14 @@ function align(root) {
   v.heights = tallest;
 }
 
-// The steps the box leaves and the one asked of it. A narrow page is told by the sheet's own rule
-// (`--gfill`), so the two never disagree; with no width chosen, one column fills the box there.
+// The steps the box leaves and the one asked of it; with no width chosen, a narrow page with several
+// projects takes the narrowest.
 export function steps(root) {
   const single = isSingle(root);
-  const box = boxOf(root);
-  const narrow =
-    !single && !!box && getComputedStyle(box).getPropertyValue('--gfill').trim() === '1';
+  const narrow = fitsColumns(root);
   return {
-    ladder: ladderOf(single, box?.clientWidth, narrow),
-    want: narrow ? (chosen(single) ?? FILL) : wanted(single),
+    ladder: ladderOf(single, boxOf(root)?.clientWidth, narrow, $$('.bcol', root).length),
+    want: narrow ? (chosen(single) ?? NARROW) : wanted(single),
   };
 }
 
@@ -137,6 +153,22 @@ export function shades(root) {
   if (frame.dataset.shade !== state) frame.dataset.shade = state;
 }
 
+// Which projects are in view among all of them: one dot each, and the sentence, only when some
+// project is out of view.
+export function dots(root) {
+  const box = boxOf(root);
+  const more = $('.gmore', root);
+  if (!box || !more) return;
+  more.hidden = box.scrollWidth - box.clientWidth <= 1;
+  const r = box.getBoundingClientRect();
+  const marks = $$('.gdots i', more);
+  for (const [i, col] of $$('.bcol', root).entries()) {
+    const c = col.getBoundingClientRect();
+    const middle = c.left + c.width / 2;
+    marks[i]?.classList.toggle('on', middle > r.left && middle < r.right);
+  }
+}
+
 function arrows(root) {
   for (const col of $$('.bcol', root)) {
     const mine = v.columns().find((c) => c.id === col.dataset.col);
@@ -152,6 +184,7 @@ export function layout(root, refit) {
   align(root);
   arrows(root);
   shades(root);
+  dots(root);
   if (!isClosed(root)) {
     const sig = v
       .columns()
@@ -196,7 +229,10 @@ const anchorNow = (root) => {
 // one, or one the browser or a resize made, does not.
 function onScroll(root, event) {
   const box = boxOf(root);
-  if (event.target === box) shades(root);
+  if (event.target === box) {
+    shades(root);
+    dots(root);
+  }
   const sc = scrollerOf(root);
   if (!sc || event.target !== sc) return;
   const moved = Math.abs(sc.scrollTop - v.last);

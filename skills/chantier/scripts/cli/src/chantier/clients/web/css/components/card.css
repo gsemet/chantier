@@ -181,69 +181,6 @@ a.card {
   min-width: 0;
 }
 
-/* the Batch's time card: a punched paper card (the receipt's paper, ink and shadow), mono type, one
-   ruled line per round, its rubber stamps tilted. The tilts and the stamp's opacity are set here. */
-.card-paper {
-  --tilt-hand: -1.5deg;
-  --tilt-merged: -9deg;
-  --tilt-ready: -6deg;
-  --tilt-working: -4deg;
-  --tilt-rework: 5deg;
-  --stamp-op: 0.85;
-  display: flex;
-  flex-direction: column;
-  min-height: 190px;
-  border-color: var(--paper-line);
-  background-color: var(--paper);
-  background-image: var(--paper-grain);
-  box-shadow: var(--shadow-ticket);
-  color: var(--paper-ink);
-  font-family: var(--mono);
-}
-
-.card-paper .card-top {
-  flex-wrap: wrap;
-}
-
-.card-paper .tc-no {
-  margin-left: auto;
-  color: var(--ink2);
-  font-size: var(--text-small);
-}
-
-.card-paper .tc-cap {
-  flex-basis: 100%;
-  color: var(--caption);
-  font-size: var(--text-badge);
-  letter-spacing: var(--caption-spacing);
-  text-align: center;
-}
-
-.card-paper .tc-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: baseline;
-  padding: var(--space-off-3) 0;
-  border-bottom: 1px solid var(--paper-line);
-  font-size: var(--text-small);
-}
-
-.card-paper .tc-r {
-  color: var(--ink3);
-}
-
-.card-paper .tc-stamp {
-  display: inline-block;
-  color: var(--stamp-hand);
-  transform: rotate(var(--tilt-hand));
-  white-space: nowrap;
-}
-
-.card-paper .tc-verdict {
-  color: var(--ok-ink);
-}
-
 /* the graph's card in a narrow column (`.gin` of `views/batch-graph.css`): under 300px the folder's
    name and the cost leave, the title wraps; under 240px the band leaves, the top row wraps (the chip
    cut with an ellipsis), the title takes two lines at most; under 160px the card's sides narrow */
@@ -295,5 +232,69 @@ a.card {
 @media (max-width: 760px) {
   .card-lite :is(.card-drop, .card-meta > :not(.card-end ~ *)) {
     display: none;
+  }
+}
+
+/* the graph's card on a narrow page with several projects (the Batches page): number and state icon
+   on one line, never cut, the rest of the row giving way; three title lines at most, no hyphen */
+@container page (width <= 760px) {
+  .gview:not(.one) .card-compact .card-top {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: var(--space-1);
+    height: 20px;
+    overflow: hidden;
+  }
+
+  .gview:not(.one) .card-compact .card-top > :not(.tag.cr, .lbl, .sb) {
+    order: 1;
+  }
+
+  /* the folder's name takes the room left from 300px; under that, the cut-off line, still read */
+  @container gin (width >= 300px) {
+    .gview:not(.one) .card-compact .card-top > .lbl {
+      flex: 1 1 0;
+      max-width: max-content;
+    }
+  }
+
+  @container gin (width < 300px) {
+    .gview:not(.one) .card-compact .card-top > .lbl {
+      order: 2;
+      flex: 0 0 100%;
+      max-width: none;
+    }
+  }
+
+  .gview:not(.one) .card-compact .card-title {
+    display: -webkit-box;
+    hyphens: none;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  @container gin (width < 160px) {
+    .gview:not(.one) .card-compact {
+      padding-inline: var(--space-off-6);
+    }
+  }
+
+  /* the narrowest columns: the row gives up its gap, then the card's sides, for a long number */
+  @container gin (width < 100px) {
+    .gview:not(.one) .card-compact {
+      padding-inline: var(--space-1);
+    }
+
+    .gview:not(.one) .card-compact .card-top {
+      column-gap: 0;
+    }
+  }
+
+  @container gin (width < 94px) {
+    .gview:not(.one) .card-compact .card-top {
+      margin-inline: calc(-1 * var(--space-1));
+    }
   }
 }
