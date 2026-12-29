@@ -3,7 +3,7 @@
 Its session, worktree, workers, tests, gate and push are on that machine; the Board and the planning surface stay on the main machine. Only a CR Driver goes elsewhere, for a `change` or a `fix`.
 
 **The machine, once**
-- A clone of the project's code repository, `uv` able to install packages, the forge's CLI logged in, the host with its models reachable, the plugin at the Board's version, the project's build tools, the project known to the host there.
+- A clone of the project's code repository, `uv` able to install packages, the forge's CLI logged in, the host with its models reachable, the plugin at the Board's version, the project's build tools, the project known to the host there, git 2.39 or later. On T3 Code: `help add-machine`.
 - Then, in that clone: `chantier login <private link> --environment <name> --project <id>`.
 - The network is plain HTTP: the private key and the CR's files travel in clear. A trusted network only, else a VPN or a tunnel the user sets up.
 

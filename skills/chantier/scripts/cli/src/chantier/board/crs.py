@@ -172,9 +172,9 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "chain_place": place.index(c.id) + 1 if c.id in place else None,
         "base": base,
         "gate": gate_view(repo, d, c, events),
-        # to review: the PR is out of draft and everything under it is (`ready_word`)
-        "to_review": readiness == READY_TO_MERGE,
+        "to_review": readiness == READY_TO_MERGE,  # its PR out of draft, as all under it
         "lease": lease_view(repo, c.id, c.lease),
+        "environment": c.environment,  # the other machine it runs or ran on, None on this one
     }
 
 

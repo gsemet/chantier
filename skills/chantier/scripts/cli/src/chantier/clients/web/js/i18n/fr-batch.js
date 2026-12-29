@@ -208,4 +208,5 @@ export default {
     "La demande de merge arrive une seule fois, quand tout ce qui peut l'être est prêt.",
   'state.handover': 'handover',
   'home.handover': '{n} handover',
+  'card.environment': 'Tourne sur {name}',
 };

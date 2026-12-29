@@ -54,7 +54,7 @@ class Machine:
         self.world, self.name = world, name
         base = world.tmp / name.lower()
         self.clone, self.config = base / "my-copy", base / "config"
-        sh("git", "clone", "--quiet", str(world.repo), str(self.clone))
+        sh("git", "clone", "--quiet", str(world.source), str(self.clone))
         sh("git", "remote", "set-url", "origin", ORIGIN, cwd=self.clone)
 
     @contextlib.contextmanager
@@ -107,6 +107,12 @@ class Remote:
     ) -> None:
         self.repo, self.tmp, self.chantier, self.monkeypatch = repo, tmp, chantier, monkeypatch
         open_batch(repo, chantier, monkeypatch, "Widget")
+        self.source = repo  # what another machine clones
+        self.serve()
+
+    def serve(self) -> None:
+        """Serve the project's Board, its commands reached by the other machines."""
+        repo, monkeypatch = self.repo, self.monkeypatch
         self.board = Board(repo, [], monkeypatch)
         self.read_key = key.public_key(Repo.find(readonly=True))
         monkeypatch.setattr(remote, "post", self._post)

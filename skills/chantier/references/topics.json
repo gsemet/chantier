@@ -1413,6 +1413,16 @@
       ],
       "trigger": "'board on my phone', `web`, `chantier login`"
     },
+    "add-machine": {
+      "readings": [
+        "topics/add-machine-t3code.md"
+      ],
+      "roles": [
+        "foreman",
+        "chief-of-staff"
+      ],
+      "trigger": "the user wants to add or register a machine on T3 Code"
+    },
     "remote-driver": {
       "readings": [
         "topics/remote-driver.md"

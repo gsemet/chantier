@@ -18,7 +18,7 @@ from lease_args import learn, with_lease
 
 from chantier.cli import main
 from chantier.commands import surface_init, surface_remote
-from chantier.core import clock, newer_data
+from chantier.core import clock, newer_data, observation
 from chantier.core import git as git_module
 from chantier.core import repo as repo_module
 from chantier.core.origin import host_of
@@ -42,6 +42,12 @@ def _no_newer_data() -> Iterator[None]:
     newer_data.reset()
     yield
     newer_data.reset()
+
+
+@pytest.fixture(autouse=True)
+def _no_caller() -> None:
+    """The machine a command came from lasts until the next one: each test starts with none."""
+    observation.receive(None)
 
 
 @pytest.fixture(autouse=True)

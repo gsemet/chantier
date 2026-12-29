@@ -1,0 +1,11 @@
+/* The machine a CR runs on, the last of its card's band end (js/views/kanban-cards.js): a long name
+   is cut with an ellipsis, the state icon and the cost before it never. */
+.card-end {
+  min-width: 0;
+}
+
+.machine {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

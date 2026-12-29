@@ -207,4 +207,5 @@ export default {
     'You are asked to merge once, when everything that can be merged is ready.',
   'state.handover': 'handover',
   'home.handover': '{n} handover',
+  'card.environment': 'Runs on {name}',
 };

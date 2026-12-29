@@ -9,7 +9,7 @@ from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
 from chantier.commands.crs import Across, carry_at, last_verdict
-from chantier.core import no_pr
+from chantier.core import no_pr, observation
 from chantier.core.ended import ENDED
 from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
 from chantier.core.releases import grant_of, releases
@@ -210,10 +210,15 @@ def batch_line(repo: Repo, d: BatchRecord, events: list[EventRecord], stopped: s
     )
     owes = [f"{c.id} ({w})" for c in crs if (w := gate_owed(repo, d, c, events, stopped))]
     under = _grant_clause(d)
+    # another machine can read no path of this one, and its brief holds the floor whole
+    floor = (
+        "in your brief"
+        if observation.environment()
+        else f"{skill_dir().as_posix()}/references/floor.md"
+    )
     return (
         f"batch: shape {shape_word(d.mode)}; slots {len(held(d))}/{d.slots}; "
         f"steering {steering_word(d.steering)}; {rounds}; {budget}; "
         f"long gate owed: {', '.join(owes) or 'none'}; merges: the user{under}"
-        f"; floor: {skill_dir().as_posix()}/references/floor.md "
-        "(after a compaction, run your brief again)"
+        f"; floor: {floor} (after a compaction, run your brief again)"
     )
