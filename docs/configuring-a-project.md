@@ -120,7 +120,11 @@ Once, on the other machine:
 
 1. Clone the project's code repository and have there what its work needs: `uv` (able to install
    packages), the forge's CLI logged in, the agent host with its models, the chantier plugin at the
-   Board's version, the project's build tools, and the project known to the host.
+   Board's version, the project's build tools, git 2.39 or later, and the project known to the host.
+   On T3 Code, its pages say how to [install it](https://t3.codes/docs/install),
+   [run it in the background](https://t3.codes/docs/cli),
+   [reach the machine](https://t3.codes/docs/remote-access) and
+   [set up Claude there](https://t3.codes/docs/providers-claude).
 2. In that clone, run `chantier login <private link> --environment <name> --project <id>`.
    `chantier logout` removes it.
 

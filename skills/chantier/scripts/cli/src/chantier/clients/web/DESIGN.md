@@ -449,17 +449,18 @@ into the scale is a design change of its own.
 
 The classes in backticks; a trailing `-*` is a prefix.
 
-| Component | Sheet                           | Builder           | Classes                                |
-| --------- | ------------------------------- | ----------------- | -------------------------------------- |
-| tinycard  | `css/components/card-tiny.css`  | `js/ui/card.js`   | `card-tiny`                            |
-| dagcard   | `css/components/card-dag.css`   | `js/ui/card.js`   | `card-dag`                             |
-| stampcard | `css/components/card-stamp.css` | `js/ui/card.js`   | `card-stamp`, `card-stamp-*`           |
-| rolecard  | `css/components/card-role.css`  | `js/ui/card.js`   | `card-role`, `card-lead`, `card-focus` |
-| papercard | `css/components/card-paper.css` | `js/ui/card.js`   | `card-paper`                           |
-| card      | `css/components/card.css`       | `js/ui/card.js`   | `card`, `card-*`                       |
-| column    | `css/components/column.css`     | `js/ui/column.js` | `column`, `column-*`                   |
-| chip      | `css/components/chip.css`       | `js/ui/parts.js`  | `tag`, `lbl`, `lab`, `si`, `sb`        |
-| chart     | `css/components/chart.css`      | `js/ui/chart.js`  | `chart`, `chart-*`                     |
+| Component | Sheet                             | Builder                    | Classes                                |
+| --------- | --------------------------------- | -------------------------- | -------------------------------------- |
+| tinycard  | `css/components/card-tiny.css`    | `js/ui/card.js`            | `card-tiny`                            |
+| machine   | `css/components/card-machine.css` | `js/views/kanban-cards.js` | `machine`                              |
+| dagcard   | `css/components/card-dag.css`     | `js/ui/card.js`            | `card-dag`                             |
+| stampcard | `css/components/card-stamp.css`   | `js/ui/card.js`            | `card-stamp`, `card-stamp-*`           |
+| rolecard  | `css/components/card-role.css`    | `js/ui/card.js`            | `card-role`, `card-lead`, `card-focus` |
+| papercard | `css/components/card-paper.css`   | `js/ui/card.js`            | `card-paper`                           |
+| card      | `css/components/card.css`         | `js/ui/card.js`            | `card`, `card-*`                       |
+| column    | `css/components/column.css`       | `js/ui/column.js`          | `column`, `column-*`                   |
+| chip      | `css/components/chip.css`         | `js/ui/parts.js`           | `tag`, `lbl`, `lab`, `si`, `sb`        |
+| chart     | `css/components/chart.css`        | `js/ui/chart.js`           | `chart`, `chart-*`                     |
 
 ## Protected features
 
@@ -998,6 +999,16 @@ built by `js/ui/item-card.js`'s `waitsMeta` for the batch Kanban's CR card and t
 (Triage). It is plain text: no new colour, size, icon or class, and no span
 with no open wait. A handed-over CR's card names only its `pipeline` and `merge` waits (`A
 handed-over CR`). The board only shows a wait; the steering session clears it.
+
+## A CR's machine on a card
+
+A CR that runs, or ran, on another machine than the Board's (the row's `environment`) names it on
+the batch Kanban's CR card, as the last item of the band's right-aligned end, after the state icon
+and the cost, its tooltip saying what it is (`card.environment`). The name is the user's own, shown
+as written; a long one is cut with an ellipsis, the icon and the cost never
+(`css/components/card-machine.css`). No name means the
+Board's machine: nothing is drawn, no word for it and no gap. A finished CR keeps the name. The very
+small card does not show it. It is plain text in the band's ink: no new colour, size or icon.
 
 ## Dashboard
 

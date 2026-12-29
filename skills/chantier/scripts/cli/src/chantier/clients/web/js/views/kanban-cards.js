@@ -1,5 +1,4 @@
-// The card of a CR of the batch, for the Batch page's Kanban tab. It has an empty `place` element
-// that a later change fills, and opens its folder.
+// The card of a CR of the batch, for the Batch page's Kanban tab; it opens its folder.
 import { html } from '../core/dom.js';
 import { slug, title, usd } from '../core/format.js';
 import { roundLimit, roundText, shownWaits, vstate } from '../model/semantics.js';
@@ -21,6 +20,10 @@ function bars(c, batch) {
   return html`<div class="bars">${cells}</div>`;
 }
 
+// The name of the other machine the CR runs or ran on; nothing for a CR of the Board's machine.
+const machine = (name) =>
+  name ? html`<span class="machine" title="${t('card.environment', { name })}">${name}</span>` : '';
+
 // The card of a CR of the batch; `tiny` draws it very small: one line, the CR number, the title cut
 // by the card's width (its full text is the tooltip) and the state icon.
 export function crCard(state, c, tiny = false) {
@@ -40,11 +43,11 @@ export function crCard(state, c, tiny = false) {
   return card({
     variants: [isOpenKey(state, key) && 'sel'],
     attrs: opener(key),
-    top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span><span class="place"></span>`,
+    top: html`<span class="tag cr">${c.cr}</span>${nextTag(c)}<span class="lbl">${slug(c.folder)}</span>`,
     title: title(c.title),
     desc: c.description ?? '',
     body: html`${bars(c, batch)}${heldBack(c)}`,
     meta: html`${phase}<span>${t('card.round', { r: roundText(c, batch) })}</span>${files(c.files)}${deps}${waitsMeta(shownWaits(c))}`,
-    end: html`<span title="${t(`state.${vstate(c)}`)}">${stateIcon(c)}</span>${usd(c.cost_usd)}`,
+    end: html`<span title="${t(`state.${vstate(c)}`)}">${stateIcon(c)}</span>${usd(c.cost_usd)}${machine(c.environment)}`,
   });
 }

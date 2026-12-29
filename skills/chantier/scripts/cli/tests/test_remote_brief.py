@@ -4,15 +4,19 @@ the verifier's own lines, the version warning, and `rules` there."""
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
-from batch_helpers import changes
+from batch_helpers import FROM_AGENTS_MD, changes, host
 from conftest import Chantier, Surface, sh
 from remote_world import Machine, Remote
 
-from chantier.commands import holder
+from chantier import plugin_files
+from chantier.clients import remote
+from chantier.commands import holder, login
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
 
@@ -82,6 +86,82 @@ def test_every_path_of_a_brief_is_the_machine_s(world: Remote, held: Machine) ->
     assert code == 0, err
     named = [Path(x.rsplit(" (", 1)[0]) for x in out if x.endswith(" lines)")]
     assert named and all(x.is_relative_to(held.clone) and x.is_file() for x in named), out
+
+
+class InSurface(Remote):
+    """The same batch of one CR, planned in an external surface: the main machine's clone, its
+    worktrees and the planning folder are all apart."""
+
+    def __init__(
+        self, surface: Surface, tmp: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self.repo, self.source = surface.project, surface.clone
+        self.tmp, self.chantier, self.monkeypatch = tmp, chantier, monkeypatch
+        monkeypatch.chdir(surface.project)
+        host(monkeypatch, "claude")
+        (surface.root / "AGENTS.md").write_text("Rules of the surface.\n", encoding="utf-8")
+        _, out, _ = chantier("file", "Widget")
+        folder = surface.root / out[0].removeprefix("filed ").split(";")[0]
+        (folder / "03-change-spec.md").write_text("# Widget\n\nDo it.\n", encoding="utf-8")
+        code, _, err = chantier("open", folder, *FROM_AGENTS_MD)
+        assert code == 0, err
+        monkeypatch.setenv("CHANTIER_BATCH", self.batch()["id"])
+        assert chantier("foreman", "set", "local_foreman_t", "--epoch", 1)[0] == 0
+        self.serve()
+
+    def batch(self) -> dict[str, Any]:
+        path = self.repo / "changes" / "4-batch" / "batch.json"
+        return json.loads(path.read_text("utf-8"))  # type: ignore[no-any-return]
+
+    def entry(self, cr: str = "") -> dict[str, Any]:
+        return next(c for c in self.batch()["crs"] if c["id"] == cr or not cr)
+
+
+def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
+    surface: Surface, tmp_path: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = InSurface(surface, tmp_path, chantier, monkeypatch)
+    mac = Machine(world, "Mac")
+    theirs = 'uvx --from "/mac/plugin" chantier --skill "/mac/plugin/skills/chantier"'
+    for client in (login, remote):  # the Mac's own plugin copy, not the one these tests run
+        monkeypatch.setattr(client, "cli_command", lambda _repo: theirs)
+    assert mac.login()[0] == 0
+    cr = world.entry()["id"]
+    code, _, err = chantier("take", cr, "--epoch", 1, "--environment", "Mac")
+    assert code == 0, err
+    held_entry = world.entry()
+    sh(
+        "git",
+        "worktree",
+        "add",
+        "--quiet",
+        "-b",
+        held_entry["branch"],
+        held_entry["places"]["Mac"]["worktree"],
+        cwd=mac.clone,
+    )
+    plugin = plugin_files.skill_dir().parents[1]
+    mains = [surface.root, surface.clone, tmp_path / "wt", plugin]
+    forbidden = [said for p in mains for said in (p.as_posix(), str(p))]
+    asked = [
+        ("status",),
+        ("status", cr),
+        ("brief", "cr-driver", cr, "--lease", held_entry["lease"]["n"]),
+        *(("brief", role, cr) for role in ROLES),
+        ("rules",),
+    ]
+    found = []
+    for args in asked:
+        code, out, err = mac.run(*args)
+        assert code == 0, (args, err)
+        shown = "\n".join(out)
+        if args[0] == "brief":
+            shown += _read_path(out).read_text("utf-8")
+        found += [(args, x) for x in shown.splitlines() if any(f in x for f in forbidden)]
+    assert not found, found
+    code, out, err = chantier("status")
+    floor = plugin_files.skill_dir().as_posix() + "/references/floor.md"
+    assert f"; floor: {floor} (after a compaction, run your brief again)" in out[1], err
 
 
 def test_the_files_arrive_and_keep_what_was_changed_there(world: Remote, held: Machine) -> None:
