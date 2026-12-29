@@ -118,7 +118,7 @@ def test_the_graph_draws_one_column_in_bands_and_the_open_waits_only() -> None:
     css_met = _rule(_read("css", "views", "batch-graph-edges.css"), ".batch svg.edges path.met")
     assert "stroke-dasharray" in css_met
     assert "edges(" in _read("js", "views", "batch-gantt.js")
-    block = graph[graph.index("const BANDS") : graph.index("const LANE")]
+    block = graph[graph.index("const BANDS") : graph.index("const CORNER")]
     for band in ("finished", "progress", "coming"):
         assert f"'{band}'" in block and f"'batch.band_{band}'" in block, band
     assert "levels(rows)" in block and 'data-band="' in block

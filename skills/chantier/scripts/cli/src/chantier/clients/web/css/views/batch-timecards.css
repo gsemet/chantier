@@ -1,4 +1,4 @@
-/* The Batch time cards: the paper cards (components/card.css, `paper`) in a grid. */
+/* The Batch time cards: the paper cards (components/card-paper.css, `paper`) in a grid. */
 .batch .tcards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

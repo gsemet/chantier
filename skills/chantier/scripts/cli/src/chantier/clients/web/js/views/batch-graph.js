@@ -13,6 +13,7 @@
 import { $, $$, delegate, html, setHtml, vars as vars_, whole } from '../core/dom.js';
 import { age, slug, title, usd } from '../core/format.js';
 import { gateWords } from '../model/gate.js';
+import { HEAD, headFor, laneAt, lanes } from '../model/graph-lanes.js';
 import { isOpen, levels, mergedAt, related, roundText, vstate } from '../model/semantics.js';
 import { crKey, metEdges } from '../model/targets.js';
 import { t } from '../model/words.js';
@@ -121,8 +122,6 @@ export function graphBlock(rows, batch, now, options = {}) {
   return html`<div class="graph" data-key="${scope}graph"><svg class="edges" aria-hidden="true"></svg>${bands}<svg class="edges top" aria-hidden="true"></svg></div>`;
 }
 
-const LANE = 10; // the room between two lanes of arrows, at most
-const OUT = 8; // the room between the column's edge and its first lane
 const CORNER = 6; // the radius of an arrow's turns
 
 // Where an arrow leaves its CR and where it enters the waiting one, measured from the graph: it
@@ -155,35 +154,15 @@ function path(from, to, { x1, y1, x2, y2 }, x, met) {
 const ring = (from, to, { x1, y1 }, met) =>
   html`<circle class="ring${met ? ' met' : ''}" data-from="${from.dataset.id}" data-to="${to.dataset.id}" cx="${x1}" cy="${y1}" r="3.5"></circle>`;
 
-const HEAD = 8; // the head's length and height
-
 // The head of a waiting CR: a triangle whose tip is where its arrows end, the middle of its card's
-// right edge, and whose base is 8 px to the right, in the lanes' side.
-function head(graph, to) {
+// right edge, and whose base is `long` px to the right, in the lanes' side.
+function head(graph, to, long) {
   const g = graph.getBoundingClientRect();
   const b = to.getBoundingClientRect();
   const x = b.right - g.left;
   const y = b.top + b.height / 2 - g.top;
-  const d = `M${x + HEAD},${y - HEAD / 2} L${x},${y} L${x + HEAD},${y + HEAD / 2} z`;
+  const d = `M${x + long},${y - HEAD / 2} L${x},${y} L${x + long},${y + HEAD / 2} z`;
   return html`<path class="head" data-to="${to.dataset.id}" d="${d}"></path>`;
-}
-
-// Each arrow's lane: the shortest arrows nearest the column, and two arrows whose spans overlap
-// never in the same lane. Returns the lane's index of each arrow, in the order given.
-function lanes(spans) {
-  const taken = []; // per lane, the spans it holds
-  const out = new Array(spans.length);
-  const order = spans
-    .map((_s, i) => i)
-    .sort((i, j) => spans[i][1] - spans[i][0] - (spans[j][1] - spans[j][0]));
-  for (const i of order) {
-    const [lo, hi] = spans[i];
-    let k = taken.findIndex((held) => held.every(([a, b]) => hi < a || lo > b));
-    if (k < 0) k = taken.push([]) - 1;
-    taken[k].push(spans[i]);
-    out[i] = k;
-  }
-  return out;
 }
 
 export const marker = () =>
@@ -271,12 +250,15 @@ export function drawEdges(root, rows) {
   );
   const lane = lanes(at.map(({ y1, y2 }) => [Math.min(y1, y2), Math.max(y1, y2)]));
   const count = Math.max(1, ...lane.map((k) => k + 1));
-  const room = graph.clientWidth - edge - OUT - HEAD;
-  const step = Math.max(2, Math.min(LANE, room / count));
-  const x = (k) => edge + OUT + HEAD + k * step;
+  // lanes keep 2px between them, except where the columns are fitted to the box (`--gfill`): there
+  // they stay inside their column, however close
+  const fitted = getComputedStyle(graph).getPropertyValue?.('--gfill').trim() === '1';
+  const side = graph.clientWidth - edge;
+  const offset = laneAt(side, count, fitted ? 0 : 2);
+  const x = (k) => edge + offset(k);
   setHtml(
     svg,
-    html`${pairs.map(([a, b], i) => path(a, b, at[i], x(lane[i]), met[i]))}${targets.map((b) => head(graph, b))}${pairs.map(([a, b], i) => ring(a, b, at[i], met[i]))}`,
+    html`${pairs.map(([a, b], i) => path(a, b, at[i], x(lane[i]), met[i]))}${targets.map((b) => head(graph, b, headFor(side)))}${pairs.map(([a, b], i) => ring(a, b, at[i], met[i]))}`,
   );
   if (LIT.has(slot(root))) light(root, rows, LIT.get(slot(root)));
 }

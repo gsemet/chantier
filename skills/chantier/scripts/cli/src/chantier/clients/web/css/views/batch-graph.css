@@ -260,22 +260,3 @@
     display: none;
   }
 }
-
-/* a phone: the Batches page's box snaps from one column to the next, and its widest step is one column
-   filling the box (`--gfill`, read by the script); `−` draws narrower columns, so **Narrow columns**
-   is not needed there */
-@container page (width <= 760px) {
-  .batch .gview:not(.one) .bcol {
-    scroll-snap-align: start;
-  }
-
-  .batch .gview:not(.one) .gbox {
-    --gfill: 1;
-
-    scroll-snap-type: x mandatory;
-  }
-
-  .batch .gview:not(.one) .gnarrow {
-    display: none;
-  }
-}

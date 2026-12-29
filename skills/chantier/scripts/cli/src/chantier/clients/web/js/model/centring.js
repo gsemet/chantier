@@ -18,6 +18,21 @@ export const scrollFor = (y, height, content) =>
 export const centreFor = ({ mid, top, bottom, scrollTop, max }) =>
   scrollFor(scrollTop + mid - top, bottom - top, Math.max(max, 0) + (bottom - top));
 
+// The scroll nearest to `want`, from 0 to `max`, at which the line under the column heads crosses no
+// card: `spans` holds, for each card, the scrolls `[from, to]` between which the line is inside it.
+// With no such place, `want`.
+export function clearScroll(want, spans, max) {
+  const free = (at) => spans.every(([from, to]) => at <= from - 1 || at >= to + 1);
+  const places = [
+    want,
+    ...spans.flatMap(([from, to]) => [Math.floor(from - 1), Math.ceil(to + 1)]),
+  ];
+  const found = places
+    .filter((at) => at >= 0 && at <= Math.max(max, 0) && free(at))
+    .sort((a, b) => Math.abs(a - want) - Math.abs(b - want));
+  return found[0] ?? want;
+}
+
 // A sideways drag drifts a few pixels vertically: only a real vertical move by the user, of at least
 // this many pixels, stops the following.
 export const MOVE_PX = 8;

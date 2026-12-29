@@ -3,7 +3,7 @@
 //   as        'div' (default), 'section', 'button' or 'a' (with `href`: it opens in a new tab)
 //   classes   page hooks (`pi`, `node`...), `attrs`: markup of attributes (opener, drag, data-*)
 //   variants  names of card.css variants: sel, pick-up, picked, drag, pending, dim, highlight,
-//             draft, flush, compact, clamp, paper (the Batch time card), lite (the Batch graph's:
+//             draft, flush, compact, clamp, paper (`card-paper.css`, the Batch time card), lite (the Batch graph's:
 //             on a phone its priority chip and its band go, but the band's foot), tiny (the Batch
 //             Kanban's very small card, `components/card-tiny.css`), lines (the title takes two lines
 //             at most), dag (the Batch DAG's small card, `components/card-dag.css`), role (the

@@ -3,7 +3,7 @@
 import { pageNarrow, STACK } from '../core/page-width.js';
 import { askedZoom, setZoom } from '../core/router.js';
 import { pref, setPref } from '../core/store.js';
-import { FILL, FIRST, KEYS, modeOf, WIDTHS } from '../model/graph-widths.js';
+import { FIRST, KEYS, modeOf, NARROW, WIDTHS } from '../model/graph-widths.js';
 import { nearest, zoomText } from '../model/zoom-address.js';
 
 const fresh = () => ({
@@ -20,6 +20,7 @@ const fresh = () => ({
   acc: 0,
   accAt: 0,
   pan: null,
+  legend: false, // the legend unfolded, on a narrow page with several projects
   observer: null,
   watched: [],
   frame: 0,
@@ -30,10 +31,10 @@ export const reset = () => Object.assign(v, fresh());
 
 const asked = {}; // the width the address asked, per mode, until a zoom by hand (the saved one is left alone)
 
-// The width a page opens at with no choice: on a narrow page with several projects, one column filling
-// the box; else the first width. The address says a width only when it is not this one, so the full
-// page, which the address does not keep, does not count.
-const standard = (single) => (!single && pageNarrow(STACK) ? FILL : FIRST[modeOf(single)]);
+// The width a page opens at with no choice: on a narrow page with several projects, the narrowest
+// (the least zoom); else the first width. The address says a width only when it is not this one, so
+// the full page, which the address does not keep, does not count.
+const standard = (single) => (!single && pageNarrow(STACK) ? NARROW : FIRST[modeOf(single)]);
 
 // The width the address asks for, taken once by the first render of the place: the nearest step.
 export function adoptWidth(single) {
@@ -59,15 +60,13 @@ export function chosen(single) {
 
 export const wanted = (single) => chosen(single) ?? FIRST[modeOf(single)];
 
-// `FILL` is kept as no choice at all, which is what draws it.
 export function keep(single, step) {
   const mode = modeOf(single);
-  const none = step === FILL;
   delete asked[mode];
   setZoom(zoomText(step, standard(single)));
-  v.wide[mode] = none ? undefined : step;
+  v.wide[mode] = step;
   try {
-    setPref(KEYS[mode], none ? '' : String(step));
+    setPref(KEYS[mode], String(step));
   } catch {
     // storage is off or full: the choice lasts until the page is closed
   }
