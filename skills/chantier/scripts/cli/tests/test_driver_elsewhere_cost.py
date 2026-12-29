@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from batch_helpers import changes, record, write_record
+from batch_helpers import changes, record, set_host, write_record
 from conftest import Chantier
 from cost_world import call_usd, money, msg, slug, stamp, user
 from remote_world import Machine, Remote
@@ -46,8 +46,7 @@ class Elsewhere:
         assert world.take("--environment", "mac")[0] == 0
         assert world.chantier("agents", "set", "CR-101", "task-mac", "--epoch", 1)[0] == 0
         self.when = stamp(datetime.now(UTC))  # a transcript written again holds the same calls
-        held = {**record(world.repo), "host": "t3code", "chief_transcripts": [CHIEF]}
-        write_record(world.repo, held)
+        set_host(world.repo, "t3code", chief_transcripts=[CHIEF])
         write_store(
             tmp / "main" / "t3",
             [(STEER, "claudeAgent", "uuid-steer"), (CHIEF, "claudeAgent", "uuid-chief")],

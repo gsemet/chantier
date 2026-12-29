@@ -196,7 +196,7 @@ another round.
 > "Which agents and models?" · "Back to the default coder."
 
 The Chief of Staff writes the team in `chantier.yaml` (the review steps stay in the `chantier`
-section of `AGENTS.md`), so your colleagues get the same one. The next batch uses it; a running batch keeps the agents it started with, and reads the models again at each start.
+section of `AGENTS.md`), so your colleagues get the same one. The next batch uses it; a running batch keeps the agents it started with until it moves to another host ([hosts](hosts.md)), and reads the models again at each start.
 
 > "Set the models." (`/chantier:configure`)
 

@@ -668,7 +668,11 @@ user names that entry asking it for a study's review, the naming being the yes f
 that review; it reads the record, the configuration, the planning folder and, for the Retro critic, the
 points file `--points` names (in the planning folder or the working folder, or at its absolute
 path), and records nothing and runs no git write. For the Foreman, the printed prompt opens with
-its numbered first line, and the command reads the seat for it. It records a worker's step, note
+its numbered first line, and the command reads the seat for it. The Foreman's brief uses the
+calling session's host instead of the batch's when the batch can move there (between `claude` and
+`t3code`, not in direct mode, not from the recorded Foreman, not under a Board), rows, `=== start`
+block, timing and team alike, and records none of it: the batch moves at `foreman set` (CR-703). It
+records a worker's step, note
 and lease only when the Driver passes `--lease <n>` (a role a Driver starts whose name is a step:
 the lease claimed and renewed, `--note`, the step unless the CR is already at it, and `--hold`, as
 `phase` records them, once the brief is written). Its other writes are the `newest@1` line below and
@@ -736,7 +740,9 @@ catalogue, with no network; the user's answers on CR-677, with no measured cost.
 ### `host`
 
 `host`: read-only, it prints how the host does a capability: the row of the plugin's
-`references/hosts/<host>.json` (the batch's recorded host, else the session's), whose means end, on
+`references/hosts/<host>.json` (the batch's recorded host, else the session's; for
+`start-foreman`, the calling session's when it differs and the batch can move there, between
+`claude` and `t3code`, CR-703), whose means end, on
 a row not marked proved, with one sentence saying the path was never tried for real here; it writes
 nothing and reads no network; built on the user's answer simplify-cards-Q13, with no measured cost.
 

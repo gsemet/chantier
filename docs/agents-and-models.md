@@ -112,7 +112,8 @@ Claude Code `steering_wake` 55m, `cache_ttl` 1h for a session and 5m for a subag
 Copilot `steering_wake` 4m, `cache_ttl` 5m, `ci_reruns` 1; T3 Code `steering_wake` 30m, `cache_ttl` 5m,
 `ci_reruns` 1. A column's value beats the general one
 within a layer, and a stronger layer beats a weaker one, whatever the key. `chantier playbook`
-prints the result as `timing:` lines; a running batch keeps the timing it opened with. The
+prints the result as `timing:` lines; a running batch keeps the timing it opened with until it
+moves to another host ([hosts](hosts.md)). The
 [Chantier Web](chantier-web.md)'s Configuration page shows it, for the host chosen, under Settings.
 
 The file's other keys are `prices`, `board` (where [Chantier Web](chantier-web.md) listens: `host`
@@ -142,7 +143,7 @@ role uses. Extra review steps stay in a `chantier` section of your `AGENTS.md`:
 
 A name that is not a built-in role becomes an extra review step: it runs after the Inspector
 approves and answers with the same verdict. A running batch keeps the agents, skills and tools it
-started with; models and efforts are read again at each start
+started with until it moves to another host; models and efforts are read again at each start
 ([When a change applies](#when-a-change-applies)).
 
 ## The role's list
@@ -201,7 +202,7 @@ model's name on T3 Code: update every machine that reads the file first.
 
 The lists and the efforts are read from your files at each start, so a change applies at the next
 start, in a running batch too. A running agent keeps its model. Agents, skills, tools and timing stay
-those the batch opened with.
+those the batch opened with until it moves to another host.
 
 To set the lists from the chat, with recommendations from what your host offers, run
 `/chantier:configure`: it asks, restates every change, and writes `chantier.yaml` only after your yes.

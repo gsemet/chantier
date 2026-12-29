@@ -135,8 +135,8 @@ CLAIMS = [
     ("t3code", f"mcp:{UUID}", UUID, f"mcp:{UUID}"),
     ("t3code", f"mcp:launch:{HEX}", HEX, f"mcp:launch:{HEX}"),
     ("t3code", f"mcp:{UUID}", f"mcp:{UUID}", f"mcp:{UUID}"),
-    ("t3code", f"mcp:{UUID}", "s-unrelated", "s-unrelated"),
-    ("t3code", f"mcp:{UUID}", UUID[9:], UUID[9:]),  # a part that does not follow a `:`
+    ("t3code", f"mcp:{UUID}", "s-unrelated", f"mcp:{UUID}"),  # T3 Code: its own, whatever typed
+    ("t3code", f"mcp:{UUID}", UUID[9:], f"mcp:{UUID}"),
     ("claude", UUID, UUID, UUID),
     ("copilot", UUID, UUID, UUID),
     ("claude", None, UUID, UUID),  # no session id
@@ -163,6 +163,9 @@ def test_foreman_transcript_records_the_session_s_own_id_whole(
     for _ in range(2):  # a repeat with the same value is accepted
         code, out, err = chantier("foreman", "transcript", given, "--epoch", 1)
         assert code == 0 and out[0] == f"transcript {recorded}", err
+        told = [] if recorded == given else [NOT_OWN.replace("s-typed", given)]
+        assert [ln for ln in out if ln.startswith("recorded ")] == told
+        assert out[1 : len(told) + 1] == told
     data = record(repo)
     assert data["foreman_transcript"] == recorded
     assert data["foreman_transcripts"] == [recorded]
@@ -182,6 +185,10 @@ def test_foreman_transcript_records_the_session_s_own_id_whole(
 
 
 NOT_OWN = "recorded this session's own thread id ($T3CODE_THREAD_ID), not s-typed"
+MODEL_WARNING = (
+    "warning: no user file sets a model for any role on {}: the shipped lists apply "
+    "($CHANTIER models shows them)"
+)
 # (case, host, this session's own id, the value given to `foreman set`, the value recorded)
 SETS = [
     ("the-same", "t3code", f"mcp:{UUID}", f"mcp:{UUID}", f"mcp:{UUID}"),
@@ -218,8 +225,13 @@ def test_foreman_set_records_the_t3code_thread_id(
     code, out, err = chantier("foreman", "set", given, "--epoch", 1)
     assert code == 0, err
     said = [] if recorded == given else [NOT_OWN]
-    assert out[: len(said) + 1] == [f"foreman {recorded} epoch 1", *said]
-    assert out[len(said) + 1].startswith("next: ")
+    if hosted == "t3code" and name != "under-a-board":  # a `claude` batch: it moves with it
+        said.append("host: batch-01 moved from claude to t3code")
+        said.append(MODEL_WARNING.format("t3code"))
+    elif hosted == "copilot":
+        said.append("host: batch-01 stays on claude: a batch does not move to or from copilot")
+    assert out[:-1] == [f"foreman {recorded} epoch 1", *said]
+    assert out[-1].startswith("next: ")
     assert record(repo)["foreman"] == recorded
     assert _foremen(repo) == [recorded]
 

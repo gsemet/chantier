@@ -200,6 +200,7 @@ class ClaimRecord(Record):
 
     transcript: str
     since: str | None = None
+    host: str | None = None  # the stint's host; None reads as the batch's
 
 
 class BatchRecord(Record):
@@ -369,8 +370,7 @@ def round_limit(d: BatchRecord, c: CrEntry) -> int:
 
 
 def read_restored_number(store: PlanStore, path: Path) -> int:
-    """The number `restore` last took off a folder; 0 when there is none or the file is
-    unreadable."""
+    """What `restore` last took off a folder; 0 when there is none or it cannot be read."""
     try:
         return RestoredRecord.model_validate_json(
             store.read_text(rel_in(store.root, path))

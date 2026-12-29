@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from batch_helpers import open_batch, record, write_record
+from batch_helpers import open_batch, record, set_host
 from conftest import Chantier
 from cost_world import msg, slug
 
@@ -97,7 +97,7 @@ def t3_world(
     for cr in ids:
         assert chantier("take", cr, "--epoch", 1)[0] == 0
     assert chantier("agents", "set", ids[0], "task-tied", "--epoch", 1)[0] == 0
-    write_record(repo, {**record(repo), "host": "t3code", "chief_transcripts": [CHIEF]})
+    set_host(repo, "t3code", chief_transcripts=[CHIEF])
     w = T3World(repo, chantier, projects, data, ids)
     w.threads = [
         (STEER, "claudeAgent", "uuid-steer"),

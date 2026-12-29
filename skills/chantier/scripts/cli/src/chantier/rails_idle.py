@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.records import BatchRecord, chief_sessions
 from chantier.core.repo import Repo
+from chantier.core.stints import claim_host
 from chantier.rails import ENDED
 
 if TYPE_CHECKING:
@@ -65,7 +66,11 @@ def running(repo: Repo, d: BatchRecord) -> tuple[list[str], list[Ending], list[E
         causes += _copilot_causes(repo, d)
         return causes, [], []
     stack = {d.stack_agent} if d.stack_agent else set()
-    sessions = sorted(sessions, key=lambda s: [s] == [c.transcript for c in d.foreman_claims[-1:]])
+    last = [c.transcript for c in d.foreman_claims[-1:]]
+    # an earlier stint's T3 Code thread has no Claude transcript to read; the last claim's stays
+    # listed, so that no replaced Foreman reads as the current one
+    sessions = [s for s in sessions if [s] == last or claim_host(d, s) != "t3code"]
+    sessions = sorted(sessions, key=lambda s: [s] == last)
     mine, others = transcript_endings(
         repo.session_root, sessions, chief_sessions(d), held_agents(d), stack
     )

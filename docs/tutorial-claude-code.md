@@ -229,8 +229,8 @@ hosts:
 
 "Which agents and models?" runs `chantier playbook`, which prints what each role runs. A built-in role keeps its contract (its card in the skill, named in the prompt the Driver
 writes), so your agent only brings its model, tools and know-how. A new role runs after the Inspector approves each round and answers with
-the same verdict. The next batch uses the new team; a running batch keeps its agents, and reads the
-models again at each start. To choose the models and their order by questions in the chat instead of
+the same verdict. The next batch uses the new team; a running batch keeps its agents until it moves to
+another host ([hosts](hosts.md)), and reads the models again at each start. To choose the models and their order by questions in the chat instead of
 editing the file, type `/chantier:configure` ([the role's list](agents-and-models.md#the-roles-list)).
 
 By default the spec-writer runs on Opus 5.6 (what a specification must say), the spec critic and the retro critic on Fable 5.2 (Opus 5.6 where Fable is not available), and the Foreman, every

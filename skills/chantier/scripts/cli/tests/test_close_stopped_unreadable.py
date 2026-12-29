@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from batch_helpers import changes, open_batch, record, write_record
+from batch_helpers import changes, open_batch, record, set_host, write_record
 from conftest import PLUGIN_ROOT, Chantier
 from cost_world import msg, slug
 from t3_world import CHIEF, STEER, t3_world
@@ -373,7 +373,7 @@ def test_unpriced_closes_past_copilot_events_that_cannot_be_decoded(
     }
     for key, value in env.items():
         monkeypatch.setenv(key, value)
-    write_record(world.repo, {**record(world.repo), "host": "copilot"})
+    set_host(world.repo, "copilot")
     err = _refused_unpriced(world.chantier)
     assert "cannot be priced" in err, err
     _closes(world.chantier, "--unpriced", "--yes")

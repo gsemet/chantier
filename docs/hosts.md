@@ -52,6 +52,15 @@ leases (like Copilot); the cost of a batch is read for threads on the Claude pro
 another provider is shown as unknown; the headless board Griller is not implemented on T3 Code
 yet.
 
+**A batch that changes host.** A batch follows its Foreman to another host at `foreman set`, between
+Claude Code and T3 Code only: Copilot is neither a source nor a target, and the Chief of Staff's own
+claim, in direct mode, does not move the batch. To resume a batch on the new host, have its next
+Foreman started from a session there: until that Foreman claims the batch, `chantier brief foreman`
+and `chantier host start-foreman` use that session's host (for a direct batch they keep the batch's).
+From the claim, the host rows, the timing, the team (agents, skills and tools) and the models are
+those of the new host, and the cost counts what each host spent. The new Foreman restarts the Drivers
+left on the old host.
+
 A change request's Driver can run on [another of your
 machines](configuring-a-project.md#a-driver-on-another-machine). Only T3 Code starts one there;
 Claude Code and Copilot start none.

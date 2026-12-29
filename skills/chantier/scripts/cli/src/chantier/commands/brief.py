@@ -50,6 +50,7 @@ from chantier.commands.driver_notes import (
 )
 from chantier.commands.facts import cr_facts, unit_facts, worker_writes
 from chantier.commands.holder import first_step, holder_of, put_brief
+from chantier.commands.host_move import as_claimed
 from chantier.commands.orders import qa_block, qa_default_branch
 from chantier.commands.session_title import chief_title, session_title
 from chantier.commands.take_stack import stack_block
@@ -92,6 +93,7 @@ class Facts:
     titles: list[str] = field(default_factory=list)  # the `session title` lines of the prompt
     first: str | None = None  # the last line of the prompt, when it is not `Read <brief>`
     served: bool = False  # the brief goes to the machine that holds the CR
+    record: BatchRecord | None = None  # the batch as the claim will record it, not yet written
 
 
 def _role(name: str) -> Role:
@@ -286,9 +288,12 @@ def _facts(
     if unit is None and role.unit != NONE:
         return Facts(_base(repo, batch), fill), batch, host, None
     if role.name == "foreman" and d and batch:
+        if moved := as_claimed(repo, d):  # read only: the claim moves the record
+            d, host = moved, moved.host
         own = foreman_facts(repo, batch, d, args.epoch)
         lines = [*_base(repo, batch), *own.lines]
-        return Facts(lines, {**fill, **own.fill}, titles=[own.title]), batch, host, None
+        found = Facts(lines, {**fill, **own.fill}, titles=[own.title], record=moved)
+        return found, batch, host, None
     if role.name in ("chief-of-staff", "griller"):
         griller = role.name == "griller"
         title = session_title(repo, "💬", "Griller") if griller else chief_title(repo)
@@ -313,7 +318,9 @@ def brief(args: argparse.Namespace) -> list[str]:
     card_text, floor_text = read_text(card), read_text(floor)
     step_batch = check_step(repo, args) if records else ""  # before anything is written
     facts, batch, host, folder = _facts(repo, role, args)
-    start = start_block(repo, role.name, (host, batch), (args.offered, args.provider))
+    start = start_block(
+        repo, role.name, (host, batch), (args.offered, args.provider), record=facts.record
+    )
     parts = [
         card_text.rstrip("\n"),
         "=== floor\n" + floor_text.rstrip("\n"),

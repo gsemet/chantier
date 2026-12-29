@@ -11,7 +11,7 @@ from typing import Any
 from unittest import mock
 
 import pytest
-from batch_helpers import FROM_AGENTS_MD, host, open_batch, prepared, record, write_record
+from batch_helpers import FROM_AGENTS_MD, host, open_batch, prepared, set_host
 from conftest import PLUGIN_ROOT, Chantier
 
 from chantier.core.errors import EXIT_EXTERNAL, EXIT_PRECONDITION
@@ -102,7 +102,7 @@ def usage(repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, tmp_p
     assert chantier("take", ids[0], "--epoch", 1)[0] == 0
     assert chantier("agents", "set", ids[0], "agent-a", "--epoch", 1)[0] == 0
     chantier("foreman", "transcript", "uuid-foreman", "--epoch", 1)
-    write_record(repo, {**record(repo), "host": "copilot"})  # it ran on Claude: say Copilot here
+    set_host(repo, "copilot")  # it ran on Claude: say Copilot here
     found = Usage(tmp_path, ids)
     for name, value in found.env().items():
         monkeypatch.setenv(name, value)
