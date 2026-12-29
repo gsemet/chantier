@@ -6560,7 +6560,10 @@ def close_refusals(w: World) -> None:
     missing = [str(w.root / "missing-session-usage")]
     env = {"COPILOT_HOME": str(home), "CHANTIER_SESSION_USAGE": subprocess.list2cmdline(missing)
            if sys.platform == "win32" else shlex.join(missing)}
-    state.write_text(json.dumps({**d, "host": "copilot"}))
+    # the batch and its claims on Copilot: a claim's host is the one its transcript is priced on
+    on_copilot = {"host": "copilot",
+                  "foreman_claims": [{**c, "host": "copilot"} for c in d["foreman_claims"]]}
+    state.write_text(json.dumps({**d, **on_copilot}))
     events.parent.mkdir(parents=True, exist_ok=True)
     events.write_text("", encoding="utf-8")
     age_sessions(w)  # no session file is read for a liveness now: only the leases say what runs
@@ -6573,7 +6576,7 @@ def close_refusals(w: World) -> None:
             "n": 1, "taken": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "renewed": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "ended": None,
             "expires": (at + timedelta(seconds=expires_in_s)).strftime("%Y-%m-%dT%H:%M:%SZ")}
-        return {"host": "copilot", "heartbeat": None, "crs": [
+        return {**on_copilot, "heartbeat": None, "crs": [
             {**c, "agent": "agent-a", "lease": lease} if i == 0 else c
             for i, c in enumerate(d["crs"])]}
 
