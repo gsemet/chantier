@@ -18,7 +18,6 @@ a.card {
   text-decoration: none;
 }
 
-/* a clickable card: the edge darkens on hover */
 .card[data-open]:hover,
 .card[data-help]:hover {
   border-color: var(--card-hover);
@@ -95,6 +94,7 @@ a.card {
 
 .card-end {
   display: inline-flex;
+  min-width: 0;
   gap: var(--space-off-6);
   align-items: center;
   margin-left: auto;
