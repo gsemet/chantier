@@ -320,7 +320,8 @@ def test_a_failed_commit_release_puts_the_version_back(
         assert release.run("commit-release") == 1
     err = capfd.readouterr().err
     assert f"version {release.old} was put back" in err, err
-    assert {"hook": "refused by the hook", "staging": "pathspec", "ctrl-c": "interrupted"}[
+    # git's own error reaches the terminal; it names the missing path in every language
+    assert {"hook": "refused by the hook", "staging": release.claims, "ctrl-c": "interrupted"}[
         failure
     ] in err, err
     assert release.versions() == before

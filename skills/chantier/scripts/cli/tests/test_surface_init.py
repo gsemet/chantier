@@ -236,7 +236,7 @@ def test_the_missing_things_until_none_is_left(root: Path, chantier: Chantier, b
             "left: glab is not logged in on gitlab.com: run glab auth login --hostname gitlab.com",
         ),
         ("https://git.example.com/acme/widget", "absent", ""),
-        ("{missing}", None, "left: remote unreachable: fatal: "),
+        ("{missing}", None, "left: remote unreachable: "),  # git's words follow, in its language
     ],
     ids=["gh-absent", "glab-logged-out", "another-forge", "unreachable"],
 )
@@ -252,7 +252,7 @@ def test_the_remote_s_missing_things(
     lines = [x for x in starting(out, "left: ") if not x.startswith("left: clone missing")]
     assert [x.startswith(left) for x in lines] == ([True] if left else [])
     said = (root / "projects" / "widget" / "project.md").read_text(encoding="utf-8")
-    assert "- Default branch: to be filled in." in said
+    assert "- Default branch: to be filled in." in said and (status or "none.git" in lines[0])
 
 
 @pytest.mark.parametrize(
