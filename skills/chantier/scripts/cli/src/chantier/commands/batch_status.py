@@ -63,6 +63,7 @@ from chantier.stack_apart import parked_lines
 from chantier.stack_final import delivery_line, shape
 from chantier.stack_upkeep import status_lines
 from chantier.stacks import held_lines
+from chantier.status import away
 from chantier.status.due import stack_judges
 from chantier.status.figures import status_block
 from chantier.status.ready_line import batch_line, ready_line, ready_lines
@@ -248,6 +249,11 @@ def _clock_lines(repo: Repo, d: BatchRecord) -> list[str]:
 
 def status(args: argparse.Namespace) -> tuple[list[str], int]:
     repo = Repo.find()
+    lines, code = _status(repo, args)
+    return away.without_board_paths(repo, lines), code
+
+
+def _status(repo: Repo, args: argparse.Namespace) -> tuple[list[str], int]:
     batch = _resolve(repo, args)
     if getattr(args, "cr", None):
         return _status_cr(repo, batch, args), 0

@@ -5,6 +5,7 @@ the verifier's own lines, the version warning, and `rules` there."""
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,12 @@ from batch_helpers import FROM_AGENTS_MD, changes, host
 from conftest import Chantier, Surface, sh
 from remote_world import Machine, Remote
 
-from chantier import plugin_files
+from chantier import __version__, plugin_files
 from chantier.clients import remote
 from chantier.commands import holder, login
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
+from chantier.forge import state
 
 ROLES = ("investigator", "coder", "inspector", "verifier", "conflict-resolver", "debugger")
 
@@ -117,6 +119,17 @@ class InSurface(Remote):
         return next(c for c in self.batch()["crs"] if c["id"] == cr or not cr)
 
 
+def _blocked_board(surface: Surface) -> tuple[str, str]:
+    """Record a running Board whose planning sync git stopped: the start of `status`'s `server:`
+    line, and the file of the main machine that git's error names."""
+    git_dir = Repo.find().git_dir
+    state.write_board(git_dir, "127.0.0.1", 8765, __version__, "x")
+    lock = f"{surface.root.as_posix()}/.git/index.lock"
+    said = {"state": "blocked", "reason": "git-error", "text": f"Unable to create '{lock}'"}
+    state.modify(git_dir, lambda data: data[state.PLANSYNC].update(said))
+    return f"server: running, PID {os.getpid()}, chantier {__version__}, ", lock
+
+
 def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
     surface: Surface, tmp_path: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -129,32 +142,26 @@ def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
     cr = world.entry()["id"]
     code, _, err = chantier("take", cr, "--epoch", 1, "--environment", "Mac")
     assert code == 0, err
-    held_entry = world.entry()
-    sh(
-        "git",
-        "worktree",
-        "add",
-        "--quiet",
-        "-b",
-        held_entry["branch"],
-        held_entry["places"]["Mac"]["worktree"],
-        cwd=mac.clone,
-    )
+    mac.worktree(cr)
     plugin = plugin_files.skill_dir().parents[1]
     mains = [surface.root, surface.clone, tmp_path / "wt", plugin]
     forbidden = [said for p in mains for said in (p.as_posix(), str(p))]
     asked = [
         ("status",),
         ("status", cr),
-        ("brief", "cr-driver", cr, "--lease", held_entry["lease"]["n"]),
+        ("brief", "cr-driver", cr, "--lease", world.entry()["lease"]["n"]),
         *(("brief", role, cr) for role in ROLES),
         ("rules",),
     ]
+    server, lock = _blocked_board(surface)
     found = []
     for args in asked:
         code, out, err = mac.run(*args)
         assert code == 0, (args, err)
         shown = "\n".join(out)
+        if args == ("status",):
+            assert f"{server}read-only: http://127.0.0.1:8765/?k=" in shown, shown
+            assert "Unable to create '<main machine>/.git/index.lock'" in shown, shown
         if args[0] == "brief":
             shown += _read_path(out).read_text("utf-8")
         found += [(args, x) for x in shown.splitlines() if any(f in x for f in forbidden)]
@@ -162,6 +169,8 @@ def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
     code, out, err = chantier("status")
     floor = plugin_files.skill_dir().as_posix() + "/references/floor.md"
     assert f"; floor: {floor} (after a compaction, run your brief again)" in out[1], err
+    assert any(x.startswith(f"{server}{state.build_source()}, read-only: ") for x in out), out
+    assert any(lock in x for x in out), out
 
 
 def test_the_files_arrive_and_keep_what_was_changed_there(world: Remote, held: Machine) -> None:

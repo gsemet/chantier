@@ -9,6 +9,7 @@ from typing import Any
 
 from chantier.board.key import public_key
 from chantier.board.start_lines import read_only_lines
+from chantier.core import observation
 from chantier.core.clock import age_minutes
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
@@ -79,13 +80,16 @@ def merged_lines(fig: dict[str, Any]) -> list[str]:
 
 
 def server_line(repo: Repo, server: dict[str, Any] | None) -> str:
-    """The Chantier Board: PID, version, build, and the public read-only link only."""
+    """The Chantier Board: PID, version, build, and the public read-only link only. A logged-in
+    machine is told no build: it is a folder of the Board's machine."""
     if server is None:
         return "server: not running"
-    build = server.get("build_note") or server.get("source") or "source unknown"
+    build = f"{server.get('build_note') or server.get('source') or 'source unknown'}, "
+    if observation.environment():
+        build = ""
     found = read_only_lines(server["host"], server["port"], public_key(repo))
     link = found[0] if found else NO_READ_KEY
-    return f"server: running, PID {server['pid']}, chantier {server['version']}, {build}, {link}"
+    return f"server: running, PID {server['pid']}, chantier {server['version']}, {build}{link}"
 
 
 def watcher_line(watchers: list[str]) -> str:
