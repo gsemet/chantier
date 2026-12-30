@@ -4,6 +4,7 @@ said when it cannot read a project's folder."""
 
 from __future__ import annotations
 
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -178,6 +179,15 @@ def test_a_folder_git_cannot_read_says_what_git_said_after_the_same_text(
         monkeypatch.setenv(name, str(tmp_path / value) if name == "GIT_DIR" else value)
     with pytest.raises(ChantierError) as raised:
         Repo._external(surface.root, str(surface.project))
-    assert str(raised.value).startswith(
-        f"{surface.project} is not inside a git repository (the surface): git said: fatal: "
+    own = subprocess.run(  # git's own words here, in whatever language it speaks
+        ["git", "rev-parse", "--show-toplevel"],
+        cwd=surface.project,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    ).stderr
+    assert own.strip() and str(raised.value) == (
+        f"{surface.project} is not inside a git repository (the surface): "
+        f"git said: {' '.join(own.split())}"
     )

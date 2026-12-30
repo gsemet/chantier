@@ -5,6 +5,7 @@ nothing. In-process through the routes, on a prepared board; the WebSocket's sid
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, parse_qsl, urlsplit
@@ -208,7 +209,10 @@ def test_a_server_json_with_only_a_key_gets_a_read_key_and_keeps_its_key(
 
 def test_a_new_key_closes_nothing_but_old_links_stop_working(board: Board) -> None:
     old_read = _read_key(board)
+    path = keys.key_path(board.ctx.projects.home)
+    seen = path.stat()
     keys.load_or_create(board.ctx.projects.home, new=True)
+    os.utime(path, ns=(seen.st_atime_ns, seen.st_mtime_ns))  # a write within one clock tick
     assert _call(board, old_read, "board.get")[0] == NO_KEY
     assert _call(board, board.key, "board.get")[0] == NO_KEY
     assert _call(board, board.ctx.key.read_current(), "board.get")[0] == OK

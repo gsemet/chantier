@@ -80,7 +80,7 @@ class KeyFile:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self._seen: tuple[int, int] | None = None
+        self._seen: tuple[int, int, int] | None = None
         self._key = ""
         self._read = ""
 
@@ -89,7 +89,9 @@ class KeyFile:
             info = self.path.stat()
         except OSError:
             return
-        mark = (info.st_mtime_ns, info.st_size)
+        # A replace is a new file: a new key has the old size, and Linux's coarse file clock
+        # gives two writes close together the same `mtime`.
+        mark = (info.st_ino, info.st_mtime_ns, info.st_size)
         if mark == self._seen:
             return
         try:
