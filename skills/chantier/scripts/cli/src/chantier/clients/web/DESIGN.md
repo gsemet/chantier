@@ -578,7 +578,8 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
   CRs), ties in record order, never a time. The Finished band is always unfolded.
 - One box scrolls (`.gbox`, `data-scroll="graph-box"`), both ways, with the columns' heads sticky at
   its top (`.bhd`); the columns have no scroll of their own. A column's head is the project's name
-  and the batch, its state, the CRs merged of the total and the spend; the single view has no head.
+  and the batch, its state, the CRs merged of the total and the spend. The Batch page's tab has that
+  head only where its view is paged ("Narrow: the top of the page stays", below): a wide one has none.
 - **Widths.** A ladder of steps per view (many columns: 124, 180, 260, 400, 540; one column: 280,
   400, 540, 720, 960; a single column never above the box's width), set by the `‹ › − +` bar
   (`panControls`), Ctrl and the wheel, and, on several columns, **Narrow columns**; the choice is kept
@@ -601,14 +602,28 @@ column per project): `js/views/batch-graph-view.js`, with the drawing of `js/vie
 - **Shadows.** A soft fade (`--shadow-scroll`, `--shade-graph`) at the box's top and end while content
   is hidden there (`data-shade` on `.gframe`, no pointer event).
 - On a wide Batch page the Graph tab fills the window like the Kanban (`.batch.fill`); on a narrow
-  window or a narrow touch screen the box is the page's own scroll and the view is paged, with no box
-  of its own.
-- **Paged: the line of buttons stays.** While the page scrolls, the view's whole line of buttons
-  (`.vbar`) sticks under the page's bar (`.head`, its real height as `--head-height` on `.main`,
-  `bindHeight` of `js/ui/header.js`), on the view's opaque ground (`--panel`), above the cards and the
-  arrows and below the page's bar, the menus, the tooltips and the file panel. At the top of the page
-  it is where the view draws it. The centring runs between this line, once stuck, and the bottom bar.
-  Not in the full page, where the box scrolls under the line.
+  window or a narrow touch screen the view is paged, with no box of its own.
+- **Narrow: the top of the page stays** (the Batch page's Graph and DAG, `.batch.stay`,
+  `js/views/batch-stay.js`). The page's bar, the title row, the notice, the figures, the paused
+  banner, the closed note, the tabs, the line of buttons and the column head stay in sight, as the top
+  of the Batches page does; only what is under the head scrolls (`.gunder`, `data-scroll="graph-under"`
+  or `"dag-under"`): the drawing, its legend and, at 960px of page and less, the PR column. On a
+  narrow touch screen wider than that the PR column stays beside, no taller than the view. No height
+  is a number: each part takes what is above it (flex), `.main` keeping its scrollbar's room.
+  - **The head** is the Batches page's (`columnHead`, one markup for both): the mark, the project and
+    the batch, the state, the CRs merged of the total, the spend. Plain text, no link, the same words
+    and colours; static, in a hairline frame of `--radius`, its mark 22px, on one line where the page
+    has the room and two where it has not.
+  - **A low window** (less than 200px left under the head; `data-low` on `.main`, which no redraw
+    replaces): the page scrolls, the title and the figures leave with it, and the line of buttons and
+    the head stick together (`.gstuck`) under the page's bar (`.head`, its real height as
+    `--head-height` on `.main`, `bindHeight` of `js/ui/header.js`), on the view's opaque ground
+    (`--panel`), above the cards and the arrows and below the page's bar, the menus, the tooltips and
+    the file panel.
+  - **Centring** runs in what is left: the scrolling region, down to the bottom bar where one is over
+    it; in a low window, between the stuck head and the bottom bar.
+  - In the full page the line of buttons and the head stay above the view's box, which scrolls, and
+    the PR column is not shown.
 - The state badge shows its word.
 - No new colour.
 
@@ -640,7 +655,8 @@ draws the same view from its record (`closed`), with no link to the CRs' folders
   (`panControls` with `zoom`); kept as `dagZoom`; in the address `z=` is the percentage (50 to 150).
 - **The full page** and the box: as the Graph. One box scrolls (`.dagbox`, `data-scroll="dag-box"`),
   both ways, with the shades at its top and end; on a narrow window or a narrow touch screen the
-  view is paged and the page scrolls, its line of buttons stuck under the page's bar as the Graph's.
+  view is paged: its column head is drawn and the top of the page stays as the Graph's ("The Batch
+  graph's layout"), the stage scrolling under it, sideways too.
 
 ## The Batch Timeline
 
@@ -798,8 +814,9 @@ close).
 The Timeline, the Gantt and the Kanban tabs of a live batch (`.batch.fill`, `js/views/batch.js`;
 sheet `css/views/batch-views.css`); a closed batch's Timeline and Gantt fill the height the same way,
 its Kanban is a note. The Graph tab fills the same way when the window is wide and not a narrow
-touch screen (its box is the one box, "The Batch graph's layout"), and so does the DAG tab ("The Batch DAG"); otherwise they, the time cards and
-a closed batch's record scroll with the page. A closed batch's Timeline, Gantt and time cards are
+touch screen (its box is the one box, "The Batch graph's layout"), and so does the DAG tab ("The Batch DAG"); otherwise the Graph and the DAG
+scroll under the top of the page, which stays ("The Batch graph's layout"), and the time cards and a
+closed batch's Kanban note scroll with the page. A closed batch's Timeline, Gantt and time cards are
 loaded with their `batch.times` answer; until it comes, or when it fails, the loading or failure
 line stands in (the next opening asks again).
 
@@ -940,7 +957,9 @@ mode switch follows the window's 760px):
   figure only: the sub-line and the Spent meter are hidden. Home, Costs and History keep their
   tiles.
 - The open tab comes right below the figures, and the PR column below the open tab (from 960px
-  of page down already, where the graph's column would be too narrow beside it). On a live batch's
+  of page down already, where the graph's column would be too narrow beside it). On the Graph and DAG
+  tabs the title, the figures, the tabs, the buttons and the column head stay, and the PR column
+  scrolls with the drawing under them ("The Batch graph's layout"). On a live batch's
   Timeline, Gantt and Kanban the PR column is the panel above the view instead, and on a phone's
   touch screen the view takes the whole screen once the page is scrolled to it ("The Batch views");
   the item is capped at 40dvh with one inner scroll there too, and on the Graph and the time cards it
@@ -1111,7 +1130,8 @@ Its words are "Batches" and, in French, "Batchs". It shows no count.
   order, side by side in the one Graph view of "The Batch graph's layout" (at most 20 columns; each
   column holds one `project` subscription, dropped with its batch and with the page). With no open
   batch the page says so in one line.
-- **Head.** Sticky at the top of the box: the project's mark and name and the batch id, a link to
+- **Head.** (`columnHead` of `js/views/batch-stay.js`, which the Batch page's narrow Graph and DAG
+  draw too.) Sticky at the top of the box: the project's mark and name and the batch id, a link to
   that project's Batch page (a plain click goes there, through `confirmLeave`); the state with its
   glyph and word; the CRs merged of the total; the spend. **Recentre** is one button for the page,
   in the bar above the box. On a narrow page every head is three lines of the same height: the small

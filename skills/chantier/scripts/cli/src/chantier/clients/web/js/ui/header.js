@@ -107,8 +107,8 @@ export function crumbs(state) {
   return html`<span>${first}</span>${sepc}<span class="cur">${page}</span>`;
 }
 
-// The bar's height as `--head-height` on the main area: what sticks under the bar (a paged Batch
-// view's line of buttons) follows it, however many lines the bar takes.
+// The bar's height as `--head-height` on the main area: what sticks under the bar (a low narrow
+// Batch view's buttons and head) follows it, however many lines the bar takes.
 export function bindHeight(main, head) {
   if (typeof ResizeObserver === 'undefined') return;
   const set = () =>

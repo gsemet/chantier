@@ -7,7 +7,8 @@
 // cards `svg.edges.top` for the lit ones) and the Graph's legend. A hover or a focus lights a CR, what
 // it waits for and what waits for it (`light()` of `batch-graph.js`, the Graph's rule and styles).
 // A closed batch's record draws the same, its cards opening nothing.
-//   dagView(rows, { closed, paged }) returns the markup; `bindDag(root, rowsNow)` wires the box, the
+//   dagView(rows, { closed, paged, head, under }) returns the markup (`head` and `under` as the
+//     Graph's); `bindDag(root, rowsNow)` wires the box, the
 //   zoom and the light and returns its cleanup; `afterDag(root, rowsNow)` runs after each paint.
 import { $, delegate, html, vars } from '../core/dom.js';
 import { slug, title } from '../core/format.js';
@@ -21,6 +22,7 @@ import { shadeOf } from '../ui/shade.js';
 import { adoptZoom, dagZoom, zooming } from './batch-dag-zoom.js';
 import { badge, forgetLight, light, relight } from './batch-graph.js';
 import { legend } from './batch-graph-view.js';
+import { stayed } from './batch-stay.js';
 
 const TIP = 8; // an arrowhead's length and half-width are 8 and 4.5 px
 const HALF = 4.5;
@@ -53,7 +55,7 @@ function arrow(e) {
   };
 }
 
-export function dagView(rows, { closed = false, paged = false } = {}) {
+export function dagView(rows, { closed = false, paged = false, head, under = '' } = {}) {
   adoptZoom();
   const lay = layoutDag(rows);
   const byId = new Map(rows.map((c) => [c.cr, c]));
@@ -77,7 +79,12 @@ export function dagView(rows, { closed = false, paged = false } = {}) {
   );
   const boxName = t('batch.box_label', { view: t('batch.tab_dag') });
   const klass = `gview one dagview${paged ? ' paged' : ''}${closed ? ' closed' : ''}`;
-  return html`<div class="${klass}" data-key="dagview"><div class="vbar">${panControls({ zoom: true })}</div><div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox dagbox" data-scroll="dag-box" data-pan-box tabindex="0" role="region" aria-label="${boxName}"><div class="dagstage" data-key="dagstage" data-vars="${stage}">${sep}${base}${cards}${svg('edges top', '')}</div></div><div class="gshade end"></div></div>${legend(rows)}</div>`;
+  const bar = html`<div class="vbar">${panControls({ zoom: true })}</div>`;
+  const drawing = html`<div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox dagbox" data-scroll="dag-box" data-pan-box tabindex="0" role="region" aria-label="${boxName}"><div class="dagstage" data-key="dagstage" data-vars="${stage}">${sep}${base}${cards}${svg('edges top', '')}</div></div><div class="gshade end"></div></div>${legend(rows)}`;
+  const body = head
+    ? stayed(bar, head, 'dag-under', html`${drawing}${under}`)
+    : html`${bar}${drawing}`;
+  return html`<div class="${klass}" data-key="dagview">${body}</div>`;
 }
 
 // ---- the box's soft shadows: the Graph's (`.gshade`, `data-shade` on `.gframe`)

@@ -4,7 +4,9 @@
 // legend are in the title row (`batch-head.js`). The tabs are the first line above the central
 // view. The Graph and DAG tabs, on a wide screen, the Kanban, the Timeline and the Gantt
 // fill the window's height (`.batch.fill`), their one box panning in itself (`ui/pan.js`); at
-// 960px of page and less (`core/page-width.js`) their PR column is a panel above the view, closed until its header is pressed. The Timeline, the Gantt and the time cards are modules
+// 960px of page and less (`core/page-width.js`) their PR column is a panel above the view, closed until its header is pressed.
+// On a narrow page the Graph and DAG tabs keep the page's top in sight (`.batch.stay`,
+// `batch-stay.js`): a column head is drawn, and the PR column is under the drawing. The Timeline, the Gantt and the time cards are modules
 // of their own, imported when their tab is first opened; a tab's module has
 // `render(state)`, `mount(root)` (returns a cleanup) and `after(root, state)`.
 //   render(state) returns the view's markup; mount(root, state) returns a cleanup;
@@ -16,7 +18,7 @@ import { $, delegate, html } from '../core/dom.js';
 import { onPageResize, pageNarrow, WIDE } from '../core/page-width.js';
 import { TABS } from '../core/router.js';
 import { snapshot, update } from '../core/store.js';
-import { recordRows, shownRecord } from '../model/history.js';
+import { mergedOf, recordRows, shownRecord, totalOf } from '../model/history.js';
 import { noCrYet } from '../model/semantics.js';
 import { t } from '../model/words.js';
 import { bindOpen } from '../ui/open.js';
@@ -28,6 +30,7 @@ import { kanbanBlock, kanbanTab } from './batch-kanban.js';
 import { pausedBanner } from './batch-paused.js';
 import { bindGateLinks } from './batch-pr-card.js';
 import { prsBlock, prsPanel } from './batch-prs.js';
+import { afterStay, bindStay, columnHead } from './batch-stay.js';
 import { forgetFailed, timesState } from './batch-times.js';
 import { narrowTouch } from './batch-touch.js';
 
@@ -90,22 +93,57 @@ function recorded(rec, state) {
   const tab = state.batchTab;
   const wide = wideGraph(tab);
   const column = { id: '', rows: recordRows(rec), batch: rec, recorded: true };
+  const head =
+    stays(tab) &&
+    columnHead({
+      project: state.project,
+      batch: rec.batch,
+      state: 'closed',
+      merged: mergedOf(rec),
+      total: totalOf(rec),
+      spent: rec.cost_usd,
+    });
+  const shape = { closed: true, paged: !wide, head };
   const panel =
     {
-      graph: () =>
-        graphView([column], { single: true, closed: true, paged: !wide, now: state.now }),
-      dag: () => dagView(column.rows, { closed: true, paged: !wide }),
+      graph: () => graphView([column], { ...shape, single: true, now: state.now }),
+      dag: () => dagView(column.rows, shape),
       kanban: () => html`<p class="note">${t('batch.kanban_closed')}</p>`,
     }[tab]?.() ?? lazyTab(state);
   const fill = ['timeline', 'gantt'].includes(tab) || wide;
-  return html`<div class="batch${fill ? ' fill' : ''}">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(tab)}${panelOf(tab, panel)}</div></div></div>`;
+  return html`<div class="${klassOf(fill, tab)}">${recordFigures(rec)}<div class="bwrap one"><div class="gcol">${note}${tabBar(tab)}${panelOf(tab, panel)}</div></div></div>`;
 }
 let drawnNarrow = null; // the page's width class at the last draw: a resize redraws only past the step
 const narrow = () => pageNarrow(WIDE);
 // The Graph and DAG tabs fill the window's height, as the Timeline does, on a wide screen only: on a narrow
-// page or a narrow touch screen it keeps the page's own scroll.
+// page or a narrow touch screen they are paged, the page's top staying (`batch-stay.js`).
 const wideGraph = (tab) => WIDE_TABS.includes(tab) && !narrow() && !narrowTouch().matches;
 let prsOpen = false; // the PR panel of the three views, for the page load
+
+// A narrow page's head: what the batch's column shows on the Batches page.
+const liveHead = (project, batch) =>
+  columnHead({
+    project,
+    batch: batch.id,
+    state: batch.state,
+    merged: batch.crs.filter((c) => c.state === 'merged').length,
+    total: batch.crs.length,
+    spent: batch.spent_usd,
+  });
+
+const stays = (tab) => WIDE_TABS.includes(tab) && !wideGraph(tab); // paged, the page's top staying
+const klassOf = (fill, tab) => `batch${fill ? ' fill' : ''}${stays(tab) ? ' stay' : ''}`;
+
+// A live batch's Graph and DAG, paged: their head, and on a narrow page the PR column, under the
+// drawing and inside the view.
+function shapeOf(state, batch) {
+  const paged = stays(state.batchTab);
+  return {
+    paged,
+    head: paged && liveHead(state.project, batch),
+    under: paged && drawnNarrow ? prsBlock(state) : '',
+  };
+}
 
 export function render(state) {
   const record = shownRecord(state.data, state.batchId);
@@ -116,23 +154,24 @@ export function render(state) {
   if (noCrYet(batch)) {
     return html`<div class="batch">${figures(batch)}${pausedBanner(batch)}${empty(t('batch.no_cr_yet'))}</div>`;
   }
+  const tab = state.batchTab;
+  const fill = FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab);
+  const above = fill && drawnNarrow;
+  const shape = shapeOf(state, batch);
   const panel =
     {
       kanban: () => kanbanBlock(state, batch.crs),
       graph: () =>
         graphView([{ id: '', rows: batch.crs, batch }], {
+          ...shape,
           single: true,
-          paged: !wideGraph('graph'),
           now: state.now,
         }),
-      dag: () => dagView(batch.crs, { paged: !wideGraph('dag') }),
-    }[state.batchTab]?.() ?? lazyTab(state);
-  const fill = FILL_TABS.includes(state.batchTab) || wideGraph(state.batchTab);
-  drawnNarrow = narrow();
-  const above = fill && drawnNarrow;
-  const view = html`<div class="gcol">${tabBar(state.batchTab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(state.batchTab, panel)}</div>`;
-  const aside = above ? '' : prsBlock(state);
-  return html`<div class="batch${fill ? ' fill' : ''}">${figures(batch, state.now)}${pausedBanner(batch)}<div class="bwrap">${view}${aside}</div></div>`;
+      dag: () => dagView(batch.crs, shape),
+    }[tab]?.() ?? lazyTab(state);
+  const view = html`<div class="gcol">${tabBar(tab)}${above ? prsPanel(state, prsOpen) : ''}${panelOf(tab, panel)}</div>`;
+  const aside = above || shape.under ? '' : prsBlock(state);
+  return html`<div class="${klassOf(fill, tab)}">${figures(batch, state.now)}${pausedBanner(batch)}<div class="bwrap">${view}${aside}</div></div>`;
 }
 
 // The rows the graph draws now: a closed record's, or the live batch's.
@@ -204,6 +243,7 @@ export function mount(root) {
     }),
     bindOpen(root),
     bindGateLinks(root),
+    bindStay(),
     delegate(root, 'keydown', '[role="tab"]', arrows),
     delegate(root, 'click', '.prtoggle', () => {
       prsOpen = !prsOpen;
@@ -230,6 +270,7 @@ export function after(root, state) {
   for (const [tab, entry] of entries)
     if (entry.failed && tab !== state.batchTab) entries.delete(tab);
   forgetFailed(state);
+  afterStay(root); // before the tab's own: the graph centres on what scrolls
   module?.after?.(root, state);
   if (lastTab !== state.batchTab) {
     lastTab = state.batchTab;
