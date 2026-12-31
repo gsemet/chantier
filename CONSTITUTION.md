@@ -140,9 +140,9 @@ and keeps `chantier/board-sync.lock` and `chantier/board-sync.wake` in the git f
 it, in the git folder, taken too when environments are described), each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per
 project and session that ran a watcher, held while it runs, empty, never removed; a seatless watcher
 also holds `<session>.noseat` beside it, the same way), the surface watch's lock and what it has
-told (`chantier/surface-watch/<session>.lock`, held while it runs, and `<session>.json`, the keys of
-the events it told, per project; both in the git folder of the surface, never published, never
-removed), and removes the merged and done CRs'
+told (`chantier/surface-watch/<session>.lock`, held while it runs, `<session>.json`, the keys of
+the events it told, per project, and `<session>.await.json`, the batch a relayed go is to open; all
+in the git folder of the surface, never published, never removed), and removes the merged and done CRs'
 worktrees and branches at a batch's end (see "The end of a batch's last CR"), and, on the user's
 yes, the Site Manager adds to `~/.claude/settings.json` the allow rules preflight's P10 named and
 those `issues on` names, and replaces, in `~/.claude/settings.json`, `.claude/settings.json` and
@@ -523,6 +523,42 @@ watcher, built on the user's answers foreman-wake-Q1 (2026-11-22) and Q2 (2026-1
 study of `foreman-idle-wakes` (batch-29: 41 timer wakes of 291, the merges and red CIs relayed by
 the Site Manager), with its gain not measured before the next batch's retro.
 
+The Chief of Staff's watch, `watch --surface`, is the watcher of a session that follows the whole
+planning surface and holds no seat. It subscribes to the Board's `board` topic, the data of All
+projects, and to nothing else: it reads no journal, no forge and no project's file (spend is the
+record's, never refreshed), and writes no journal line, nothing in a batch and nothing in any
+project, only its own three files in the surface's git folder. It tells six things, each occurrence
+once by a stable key: a CR blocked, a question or an approval waiting, a merge to make (the
+`needs_you` kinds), the end of a batch (every CR ended, the batch paused or closed), a budget or a
+release's own amount exceeded, and a new ask that needs the user; an ask that only informs
+(`merged`, `released`, `started`, `waits for`), is not yet due, says again another of these, or is a
+readiness word, `blocked` or `question` of CRs that have all ended is not told on its own. At a
+session's first start it tells what is open then, a batch closed before it
+and an ask read before it excepted; started again, it repeats nothing; it never marks an ask read.
+It gathers and spaces what it tells like the other watchers (20 s, `events.wake_every`, the
+surface's own), and, as `--stream` or not, ends or runs on likewise. It never ends on a seat. While
+work is open (a batch of any project runs or is paused with an open PR, or a due ask is unread) it
+does not end idle and wakes its session every 10 minutes, a fixed interval with no setting: without
+`--stream` it ends with a line to start it again, with it it prints the line and runs on. With no
+work left open it ends at once, after telling what it holds, and its session arms no further wake
+and no watch until the user's next message or a go it relays; before the Board's first data it
+waits 2 h at most. A go the session relays is started with `--await-batch <project>`: until what
+that project runs changes (a batch opens where none ran, or the one that ran pauses or closes; while
+a batch is not closed there is no new plan, so a go then joins it), work counts as open, for 30
+minutes at most; the project and that time are kept in
+`chantier/surface-watch/<session>.await.json`, which a watch of the session already running reads,
+and a restart moves no time. It ends with a line when it can no longer link to the Board. It holds a lock of its own
+(`chantier/surface-watch/<session>.lock`), which no reader of `chantier/watch-<project>/` sees, so
+it is never taken for a Site Manager's or a Foreman's watcher and stops none. With no Board running
+it starts none unless `--start-board` is given, which the session adds only on the user's yes to
+that one question, asked once; a Board so started is a seatless watcher's (see the forge reader),
+and a Site Manager's watcher takes it over while the surface watch links to the new one and repeats
+nothing. On a host that cannot run a watcher, no Board is started and the session reads `surface
+read` at each of the user's messages. Built on the owner's answers 2026-12-27 to 2026-12-29 (what
+wakes, the yes, the end rules; the no-idle-end rule was settled on the user's behalf) and his word of
+2026-12-31 on the 10 minute wake, with no measured cost: at most 144 wakes in a day of open work,
+beside one per event.
+
 ## The planning sync (the Chantier Board's planning sync)
 
 The Chantier Board's planning sync, a thread of the same process, one per planning surface and
@@ -665,36 +701,6 @@ written; a project that plans in its own repository is written by hand only). Th
 set none of it, a project's file on a surface refuses it, and with none described chantier behaves
 as without the key. `chantier environments` is read-only: it prints each
 environment's tags, slots held and free, sentence and whether it logged in for this project; it
-The Chief of Staff's watch, `watch --surface`, is the watcher of a session that follows the whole
-planning surface and holds no seat. It subscribes to the Board's `board` topic, the data of All
-projects, and to nothing else: it reads no journal, no forge and no project's file (spend is the
-record's, never refreshed), and writes no journal line, nothing in a batch and nothing in any
-project, only its own two files in the surface's git folder. It tells six things, each occurrence
-once by a stable key: a CR blocked, a question or an approval waiting, a merge to make (the
-`needs_you` kinds), the end of a batch (every CR ended, the batch paused or closed), a budget or a
-release's own amount exceeded, and a new ask that needs the user; an ask that only informs
-(`merged`, `released`, `started`, `waits for`), is not yet due, or says again another of these is
-not told on its own. At a session's first start it tells what is open then, a batch closed before it
-and an ask read before it excepted; started again, it repeats nothing; it never marks an ask read.
-It gathers and spaces what it tells like the other watchers (20 s, `events.wake_every`, the
-surface's own), and, as `--stream` or not, ends or runs on likewise. It never ends on a seat. While
-work is open (a batch of any project runs or is paused with an open PR, or a due ask is unread) it
-does not end idle and wakes its session every 10 minutes, a fixed interval with no setting: without
-`--stream` it ends with a line to start it again, with it it prints the line and runs on. With no
-work left open it ends at once, after telling what it holds, and its session arms no further wake
-and no watch until the user's next message or a go it relays; before the Board's first data it
-waits 2 h at most. It ends with a line when it can no longer link to the Board. It holds a lock of its own
-(`chantier/surface-watch/<session>.lock`), which no reader of `chantier/watch-<project>/` sees, so
-it is never taken for a Site Manager's or a Foreman's watcher and stops none. With no Board running
-it starts none unless `--start-board` is given, which the session adds only on the user's yes to
-that one question, asked once; a Board so started is a seatless watcher's (see the forge reader),
-and a Site Manager's watcher takes it over while the surface watch links to the new one and repeats
-nothing. On a host that cannot run a watcher, no Board is started and the session reads `surface
-read` at each of the user's messages. Built on the owner's answers 2026-12-27 to 2026-12-29 (what
-wakes, the yes, the end rules; the no-idle-end rule was settled on the user's behalf) and his word of
-2026-12-31 on the 10 minute wake, with no measured cost: at most 144 wakes in a day of open work,
-beside one per event.
-
 reads the configuration, the record of every open batch of the surface and the machines that logged
 in (`chantier/environments.json` in the Board's git folder), and writes nothing; `next --epoch` ends
 with the same lines. `take` and `order qa` refuse a full

@@ -244,7 +244,7 @@ batches' records, and written nowhere. Each entry has `kind`, `key` (one per occ
 | --- | --- | --- | --- |
 | `end` | a batch with at least one CR has every CR ended and is paused or closed (the newest three closed batches) | `end:<batch>:<CR ids>` | `closed` |
 | `budget` | the batch's spend, or a release's own amount, is over its limit | `budget:<batch>:<amount>`, `budget:<batch>:<release>:<amount>` | `amount`, `spent` (the record's figures, US dollars), `cr` for a release |
-| `ask` | an ask of the batch needs the user (one that only informs, or is not yet due, is left out) | `ask:<batch>:<ask>` | `ask`, `cr`, `read`, `repeat` (it says again what another event of the line says), `text` |
+| `ask` | an ask of the batch needs the user (one that only informs, or is not yet due, is left out) | `ask:<batch>:<ask>` | `ask`, `cr`, `read`, `repeat` (it says again what another event of the line says), `over` (nothing is left of what it speaks of: its CRs or its batch ended, or, once read, its event is gone), `text` |
 
 A public key reads an `ask` entry without its `text`.
 

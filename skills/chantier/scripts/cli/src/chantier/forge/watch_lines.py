@@ -199,6 +199,14 @@ SURFACE_LINK_ENDS = {
     "silent": "watch: the board at {where} holds this surface and does not answer" + _SURFACE_END,
 }
 SURFACE_START = "watch: the planning surface, for blocks, questions, merges, batch ends, budgets"
+SURFACE_AWAITED = (
+    "watch: a surface watch of this session already runs; it now waits for {project}'s batch too; "
+    "start no other"
+)
+SURFACE_NO_LINK = (
+    "watch: the Chantier Board of the planning surface did not answer and a seat of the surface "
+    "names a session, so none is started" + _SURFACE_END
+)
 SURFACE_STREAM_TOLD = (
     "watch: surface events told; still watching (if this watcher stops, start again: {watch})"
 )
@@ -206,7 +214,7 @@ SURFACE_EVENTS_END = "watch: the surface is still watched: start again in the ba
 SURFACE_IDLE_END = (
     "watch: no work of the surface is known to be open (no batch running, no paused one with an "
     "open PR, no due ask unread); ended: arm no further wake and no watch; start again at the "
-    "user's next message, or when you relay a go: {watch}"
+    "user's next message, or when you relay a go, then with --await-batch <project>: {watch}"
 )
 _SURFACE_QUIET = "tell the user only what is new and needs them, else say nothing"
 SURFACE_WAKE_END = (

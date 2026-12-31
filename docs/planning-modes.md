@@ -169,7 +169,8 @@ works as before.
   approval waiting, a merge to make, the end of a batch, a budget exceeded and an ask that needs you,
   and on nothing else. While work is open (a batch running, or paused with an open PR, or an ask
   unread) it also wakes every 10 minutes and says nothing when nothing is new; with no work left it
-  arms no further wake until your next message or a go. Without a running Board it asks you once
+  arms no further wake until your next message or a go, and after a go it relays it watches until
+  that batch opens (30 minutes at most). Without a running Board it asks you once
   before it starts one. Where the host cannot run a watcher, it says so, and reads the surface at
   each of your messages.
 - **Your words, passed on.** It relays what you said, quoted, to the project's Site Manager. That

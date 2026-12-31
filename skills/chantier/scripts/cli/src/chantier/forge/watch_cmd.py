@@ -7,11 +7,13 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 from chantier.core import surface
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.repo import Repo
+from chantier.forge import autostart
 from chantier.forge import times as forge_times
 from chantier.forge.watch import EVENTS, Watch
 from chantier.forge.watch_lines import Ended
@@ -32,8 +34,10 @@ def surface_watch(args: argparse.Namespace) -> tuple[list[str], int]:
             f"watch --surface takes no {_FLAGS[mine[0]]}",
             EXIT_USAGE,
         )
-    home = surface.home(surface.root_of())
+    root = surface.root_of()
+    home = surface.home(root)
     rules = _wake_rules(surface.as_a_whole(home))
+    awaited = None if args.await_batch is None else _awaited(root, args.await_batch)
     return run(
         SurfaceWatch(
             home,
@@ -41,8 +45,21 @@ def surface_watch(args: argparse.Namespace) -> tuple[list[str], int]:
                 [], forge_times.wake_every_s(rules["seconds"]), rules["other"], args.stream
             ),
             start_board=args.start_board,
+            await_batch=awaited,
         )
     )
+
+
+def _awaited(root: Path, project: str) -> tuple[str, str | None]:
+    """The project of `--await-batch`, and the batch it runs now."""
+    projects = surface.projects(root)
+    if project not in projects:
+        raise ChantierError(
+            f"watch --await-batch: no project {project} in this surface ({', '.join(projects)})",
+            EXIT_USAGE,
+        )
+    d = autostart.open_record(projects[project])
+    return project, d.id if d is not None and d.status == "running" else None
 
 
 def _wake_rules(repo: Repo) -> dict[str, Any]:
@@ -58,8 +75,9 @@ def _wake_rules(repo: Repo) -> dict[str, Any]:
 def watch(args: argparse.Namespace) -> list[str] | tuple[list[str], int]:
     if args.surface:
         return surface_watch(args)
-    if args.start_board:
-        raise ChantierError("watch: --start-board goes with --surface", EXIT_USAGE)
+    if args.start_board or args.await_batch is not None:
+        flag = "--start-board" if args.start_board else "--await-batch"
+        raise ChantierError(f"watch: {flag} goes with --surface", EXIT_USAGE)
     repo = Repo.find()
     last = checked(repo, args)
     if args.once:
