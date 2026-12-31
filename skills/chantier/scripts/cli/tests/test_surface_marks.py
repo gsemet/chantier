@@ -1,14 +1,17 @@
 """Which asks of a batch the surface watch and `surface read` leave out: one another event says
-again (`repeat`), and one with nothing left of what it speaks of (`over`)."""
+again (`repeat`), and one with nothing left of what it speaks of (`over`). And the link
+both give a CR: its PR, else its issue, else the Board's page or the folder."""
 
 from __future__ import annotations
 
 from typing import Any
 
 import pytest
-from surface_fakes import T, batch_ask, batch_crs
+from conftest import Chantier, Surface
+from surface_fakes import Run, Surface2, T, batch_ask, batch_crs
 
 from chantier.board import surface_events
+from chantier.core import waits
 from chantier.core.records import BatchRecord, EventRecord
 
 MERGED, DRAFT, READY = {"status": "merged"}, "pr-in-draft CR-1 u", {"status": "ready"}
@@ -66,3 +69,61 @@ def test_an_ask_of_an_ended_batch_is_over_once_read() -> None:
     record = {"id": "batch-01", "status": "paused", "crs": batch_crs("merged"), "asks": asks}
     events = surface_events.of_project(BatchRecord.model_validate(record), [], [])
     assert [e["over"] for e in surface_events.marked(events, [])[1:]] == [True, False]
+
+
+ISSUE, PR = "https://github.com/acme/alpha/issues/7", "https://github.com/acme/alpha/pull/10"
+JIRA = "https://acme.atlassian.net/browse/P-1"
+LOCAL = "C:/Users/someone/issue.md"
+FOLDER = "4-batch/2-actives/001-import"
+NO_PR: dict[str, Any] = {"pr": None}
+PUSHED = {"asks": [batch_ask(1, PUSH)]}
+WAIT = waits.make("w1", "answer", "", None, "Which way?") | {"since": T}
+RELEASE = NO_PR | {"kind": "release", "cost_usd": 6.0, "grant": {"budget_usd": 5.0}}
+# CR-1, the batch's other fields, what its `issue:` line holds, the link (None: the Board or folder)
+LINKS: list[tuple[str, dict[str, Any], dict[str, Any], str, str | None]] = [
+    ("block", NO_PR | BLOCKED, {}, ISSUE, ISSUE),
+    ("block, a Jira issue in the specification", NO_PR | BLOCKED, {}, JIRA, JIRA),
+    ("question", NO_PR | {"waits": [WAIT]}, {}, ISSUE, ISSUE),
+    ("ask on a queued CR", NO_PR | {"status": "queued"}, PUSHED, ISSUE, ISSUE),
+    ("release amount", RELEASE, {}, ISSUE, ISSUE),
+    ("PR wins", BLOCKED, {}, ISSUE, PR),
+    ("PR in draft wins", READY | {"pr_draft": True}, PUSHED, ISSUE, PR),
+    ("no web address", NO_PR | BLOCKED, {}, LOCAL, None),
+    ("no issue", NO_PR | BLOCKED, {}, "", None),
+]
+
+
+@pytest.fixture
+def two(surface: Surface, monkeypatch: pytest.MonkeyPatch) -> Surface2:
+    return Surface2(surface, monkeypatch)
+
+
+@pytest.mark.parametrize("case", [x[1:] for x in LINKS], ids=[x[0] for x in LINKS])
+def test_a_cr_is_linked_to_its_pr_else_its_issue_by_the_watch_and_the_read(
+    two: Surface2, chantier: Chantier, case: tuple[dict[str, Any], dict[str, Any], str, str | None]
+) -> None:
+    fields, batch, issue, link = case
+    folder = two.root / "projects" / "alpha" / "changes" / FOLDER
+    folder.mkdir(parents=True)
+    name = "03-change-spec.md" if issue == JIRA else "01-intent.md"
+    (folder / name).write_text(f"# Import\n\nissue: {issue}\n", encoding="utf-8")
+    two.batch(crs=batch_crs(path=FOLDER, **fields), **batch)
+    run = Run(two.watch())
+    (told,) = run.told()
+    run.w.close()
+    assert (link or "&b=batch-01") in told
+    read = "\n".join(chantier("surface", "read")[1])
+    listed = [x for x in read.splitlines() if "CR-1" in x]
+    assert listed and all((link or f"/changes/{FOLDER}") in x for x in listed)
+    assert LOCAL not in str(two.data())  # a public key reads this data
+
+
+def test_an_inbox_items_question_is_linked_to_its_issue(two: Surface2, chantier: Chantier) -> None:
+    item = two.root / "projects" / "alpha" / "changes" / "1-inbox" / "idea"
+    item.mkdir(parents=True)
+    (item / "01-intent.md").write_text(f"# Idea\n\nissue: {ISSUE}\n", encoding="utf-8")
+    (item / waits.FILE).write_text(waits.file_text([WAIT]), encoding="utf-8")
+    run = Run(two.watch())
+    (told,) = run.told()
+    run.w.close()
+    assert ISSUE in told and ISSUE in "\n".join(chantier("surface", "read")[1])

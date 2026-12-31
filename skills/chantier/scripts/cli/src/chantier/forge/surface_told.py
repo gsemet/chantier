@@ -121,7 +121,7 @@ def _needs(line: Line, n: dict[str, Any], base: str | None) -> str:
     cr = n.get("cr")
     what = cr or f"inbox item {n.get('item')}"
     batch = _batch(line) if cr else None
-    url = surface_links.link(n.get("pr"), base, project, batch, folder)
+    url = surface_links.link(n.get("forge_page"), base, project, batch, folder)
     place = ""
     if n["kind"] == "merge" and n.get("merge_total"):
         place = f" ({n.get('merge_place')} of {n['merge_total']} in the merge order)"
@@ -135,7 +135,7 @@ def _event(line: Line, e: dict[str, Any], base: str | None) -> str:
     stage = f"5-archives/batches/{batch}.md" if e.get("closed") else "4-batch"
     folder = f"{line.get('plan_path')}/changes/{stage}"
     row = _row(line, e.get("cr"))
-    url = surface_links.link(row.get("pr"), base, project, batch, folder)
+    url = surface_links.link(e.get("forge_page"), base, project, batch, folder)
     cr = f"{e['cr']}{_title(row.get('title'))}" if e.get("cr") else None
     if e["kind"] == surface_events.END:
         said = f"{batch} ended, every CR of it"

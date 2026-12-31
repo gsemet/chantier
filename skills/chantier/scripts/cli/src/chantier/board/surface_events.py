@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from chantier.board.surface_links import forge_page
 from chantier.core import releases
 from chantier.core.ended import ENDED
 from chantier.core.ids import normalize_cr
@@ -200,3 +201,10 @@ def marked(events: list[dict[str, Any]], needs: list[dict[str, Any]]) -> list[di
         return kept | {"repeat": repeat, "over": over}
 
     return [mark(e) for e in events]
+
+
+def linked(events: list[dict[str, Any]], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`events`, each one of a CR of `rows` with its `forge_page`, whatever the CR's state: the
+    lists of the project's line leave out a queued CR and one whose PR is in draft."""
+    pages = {r["cr"]: forge_page(r["pr"], r["issue"]) for r in rows}
+    return [e | {"forge_page": pages[e["cr"]]} if e.get("cr") in pages else e for e in events]
