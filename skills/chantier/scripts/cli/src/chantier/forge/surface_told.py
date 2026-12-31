@@ -61,8 +61,43 @@ class Told:
         return out
 
 
+class Awaited:
+    """The batches a relayed go is to open (`--await-batch`), in a file of its own: the run that
+    records one may not be the watch that waits for it. Each entry ends once what its project runs
+    changes (a batch opens where none ran, or the one that ran pauses, closes or gives way), or at
+    its time, which no restart of the watch moves."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def _read(self) -> dict[str, Any]:
+        try:
+            data = read_json(self.path)
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def add(self, project: str, running: str | None, until: float) -> None:
+        write_json(self.path, {**self._read(), project: {"batch": running, "until": until}})
+
+    def pending(self, lines: list[Line], now: float) -> bool:
+        """Whether a batch is still awaited at `now`, given the Board's lines; the others go."""
+        held = self._read()
+        if not held:
+            return False
+        running = {x["id"]: _batch(x) for x in lines if x.get("running")}
+        left = {
+            project: entry
+            for project, entry in held.items()
+            if now < entry["until"] and running.get(project) == entry["batch"]
+        }
+        if left != held:
+            write_json(self.path, left)
+        return bool(left)
+
+
 def _quiet(event: dict[str, Any], first: bool) -> bool:
-    if event.get("repeat"):
+    if event.get("repeat") or event.get("over"):
         return True
     return first and bool(event.get("closed") or event.get("read"))
 

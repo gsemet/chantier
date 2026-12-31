@@ -103,7 +103,7 @@ BRIEF_BYTES: dict[str, int] = {
     "study-reviewer": 3_000,
     "demo-driver": 6_300,
     "issue-griller": 5_700,
-    "chief-of-staff": 5_300,
+    "chief-of-staff": 5_600,
     "site-manager": 13_800,
     "griller": 9_300,
     "researcher": 5_400,

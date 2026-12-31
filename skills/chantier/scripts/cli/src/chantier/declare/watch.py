@@ -51,6 +51,12 @@ def _surface_flags(s: argparse.ArgumentParser) -> None:
         action="store_true",
         help="with --surface, when no Chantier Board runs, start one: only on the user's yes",
     )
+    s.add_argument(
+        "--await-batch",
+        metavar="PROJECT",
+        help="with --surface, after relaying a go to PROJECT: count work as open until its batch "
+        "opens, 30 minutes at most; a watch of this session already running takes it up",
+    )
 
 
 def register(sub: Subparsers) -> None:

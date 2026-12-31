@@ -14,6 +14,8 @@ QUIET_S = 20.0  # a watcher tells its events this long after the last new event 
 IDLE_END_S = 7200.0
 # the surface watch wakes its session this often while work of the surface is open (D24): fixed
 SURFACE_WAKE_S = 600.0
+# the longest the surface watch waits for the batch of a relayed go to open (`--await-batch`)
+AWAIT_BATCH_S = 1800.0
 STALE_CYCLES = 3  # a last read older than this many cycles is stale (taken for the owner)
 POLL_S = 1.0  # a watcher looks about this often
 TEST_ENV = "CHANTIER_FORGE_TEST_TIMES"

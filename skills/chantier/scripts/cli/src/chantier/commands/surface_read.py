@@ -18,6 +18,8 @@ from chantier.rails import usd_text
 NO_BOARD = "no Chantier Board runs on this surface: links are the forge's pages or folder paths"
 # The kinds of `needs_you` that wait on an answer; a block is listed after what runs and queues.
 WAITING = ("question", "approval", "merge")
+# An ask marked read may still wait for the user: it is listed apart, never dropped.
+HEARD = "asks read by the Site Manager, maybe still waiting for you"
 RUNNING = ("working", "handover", "ready")
 
 
@@ -66,9 +68,10 @@ def _head(name: str, batch: dict[str, Any] | None, line: dict[str, Any]) -> str:
     return f"{head}; inbox {line['inbox']}, backlog {line['backlog']}"
 
 
-def _events(links: _Links, events: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
-    """The events that wait for the user, and the ended batches."""
+def _events(links: _Links, events: list[dict[str, Any]]) -> tuple[list[str], list[str], list[str]]:
+    """The events that wait for the user, the asks already read, and the ended batches."""
     waits: list[str] = []
+    heard: list[str] = []
     ended: list[str] = []
     by_cr = {c["cr"]: c for c in (links.batch["crs"] if links.batch else [])}
     for e in events:
@@ -82,9 +85,10 @@ def _events(links: _Links, events: list[dict[str, Any]]) -> tuple[list[str], lis
             what = f"release {e['cr']}'s own amount" if e.get("cr") else "the budget"
             figures = f"{usd_text(e['spent'], None)} of {usd_text(e['amount'], None)}"
             waits.append(f"    {e['batch']} exceeded {what}: {figures}: {link}")
-        elif not e["repeat"] and not e["read"]:
-            waits.append(f"    ask {e['ask']} of {e['batch']}: {e['text']}: {link}")
-    return waits, ended
+        elif not (e["repeat"] or e["over"]):
+            asks = heard if e["read"] else waits
+            asks.append(f"    ask {e['ask']} of {e['batch']}: {e['text']}: {link}")
+    return waits, heard, ended
 
 
 def _project(name: str, repo: Repo, base: str | None) -> list[str]:
@@ -100,11 +104,12 @@ def _project(name: str, repo: Repo, base: str | None) -> list[str]:
     def of_states(*states: str) -> list[str]:
         return [links.row(c) for c in rows if c["state"] in states and c["cr"] not in listed]
 
-    waits, ended = _events(links, line["surface_events"])
+    waits, heard, ended = _events(links, line["surface_events"])
     waits = [links.needed(n) for n in needs if n["kind"] in WAITING] + waits
     out = [_head(name, batch, line), f"  {_seat(repo)}"]
     for title, items in (
         ("waits for you", waits),
+        (HEARD, heard),
         ("running", of_states(*RUNNING)),
         ("queued", of_states("queued")),
         ("blocked", [links.needed(n) for n in needs if n["kind"] == "blocked"]),

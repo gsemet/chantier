@@ -70,8 +70,8 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-707 raised both by the `repair-cr` topic, the rule on minor decisions and the lines on the
 # escalated rounds and the chained wait.
 # CR-708 raised both by the Chief of Staff's card and host rows and by `talk-to-user` and its lines.
-TOPICS_TOTAL = 405_200
-REFERENCES_TOTAL = 773_600
+TOPICS_TOTAL = 405_300
+REFERENCES_TOTAL = 774_000
 
 
 def _run(

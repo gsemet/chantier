@@ -216,7 +216,7 @@ def _project_state(
         "trashed_total": dash["trashed_total"],
         "history": history,
         "live": live_with_trend(live, batch, history),
-        "surface_events": surface_events.of_project(record, history),
+        "surface_events": surface_events.of_project(record, history, events),
     }
 
 
