@@ -39,20 +39,20 @@ class _Links:
     def __init__(self, name: str, repo: Repo, base: str | None, batch: dict[str, Any] | None):
         self.name, self.repo, self.base, self.batch = name, repo, base, batch
 
-    def url(self, pr: str | None, folder: str | None, of: str | None) -> str:
+    def url(self, page: str | None, folder: str | None, of: str | None) -> str:
         planning = self.repo.changes / folder if folder else self.repo.changes
-        return surface_links.link(pr, self.base, self.name, of, planning.as_posix())
+        return surface_links.link(page, self.base, self.name, of, planning.as_posix())
 
     def needed(self, n: dict[str, Any]) -> str:
         what = n.get("cr") or f"inbox item {n.get('item')}"
         of = self.batch["id"] if self.batch and n.get("cr") else None
         seat = f" (session: {n['session']})" if n.get("session") else ""
-        link = self.url(n.get("pr"), n.get("folder"), of)
+        link = self.url(n["forge_page"], n.get("folder"), of)
         return f'    {what} "{n.get("title")}" [{n["kind"]}]: {link}{seat}'
 
     def row(self, c: dict[str, Any]) -> str:
         of = self.batch["id"] if self.batch else None
-        link = self.url(c["pr"], c["folder"], of)
+        link = self.url(surface_links.forge_page(c["pr"], c["issue"]), c["folder"], of)
         return f'    {c["cr"]} "{c["title"]}" [{c["state"]}]: {link}'
 
 
@@ -73,12 +73,10 @@ def _events(links: _Links, events: list[dict[str, Any]]) -> tuple[list[str], lis
     waits: list[str] = []
     heard: list[str] = []
     ended: list[str] = []
-    by_cr = {c["cr"]: c for c in (links.batch["crs"] if links.batch else [])}
     for e in events:
         closed = e.get("closed")
         stage = f"5-archives/batches/{e['batch']}.md" if closed else "4-batch"
-        pr = by_cr.get(e.get("cr") or "", {}).get("pr")
-        link = links.url(pr, stage, e["batch"])
+        link = links.url(e.get("forge_page"), stage, e["batch"])
         if e["kind"] == surface_events.END:
             ended.append(f"    {e['batch']}{' (closed)' if closed else ''}: {link}")
         elif e["kind"] == surface_events.BUDGET:

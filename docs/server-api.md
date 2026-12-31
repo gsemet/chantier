@@ -238,7 +238,8 @@ A field of each line of `projects` in `board.get` and the `board` topic, never p
 `needs_you` (the Notifications page, its count and the browser notifications keep their four
 kinds) and not in a `project` topic's data. It is read from the batch's record and the closed
 batches' records, and written nowhere. Each entry has `kind`, `key` (one per occurrence) and
-`batch`:
+`batch`, and, when its `cr` is a CR of the batch, `forge_page`: the web address of the CR's PR, else
+of the issue its `issue:` line names, else null (an entry of `needs_you` holds it too):
 
 | `kind` | When | `key` | Other fields |
 | --- | --- | --- | --- |

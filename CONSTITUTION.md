@@ -270,9 +270,10 @@ and `board --new-key` revokes it (CR-702).
 For the Chief of Staff's surface watch, each project's line of the `board` data also carries
 `surface_events` (`docs/server-api.md`): the end of a batch, a budget or a release's own amount
 exceeded and each ask that needs the user, read from the batch's record and the closed batches'
-records as the rest of the line is, written nowhere. They are not in `needs_you`, so the web
-client's Notifications page, its count and the browser notifications keep their four kinds, a
-`project` topic's data leaves them out, and a public key reads an ask's event without its text.
+records as the rest of the line is, written nowhere; one of a CR carries the CR's PR, else the issue
+its `issue:` line names. They are not in `needs_you`, so the web client's Notifications page, its
+count and the browser notifications keep their four kinds, a `project` topic's data leaves them out,
+and a public key reads an ask's event without its text.
 
 ## The Chantier Board's exceptions
 

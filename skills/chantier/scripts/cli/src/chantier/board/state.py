@@ -279,6 +279,7 @@ def project_line(project_id: str, state: dict[str, Any]) -> dict[str, Any]:
     ordered = [review[i] for i in batch["merge_order"]] if batch else []
     by_priority = {p: len(state["backlog"][p]) for p in ("P1", "P2", "P3", "P4")}
     needs = needs_you(state)
+    events = surface_events.marked(state.get("surface_events") or [], needs)
     return {
         "id": project_id,
         "forge": state.get("forge"),
@@ -301,6 +302,6 @@ def project_line(project_id: str, state: dict[str, Any]) -> dict[str, Any]:
         "asks_unread": batch["asks_unread"] if batch else 0,
         "last_event_at": state["events"][-1]["t"] if state["events"] else None,
         "needs_you": needs,
-        "surface_events": surface_events.marked(state.get("surface_events") or [], needs),
+        "surface_events": surface_events.linked(events, rows),
         "closed_rev": closed_rev(state),
     }

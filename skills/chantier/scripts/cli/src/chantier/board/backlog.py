@@ -12,6 +12,7 @@ from chantier.core import waits
 from chantier.core.files import FRONTMATTER, is_lock, rel_in, subject
 from chantier.lifecycle.running_batch import MARK
 from chantier.status.views import spec_state
+from chantier.summaries.origin import issue_url
 from chantier.summaries.view import summary_view
 
 if TYPE_CHECKING:
@@ -64,6 +65,16 @@ def description(store: PlanStore, folder: Path) -> str:
         if found:
             return found if len(found) <= DESCRIPTION_LIMIT else found[:DESCRIPTION_LIMIT] + "…"
     return ""
+
+
+def issue_page(store: PlanStore, folder: Path) -> str | None:
+    """The issue the CR's `issue:` line names, only when it is a web address: the line may hold any
+    text, a local path too, and a public key reads what this gives."""
+    try:
+        found = issue_url(store, folder)
+    except OSError:
+        return None
+    return found if found and found.startswith(("https://", "http://")) else None
 
 
 def count_files(store: PlanStore, folder: Path) -> int:
@@ -152,6 +163,7 @@ def backlog_items(
                 "files": count_files(store, folder),
                 "depends": depends_of(store, folder),
                 "description": description(store, folder),
+                "issue": issue_page(store, folder),
                 "grill": grill_of(store, folder, row["priority"]),
                 "open_waits": open_waits(store, folder),
                 "running_batch": running_batch_of(store, folder, batch),

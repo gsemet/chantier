@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from chantier.board.surface_links import forge_page
 from chantier.status.handover_words import RETURNED
 
 KINDS = ("question", "approval", "merge", "blocked")
@@ -23,6 +24,7 @@ def _entry(
         "item": who.get("item"),
         "title": who["title"],
         "folder": who.get("folder"),
+        "forge_page": forge_page(more.get("pr"), who.get("pr"), who.get("issue")),
         "since": since,
     }
     return out | {f: more.get(f) for f in _FIELDS}

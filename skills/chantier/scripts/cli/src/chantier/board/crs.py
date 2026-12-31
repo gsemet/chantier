@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from chantier.board.backlog import count_files, description
+from chantier.board.backlog import count_files, description, issue_page
 from chantier.core import environment_slots, leases, surface_words
 from chantier.core import waits as typed_waits
 from chantier.core.cr_times import cr_times
@@ -133,7 +133,6 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
     waiting = waits(d, c, proven(d, events))
     place = [x.id for x in chain(d)]
     ranks = [x.id for x in ranked(d.crs)]
-    base = base_of(d, c, repo)
     readiness = ready_word(d, c, repo)
     return {
         "phase": phase_text(c),
@@ -171,8 +170,9 @@ def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> d
         "stage": stage_of(repo, folder),
         "files": count_files(repo.store, folder) if folder else 0,
         "description": description(repo.store, folder) if folder else "",
+        "issue": issue_page(repo.store, folder) if folder else None,
         "chain_place": place.index(c.id) + 1 if c.id in place else None,
-        "base": base,
+        "base": base_of(d, c, repo),
         "gate": gate_view(repo, d, c, events),
         "to_review": readiness == READY_TO_MERGE,  # its PR out of draft, as all under it
         "lease": lease_view(repo, c.id, c.lease),
