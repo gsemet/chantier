@@ -60,7 +60,7 @@
   <text x="251" y="588" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">📏 Inspector</text>
   <line x1="168" y1="577" x2="198" y2="577" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="198" y1="589" x2="168" y2="589" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="189" y="622" font-size="13" fill="#64748b" text-anchor="middle"><tspan font-family="ui-monospace, Menlo, monospace">4-batch/</tspan> · ≤ 3 rounds</text>
+  <text x="189" y="622" font-size="13" fill="#64748b" text-anchor="middle"><tspan font-family="ui-monospace, Menlo, monospace">4-batch/</tspan> · ≤ 5 rounds</text>
   <line x1="314" y1="571" x2="362" y2="571" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="364" y="506" width="210" height="130" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
   <text x="469" y="536" font-size="17" font-weight="700" fill="#0f172a" text-anchor="middle">🚀 PR</text>

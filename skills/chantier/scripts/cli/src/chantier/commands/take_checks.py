@@ -11,6 +11,7 @@ from chantier.core.records import BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
 from chantier.lifecycle.stages import cr_directory, stage_layout
 from chantier.rails import check_take
+from chantier.rails_proven import proven_now
 from chantier.stack_apart import refuse_parked_waiting
 from chantier.stacks import refuse_held
 
@@ -39,7 +40,7 @@ def check_take_all(
     handover.refuse(c)
     refuse_held(c)
     refuse_parked_waiting(c)
-    check_take(d, c, note)
+    check_take(d, c, note, proven_now(repo, d))
     if c.status != "working":
         surface_slots.check(repo, d, c.id)
     old = leases.check_free(repo, d, c.id, reclaim)

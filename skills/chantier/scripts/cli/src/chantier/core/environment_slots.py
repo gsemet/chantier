@@ -175,7 +175,7 @@ def flag(name: str) -> str:
     return f'--environment "{name}"' if " " in name else f"--environment {name}"
 
 
-def _kept_back(d: BatchRecord, c: CrEntry) -> bool:
+def _kept_back(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> bool:
     """Something else than its wait for an environment keeps the CR back: a hold, a handover, an
     unmet `after`, a park or block with a wait still open."""
     from chantier import rails  # noqa: PLC0415 - lazy pydantic
@@ -183,23 +183,25 @@ def _kept_back(d: BatchRecord, c: CrEntry) -> bool:
     if rails.is_held(c) or c.handover is not None:
         return True
     if c.status == "queued":
-        return bool(rails.waits_all(d.crs, c, d.mode))
+        return bool(rails.waits_all(d.crs, c, d.mode, met))
     return bool(open_counted(c))
 
 
-def waiting(d: BatchRecord) -> list[CrEntry]:
+def waiting(d: BatchRecord, met: frozenset[str]) -> list[CrEntry]:
     """The CRs that wait for an environment and nothing else holds, in batch order."""
     open_ = {"queued", "blocked"}
     return [
         c
         for c in sorted(d.crs, key=lambda x: x.order)
-        if c.environment_wait and c.status in open_ and not _kept_back(d, c)
+        if c.environment_wait and c.status in open_ and not _kept_back(d, c, met)
     ]
 
 
 def environment_waits(repo: Repo, d: BatchRecord) -> list[Wait]:
     """Each waiting CR, with whether a slot freed for it or its machine is to be checked."""
-    asked = waiting(d)
+    from chantier.rails_proven import proven_now  # noqa: PLC0415 - lazy pydantic
+
+    asked = waiting(d, proven_now(repo, d))
     if not asked:
         return []
     found = advised(repo)

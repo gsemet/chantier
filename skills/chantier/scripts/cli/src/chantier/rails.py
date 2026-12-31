@@ -13,7 +13,6 @@ from chantier.core.records import (
     BatchRecord,
     CrEntry,
     OrderRecord,
-    round_limit,
 )
 from chantier.core.releases import (
     fix_apart,
@@ -201,33 +200,44 @@ def _met(waiter: CrEntry, c: CrEntry, mode: str | None) -> bool:
     return c.status in {"ready", "merged", ended.DONE} or merged_release(c)
 
 
-def waits_for(crs: list[CrEntry], c: CrEntry, mode: str | None = "parallel") -> list[str]:
+def waits_for(
+    crs: list[CrEntry], c: CrEntry, mode: str | None, proven: frozenset[str]
+) -> list[str]:
     """The CRs not yet met: those of `after`, then, in a series, the predecessor. For a CR, met
     is ready, merged or done, or a release whose PR is merged (a cancelled one stays unmet); for a
     release, ready or ended in an ordered batch (stack or series: it is prepared on top of
     them), ended in a parallel one (no branch holds all the work until they are merged), and an
     earlier release only once it ended, in every mode. A CR that carries the changes of a CR that
     left or a release that was abandoned is met for neither. A parked CR reads `<id> parked` and a
-    held one `<id> held`."""
+    held one `<id> held`. A CR of `after` in `proven` is met for a CR, never for a release, and
+    not when it is also the series predecessor."""
     found = {x.id: x for x in crs}
     ids = list(c.after)
+    early = set() if is_release(c) else proven & set(ids)
     pred = series_predecessor(crs, c) if mode == "series" else None
+    if pred:
+        early -= {pred.id}  # the series' own wait is not met before the hand-back
     if pred and pred.id not in ids:
         ids.append(pred.id)
     return [
-        f"{i} {_unmet_word(found[i])}" for i in ids if i in found and not _met(c, found[i], mode)
+        f"{i} {_unmet_word(found[i])}"
+        for i in ids
+        if i in found and i not in early and not _met(c, found[i], mode)
     ]
 
 
-def waits_all(crs: list[CrEntry], c: CrEntry, mode: str | None = "parallel") -> list[str]:
+def waits_all(
+    crs: list[CrEntry], c: CrEntry, mode: str | None, proven: frozenset[str]
+) -> list[str]:
     """What a queued CR waits for, as `status` shows it: its `after`, then a release's fixes
     not ended."""
     status = {x.id: x.status for x in crs}
-    return waits_for(crs, c, mode) + [f"{i} {status[i]}" for i in pending_fixes(crs, c)]
+    waiting = waits_for(crs, c, mode, proven)
+    return waiting + [f"{i} {status[i]}" for i in pending_fixes(crs, c)]
 
 
-def unmet(d: BatchRecord, c: CrEntry) -> list[str]:
-    return waits_for(d.crs, c, d.mode)
+def unmet(d: BatchRecord, c: CrEntry, proven: frozenset[str]) -> list[str]:
+    return waits_for(d.crs, c, d.mode, proven)
 
 
 def over_budget(d: BatchRecord) -> bool:
@@ -314,7 +324,7 @@ def pending_fixes(crs: list[CrEntry], c: CrEntry) -> list[str]:
     return [x.id for x in crs if x.fix_for == c.id and x.status not in ENDED]
 
 
-def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
+def check_take(d: BatchRecord, c: CrEntry, note: str | None, proven: frozenset[str]) -> None:
     """A Driver starts only in a free slot, within the budget, on a CR with no agent recorded. It
     takes a queued CR, resumes a working one (`--note`: a restart keeps the slot and counts no
     round), or takes a ready or blocked one when the Foreman says why (`--note`): an answer,
@@ -346,10 +356,9 @@ def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
         check_slot(d, c.id)
     # a release taken back (ready, blocked) waits again for the stack under it, e.g. after a
     # change of content
-    if unmet(d, c) and (
-        c.status == "queued" or (is_release(c) and c.status in {"ready", "blocked"})
-    ):
-        _refuse_unmet(d, c)
+    waits = unmet(d, c, proven)
+    if waits and (c.status == "queued" or (is_release(c) and c.status in {"ready", "blocked"})):
+        _refuse_unmet(d, c, waits)
     if is_release(c):
         fixes = pending_fixes(d.crs, c)
         if fixes:
@@ -359,12 +368,12 @@ def check_take(d: BatchRecord, c: CrEntry, note: str | None) -> None:
             )
 
 
-def _refuse_unmet(d: BatchRecord, c: CrEntry) -> None:
+def _refuse_unmet(d: BatchRecord, c: CrEntry, waits: list[str]) -> None:
     """The refusal of a CR that waits: what it waits for, and when each is met."""
-    waits = unmet(d, c)
-    ends = "handed back ready or merged"
+    ends = "approved and verified at its pushed head, handed back ready, or merged"
     if is_release(c):
-        ends = ends if d.mode in {"stack", "series"} else "merged or cancelled"
+        ordered = d.mode in {"stack", "series"}
+        ends = "handed back ready or merged" if ordered else "merged or cancelled"
         named = {x.split(" ")[0] for x in waits}
         if any(x.id in named and is_release(x) for x in d.crs):
             ends += "; an earlier release once it is released, dropped or abandoned"
@@ -382,19 +391,3 @@ def _check_no_held(d: BatchRecord, c: CrEntry) -> None:
             f"`order drop {held_crs[0].id}` lets it start",
             EXIT_PRECONDITION,
         )
-
-
-def check_round(d: BatchRecord, c: CrEntry) -> int:
-    """A round is counted before its Coder starts; past the budget, or past the limit, only the
-    user grants more. The budget is checked first: when both are spent, more rounds alone would
-    not let the Driver go on."""
-    check_budget(d)
-    check_amount(d, c)
-    limit = round_limit(d, c)
-    if c.round >= limit:
-        raise ChantierError(
-            f"{c.id}: round limit {limit} reached; hand back blocked, only the "
-            "user grants more (`order rounds`)",
-            EXIT_BUDGET,
-        )
-    return limit

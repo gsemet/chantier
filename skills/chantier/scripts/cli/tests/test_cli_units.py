@@ -16,12 +16,12 @@ from conftest import PLUGIN_ROOT, load_script
 
 from chantier.commands.cost.breakdown import breakdown, cost_kind, cost_label
 from chantier.commands.cost.sessions import OWN_CHIEF
-from chantier.commands.crs import carry_at, last_gate_pass, last_verdict, last_verdict_head
+from chantier.commands.crs import last_gate_pass, last_verdict_head
 from chantier.commands.driver import _ready_lines
 from chantier.commands.forge_stack_gh import Unreadable, gh
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.core.git import git
-from chantier.core.heads import gate_passed
+from chantier.core.heads import carry_at, gate_passed, last_verdict
 from chantier.core.ids import normalize_cr
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.status.steps import step_entries

@@ -26,6 +26,7 @@ from chantier.commands.orders_merged import (
     check_merged,
     open_ids,
 )
+from chantier.commands.orders_own import place_repair
 from chantier.commands.orders_release import add_release, refused, release_cr
 from chantier.commands.orders_reorder import release_holds, reorder
 from chantier.commands.orders_waive import (
@@ -91,8 +92,9 @@ def _add(w: Word) -> list[str]:
     leave_waits(b, added.id)
     declare_dependencies(b, [added])
     told = arrive(b, added)
+    placed = place_repair(b, added) if w.repair else ""
     waits = f", after {', '.join(added.after)}" if added.after else ""
-    out = [f"added {added.id}, queued{waits}", *([joined] if joined else []), *told]
+    out = [f"added {added.id}, queued{waits}{placed}", *([joined] if joined else []), *told]
     return out + join_waiver(b, added)
 
 

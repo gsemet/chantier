@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from chantier.commands.chain_check import OffChain, off_chain
-from chantier.commands.crs import carried_pass, carry_at, cr_events, last_verdict
+from chantier.commands.crs import carried_pass, cr_events
 from chantier.core import places
 from chantier.core.driver_steps import (
     DRIVER_STEPS,
@@ -17,12 +17,13 @@ from chantier.core.driver_steps import (
 )
 from chantier.core.errors import ChantierError
 from chantier.core.git import git
-from chantier.core.heads import after_return, gate_passed, same_head
+from chantier.core.heads import after_return, carry_at, gate_passed, last_verdict, same_head
 from chantier.core.ids import normalize_cr
 from chantier.core.no_pr import recorded_study, study_way_out
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.playbook.long_gate import load_long_gate
+from chantier.rails_proven import proven_now
 from chantier.stack_parts import owes_run, waived_gate
 from chantier.status.due import due
 from chantier.status.now_next import now_next
@@ -188,9 +189,9 @@ def cr_step(
     if recorded_study(c):  # an earlier version recorded it
         return study_way_out(c)  # nothing advances it
     if c.status != "working":
-        return now_next(repo, d, c, waits(d, c))[1]
+        return now_next(repo, d, c, waits(d, c, proven_now(repo, d)))[1]
     if c.kind == "release":
-        return now_next(repo, d, c, waits(d, c))[0]
+        return now_next(repo, d, c, waits(d, c, proven_now(repo, d)))[0]
     if places.unknown(c):
         return places.not_seen(c)
     return driver_step(d, c, events, f or read_facts(repo, c, d))

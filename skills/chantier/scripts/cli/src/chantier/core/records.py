@@ -364,11 +364,6 @@ def chief_sessions(d: BatchRecord) -> list[str]:
     return list(d.chief_transcripts or ([d.chief_transcript] if d.chief_transcript else []))
 
 
-def round_limit(d: BatchRecord, c: CrEntry) -> int:
-    """The batch's limit, or the one the user granted this CR (`order rounds`)."""
-    return c.rounds or (d.settings or BatchSettings()).max_rounds
-
-
 def read_restored_number(store: PlanStore, path: Path) -> int:
     """What `restore` last took off a folder; 0 when there is none or it cannot be read."""
     try:

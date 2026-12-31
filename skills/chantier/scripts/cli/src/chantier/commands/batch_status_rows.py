@@ -13,8 +13,9 @@ from chantier.core import leases, no_pr, places
 from chantier.core.clock import age_minutes
 from chantier.core.endblockers import end_blockers
 from chantier.core.ended import ENDED
-from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
+from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
+from chantier.core.rounds import round_limit
 from chantier.forge import journal
 from chantier.rails import (
     NO_FIGURES,
@@ -25,6 +26,7 @@ from chantier.rails import (
     spent_text,
     waits_all,
 )
+from chantier.rails_proven import proven_now
 from chantier.stack_words import state_word
 from chantier.status import away, handover_words
 from chantier.status.gate import gate_view
@@ -68,10 +70,10 @@ def _working_tail(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> 
     return tail
 
 
-def _waiting_tail(d: BatchRecord, c: CrEntry) -> str:
+def _waiting_tail(repo: Repo, d: BatchRecord, c: CrEntry) -> str:
     """What keeps a CR back: the CRs it comes after, the environment it waits for."""
     tail = ""
-    if c.status == "queued" and (waits := waits_all(d.crs, c, d.mode)):
+    if c.status == "queued" and (waits := waits_all(d.crs, c, d.mode, proven_now(repo, d))):
         tail = f" | waits for {', '.join(waits)}"
     if (wait := c.environment_wait) and c.status in {"queued", "blocked"}:
         tail += f" | waits for {wait['environment']}: {wait['why']}"
@@ -94,7 +96,7 @@ def _cr_row(
         row += f" fix for {c.fix_for}"
     if (text := phase_text(c)) is not None:
         row += f" | step: {text}"
-    row += _waiting_tail(d, c)
+    row += _waiting_tail(repo, d, c)
     row += wait_view.status_segment(repo, c)
     if c.status == "working":
         row += _working_tail(repo, d, c, stopped)

@@ -91,7 +91,7 @@ UNITS = {
         ["github"],
         ["stack_batch", "start_base_forge", "base_from_pr", "stack_waiver", "ready_words",
          "ready_words_unplaced", "forge_stack_cli", "stack_hold", "park_live", "hold_live",
-         "no_pr_stack", "study_stack"],
+         "no_pr_stack", "study_stack", "night_unblocks"],
     ),
     "release": (
         585,
@@ -1354,7 +1354,7 @@ def scenario(w: World) -> None:
           and "brief: `brief <role> <cr>` gives each role its card, the floor and its facts; the "
               "project's rules rank above them: `rules`" in fm.facts
           and any("base origin/main" in ln for ln in fm.facts)
-          and any(ln == "rounds: 0 of 3" for ln in fm.facts), str(fm.facts))
+          and any(ln == "rounds: 0 of 5" for ln in fm.facts), str(fm.facts))
     check_workers(w, fm.started[-1], fm.facts, "take " + fm.started[-1])
     code, _ = w.chantier("take", "CR-103", "--epoch", 1, expect=2)
     check("a third Driver is refused: no free slot", code == 2 and "no free slot" in w.last_stderr)
@@ -1369,7 +1369,7 @@ def scenario(w: World) -> None:
     note("\n## 3. CR-101: one round, the Driver's own push and PR, hand-back")
     _, out = w.chantier("round", "CR-101", "--note", "round 1")
     check("`round` counts the round and prints the facts", w.cr("CR-101")["round"] == 1
-          and out[0] == "round 1 of 3 for CR-101" and any(ln == "rounds: 1 of 3" for ln in out),
+          and out[0] == "round 1 of 5 for CR-101" and any(ln == "rounds: 1 of 5" for ln in out),
           str(out))
     check_workers(w, "CR-101", out, "round CR-101")
     lease_cases(w)
@@ -7316,7 +7316,7 @@ def rails(w: World) -> None:
     check("a wider budget lets the next Driver start", fm.started[-1] == two)
     _, out = w.chantier("handoff", one)
     check("`handoff` gives a fresh agent the CR on one screen",
-          out[0].startswith(f'{one} "Rail one" (change) ready') and any("rounds: 4 of 4" in ln
+          out[0].startswith(f'{one} "Rail one" (change) ready') and any("rounds: 4 of 5" in ln
                                                                         for ln in out)
           and any(ln.startswith("PR: ") for ln in out), str(out))
     w.chantier("order", "slots", "--note", "2")
@@ -8863,6 +8863,62 @@ def stack_upkeep(w: World, cr: str, edit_batch: Callable[..., None],
           late == [f"stack overdue: {cr} ({pr}) ready since {since.strftime('%H:%M')}"], str(late))
     path.write_text(kept, encoding="utf-8")
     edit_batch(cr, stacked=True)
+
+
+def night_unblocks(w: World) -> None:
+    note("\n## 12-night. Nobody answers: round 4, a repair CR, a chained CR above a red CI")
+    w.reset()
+    items = [prepare_cr(w, t)[1] for t in ("Night base", "Night chained")]
+    w.start(*map(str, items), "--mode", "stack", "--slots", 3, *FROM_AGENTS_MD)
+    w.env["CHANTIER_BATCH"] = w.name
+    w.chantier("foreman", "set", "local_night", "--epoch", 1)
+    fm = Foreman(w, epoch=1)
+    a, b = (c["id"] for c in w.batch()["crs"])
+    w.chantier("order", "after", b, "--note", a)
+    settle(w)
+    fm.take(a)
+    for n in (1, 2, 3):
+        w.chantier("round", a, "--note", f"round {n}")
+        w.chantier("note", a, "fix required")
+    _, out = w.chantier("round", a, "--note", "round 4")
+    check("round 4 starts with no order, its Coder on the escalation model",
+          w.cr(a)["round"] == 4 and any(ln.startswith("escalate: ") for ln in out), str(out))
+    code, _ = w.chantier("take", b, "--epoch", 1, expect=2)
+    check("the chained CR waits while the one below is not proven",
+          code == 2 and "approved and verified" in w.last_stderr, w.last_stderr)
+    commit(w, a, "night.py", "NIGHT = 1\n")
+    w.chantier("gate", a, GATE)
+    ship(w, a, "feat: night")
+    w.verified(a)
+    head = w.cr(a)["head"]
+    w.chantier("note", a, f"r4 inspector approved at {head[:7]}")
+    forge_pr(w, w.cr(a)["pr"], checks="FAILURE")
+
+    folder = prepare_cr(w, "Night repair")[1]
+    fm.ask(f"question batch repair {folder.name}: lint red on {a}: a new rule")
+    ask = w.batch()["asks"][-1]["id"]
+    add = ("order", "add", "--note", str(folder), "--repair", "--asked", ask, "--epoch", 1)
+    w.chantier(*add, expect=2)
+    check("the repair add waits for the Site Manager's answer",
+          "more minute(s)" in w.last_stderr, w.last_stderr)
+    d = w.batch()
+    late = time.gmtime(time.time() - 25 * 60)  # the wait is over
+    d["asks"][-1]["sent"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", late)
+    for o in d["orders"]:  # sent before the ask: they answer nothing
+        o["sent"] = "2026-01-01T00:00:00Z"
+    (w.folder() / "batch.json").write_text(json.dumps(d, indent=2))
+    _, out = w.chantier("next", "--epoch", 1)
+    check("`next` prints the Foreman's own add once nobody answered",
+          any(f"--repair --asked {ask}" in ln for ln in out), str(out))
+    w.chantier(*add)
+    repair = min(w.batch()["crs"], key=lambda c: c["order"])["id"]
+    check("the repair CR is added below the others and starts",
+          repair not in (a, b) and fm.take(repair) == 0, repair)
+    code = fm.take(b)
+    check("the chained CR starts above the verified one, its CI red and itself not handed back",
+          code == 0 and w.cr(a)["status"] == "working"
+          and any(f" base {w.cr(a)['branch']};" in ln for ln in fm.facts),
+          w.last_stderr)
 
 
 def stack_batch(w: World) -> None:
@@ -14174,6 +14230,7 @@ CASES = {
     "granted_fixes": granted_fixes,
     "release_last": release_last,
     "release_on_stack": release_on_stack,
+    "night_unblocks": night_unblocks,
     "release_merge_on_approval": release_merge_on_approval,
     "rails": rails,
     "gate_parallel": gate_parallel,

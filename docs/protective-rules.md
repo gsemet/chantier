@@ -202,10 +202,10 @@ carries every id (`P1/D1`).
 | D18 | The board is exposed on the network only on the user's word. | `held` | `topics/remote-login.md` "on the user's word, `board.host: network`" |
 | D19 | `cancel` only after a drop the user ordered, never to stop a CR that goes on. | `held` | `site-manager.md` "`cancel` follows only a drop the user ordered"; `topics/recovery.md` "never use it to stop the processes of a CR that goes on" |
 | D23 | A `chantier.yaml` long-gate entry is written in the main checkout only on the user's yes. | `held` | `site-manager.md` "project file writes"; `topics/project-rules.md` "written on the user's yes in the code repository's root `chantier.yaml`" |
-| D25 | A rounds exception only for a red the batch caused, one per cause, never above `max_rounds` + 2; every other grant is the user's. | `held` | `topics/rounds-exception.md` "never above `max_rounds` + 2"; `topics/rounds-exception.md` "Every other grant of rounds stays the user's." |
+| D25 | The two rounds after `max_rounds` are automatic, on the escalation model; every later grant is the user's. | `held` | `concepts.md` "two such rounds are automatic (more only with the user's `order rounds`)"; `concepts.md` "starts each one's Coder on the escalation model" |
 | N1 | A workaround the user allows for one batch's Foreman in a worktree is passed in their words, stays in that batch and never becomes a rule. | `held` | `topics/foreman-start.md` "one the user allows for that batch only is passed to the Foreman in their words, never made a rule" |
 | R5 | A retro is drafted only on the user's yes, and a point is filed only on the user's pick. | `held` | `foreman.md` "(the user's yes) write the retro"; `topics/retro.md` "Draft a retro only once the user has said yes"; `topics/retro-route.md` "File only the user's picks" |
-| R6 | A Driver never goes over a machine's slots, nor, once some machines are described, to one that is not; with none described it goes elsewhere on the user's word only. | `held` | refusal of `take` "no slot on"; refusal of `take` "is not described: add it under environments in"; `foreman.md` "With none described, elsewhere is on the user's word only" |
+| R6 | A Driver never goes over a machine's slots, nor, once some machines are described, to one that is not; with none described it goes elsewhere on the user's word only. | `held` | refusal of `take` "no slot on"; refusal of `take` "is not described: add it under environments in"; `foreman.md` "None described: elsewhere on the user's word only" |
 
 ## 18. The planning surface
 

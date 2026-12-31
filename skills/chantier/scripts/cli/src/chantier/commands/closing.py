@@ -31,6 +31,7 @@ from chantier.history import unpriced_line
 from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, stage_layout
 from chantier.rails_idle import check_idle, close_command
+from chantier.rails_proven import proven
 from chantier.status.write import write_dashboard
 
 if TYPE_CHECKING:
@@ -145,11 +146,13 @@ def _close_target(
         )
     d = datas[pick[0]]
     if d.status != "paused":
-        if rest := left(d):  # before `check_idle`: it counts these CRs among what runs
-            out = way_out(d, rest, read_events(repo.store, pick[0]))
+        events = read_events(repo.store, pick[0])
+        met = proven(d, events)
+        if rest := left(d, met):  # before `check_idle`: it counts these CRs among what runs
+            out = way_out(d, rest, events)
+            ways = "; ".join(way_back(d, c, met) for c in rest)
             raise ChantierError(
-                f"cannot close {d.id}: {'; '.join(way_back(d, c) for c in rest)}; or send it out "
-                f"({out}). Nothing was deleted.",
+                f"cannot close {d.id}: {ways}; or send it out ({out}). Nothing was deleted.",
                 EXIT_PRECONDITION,
             )
         check_idle(repo, d, stopped, unpriced)

@@ -530,7 +530,8 @@
       ],
       "means": [
         "The host's question tool, at most 5 questions per call, at most 4 options per question.",
-        "The reference opens each question's text; the tool's exact name and its free answer are not recorded here."
+        "The reference opens each question's text; the tool's exact name and its free answer are not recorded here.",
+        "Site Manager, while a batch it opened is running: no question form; ask in the reply's text and end the turn."
       ],
       "mark": "untested"
     },

@@ -235,10 +235,10 @@ editing the file, type `/chantier:configure` ([the role's list](agents-and-model
 
 By default the spec-writer runs on Opus 5.6 (what a specification must say), the spec critic and the retro critic on Fable 5.2 (Opus 5.6 where Fable is not available), and the Foreman, every
 driver and the workers on Sonnet 5.6; run your own session (the Site Manager) on Opus 5.6. On a
-named trouble (a CR blocked twice, the rounds used up with the Inspector still asking for fixes, a
-red check nobody could explain, a conflict nobody could settle, a restack that failed) the task goes
-to a new agent on the role's escalation models (Opus 5.6 first by default), once per CR and then the user,
-and the report says so.
+named trouble (a CR blocked twice, a red check nobody could explain, a conflict nobody could settle,
+a restack that failed) the task goes to a new agent on the role's escalation models (Opus 5.6 first by
+default), once per CR and then the user, and the report says so. A CR whose three rounds are used gets
+two more, their Coder on those models.
 
 None of them needs a 1M-token context. The plugin's Drivers compact at the shipped
 `context.autocompact`, 300,000 tokens, and the other agents at 200,000 (`autoCompactWindow` in

@@ -8,12 +8,18 @@ from pathlib import Path
 from typing import Any
 
 from chantier.commands.batch_status_orders import ended_unrecorded
-from chantier.commands.crs import Across, carry_at, last_verdict
+from chantier.commands.crs import Across
 from chantier.core import no_pr, observation
 from chantier.core.ended import ENDED
-from chantier.core.records import BatchRecord, BatchSettings, CrEntry, EventRecord
+from chantier.core.heads import carry_at, last_verdict
+from chantier.core.records import (
+    BatchRecord,
+    CrEntry,
+    EventRecord,
+)
 from chantier.core.releases import grant_of, releases
 from chantier.core.repo import Repo
+from chantier.core.rounds import ESCALATED_ROUNDS, max_rounds, rounds_cap
 from chantier.lifecycle.stages import cr_slug
 from chantier.plugin_files import skill_dir
 from chantier.rails import held, spent_text
@@ -202,8 +208,8 @@ def batch_line(repo: Repo, d: BatchRecord, events: list[EventRecord], stopped: s
     """The `batch:` line: the shape, the slots, who steers, the limits, the budget, who owes the
     long gate and who merges."""
     crs = sorted(d.crs, key=lambda c: c.order)
-    own = ", ".join(f"{c.id} {c.rounds}" for c in crs if c.rounds)
-    rounds = f"rounds {(d.settings or BatchSettings()).max_rounds}" + (f" ({own})" if own else "")
+    own = ", ".join(f"{c.id} {c.rounds}" for c in crs if (c.rounds or 0) > rounds_cap(d))
+    rounds = f"rounds {max_rounds(d)} + {ESCALATED_ROUNDS} escalated" + (f" ({own})" if own else "")
     spent = spent_text(d)
     budget = (
         f"budget {spent} of ${d.budget_usd:g}" if d.budget_usd else f"budget none (spent {spent})"

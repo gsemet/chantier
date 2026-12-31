@@ -5,13 +5,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from batch_helpers import open_batch, record, write_record
 from conftest import Chantier
 from release_world import join
 
+from chantier import rails, rails_proven
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
+from chantier.core.records import BatchRecord, CrEntry, EventRecord
+from chantier.status.words import takeable
 
 World = tuple[str, str, str, str, str]  # A, B, C, the slug of C, the path of C
 
@@ -146,3 +150,95 @@ def test_a_waited_crs_new_dependency_is_one_the_release_waits_for(
     assert code == EXIT_PRECONDITION
     assert f"{rel} waits for {a}, which would depend on {dep if not through else b}" in err
     assert record(repo) == before
+
+
+SHA, NEW = "a" * 40, "b" * 40
+
+
+def said(kind: str, **kw: Any) -> EventRecord:
+    return EventRecord(t="2030-01-01T10:00:00Z", actor="driver", kind=kind, cr="CR-1", **kw)
+
+
+def note(text: str) -> EventRecord:
+    return said("note", note=text)
+
+
+ROUND = said("round", round=1)
+PUSH = said("push", head=SHA)
+VERIFIED = said("verdict", result="VERIFIED", head=SHA)
+APPROVED = note("r1 inspector approved at aaaaaaa")
+PROVEN = [ROUND, PUSH, VERIFIED, APPROVED]
+CARRIED = [
+    ROUND,
+    said("verdict", result="VERIFIED", head=NEW),
+    PUSH,
+    said("carry", head=SHA, verdict_from=NEW),
+    note("move bbbbbbb..aaaaaaa (restack) inspector approved at aaaaaaa"),
+]
+REL = {"kind": "release"}
+HANDED = {"order": "O-1", "t": "2030-01-01T09:00:00Z", "from_status": "working"}
+CHAINED: list[tuple[str, dict[str, Any], list[EventRecord], dict[str, Any], bool]] = [
+    # (name, the CR below, its events, the waiter, met)
+    ("working", {}, PROVEN, {}, True),
+    ("blocked", {"status": "blocked"}, PROVEN, {}, True),
+    ("carried", {}, CARRIED, {}, True),
+    ("no-approval", {}, PROVEN[:-1], {}, False),
+    ("no-verdict", {}, [ROUND, PUSH, APPROVED], {}, False),
+    ("refused", {}, [*PROVEN, said("verdict", result="NOT VERIFIED", head=SHA)], {}, False),
+    ("pushed-since", {}, [*PROVEN, said("push", head=NEW)], {}, False),
+    ("new-round", {}, [*PROVEN, said("round", round=2)], {}, False),
+    ("parked", {"status": "blocked", "parked": "2030-01-01T09:00:00Z"}, PROVEN, {}, False),
+    ("held", {"status": "blocked", "held": "O-1"}, PROVEN, {}, False),
+    ("handed-over", {"status": "blocked", "handover": HANDED}, PROVEN, {}, False),
+    ("cancelled", {"status": "cancelled"}, PROVEN, {}, False),
+    ("release", {}, PROVEN, REL, False),
+]
+
+
+@pytest.mark.parametrize(
+    ("below", "told", "waiter", "met"), [c[1:] for c in CHAINED], ids=[c[0] for c in CHAINED]
+)
+def test_a_chained_cr_starts_on_one_approved_and_verified_at_its_pushed_head(
+    below: dict[str, Any], told: list[EventRecord], waiter: dict[str, Any], met: bool
+) -> None:
+    one = CrEntry(**{"id": "CR-1", "status": "working", "order": 1, "pr": "u/1", **below})
+    two = CrEntry(id="CR-2", status="queued", order=2, after=["CR-1"], **waiter)
+    d = BatchRecord(id="batch-01", mode="parallel", status="running", slots=2, crs=[one, two])
+    proved = rails_proven.proven(d, told)
+    assert (not rails.unmet(d, two, proved)) is met
+    assert ("CR-2" in [t.cr for t in takeable(d, told)]) is met
+
+
+@pytest.mark.parametrize("between", [False, True], ids=["it-is-the-predecessor", "another-is"])
+def test_in_series_the_verified_one_is_not_met_as_the_predecessor(between: bool) -> None:
+    one = CrEntry(id="CR-1", status="working", order=1, pr="u/1")
+    crs = [one, CrEntry(id="CR-2", status="queued", order=3, after=["CR-1"])]
+    if between:  # CR-3, handed back ready, is the predecessor: CR-1 is met through `after` alone
+        crs.insert(1, CrEntry(id="CR-3", status="ready", order=2, pr="u/3"))
+    d = BatchRecord(id="batch-01", mode="series", status="running", slots=2, crs=crs)
+    proved = rails_proven.proven(d, PROVEN)
+    assert proved == {"CR-1"}
+    assert rails.unmet(d, crs[-1], proved) == ([] if between else ["CR-1 working"])
+    assert ("CR-2" in [t.cr for t in takeable(d, PROVEN)]) is between
+
+
+def test_take_accepts_the_chained_cr_on_the_branch_of_the_verified_one(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, b = open_batch(
+        repo, chantier, monkeypatch, "Alpha", "Beta", args=("--mode", "stack", "--slots", 2)
+    )
+    assert chantier("order", "after", b, "--note", a)[0] == 0
+    assert chantier("take", a, "--epoch", 1)[0] == 0
+    code, _, err = chantier("take", b, "--epoch", 1)
+    assert code == EXIT_PRECONDITION and "approved and verified at its pushed head" in err
+    data = record(repo)
+    data["crs"][0].update(pr="https://example.invalid/pr/1", head=SHA)
+    write_record(repo, data)
+    with (repo / ".agents" / "changes" / "4-batch" / "events.jsonl").open("a") as f:
+        for e in PROVEN:
+            f.write(e.model_copy(update={"cr": a}).model_dump_json(exclude_none=True) + "\n")
+    code, out, err = chantier("take", b, "--epoch", 1)
+    assert code == 0, err
+    line = next(x for x in out if x.startswith("worktree: "))
+    assert f" base {record(repo)['crs'][0]['branch']};" in line

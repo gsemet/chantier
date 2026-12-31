@@ -16,7 +16,7 @@
 ## A round
 
 - Unfamiliar code before round 1: an `investigator`; correct its evidence plan (none: write it; no host and default matrix while the CR plainly depends on them: add one). A matrix: a checklist line per cell from round 1 (cell, result to show, flow that proves it), the whole matrix in every Inspector prompt. Reading the code is an `investigator` or a `debugger`, never you.
-- `round <cr> --note "<one line>" --lease <n>` before each Coder only. Refused past the limit (exit 5): hand back `blocked rounds: <what is still wrong>`; budget spent (exit 5): `blocked budget: …`.
+- `round <cr> --note "<one line>" --lease <n>` before each Coder only; its `escalate:` line: that Coder on the escalation model. Refused past the limit (exit 5): hand back `blocked rounds: <what is still wrong>`; budget spent (exit 5): `blocked budget: …`.
 - Each round: `coder` (brief; checklist when the specification names files: a line per "What changes" edit, card edits too, in the prompt only; from round 2 only what `r<n>.md` marks `open` or leaves unmarked, and what a review sent back), then you write or update `pr-body.md`, then an `inspector` on the round's diff (uncommitted and untracked too), each `Team:` review step in order. Save each inspector's reply as `work/inspector-r<n>.json` (it writes nothing); from its second pass its brief names the last reply and the interdiff.
 - Board write paths: a Coder's brief has the coder card's scratch-folder rule, a Verifier's the `scratch:` folder and its card's rule (its own repository, every call naming it); the evidence plan names each scratch folder.
 - `FIX-REQUIRED` is the next round: a `coder`, then a new review.

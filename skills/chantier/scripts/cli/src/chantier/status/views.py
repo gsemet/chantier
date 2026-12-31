@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chantier.core import places, surface_words
+from chantier.core import places, rounds, surface_words
 from chantier.core.clock import age_minutes, now
 from chantier.core.ended import ABANDONED, DONE
 from chantier.core.files import rel_in, subject, title_source
@@ -22,9 +22,9 @@ from chantier.core.records import (
     EventRecord,
     read_batch_json,
     read_events,
-    round_limit,
 )
 from chantier.core.repo import Repo
+from chantier.rails_proven import proven, proven_now
 from chantier.stack_words import delivery_of, ready_word
 from chantier.status import handover_words
 from chantier.status.gate import gate_view
@@ -89,7 +89,7 @@ def cr_view(
 ) -> dict[str, Any]:
     """The CR's page; `where`: its folder, its events, and whether the folder is in the batch."""
     folder, events, in_batch = where
-    waiting = waits(d, c)
+    waiting = waits(d, c, proven_now(repo, d))
     now_line, next_line = now_next(repo, d, c, waiting)
     silent = age_minutes(c.updated) if c.status in LIVE else None
     pr = c.shown_pr()
@@ -110,7 +110,7 @@ def cr_view(
         "readiness": ready_word(d, c, repo),
         "waits": waiting,
         "round": c.round,
-        "max_rounds": round_limit(d, c),
+        "max_rounds": rounds.round_limit(d, c),
         "now": now_line,
         "next": next_line,
         "pr": {"url": pr, "number": int(number[1]) if number else None} if pr else None,
@@ -138,7 +138,7 @@ def _row(
 ) -> dict[str, Any]:
     folder = repo.planning_path(c.path) if c.path else None
     silent = age_minutes(c.updated) if c.status in LIVE else None
-    waiting = waits(d, c)
+    waiting = waits(d, c, proven(d, events))
     return {
         "cr": c.id,
         "title": shown_title(repo.store, c.title, folder),

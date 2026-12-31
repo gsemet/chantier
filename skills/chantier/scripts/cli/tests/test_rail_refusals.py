@@ -22,7 +22,8 @@ from chantier.core.errors import (
 )
 from chantier.core.repo import Repo
 
-ROUNDS = 3
+ROUNDS = 3  # the batch's `max_rounds`
+LIMIT = ROUNDS + 2  # with the two escalated ones
 SPENT = 2  # against a budget of 1
 
 
@@ -60,25 +61,31 @@ def rails(
     return repo, chantier, ids
 
 
-def test_a_round_with_nothing_since_and_the_round_limit_are_refused_and_more_can_be_granted(
+def test_the_round_limit_is_max_rounds_and_two_escalated_ones_and_more_can_be_granted(
     rails: tuple[Path, Chantier, list[str]],
 ) -> None:
     repo, chantier, (one, _) = rails
+    chantier("note", one, "escalated: round 1; coder on x")  # takes no later round away
     assert chantier("round", one, "--note", "round 1")[0] == 0
     code, _, err = chantier("round", one)
     assert code == EXIT_PRECONDITION and "nothing happened since" in err and "handoff" in err
     assert cr_of(repo, one)["round"] == 1 and rounds_logged(repo, one) == 1
-    for i in range(2):
-        chantier("note", one, f"round {i + 1} done")
-        assert chantier("round", one)[0] == 0
-    assert cr_of(repo, one)["round"] == ROUNDS and rounds_logged(repo, one) == ROUNDS
+    for n in range(2, LIMIT + 1):
+        chantier("note", one, f"round {n - 1} done")
+        code, out, err = chantier("round", one)
+        assert code == 0, err
+        assert any(ln.startswith("escalate: ") for ln in out) == (n > ROUNDS), n
+    assert cr_of(repo, one)["round"] == LIMIT and rounds_logged(repo, one) == LIMIT
     code, _, err = chantier("round", one)
-    assert code == EXIT_BUDGET and "round limit" in err and cr_of(repo, one)["round"] == ROUNDS
-    assert any(ln.startswith(f"{one} working r3/3") for ln in chantier("status")[1])
-    chantier("order", "rounds", one, "--note", "4")
+    assert code == EXIT_BUDGET and "round limit" in err and "order rounds" in err
+    assert cr_of(repo, one)["round"] == LIMIT
+    chantier("order", "rounds", one, "--note", str(ROUNDS + 1))  # under the limit: lowers nothing
+    assert any(ln.startswith(f"{one} working r{LIMIT}/{LIMIT}") for ln in chantier("status")[1])
+    chantier("order", "rounds", one, "--note", str(LIMIT + 1))
     chantier("note", one, "the limit was raised")
-    assert chantier("round", one)[0] == 0
-    assert (cr_of(repo, one)["round"], cr_of(repo, one)["rounds"]) == (ROUNDS + 1, ROUNDS + 1)
+    code, out, err = chantier("round", one)
+    assert code == 0 and any(ln.startswith("escalate: ") for ln in out), err
+    assert (cr_of(repo, one)["round"], cr_of(repo, one)["rounds"]) == (LIMIT + 1, LIMIT + 1)
 
 
 def test_phase_refuses_a_queued_cr_a_review_with_no_detail_and_a_long_detail(
@@ -173,7 +180,7 @@ def test_the_budget_bounds_the_rounds_and_leaves_the_round_limit_its_own_message
     chantier("order", "slots", "--note", "2")
     assert chantier("take", two, "--epoch", 1)[0] == 0
     chantier("order", "rounds", one, "--note", "9")
-    for i in range(ROUNDS):
+    for i in range(LIMIT):
         chantier("note", one, f"round {i}")
         assert chantier("round", one)[0] == 0
     spend(repo, SPENT)
@@ -181,7 +188,7 @@ def test_the_budget_bounds_the_rounds_and_leaves_the_round_limit_its_own_message
     assert code == EXIT_BUDGET and "budget" in err and "round limit" not in err
     assert cr_of(repo, two)["round"] == 0 and not rounds_logged(repo, two)
     data = record(repo)
-    data["crs"][0]["rounds"] = ROUNDS  # the limit reached too: the budget message wins
+    data["crs"][0]["rounds"] = LIMIT  # the limit reached too: the budget message wins
     write_record(repo, data)
     code, _, err = chantier("round", one)
     assert code == EXIT_BUDGET and "budget" in err and "round limit" not in err

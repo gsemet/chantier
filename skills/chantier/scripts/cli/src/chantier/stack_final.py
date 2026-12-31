@@ -15,6 +15,7 @@ from chantier.core.releases import holding, marked, over_amount, ranked
 from chantier.core.repo import Repo
 from chantier.core.waits import open_counted
 from chantier.rails import is_held, is_parked, over_budget
+from chantier.rails_proven import proven
 from chantier.stack_read import gaps, mergeable, names, ready_at
 from chantier.stack_shape import shape_line
 from chantier.stack_words import (
@@ -51,7 +52,7 @@ def _take_stack_owed(d: BatchRecord) -> bool:
     return len([x for x in forming(d) if not x.stacked]) >= needed(d)
 
 
-def can_start(d: BatchRecord, c: CrEntry) -> bool:
+def can_start(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> bool:
     """A queued CR `take` would accept once a slot is free: no `order slots 0`, no budget spent,
     nothing it waits for, not held, no release amount spent."""
     return (
@@ -59,7 +60,7 @@ def can_start(d: BatchRecord, c: CrEntry) -> bool:
         and d.slots > 0
         and not over_budget(d)
         and not is_held(c)
-        and not waits(d, c)
+        and not waits(d, c, met)
         and not over_amount(d, c)
     )
 
@@ -82,9 +83,9 @@ def _cleared(d: BatchRecord, events: list[EventRecord]) -> set[str]:
 
 def moving(d: BatchRecord, events: list[EventRecord]) -> bool:
     """Some CR is working, can start or comes back: the batch can still move."""
-    cleared = _cleared(d, events)
+    cleared, met = _cleared(d, events), proven(d, events)
     return any(
-        c.status == "working" or can_start(d, c) or comes_back(c, cleared)
+        c.status == "working" or can_start(d, c, met) or comes_back(c, cleared)
         for c in d.crs
         if not is_study(c)  # nothing advances a recorded study
     )
@@ -180,14 +181,14 @@ def _after(d: BatchRecord, part: list[CrEntry]) -> list[tuple[str, list[CrEntry]
     return list(found.items())
 
 
-def _not_ready(d: BatchRecord, c: CrEntry) -> str:
+def _not_ready(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> str:
     """Why a CR of the chain is not ready, from the record."""
     if c.status == "blocked":
         said = f"blocked: {' '.join((c.blocked_reason or 'no reason recorded').split())[:80]}"
         return f"with the user (order {c.handover.order})" if c.handover else said
     if c.status == "working":
         return "still working"
-    if why := waits(d, c):
+    if why := waits(d, c, met):
         return f"waits for {', '.join(why)}"
     if over_budget(d):
         return "budget spent"
@@ -209,7 +210,11 @@ def _left(repo: Repo, d: BatchRecord, c: CrEntry, order: list[CrEntry]) -> str:
 
 
 def _left_out(
-    repo: Repo, d: BatchRecord, part: list[CrEntry], after: list[tuple[str, list[CrEntry]]]
+    repo: Repo,
+    d: BatchRecord,
+    part: list[CrEntry],
+    after: list[tuple[str, list[CrEntry]]],
+    met: frozenset[str],
 ) -> list[tuple[str, str]]:
     """Each CR left out, with why: those of the chain not ready or not mergeable (not the PRs
     named for after a publication, nor a release PR held for its grant), then the held and the
@@ -220,7 +225,7 @@ def _left_out(
     for c in order:
         if c in part or c.id in later or (c.kind == "release" and held_for_grant(d, c)):
             continue
-        why = _not_ready(d, c) if c.status != "ready" else _left(repo, d, c, order)
+        why = _not_ready(d, c, met) if c.status != "ready" else _left(repo, d, c, order)
         found.append((c.id, why))
     for c in sorted(d.crs, key=lambda x: x.order):
         if c in order:
@@ -250,7 +255,7 @@ def reading(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> Final:
         part,
         _unnamed(d, events, part),
         after,
-        [] if done else _left_out(repo, d, part, after),
+        [] if done else _left_out(repo, d, part, after, proven(d, events)),
     )
 
 

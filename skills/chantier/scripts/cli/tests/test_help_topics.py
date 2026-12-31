@@ -67,8 +67,10 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-699 raised both by the `worker-shell` topic's exception for a command over 4 minutes, the
 # references one by the five cards' `Shell:` lines and the Inspector's exception too.
 # CR-705 raised both by the `add-machine` topic and the lines that lead to it.
-TOPICS_TOTAL = 402_700
-REFERENCES_TOTAL = 760_100
+# CR-707 raised both by the `repair-cr` topic, the rule on minor decisions and the lines on the
+# escalated rounds and the chained wait.
+TOPICS_TOTAL = 403_300
+REFERENCES_TOTAL = 761_200
 
 
 def _run(

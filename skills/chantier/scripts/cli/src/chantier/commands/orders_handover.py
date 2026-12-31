@@ -20,8 +20,9 @@ from chantier.core.clock import now
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
 from chantier.core.handover_record import Handover
-from chantier.core.records import BatchRecord, CrEntry, read_events, round_limit
+from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
+from chantier.core.rounds import round_limit
 from chantier.core.waits import open_counted, what
 from chantier.lifecycle.stages import cr_directory
 from chantier.plugin_files import cli_command, detect_host

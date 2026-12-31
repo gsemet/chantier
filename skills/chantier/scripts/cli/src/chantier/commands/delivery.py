@@ -10,13 +10,7 @@ from chantier.commands import carried
 from chantier.commands.body_check import body_notes, log_drift, stale_body_shas
 from chantier.commands.carry import base_keys, base_sha_key, head_base, ship_carry
 from chantier.commands.chain_check import check_chain, rebase_messages, refuse_off_chain
-from chantier.commands.crs import (
-    batch_cr,
-    carry_at,
-    cr_events,
-    short_head,
-    work,
-)
+from chantier.commands.crs import batch_cr, cr_events, short_head, work
 from chantier.commands.driver import context_line
 from chantier.commands.driver_notes import record_own_phase
 from chantier.commands.facts import stack_lines
@@ -31,7 +25,7 @@ from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import read_text
 from chantier.core.git import git
-from chantier.core.heads import gate_passed
+from chantier.core.heads import carry_at, gate_passed
 from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import fix_apart, merged_release
 from chantier.core.repo import Repo

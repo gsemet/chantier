@@ -254,15 +254,17 @@ def _line(d: BatchRecord, events: list[EventRecord] | None = None) -> str:
 def test_the_batch_line_names_the_shape_and_who_steers(mode: str, steering: str) -> None:
     line = _line(_batch(_cr(), mode=mode, steering=steering), [PASS])
     word = "Foreman" if steering == "foreman" else "direct (the Site Manager)"
-    assert line.startswith(f"batch: shape {mode}; slots 0/4; steering {word}; rounds 3; ")
+    assert line.startswith(
+        f"batch: shape {mode}; slots 0/4; steering {word}; rounds 3 + 2 escalated; "
+    )
     assert "long gate owed: none; merges: the user" in line
 
 
 def test_the_batch_line_gives_each_limit_and_the_budget() -> None:
     d = _batch(_cr(rounds=5), settings=BatchSettings(max_rounds=2), budget_usd=50, spent_usd=1.2)
-    assert "rounds 2 (CR-1 5); budget $1.20 of $50; " in _line(d)
+    assert "rounds 2 + 2 escalated (CR-1 5); budget $1.20 of $50; " in _line(d)
     none = _batch(_cr(), spent_usd=1.2)
-    assert "rounds 3; budget none (spent $1.20); " in _line(none)
+    assert "rounds 3 + 2 escalated; budget none (spent $1.20); " in _line(none)
 
 
 @pytest.mark.parametrize(

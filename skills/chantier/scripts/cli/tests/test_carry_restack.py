@@ -23,7 +23,7 @@ from test_carry_ship import (  # noqa: F401  (stack, stack3 are fixtures)
 from test_gate_carry import commit, git_at
 
 from chantier.commands import driver_checks
-from chantier.commands.crs import carry_at, judged_verdict
+from chantier.core.heads import carry_at, judged_verdict
 from chantier.core.records import CrEntry, EventRecord
 
 World = tuple[Path, Chantier, list[dict[str, Any]]]

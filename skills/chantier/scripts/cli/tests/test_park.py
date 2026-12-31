@@ -132,7 +132,7 @@ def test_a_parked_crs_dependents_wait_with_it_and_a_series_successor_keeps_its_b
     assert apart_owner(crs, crs[3], "series").id == "CR-2"  # through the queued dependent
     pred = series_predecessor(crs, crs[2])
     assert pred is not None and pred.id == "CR-1"  # skips the parked CR
-    assert waits_for(crs, crs[3], "series") == ["CR-3 working"]
+    assert waits_for(crs, crs[3], "series", frozenset()) == ["CR-3 working"]
     assert out_of_order(d.crs, crs[2], "series")
 
 
@@ -149,7 +149,7 @@ def test_the_way_back_of_each_kind_and_a_queued_dependent_of_them() -> None:
             CrEntry(id="CR-6", kind="release", status="queued", order=6, after=["CR-5", "CR-4"]),
         ],
     )
-    ways = [way_back(d, c) for c in d.crs[1:]]
+    ways = [way_back(d, c, frozenset()) for c in d.crs[1:]]
     assert ways[0] == (
         'CR-2 is parked, its wait cleared: `take CR-2 --note "wait cleared: <what>" --epoch <n>`'
     )
@@ -161,18 +161,18 @@ def test_the_way_back_of_each_kind_and_a_queued_dependent_of_them() -> None:
     assert ways[4] == (
         "CR-6 is queued, waiting for CR-2 parked, CR-4 blocked: it starts once each is back"
     )
-    (line,) = left_open(d)
+    (line,) = left_open(d, [])
     assert line.startswith("batch-01: every other CR is merged or cancelled; CR-2 is parked")
     assert line.endswith("(`order drop <cr> --note <trash|P1..P4|3-ready>`)")  # CR-6 never acted
     d.crs[-1].release_actions = ["published: v1"]
-    (acted,) = left_open(d)
+    (acted,) = left_open(d, [])
     assert acted.endswith(
         "(`order drop <cr> --note <trash|P1..P4|3-ready>`, "
         'CR-6, which acted: `order abandon CR-6 --note "<the user\'s words>"`)'
     )
     d.crs[-1].release_actions = []
     d.crs[3].status = "working"  # a CR still at work: the batch is not left open
-    assert left_open(d) == []
+    assert left_open(d, []) == []
 
 
 def test_close_and_the_batchs_end_name_the_parked_crs_way_back(

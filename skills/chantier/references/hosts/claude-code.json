@@ -537,7 +537,7 @@
         "The host's question tool (`AskUserQuestion`): at most 4 questions per call, at most 4 options per question, plus its own free answer (\"Other\").",
         "The reference opens each question's text; the tool's short header field, if used, need not hold it.",
         "Remote Control relays the same tool: the same 4-question form shows on the phone, above the conversation.",
-        "The text is written before every call all the same."
+        "The text is written before every call all the same. A Site Manager with a running batch uses no form: it asks in that text and ends the turn."
       ],
       "mark": "untested"
     },
