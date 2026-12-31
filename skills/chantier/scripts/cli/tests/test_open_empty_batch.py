@@ -19,6 +19,7 @@ from batch_helpers import (
 from conftest import Chantier
 from cost_world import msg, slug
 
+from chantier.core import clock
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE
 
 NONE_STEERED = "none: no session steered it"
@@ -246,6 +247,9 @@ def test_close_refuses_a_claude_batch_it_cannot_price_and_unpriced_closes_it_unk
 ) -> None:
     gone, cause = case
     monkeypatch.setenv("CHANTIER_CLAUDE_PROJECTS", str(tmp_path / "claude-projects"))
+    # An archive's name holds the time of the close: pin one where `1102-101-` also holds `102-`.
+    monkeypatch.setattr(clock, "_fixed", [])
+    clock.fix("2026-12-31T11:02:00Z")
     open_batch(repo, chantier, monkeypatch, "Held", "Bare", seat=False)
     if gone:
         _gone_replaced_foreman(repo, tmp_path)
@@ -265,7 +269,9 @@ def test_close_refuses_a_claude_batch_it_cannot_price_and_unpriced_closes_it_unk
         assert secret not in kept and secret not in out[-1], secret
     for session in ("uuid-gone", "uuid-now"):  # no session id of the batch, the current one too
         assert session not in kept and session not in out[-1], session
-    archived = [next((changes(repo) / "5-archives").glob(f"*{n}-*")) for n in ("101", "102")]
+    (first,) = (changes(repo) / "5-archives").glob("*-101-*")
+    (second,) = (changes(repo) / "5-archives").glob("*-102-*")
+    archived = [first, second]
     figure, bare = (json.loads((a / "STATUS.json").read_text("utf-8")) for a in archived)
     assert figure["final_cost"] is False and figure["final_cost_unknown"] is True
     page = (archived[0] / "STATUS.md").read_text("utf-8")
