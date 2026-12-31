@@ -25,39 +25,47 @@ function fitsColumns(root) {
   );
 }
 
-// What scrolls: the box, or, when the page scrolls, the nearest ancestor that does.
+// What scrolls: the box, or, when the view is paged, the nearest ancestor that does: what is under
+// the head (`.gunder`), else the page; in the full page it is the box again.
 export function scrollerOf(root) {
   const box = boxOf(root);
   if (!box || !isPaged(root)) return box;
-  for (let el = box.parentElement; el; el = el.parentElement) {
+  for (let el = box; el; el = el.parentElement) {
     const y = getComputedStyle(el).overflowY;
-    if ((y === 'auto' || y === 'scroll') && el.scrollHeight > el.clientHeight) return el;
+    if (y !== 'auto' && y !== 'scroll') continue;
+    if (el.classList.contains('gunder') || el.scrollHeight > el.clientHeight) return el;
   }
   return document.scrollingElement;
 }
 
 const headOf = (box) => $('.bhd', box)?.offsetHeight ?? 0;
 
-// The part of the screen the view is read in: under the column heads in the box, or, when the page
-// scrolls, below the sticky breadcrumb bar and the line of buttons stuck under it, and above the
-// phone's bottom bar.
+// The part of the screen the view is read in: under the column heads in the box; or under the narrow
+// page's head, where `.gunder` scrolls; or, when the page scrolls, below the sticky breadcrumb bar
+// and the buttons and head stuck under it. It ends above the phone's bottom bar.
 function regionOf(root, box) {
-  if (!isPaged(root)) {
+  const sc = scrollerOf(root);
+  if (!isPaged(root) || sc === box) {
     const r = box.getBoundingClientRect();
     return {
       top: r.top + box.clientTop + headOf(box),
       bottom: r.top + box.clientTop + box.clientHeight,
     };
   }
-  const head = $('.main > .head');
-  const line = $('.vbar', viewOf(root));
-  const stuck = line && getComputedStyle(line).position === 'sticky';
   const bar = $('.bnav')?.getBoundingClientRect();
+  const end = bar?.height ? Math.min(window.innerHeight, bar.top) : window.innerHeight;
+  if (sc?.classList.contains('gunder')) {
+    const r = sc.getBoundingClientRect();
+    return { top: r.top, bottom: Math.min(r.bottom, end) };
+  }
+  const head = $('.main > .head');
+  const line = $('.gstuck', viewOf(root));
+  const stuck = line && getComputedStyle(line).position === 'sticky';
   return {
     top:
       (head ? Math.max(0, head.getBoundingClientRect().bottom) : 0) +
       (stuck ? line.getBoundingClientRect().height : 0),
-    bottom: bar?.height ? Math.min(window.innerHeight, bar.top) : window.innerHeight,
+    bottom: end,
   };
 }
 
@@ -203,10 +211,10 @@ export function later(root) {
   v.frame = requestAnimationFrame(() => layout(root, true));
 }
 
-// The box and the columns are new after each paint: watch the ones now there.
+// The box, the columns and what scrolls under a head may be new after a paint: watch those there.
 export function watch(root) {
   if (!v.observer) return;
-  const now = [boxOf(root), $('.gcols', root)].filter(Boolean);
+  const now = [boxOf(root), $('.gcols', root), $('.gunder', root)].filter(Boolean);
   if (now.length === v.watched.length && now.every((el, i) => el === v.watched[i])) return;
   v.observer.disconnect();
   for (const el of now) v.observer.observe(el);

@@ -309,4 +309,35 @@ out.lanes = [
   [46, 2],
   [10, 0],
 ].map(([side, floor]) => [headFor(side), [0, 1, 2].map(laneAt(side, 3, floor))]);
+// the Batch page's Graph and DAG, live and closed: [column heads drawn, links to the batch] on a
+// narrow page and on a wide one, then the narrow head's own words
+const batchPage = await load('js/views/batch.js');
+const record = { batch: 'batch-09', state: 'closed', cost_usd: 4, crs: [{ cr: 'CR-1', title: 'CR-1', result: 'merged' }] };
+const running = { id: 'batch-10', state: 'running', spent_usd: 5, crs: a, slots: {} };
+const batchHtml = (batchTab, width, batchId) => {
+  pageWidth = width;
+  return textOf(
+    batchPage.render({
+      project: 'shop',
+      batchTab,
+      batchId,
+      data: { batch: running, history: [record] },
+      now: '2026-12-12T10:00:00Z',
+    })
+  );
+};
+const headsOf = (html) => [
+  (html.match(/<header class="bhd">/g) ?? []).length,
+  (html.match(/data-batch-open/g) ?? []).length,
+];
+out.batchHeads = [null, 'batch-09'].flatMap((id) =>
+  ['graph', 'dag'].map((tab) => [headsOf(batchHtml(tab, 366, id)), headsOf(batchHtml(tab, 1400, id))])
+);
+out.batchHeadText = [null, 'batch-09'].map((id) =>
+  batchHtml('graph', 366, id)
+    .match(/<header class="bhd">.*?<\/header>/s)?.[0]
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+);
 process.stdout.write(JSON.stringify(out));

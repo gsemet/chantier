@@ -1,12 +1,14 @@
 // The Batch graph's view, one for the two pages that show it: the Batches page ("All projects", one
-// column per open batch, each with a head) and the Batch page's Graph tab (one column, no head). It
-// owns what they share: the one box that scrolls both ways and holds every column; the three bands
+// column per open batch, each with a head) and the Batch page's Graph tab (one column, its head on a
+// narrow page only). It owns what they share: the one box that scrolls both ways and holds every column; the three bands
 // (Finished, In progress, Coming) drawn at the same height across the columns; the centring on the
 // middle of the In progress band, the following of the batch and "Recentre"; the soft shadows; the
 // drag, the buttons and the width of the columns; the legend; the hover; and the redraw of the
 // arrows. It knows nothing of where the rows come from: a page gives it columns
 // `{ id, rows, batch, head, note, scope, recorded }`, and a function that returns them again.
-//   graphView(columns, { single, closed, paged, now }) returns the view's markup.
+//   graphView(columns, { single, closed, paged, head, under, now }) returns the view's markup: with
+//     `head` (a narrow Batch page), the buttons and the head stay and the rest, `under` last, scrolls
+//     below them (`batch-stay.js`).
 //   bindGraphView(root, columnsNow) wires it and returns its cleanup; `afterGraphView(root)` runs
 //     after each paint.
 //   The pure rules (`ladderOf`, `stepFrom`, `legendStates`) are exported for the probes; the layout,
@@ -32,6 +34,7 @@ import {
   width,
 } from './batch-graph-layout.js';
 import { adoptWidth, keep, reset, v, wanted } from './batch-graph-state.js';
+import { stayed } from './batch-stay.js';
 
 export { indexIn, ladderOf, stepFrom };
 
@@ -83,12 +86,18 @@ function controls(single, closed) {
   return html`<div class="vbar" data-mode="${mode}">${recentre}${panControls({ zoom: true, lead, labels: { out: word('narrower'), in: word('wider') } })}</div>`;
 }
 
-export function graphView(columns, { single = false, closed = false, paged = false, now } = {}) {
+export function graphView(columns, options = {}) {
+  const { single = false, closed = false, paged = false, head, under = '', now } = options;
   adoptWidth(single);
   const label = single ? word('box') : t('batches.row');
   const klass = `gview${single ? ' one' : ''}${paged ? ' paged' : ''}${closed ? ' closed' : ''}`;
   const width = v.px || wanted(single);
-  return html`<div class="${klass}" data-key="gview">${controls(single, closed)}<div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox" data-scroll="graph-box" data-pan-box tabindex="0" role="region" aria-label="${label}"><div class="gcols" data-vars="${vars({ '--gw': `${width}px` })}">${columns.map((c) => column(c, now, closed))}</div></div><div class="gshade end"></div></div>${single ? '' : foot(columns)}${legend(columns.flatMap((c) => c.rows))}</div>`;
+  const bar = controls(single, closed);
+  const drawing = html`<div class="gframe" data-shade="off"><div class="gshade top"></div><div class="gbox" data-scroll="graph-box" data-pan-box tabindex="0" role="region" aria-label="${label}"><div class="gcols" data-vars="${vars({ '--gw': `${width}px` })}">${columns.map((c) => column(c, now, closed))}</div></div><div class="gshade end"></div></div>${single ? '' : foot(columns)}${legend(columns.flatMap((c) => c.rows))}`;
+  const body = head
+    ? stayed(bar, head, 'graph-under', html`${drawing}${under}`)
+    : html`${bar}${drawing}`;
+  return html`<div class="${klass}" data-key="gview">${body}</div>`;
 }
 
 // ---- the width

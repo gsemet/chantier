@@ -36,3 +36,17 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+/* a narrow view: the buttons and the head stay above the box, which scrolls; no PR column */
+.app[data-fullpage] .batch.stay .gview .gunder {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.app[data-fullpage] .batch .gunder > .prs {
+  display: none;
+}

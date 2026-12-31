@@ -104,10 +104,23 @@ def _phone_triage_is_bounded_and_its_heads_stick() -> bool:
     )
 
 
-def _phone_paged_graph_keeps_its_buttons() -> bool:
-    """A paged Graph or DAG's button line sticks under the page's bar, at the bar's real height, and
-    no rule hides the zoom buttons."""
-    line = _decls("views/batch-graph.css", ".app:not([data-fullpage]) .batch .gview.paged .vbar")
+def _phone_paged_graph_keeps_its_top() -> bool:
+    """On a paged Graph or DAG what is under the column head scrolls, or, in a low window, the
+    button line and the head stick under the page's bar, at its real height; no rule hides the
+    zoom buttons."""
+    sheet = "views/batch-stay.css"
+    # the flex chain from the view to `.gunder`: without one link, the page scrolls the block away
+    tall = ".main:not([data-low])"
+    chain = [
+        _decls(sheet, f"{tall} > .view:has(> .batch.stay)"),
+        _decls(
+            sheet, f'{tall} .batch.stay, {tall} .batch.stay :is(.gcol, [role="tabpanel"], .gview)'
+        ),
+        _decls(sheet, f"{tall} .batch.stay > .bwrap"),
+        _decls(sheet, f"{tall} .batch.stay .gunder"),
+    ]
+    under = chain[-1]
+    stuck = _decls(sheet, ".app:not([data-fullpage]) .main[data-low] .batch.stay .gstuck")
     hidden = [
         selector
         for p in (WEB / "css").rglob("*.css")
@@ -115,8 +128,12 @@ def _phone_paged_graph_keeps_its_buttons() -> bool:
         if "data-zoom" in selector and ("display", "none") in decls
     ]
     return (
-        line.get("position") == "sticky"
-        and line.get("top", "").startswith("var(--head-height")
+        all(d.get("flex") == "1 1 0" for d in chain)
+        and all(d.get("flex-direction") == "column" for d in chain[:2])
+        and under.get("overflow") == "hidden auto"
+        and under.get("min-height") == "0"
+        and stuck.get("position") == "sticky"
+        and stuck.get("top", "").startswith("var(--head-height")
         and "'--head-height'" in _web("js", "ui", "header.js")
         and "bindHeight($('.main'), $('#head'));" in _web("js", "main.js")
         and not hidden
@@ -176,7 +193,7 @@ def _phone_has_a_language_button() -> bool:
         _phone_kpi_compaction_is_home_only,
         _phone_home_has_four_tiles,
         _phone_triage_is_bounded_and_its_heads_stick,
-        _phone_paged_graph_keeps_its_buttons,
+        _phone_paged_graph_keeps_its_top,
         _phone_history_switch_groups_and_memory,
         _phone_has_a_language_button,
     ],

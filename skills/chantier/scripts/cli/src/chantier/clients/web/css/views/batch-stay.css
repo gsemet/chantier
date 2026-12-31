@@ -1,0 +1,109 @@
+/* A narrow Graph or DAG of the Batch page (`.batch.stay`, `js/views/batch-stay.js`): the title, the
+   figures, the tabs, the line of buttons and the column head stay in sight; what is under the head
+   (`.gunder`) scrolls in itself and the page does not. */
+.batch.stay .gview.paged {
+  gap: 0;
+}
+
+.batch .gstuck {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* a flex line: the project and the facts share it where the page has the room */
+.batch .gstuck .bhd {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-off-5) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.batch .gstuck .btitle .mark {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-s);
+  font-size: var(--text-small);
+}
+
+.batch .gunder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-2);
+}
+
+.batch .gunder > * {
+  flex: none;
+}
+
+/* the whole window's height, down to the view: each part takes what is above it */
+.main:has(.batch.stay) {
+  scrollbar-gutter: stable;
+}
+
+.main:not([data-low]) > .view:has(> .batch.stay) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.main:not([data-low]) .batch.stay,
+.main:not([data-low]) .batch.stay :is(.gcol, [role="tabpanel"], .gview) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.main:not([data-low]) .batch.stay > :is(.bhead, .pbanner),
+.main:not([data-low]) .batch.stay :is(.note, .tabs) {
+  flex: none;
+}
+
+.main:not([data-low]) .batch.stay > .bwrap {
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.main:not([data-low]) .batch.stay .gunder {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  padding-bottom: var(--space-5);
+}
+
+/* a narrow touch screen wider than 960px of page: the PR column stays beside, as tall as the view */
+.main:not([data-low]) .batch.stay > .bwrap > .prs {
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+}
+
+.main:not([data-low]) .batch.stay > .bwrap > .prs .prcol {
+  max-height: none;
+}
+
+/* a low window (`data-low`): the page scrolls, and the buttons and the head stick under its bar
+   (`--head-height`, the bar's real height, `ui/header.js`), on an opaque ground, over the cards and
+   the arrows and under the tooltips, the menus and the panel. The drawing's own layers stay inside
+   `.gunder` (`isolation`), so the block takes the lowest one above them, under the title row's tips */
+.app:not([data-fullpage]) .main[data-low] .batch.stay .gstuck {
+  position: sticky;
+  top: var(--head-height, var(--crumb-height));
+  z-index: 1;
+  background: var(--panel);
+}
+
+.app:not([data-fullpage]) .main[data-low] .batch.stay .gunder {
+  isolation: isolate;
+}

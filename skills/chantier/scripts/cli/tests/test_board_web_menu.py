@@ -260,6 +260,15 @@ def test_the_columns_are_the_open_batches_in_picker_order(probe: dict[str, Any])
     assert "No batch is running or paused in any project." in probe["empty"]["text"]
 
 
+def test_a_narrow_batch_graph_and_dag_draw_the_column_head_once(probe: dict[str, Any]) -> None:
+    # live then closed, Graph then DAG: one head and no link on a narrow page, none on a wide one
+    assert probe["batchHeads"] == [[[1, 0], [0, 0]]] * 4
+    assert probe["batchHeadText"] == [
+        "S shop · batch-10 running 1/3 merged $5.00",
+        "S shop · batch-09 closed 1/1 merged $4.00",
+    ]
+
+
 def test_the_same_cr_in_two_projects_has_its_own_keys_and_light(probe: dict[str, Any]) -> None:
     keys_a, keys_b = probe["keys"]
     assert not set(keys_a) & set(keys_b)
