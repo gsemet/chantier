@@ -298,7 +298,7 @@ def not_due_line(b: Batch, aid: str) -> list[str]:
 
 
 def record_ask(b: Batch, text: str, outside_stack: str | None = None) -> tuple[str, list[str]]:
-    """What the Chief of Staff must hear stays in the state until it has read it, whatever
+    """What the Site Manager must hear stays in the state until it has read it, whatever
     becomes of the message. A readiness ask marks the earlier unread one of the same CR (of the
     stack) read. In a stack batch, `check_shape` refuses a per-CR ready ask that is not alone.
     Returns the ask's id and the ids it superseded."""

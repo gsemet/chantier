@@ -185,7 +185,7 @@ export default {
   'config.per_column': '{setting}, {column}',
   'config.timing_steering_wake': 'Réveil de pilotage',
   'config.timing_steering_wake.text':
-    "à quel rythme le Foreman ou le Chief of Staff se réveille pendant qu'il attend",
+    "à quel rythme le Foreman ou le Site Manager se réveille pendant qu'il attend",
   'config.timing_cache_ttl': 'Durée de vie du cache de prompt',
   'config.timing_cache_ttl.text': 'le réveil reste en dessous, pour garder le cache chaud',
   'config.timing_ci_reruns': 'Relances de CI max',

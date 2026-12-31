@@ -63,7 +63,7 @@ def check_slot(d: BatchRecord, what: str) -> None:
         raise ChantierError(
             f"no free slot for {what}: {len(held(d))} of {d.slots} held "
             f"({', '.join(held(d)) or 'slots 0'}); it waits for a hand-back, "
-            "or for an `order slots` from the Chief of Staff"
+            "or for an `order slots` from the Site Manager"
         )
 
 

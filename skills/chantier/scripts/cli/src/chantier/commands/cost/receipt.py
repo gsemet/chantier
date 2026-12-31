@@ -76,9 +76,9 @@ def cost_receipt(
 ) -> dict[str, Any]:
     """Steering, Drivers, the split and what is outside the budget. `split` adds up to the
     rows' total in cents. `drivers` is empty where a Driver cannot be told from a worker (no
-    parent link). `chief` is `chief_read`'s: a string (the cause) when the Chief of Staff's
+    parent link). `chief` is `chief_read`'s: a string (the cause) when the Site Manager's
     session cannot be measured, then `outside` is `None` beside `outside_unknown`; `outside`
-    holds the grill and the Chief of Staff's steering outside its claim windows,
+    holds the grill and the Site Manager's steering outside its claim windows,
     as the text's line. `units` is each agent's unit (`driver_units`), for `shares`."""
     if not rows and never_steered(d):  # nothing steered it: no figure, never a $0.00
         return _unsteered(d, chief)

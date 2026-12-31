@@ -9,9 +9,9 @@ events it gathered once `quiet_s()` has passed with no newer one that wakes, and
 printed on Claude Code, run through `Monitor`; the commands it prints keep it on any host) it prints
 them with one `still watching` line and runs on. It ends when the seat is another session's, or,
 while no batch is in flight (`batch_prs.followed_batch`), `idle_end_s()` (2 h) after the latest of
-its start, its last waking line and the last moment it saw a batch in flight; the Chief of Staff's
-watcher has no such end while the project listens to issues (`issues.json`). The Chief of
-Staff's watcher also tells a stack left overdue, once per CR and run, and a slot left idle,
+its start, its last waking line and the last moment it saw a batch in flight; the Site Manager's
+watcher has no such end while the project listens to issues (`issues.json`). The Site
+Manager's watcher also tells a stack left overdue, once per CR and run, and a slot left idle,
 once per episode and run (`watch_stack.py`).
 
 A watch run by the session that the running or paused batch records as its Foreman is the

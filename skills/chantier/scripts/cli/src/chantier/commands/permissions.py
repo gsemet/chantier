@@ -333,7 +333,7 @@ def _advice(rules: dict[str, Any], origins: dict[str, str], mode: str) -> str:
     if renamed:
         named = "; ".join(f"{r} ({origins.get(r, '?')}) -> {new}" for r, new in renamed)
         text += (
-            "; renamed commands (`serve` is `board`, `webui` is `web`), the Chief of Staff "
+            "; renamed commands (`serve` is `board`, `webui` is `web`), the Site Manager "
             "replaces these rules, in each settings file that holds one, on the user's "
             f"one yes: {named}"
         )

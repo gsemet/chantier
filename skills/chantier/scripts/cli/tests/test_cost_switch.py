@@ -12,7 +12,7 @@ from cost_world import CostWorld, build, later, msg
 from chantier.board.costs import compute
 from chantier.core.repo import Repo
 
-CHIEF_STEERING = "Chief of Staff, steering the batch (outside the budget): "
+CHIEF_STEERING = "Site Manager, steering the batch (outside the budget): "
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def test_the_receipt_shows_the_steering_outside_the_budget_the_text_prints_after
     def ts(minutes: int) -> str:
         return later(world, minutes)
 
-    # the Chief of Staff claimed at +5, the Foreman at +10, the Chief of Staff again at +15
+    # the Site Manager claimed at +5, the Foreman at +10, the Site Manager again at +15
     claims = [("uuid-chief", 5), ("uuid-foreman", 10), ("uuid-chief", 15)]
     write_record(
         world.repo,

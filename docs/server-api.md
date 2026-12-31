@@ -14,7 +14,7 @@ says what the schema cannot: the rules and the `data` of each answer.
 
 ## The key
 
-The server's key is in the link the Chief of Staff gives you (`?k=<key>`). The API takes it from:
+The server's key is in the link the Site Manager gives you (`?k=<key>`). The API takes it from:
 
 - a header, `X-Chantier-Board-Key: <key>`: from any origin, for any client;
 - the cookie the web page keeps, **only from the server's own origin** (no `Origin`, or the
@@ -23,7 +23,7 @@ The server's key is in the link the Chief of Staff gives you (`?k=<key>`). The A
 - for a WebSocket, the `key` field of the first frame, `hello`.
 
 The server has two keys, both in `chantier/board.json`. The **private key** (`key`, the link the
-Chief of Staff gives the user) reads and acts. The **public read-only key** (`read_key`, the
+Site Manager gives the user) reads and acts. The **public read-only key** (`read_key`, the
 `read-only:` link of the start lines) can be shared: it shows the board and acts on nothing. Either
 passes in the header, the cookie or `hello`. The page keeps the private key in `chantier_board_<id>`
 and the read key in `chantier_board_<id>_read`, so neither overwrites the other; a request carrying

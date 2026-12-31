@@ -15,7 +15,7 @@ You own what a CR Driver owns: git and the forge for your CR's branch, the workt
 
 Write `<work folder>/pruning-plan.md`: the framework and command, the scope, the project rules read and the improvements recommended, the threshold and each touched scope's starting figures, the coverage measure (present or not), the expected duration and the cost estimate, the runs, the lots and how the work is split. Each run fits one lease hold (90 minutes at most): cut a longer measure into several runs, by scope or part of one. A short timing run (a sample) to estimate the duration is allowed before the yes; it decides no removal.
 
-Then hand back `blocked question: plan <path>` with an answer wait (`help driver-question`). The long run starts only after the user's yes on the plan, recorded in `02-answers.md` and passed to the next Driver as a note, with any change the user made. When the plan's lots are more than the batch's round limit, the user's yes is the grant: the Chief of Staff records `order rounds <cr> --note <lots>`, and the round limit follows the plan.
+Then hand back `blocked question: plan <path>` with an answer wait (`help driver-question`). The long run starts only after the user's yes on the plan, recorded in `02-answers.md` and passed to the next Driver as a note, with any change the user made. When the plan's lots are more than the batch's round limit, the user's yes is the grant: the Site Manager records `order rounds <cr> --note <lots>`, and the round limit follows the plan.
 
 With that yes, the campaign's own PR adds what the plan proposed: a missing mutation framework (its configuration and command), a coverage measure and its build-failing threshold, and each rule improvement the user accepted, written into the project's rules files.
 
@@ -48,7 +48,7 @@ Add the obvious tests for surviving mutants: each new test kills the mutant it w
 
 ## The report
 
-`04-pruning-report.md` in the CR's folder: the framework, command and scope; the before and after figures per touched scope (mutation score, coverage, test count, run time); the tests removed or merged, each with its reason; the tests added, each with the mutant it kills; the findings, one bullet each (where, what survives, why it is serious, the change proposed); the rule improvements recommended and which the user accepted. After the hand-back, the Chief of Staff offers each finding to the user as an inbox item (`help no-pr-accept`); only on the user's word is one filed.
+`04-pruning-report.md` in the CR's folder: the framework, command and scope; the before and after figures per touched scope (mutation score, coverage, test count, run time); the tests removed or merged, each with its reason; the tests added, each with the mutant it kills; the findings, one bullet each (where, what survives, why it is serious, the change proposed); the rule improvements recommended and which the user accepted. After the hand-back, the Site Manager offers each finding to the user as an inbox item (`help no-pr-accept`); only on the user's word is one filed.
 
 ## Never
 

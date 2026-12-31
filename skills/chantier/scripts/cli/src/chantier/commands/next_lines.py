@@ -124,7 +124,7 @@ def handback(args: argparse.Namespace) -> list[str]:
 
 def order(args: argparse.Namespace) -> list[str]:
     """`order merged`, `order accept` and `order done`, to the steering session only (`--epoch`,
-    or a batch steered `direct`): the first due item. A Chief of Staff's order in a Foreman's
+    or a batch steered `direct`): the first due item. A Site Manager's order in a Foreman's
     batch: none."""
     out = orders.order(args)
     if args.kind not in ("merged", "accept", "done"):

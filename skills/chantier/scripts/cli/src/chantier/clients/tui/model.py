@@ -26,7 +26,7 @@ from chantier.clients.tui.times import FORMAT, NO_TIME, SECONDS, offset_text, pa
 
 WATCHED = 15  # projects watched at most
 FLOW = 2000  # lines the flow keeps, per board
-SEAT = "Chief of Staff (seat)"
+SEAT = "Site Manager (seat)"
 LATE = "  late"
 BEAT_LATE_MARGIN = 5  # minutes past the steering wake before the heartbeat is late
 EVENT_DETAILS = ("result", "round", "order_kind", "reason", "note")
@@ -311,7 +311,7 @@ class Model:
         }
 
     def agents(self) -> list[tuple[str, str]]:
-        """The sessions of each project watched: `Chief of Staff (seat)  <title>`, `Foreman` with
+        """The sessions of each project watched: `Site Manager (seat)  <title>`, `Foreman` with
         its heartbeat, a `Driver <cr> <phase>` per working CR, `Stack driver` while the stack's
         lease has not ended. The seat line says who holds the seat, not that it runs."""
         out = []

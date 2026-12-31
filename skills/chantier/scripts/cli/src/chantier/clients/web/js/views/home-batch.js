@@ -81,7 +81,7 @@ function surfaceCell(batch) {
 
 function figures(batch, now) {
   const beat = sign(batch, now);
-  const who = batch.steering === 'direct' ? 'home.sign_cos' : 'home.sign_foreman';
+  const who = batch.steering === 'direct' ? 'home.sign_sm' : 'home.sign_foreman';
   const none = noCrYet(batch) && batch.spent_usd == null; // no spend to show, so no meter
   const spent = none
     ? ''

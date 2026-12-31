@@ -113,7 +113,7 @@ def test_with_no_writer_every_other_write_stays_refused(
     command = " ".join(args[:2]) if args[0] in ("summary", "models") else args[0]
     assert err.strip() == (
         f"error: {command}: the planning sync is not running: nothing written; "
-        f"for the Chief of Staff: {plansync_lines.START}{hint}"
+        f"for the Site Manager: {plansync_lines.START}{hint}"
     )
     assert [f for f in files() if not f.endswith((".gitignore", ".lifecycle.lock"))] == before
 
@@ -279,8 +279,8 @@ def test_sync_status_and_seat_print_a_failing_writer_since_when(
     text = "x is not inside a git repository (the surface)"
     failure = {"step": 1, "text": text, "cycles": 38, "since": AT}
     put(surface, "blocked", reason="git-error", text=text, failure=failure)
-    line = f"planning sync: blocked (git-error) since {HHMM}, 38 cycles: {text}; for the Chief "
-    "of Staff: "
+    line = f"planning sync: blocked (git-error) since {HHMM}, 38 cycles: {text}; for the Site "
+    "Manager: "
     assert chantier("sync")[1][0].startswith(line)
     assert any(x.startswith(line) for x in chantier("seat")[1])
     host(monkeypatch)

@@ -26,7 +26,7 @@ planning sync has an upstream and the board's pill has a fixed state to draw (`s
 
 ## A live demo
 
-The recipe of chantier's own demo, the guided visit the Chief of Staff offers of a finished stack
+The recipe of chantier's own demo, the guided visit the Site Manager offers of a finished stack
 or a batch (the `demo:` line of the `chantier` section of `AGENTS.md` points here). It runs the
 Chantier Board of the commit shown, on a copy of this folder, beside the owner's own board and
 without touching it. The owner's planning surface, board, planning sync and keys are never used.

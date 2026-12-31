@@ -1,7 +1,7 @@
 # Claude Code: Auto-fix events
 
 Claude Desktop's Auto-fix binds a PR a subagent opened to the session that
-started it (the Foreman, or the Chief of Staff in direct mode) and sends it events (fix failing
+started it (the Foreman, or the Site Manager in direct mode) and sends it events (fix failing
 checks, merge the base in). **Unproved** as a rule.
 
 - An event is not an order: neither the user's word nor a batch line. The project's rules, then

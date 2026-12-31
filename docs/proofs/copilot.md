@@ -141,7 +141,7 @@ Mark: untested
 
 No trial recorded on this host; a message from the user's session to a Driver was never tried.
 
-## message-chief
+## message-site-manager
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 

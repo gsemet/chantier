@@ -123,7 +123,7 @@ def _cost_text(c: CrEntry) -> str:
 def _seen_lines(repo: Repo, d: BatchRecord) -> list[str]:
     """What the forge saw merged that the record does not hold (the forge reader's and the board's
     journal): one line per open CR of this batch, then the `batch.slots` change saved on the board
-    and not yet ordered, for the Chief of Staff. Nothing is written; an unreadable line is named."""
+    and not yet ordered, for the Site Manager. Nothing is written; an unreadable line is named."""
     entries, bad, later, unknown = journal.read(repo.store, repo.changes)
     lines = [f"{journal.FILE}: line {n} unreadable" for n in bad]
     lines += [

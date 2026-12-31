@@ -13,7 +13,7 @@ from chantier.commands.registry import (
 
 PATH = "chantier.commands.msg"
 MSG_HELP = (
-    "a Driver tells the batch's steering session (the Foreman, or the Chief of Staff in direct "
+    "a Driver tells the batch's steering session (the Foreman, or the Site Manager in direct "
     "mode) through its watcher: anomaly and blocked wake it, a note waits for its next wake; "
     "msg --read: the steering session's unread messages (runs inbox)"
 )

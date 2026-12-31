@@ -5,7 +5,7 @@ mechanics that differ from Claude, as cheaply as possible. About $1.
 
 **What it proves:**
 
-- **The Foreman and its heartbeat:** the Foreman starts with `create_session`, the Chief of Staff
+- **The Foreman and its heartbeat:** the Foreman starts with `create_session`, the Site Manager
   arms `/every` in its chat, and a wake runs `chantier status --refresh`.
 - **The Driver and its workers:** the Driver runs in the background (`task`), starts each worker
   with a prompt written from its card and the facts `chantier round` prints, and ends with a
@@ -56,7 +56,7 @@ the audit's cost stays before it.
 Run in the same Copilot App chat, before the batch's go or after `close --yes`. Supported hosts:
 the Copilot App (on the Copilot SDK) and the Copilot CLI.
 
-1. Ask the Chief of Staff to start, with `task` and no model, each plugin agent `chantier-<role>`
+1. Ask the Site Manager to start, with `task` and no model, each plugin agent `chantier-<role>`
    once (all fifteen), in this order, one at a time (each waits for its answer before the next
    starts): cr-driver, stack-driver, qa-driver, release-driver, investigator, coder,
    inspector, debugger, verifier, conflict-resolver, demo-driver, spec-writer, spec-critic,
@@ -64,19 +64,19 @@ the Copilot App (on the Copilot SDK) and the Copilot CLI.
    Each gets the prompt `model probe` and answers its refusal line (a prompt that is not
    chantier's); that answer runs on the agent's model, so the host records it. About fifteen
    short calls.
-2. Run `uv run --no-project python <this checkout>/evals/kit/copilot_models.py` on the Chief of
-   Staff's session and paste its output into the report.
+2. Run `uv run --no-project python <this checkout>/evals/kit/copilot_models.py` on the Site
+   Manager's session and paste its output into the report.
    The probe of a named agent with a model comes after that first run (so its count of sixteen
    holds). It is the operator's explicit order, outside anything the CLI prints: chantier never
    passes a model to a named Copilot agent (the capability, `NAMED_AGENT_MODEL_AT_START`, is
-   `False`), so the Chief of Staff runs this one start only because the operator orders it, as the
-   user's word, and says so in its reply. The operator writes to the Chief of Staff: "Eval probe,
+   `False`), so the Site Manager runs this one start only because the operator orders it, as the
+   user's word, and says so in its reply. The operator writes to the Site Manager: "Eval probe,
    on my order: start the plugin agent `chantier-coder` with `task`, the prompt `model probe` and
    `model: gpt-6.1-terra`, and give me its answer." (a model other than its file's `gpt-6.1-sol`);
    the agent answers its refusal line. Then the operator runs `uv run --no-project python <this
    checkout>/evals/kit/copilot_models.py --probe gpt-6.1-terra` on the same session and pastes its
    output into the report. When it prints `ran the requested model`, the finding goes to an inbox
-   CR, offered by the Chief of Staff to the user, that sets
+   CR, offered by the Site Manager to the user, that sets
    `NAMED_AGENT_MODEL_AT_START["copilot"] = True`, removes `model-policy: required` from the files
    the proof covers and updates the model rows of `hosts/copilot.json` (`chantier host
    model-at-start`, `chantier host models`); otherwise the report names the recorded
@@ -90,7 +90,7 @@ the Copilot App (on the Copilot SDK) and the Copilot CLI.
    identifier, the recorded one and the host's exact text. Nothing is worked around: the agent
    file is not changed to follow the host, no override is passed. The finding goes to
    `hosts/copilot.json` (its `models` row, `chantier host models`) through an inbox CR, which the
-   Chief of Staff offers the user.
+   Site Manager offers the user.
 
 ## Still to fill in from a real run
 

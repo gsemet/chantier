@@ -77,8 +77,8 @@ def _lone() -> Model:
 @pytest.mark.parametrize(
     ("seat", "over", "lines"),
     [
-        ({"title": "Chief 1"}, {}, ["Chief of Staff (seat)  Chief 1"]),
-        ({"title": ""}, {}, ["Chief of Staff (seat)"]),
+        ({"title": "Chief 1"}, {}, ["Site Manager (seat)  Chief 1"]),
+        ({"title": ""}, {}, ["Site Manager (seat)"]),
         (None, {"steering": "foreman", "heartbeat": "2029-12-31T23:57:00Z",
                 "steering_wake_min": 10}, ["Foreman  beat 3 min ago"]),
         (None, {"steering": "foreman", "heartbeat": "2029-12-31T23:40:00Z",
@@ -89,7 +89,7 @@ def _lone() -> Model:
         (None, {"stack_lease": lease()}, ["Stack driver"]),
         (None, {}, []),
         ({"title": "Chief"}, {"state": "paused", "steering": "foreman", "crs": crs()},
-         ["Chief of Staff (seat)  Chief"]),
+         ["Site Manager (seat)  Chief"]),
     ],
 )  # fmt: skip
 def test_agents_lists_the_seat_the_foreman_the_drivers_and_the_stack_driver(

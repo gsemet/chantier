@@ -316,7 +316,7 @@ def no_start(d: BatchRecord, c: CrEntry) -> str:
 
 def steering_word(steering: str | None) -> str:
     """Who steers the batch, in the words the user reads; a batch that says nothing is unknown."""
-    return {"direct": "direct (the Chief of Staff)", "foreman": "Foreman"}.get(
+    return {"direct": "direct (the Site Manager)", "foreman": "Foreman"}.get(
         steering or "", "unknown"
     )
 

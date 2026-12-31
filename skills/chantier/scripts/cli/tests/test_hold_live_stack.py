@@ -175,7 +175,7 @@ def test_status_and_the_views_read_held_then_unheld(
     shown = view(repo, a)
     assert (shown["step"], shown["phase"], shown["severity"]) == ("Held", "held (order O-1)", "red")
     assert shown["now"] == "Held by the user (order O-1): out of the slots."
-    assert shown["next"] == "The user's `order unhold`, through the Chief of Staff."
+    assert shown["next"] == "The user's `order unhold`, through the Site Manager."
     assert chantier("order", "unhold", a)[0] == 0
     shown = view(repo, a)
     assert (shown["step"], shown["phase"], shown["severity"]) == ("Unheld", "to take back", "red")

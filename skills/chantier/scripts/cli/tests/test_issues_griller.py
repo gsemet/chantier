@@ -299,7 +299,9 @@ def test_each_host_says_how_an_issue_griller_starts_and_only_t3_code_runs_one() 
         rows = {r.capability: r.roles for r in load_rows(host)}
         assert "start-issue-griller" in rows
         named = {c for c, roles in rows.items() if "issue-griller" in roles}
-        want = {"own-session-id", "message-chief", "run-watcher"} if host == "t3code" else set()
+        want = (
+            {"own-session-id", "message-site-manager", "run-watcher"} if host == "t3code" else set()
+        )
         assert named == want, host
 
 

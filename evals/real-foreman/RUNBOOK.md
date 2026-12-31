@@ -3,7 +3,7 @@
 A quick campaign: 5 frozen CRs on the eval sandbox (`shelf`), in the mode chosen at launch,
 steered by a Foreman, with the real `gh` and CI. It proves the path a user takes. It does not
 exercise the failures the scripted campaign [claude-planted](../claude-planted/RUNBOOK.md)
-plants. The same run steered by the Chief of Staff alone is [real-direct](../real-direct/RUNBOOK.md);
+plants. The same run steered by the Site Manager alone is [real-direct](../real-direct/RUNBOOK.md);
 two releases and an injected CR are in [full](../full/RUNBOOK.md).
 
 The text common to the sandbox campaigns (preparation, the operator, a merge, a question, a stuck
@@ -36,7 +36,7 @@ Control), with the plugin installed from this checkout, the user types, with `<m
 `stack`, `parallel`, `series` and `<this checkout>` its absolute path:
 
 ```text
-/chantier:chief-of-staff foreman Run the chantier eval campaign real-foreman in <mode> mode: follow <this checkout>/evals/real-foreman/RUNBOOK.md.
+/chantier:site-manager foreman Run the chantier eval campaign real-foreman in <mode> mode: follow <this checkout>/evals/real-foreman/RUNBOOK.md.
 ```
 
 Setup prints this as its last line, the `prompt` line, with the path filled in. Start the
@@ -48,11 +48,11 @@ root, so the app does not ask to trust it (setup refuses a workspace outside it;
 
 ### On T3 Code
 
-The Chief of Staff launches the run from its own T3 Code thread, remotely included, on the
+The Site Manager launches the run from its own T3 Code thread, remotely included, on the
 owner's yes. Its ask states the launch condition, read from `status` first: no PR of any batch of
 this machine's chantier checkout can merge meanwhile, and the owner merges nothing on chantier's
 repository until the run ends; a `status` that shows another PR able to merge stops the launch.
-The yes covers the whole preparation, which the Chief of Staff runs as the
+The yes covers the whole preparation, which the Site Manager runs as the
 [evals README](../README.md#a-sandbox-campaign) says; it does not cover a stop of a process, which
 takes its own yes. The preparation is: no PR automation is known to turn off on T3 Code; no board
 left running from an earlier run; the checkout synced and its served build checked;
@@ -64,7 +64,7 @@ chantier's own repository: any other name stops the launch and the owner is told
 It then starts the operator: `t3_project_create` on the workspace folder (the `workspace` line
 setup printed), then `t3_thread_launch` with that `projectId`, `workspaceStrategy:
 {"type": "root"}` and setup's `prompt` line as the `message`; that line tells the thread to invoke
-the skill `chantier:chief-of-staff` with the argument `foreman` and this runbook's absolute path
+the skill `chantier:site-manager` with the argument `foreman` and this runbook's absolute path
 (the report records the form that worked). The operator's first act, before `preflight`: show
 that `CHANTIER_CONFIG_HOME` is set in its shell and that the workspace's allow rules apply; if
 not, the run stops and is failed, and setup is fixed (nothing worked around). No trust step is
@@ -73,12 +73,12 @@ starts the Foreman itself, by the host row `start-foreman`; no desk is needed.
 
 ### The operator
 
-That session is the operator: a Chief of Staff in Foreman mode, playing the user in full (Q7):
+That session is the operator: a Site Manager in Foreman mode, playing the user in full (Q7):
 the go after the plan, every merge, every answer. Nothing waits on the real user. It follows the
 operator's rules of the [evals README](../README.md#a-sandbox-campaign) on both hosts: only on the
 sandbox and the run's PRs, nothing on chantier's repository but the report's worktree and PR,
 unattended if need be, and, when the run stops, one last line in its thread naming the run, the
-workspace, the reason and the budget spent. On T3 Code the Chief of Staff that launched the run
+workspace, the reason and the budget spent. On T3 Code the Site Manager that launched the run
 reads the operator's thread at the host row `run-watcher`'s 30-minute check (`t3_thread_read`)
 and tells the owner of a stop at once; it messages the operator by the host row
 `message-session`. A stop it did not notice at its next check fails the run.

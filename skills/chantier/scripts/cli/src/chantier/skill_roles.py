@@ -104,8 +104,8 @@ def first_line(skill: Path, role: str) -> str | None:
 
 
 def chief_lines(skill: Path, root: str, started_by: str | None) -> list[str]:
-    """Chief of Staff subagent first-line entries from `roles.yaml`."""
-    suffix = " for the Chief of Staff, in the project <root>."
+    """Site Manager subagent first-line entries from `roles.yaml`."""
+    suffix = " for the Site Manager, in the project <root>."
     out: list[str] = []
     for r in sorted(_entries(skill), key=lambda item: str(item["name"])):
         first = str(r["first"])

@@ -17,7 +17,7 @@ from chantier.core.records import BatchRecord, read_batch_json
 from chantier.core.repo import Repo
 from chantier.forge import state
 
-FROM_AGENTS_MD = ("--default-branch", "main")  # what the Chief of Staff read in the rules
+FROM_AGENTS_MD = ("--default-branch", "main")  # what the Site Manager read in the rules
 DEMO_WORDS = ["--kind", "asked", "--crs", "CR-990", "--commit", "HEAD", "--record-cr", "CR-990"]
 
 
@@ -45,7 +45,7 @@ def points_for(role: str) -> list[str]:
 
 def prepared(repo: Path, chantier: Chantier, title: str, issue: bool = False) -> Path:
     """File a CR in the inbox and give it a spec; returns its folder. The helper stands for the
-    Chief of Staff's own session: the `arrived@1` line another session's run leaves is dropped.
+    Site Manager's own session: the `arrived@1` line another session's run leaves is dropped.
     With `issue`, the spec names an issue of the repository, then `origin`'s on GitHub, as an
     issue Griller's must."""
     journal = changes(repo) / "forge-journal.jsonl"

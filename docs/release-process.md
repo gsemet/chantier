@@ -33,7 +33,7 @@ They are written for a user of chantier from the commits since the previous tag
 (`git log --no-merges vPREVIOUS..HEAD`; chantier has no `CHANGELOG.md`) and from the
 specifications, PR descriptions and evidence of the CRs they come from, and from the release's
 claims file, `evals/results/claims-vX.Y.Z.md`. They contain no CR number
-or slug, no batch number and no path under `.agents/changes/`. The role names (Chief of Staff,
+or slug, no batch number and no path under `.agents/changes/`. The role names (Site Manager,
 Foreman, Driver) are product vocabulary and may be used. The structure, in order:
 
 1. **Header**, centred:
@@ -73,9 +73,9 @@ All of them come from the release's real batch: the release CR joins the batch w
 (see "Which batch"), so that batch's board and `STATUS.md` show the work. The sources are:
 
 - the board and the batch's `STATUS.md` (`.agents/changes/4-batch/STATUS.md`);
-- the Chief of Staff's latest Progress report, `report.md` in the release CR's folder;
-- excerpts of a conversation with the Chief of Staff, `conversation.md` in the release CR's
-  folder (the Chief of Staff writes both when the release joins the batch and refreshes them
+- the Site Manager's latest Progress report, `report.md` in the release CR's folder;
+- excerpts of a conversation with the Site Manager, `conversation.md` in the release CR's
+  folder (the Site Manager writes both when the release joins the batch and refreshes them
   until the version PR is prepared);
 - CLI output (`$CHANTIER status`, `cost`, ...).
 
@@ -152,7 +152,7 @@ emoji in the whole thread, and no list of hashtags. Only the user posts: no agen
 A chantier release joins the batch whose work it ships (`order add --release --note <folder>`),
 rather than running alone with `--release 1`, best a stack batch, its version PR on top: that
 batch's board and `STATUS.md` then show the work the captures explain. A change inserted into a stack ready to merge leaves the version PR on top, and its release notes are updated to name the change. When the release joins,
-the Chief of Staff writes `report.md` (its latest Progress report) and `conversation.md` (the
+the Site Manager writes `report.md` (its latest Progress report) and `conversation.md` (the
 excerpts it chooses) into the release CR's folder, and refreshes them until the version PR is
 prepared. A
 docs SVG diagram goes into the notes only on the user's word in the release CR's grill.

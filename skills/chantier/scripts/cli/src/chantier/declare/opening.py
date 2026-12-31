@@ -75,7 +75,7 @@ def register(sub: Subparsers) -> None:
     s.add_argument(
         "--direct",
         action="store_true",
-        help="no Foreman session: the Chief of Staff steers the batch itself",
+        help="no Foreman session: the Site Manager steers the batch itself",
     )
     s.add_argument("--default-branch", help="default: the remote's HEAD")
     s.add_argument("--remote", default="origin")

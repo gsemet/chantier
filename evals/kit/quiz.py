@@ -8,7 +8,7 @@ A cheap check beside the real-run campaign. For each case of `evals/quiz/<role>/
 the role the text it boots on (its start reading, built from the cards; section "Boot text" of
 CR-492), adds the case's situation, asks what it does next, and runs that three times on the role's
 own model (the shipped defaults' `hosts.claude.roles.<role>.model`, never the project's
-`chantier.yaml`; `--model` is needed for the two session roles with none, `chief-of-staff` and
+`chantier.yaml`; `--model` is needed for the two session roles with none, `site-manager` and
 `griller`). A separate judge model (`quiz_judge.JUDGE_MODEL`) then reads each reply
 against the behaviour the case expects. Nothing is written in the repository without `--save`
 (`evals/results/quiz-<date>-<label>.json` and `.md`: counts, verdicts and short reasons; no reply,
@@ -78,7 +78,7 @@ CASES_DIR = ROOT / "evals" / "quiz"
 RESULTS_DIR = ROOT / "evals" / "results"
 SCORECARD = ROOT / "evals" / "SCORECARD.md"
 DEFAULTS = ROOT / "config" / "chantier.defaults.yml"
-SESSION_ROLES = ("chief-of-staff", "foreman", "griller")
+SESSION_ROLES = ("site-manager", "foreman", "griller")
 DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver")
 RUNS = 3
 RUN_TIMEOUT = 300  # seconds, then the process tree is ended
@@ -293,14 +293,14 @@ def build_old_boot(role: str, root: Path, label: str, sha: str) -> Boot:
     ):
         walk.add(path, None)
     entry = {
-        "chief-of-staff": root / "skills" / "chief-of-staff" / "SKILL.md",
+        "site-manager": root / "skills" / "site-manager" / "SKILL.md",
         "griller": root / "skills" / "griller" / "SKILL.md",
         "foreman": None,
     }.get(role, root / "agents" / f"{role}.md")
     if entry is not None:
         walk.add(entry, None)
     readings = list(manifest["startup_sections"].get(role, []))
-    first = {"chief-of-staff": ["session-start", "chief-of-staff"], "foreman": ["batch"],
+    first = {"site-manager": ["session-start", "site-manager"], "foreman": ["batch"],
              "griller": ["grill"]}.get(role, [role] if role in actions else [])
     for action in first:
         readings += actions[action]

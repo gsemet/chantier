@@ -1,6 +1,6 @@
 # Ticket summary, before posting
 
-A CR with an `issue:` line has its reporter told what was accepted before any code; with none, skip the block (say so in a line only if asked). The Griller drafts, only the Chief of Staff posts. Steps:
+A CR with an `issue:` line has its reporter told what was accepted before any code; with none, skip the block (say so in a line only if asked). The Griller drafts, only the Site Manager posts. Steps:
 1. When the user says it is grilled enough, in the turn of the spec-writer's start; offer a Griller's drafts when you next read the folder.
 2. Can chantier write to that tracker? GitHub: `gh` reaching the issue (`gh issue view <link>`); GitLab: `glab` (`glab issue view <id>`); Jira or other: the project's rules say, else the capability the session has (MCP tool, CLI) provided it reads the ticket. None: skip and say in one line what is missing.
 3. Read `$CHANTIER rules` for a tracker rule (access, key, closing keyword, language, template) and follow it; the defaults here apply only where it says nothing.

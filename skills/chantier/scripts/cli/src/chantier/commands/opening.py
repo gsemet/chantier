@@ -292,9 +292,9 @@ def _empty_lines(
 def _direct_needs_a_chief(args: argparse.Namespace, chief: str | None) -> None:
     if args.direct and not chief:
         raise ChantierError(
-            "--direct needs the Chief of Staff's own session id "
+            "--direct needs the Site Manager's own session id "
             "(CLAUDE_CODE_SESSION_ID or COPILOT_AGENT_SESSION_ID): none is known, "
-            "so a Foreman's claim could not be told from the Chief of Staff's",
+            "so a Foreman's claim could not be told from the Site Manager's",
             EXIT_PRECONDITION,
         )
 
@@ -319,7 +319,7 @@ def open_batch(args: argparse.Namespace) -> list[str]:
     freeze_rules(data, team, timing)
     with changes_lock(repo):
         check_no_open_batch(repo)
-        with RenderedBatch(repo, None, actor="chief-of-staff", create=data) as b:
+        with RenderedBatch(repo, None, actor="site-manager", create=data) as b:
             brief = b.dir / "brief.md"
             told = _open_crs(b, args, release)
             brief.write_text(_brief_text(b, args, host, release), encoding="utf-8")

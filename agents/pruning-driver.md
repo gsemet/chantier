@@ -1,6 +1,6 @@
 ---
 name: pruning-driver
-description: 'Runs one chantier pruning campaign on a project''s test suite: removes the useless tests, adds the obvious ones for the holes and keeps the mutation score and coverage threshold, each lot proved by a Verifier. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier pruning-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
+description: 'Runs one chantier pruning campaign on a project''s test suite: removes the useless tests, adds the obvious ones for the holes and keeps the mutation score and coverage threshold, each lot proved by a Verifier. Started by the steering session (the Foreman, or the Site Manager in direct mode). Prompt starts with: `chantier pruning-driver for <cr> "<title>" of batch <batch>, in the project <root>.`'
 model: claude-sonnet-5-6
 autoCompactWindow: 300000
 tools: Agent, Bash, PowerShell, Read, Edit, Write, Grep, Glob, SendMessage, Monitor, TaskStop

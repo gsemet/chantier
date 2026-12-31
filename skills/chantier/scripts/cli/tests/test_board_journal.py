@@ -1,5 +1,5 @@
 """The board's backlog writes leave one `board@1` line each in their project's forge journal, which
-the Chief of Staff's watcher reads; a refusal, a drop on the same column and a rescan leave none."""
+the Site Manager's watcher reads; a refusal, a drop on the same column and a rescan leave none."""
 
 from __future__ import annotations
 

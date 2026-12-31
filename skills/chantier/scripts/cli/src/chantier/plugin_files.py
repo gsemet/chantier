@@ -249,7 +249,7 @@ def plugin_role_descriptions(host: str) -> dict[str, str]:
 
 
 CHIEF_SUBAGENT_LINE = re.compile(
-    r"Prompt starts with: `(chantier ([a-z-]+) for the Chief of Staff, in the project <root>\.)`"
+    r"Prompt starts with: `(chantier ([a-z-]+) for the Site Manager, in the project <root>\.)`"
 )
 FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
@@ -284,7 +284,7 @@ def contract_lines(role: str, text: str, starts: Starts | None) -> list[str]:
 def chief_prompt_lines(
     host: str, root: str, started_by: str | None = None, starts: Starts | None = None
 ) -> list[str]:
-    """The first line of each agent the Chief of Staff starts with a `<root>` and no batch, read
+    """The first line of each agent the Site Manager starts with a `<root>` and no batch, read
     from the agent files' descriptions (`<role> prompt, first line: …`), `<root>` filled in;
     with `started_by`, only the agents whose description says that parent starts them. A role
     that `starts` can start generic gets its contract lines after its first line."""

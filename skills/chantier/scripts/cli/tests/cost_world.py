@@ -1,4 +1,4 @@
-"""A batch with Claude transcripts on disk: a Foreman, a Chief of Staff, two Drivers, workers."""
+"""A batch with Claude transcripts on disk: a Foreman, a Site Manager, two Drivers, workers."""
 
 from __future__ import annotations
 

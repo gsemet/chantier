@@ -27,7 +27,7 @@ def test_the_cards_carry_the_grill_visual_rules() -> None:
     assert "help grill-visuals" in _card("topics/grill-options.md")
     skill = _card("griller-skill.md")
     assert "help grill-visuals" in skill and "mandatory" in skill
-    assert "`grill-visuals`" in _card("chief-of-staff.md")
+    assert "`grill-visuals`" in _card("site-manager.md")
     assert "topics/grill-visuals.md" in _card("griller.md")
     assert "cite its path" in _card("spec-writer.md")
 

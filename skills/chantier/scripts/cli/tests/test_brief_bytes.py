@@ -1,55 +1,55 @@
 """A role's start reading is its brief: the card `roles.yaml` names for it first, and its bytes at
 or below the figure measured on the swapped cards (CR-510), raised for the Drivers and the Foreman
-by the rules CR-511 restored, and for the Chief of Staff and the Foreman by the `Monitor` expiry
+by the rules CR-511 restored, and for the Site Manager and the Foreman by the `Monitor` expiry
 rule of Claude Code's `run-watcher` row (CR-526), and for eleven briefs by the host rows and lines
 that replaced the dead help pages and the longer help triggers (CR-517); CR-520 cut the seven
 steering and Driver briefs, which name their host rows on one line instead of printing them (the
-Chief of Staff's and the Foreman's at most 9,000 then), and for the Chief of Staff by its card's
+Site Manager's and the Foreman's at most 9,000 then), and for the Site Manager by its card's
 mini-status line (CR-533), and for the Griller by its session title line, start steps and
 `set-own-title` row (CR-536; the machine's code counts at most 6 characters), and for every brief
-by floor 3's exception and for the Chief of Staff and the Foreman by the `fallback-start` row and
+by floor 3's exception and for the Site Manager and the Foreman by the `fallback-start` row and
 the own-session sentence (CR-538), and for the QA driver by its `qa blocked context` end past the
-context maximum (CR-548), and for the Foreman and the Chief of Staff by the main checkout's step
+context maximum (CR-548), and for the Foreman and the Site Manager by the main checkout's step
 after each merge and the eval's launch word (CR-550), and for every brief with a CR folder by
 its `work:` line, for the workers by their work folder's source and for every starter by the
 brief passed unchanged (CR-556), and for the stack driver by its line that reads a `ship` output
 whole (CR-558), and for the retro critic by its `planning folder:` line and its `=== points`
-section, here one short point (CR-567), and for the Chief of Staff by its eval line, which names
+section, here one short point (CR-567), and for the Site Manager by its eval line, which names
 chantier's own main checkout and who is told (CR-569), on a card that also asks before
 `close --unpriced`. CR-577 grew no brief and set each figure to its new measure, rounded up.
-CR-576 raised the stack driver's and the Chief
-of Staff's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
-name. CR-581 raised the Chief of Staff's by the rule that no start takes another model than the
+CR-576 raised the stack driver's and the Site
+Manager's by the effort each passes at an agent's start and the `effort-at-start` row their briefs
+name. CR-581 raised the Site Manager's by the rule that no start takes another model than the
 configured one without the user's yes, and the Foreman's by its pointer to that yes.
 CR-584 raised eleven by floor 3's list rule
 and the start block's words that replaced the `fallback` list and `playbook`'s lines. CR-592 raised
 the Foreman's by the `$CHANTIER rules` command its start step and its facts now give. CR-598 raised
 the QA driver's and the demo driver's by the card line that points at the project's screenshot
 guideline. CR-611 raised
-the Chief of Staff's by its factory lines and the Foreman's by the factory batch's retro rule.
+the Site Manager's by its factory lines and the Foreman's by the factory batch's retro rule.
 CR-614 raised the Inspector's and the Verifier's by the audit and description pages their cards
 now hold, and the other cards' by the words of their `Shell:` line. CR-612 added the study
-Driver's and the study reviewer's figures, and raised the Chief of Staff's, the Foreman's and both
+Driver's and the study reviewer's figures, and raised the Site Manager's, the Foreman's and both
 Grillers' by the lines on a study.
-CR-613 added the issue Griller's figure and raised the Chief of Staff's by its line for the issue
+CR-613 added the issue Griller's figure and raised the Site Manager's by its line for the issue
 Griller's asks and the state comment's `/chantier` word.
 CR-618 raised the Griller's by the card's lines on the Chantier Board an isolated Griller offers and
 on its watcher.
 CR-632 added the Pruning Driver's figure and raised the Verifier's by its sentence on a pruning
 CR's raw report.
-CR-623 raised the study Driver's, the Inspector's, the Chief of Staff's and both Grillers' by the
+CR-623 raised the study Driver's, the Inspector's, the Site Manager's and both Grillers' by the
 lines on a study that ends with a PR.
 CR-640 raised the Verifier's by the line that names the checks that are not its own, their proof and
 the way out.
-CR-654 raised the Demo driver's by the card of its new work, and the Chief of Staff's and the
-Griller's by the Demo driver's first line, which the lines of the agents a Chief of Staff starts now
-list (the Chief of Staff's by the `stop-own-background-task` row its brief names too).
-CR-652 raised the Griller's, the Board Griller's, the Chief of Staff's and the specification
+CR-654 raised the Demo driver's by the card of its new work, and the Site Manager's and the
+Griller's by the Demo driver's first line, which the lines of the agents a Site Manager starts now
+list (the Site Manager's by the `stop-own-background-task` row its brief names too).
+CR-652 raised the Griller's, the Board Griller's, the Site Manager's and the specification
 writer's by the `grill-visuals` topic's pointers, the question tool rule and the closing message.
 CR-663 raised the Release Driver's by the card's rule that a release command running the whole
 suite never runs under a shell timeout that can cut it.
-CR-664 raised the Chief of Staff's: its card's words on the retro offer, on top of CR-666's rule.
-CR-665 raised the Chief of Staff's by its card's start step on the session title and its
+CR-664 raised the Site Manager's: its card's words on the retro offer, on top of CR-666's rule.
+CR-665 raised the Site Manager's by its card's start step on the session title and its
 `session title:` fact, and the Foreman's by its `session title:` fact (the machine's code counts at
 most 6 characters).
 CR-668 raised the specification writer's by the sentence on the ids of the points to prove.
@@ -60,8 +60,8 @@ CR-678 raised the CR Driver's and the Pruning Driver's by the line on `pause han
 `message-paused-driver` row their briefs name.
 CR-683 raised the Foreman's by its bullet on described machines, and the Grillers' and the
 specification writer's by the lines on a CR's machine need.
-CR-692 lowered the CR Driver's by its card's shorter list of rare topics, and set the Chief of
-Staff's to its new measure.
+CR-692 lowered the CR Driver's by its card's shorter list of rare topics, and set the Site
+Manager's to its new measure.
 CR-699 raised the Coder's and the Conflict resolver's by their `Shell:` line's words on a command
 over 4 minutes.
 The paths of the run are counted as one byte each, so the figures hold on
@@ -99,7 +99,7 @@ BRIEF_BYTES: dict[str, int] = {
     "study-reviewer": 3_000,
     "demo-driver": 6_200,
     "issue-griller": 5_700,
-    "chief-of-staff": 12_600,
+    "site-manager": 12_600,
     "griller": 9_200,
     "researcher": 5_300,
     "foreman": 8_700,

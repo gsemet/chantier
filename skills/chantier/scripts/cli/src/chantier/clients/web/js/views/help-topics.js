@@ -60,14 +60,14 @@ export const TOPICS = [
     doc: 'https://github.com/gsemet/chantier/blob/main/docs/views.md',
   },
   {
-    id: 'chief_of_staff',
+    id: 'site_manager',
     group: 'roles',
     doc: 'https://github.com/gsemet/chantier/blob/main/docs/use-cases.md',
   },
   {
     id: 'griller',
     group: 'roles',
-    doc: 'https://github.com/gsemet/chantier/blob/main/docs/use-cases.md#a-chief-of-staff-and-grillers-in-remote',
+    doc: 'https://github.com/gsemet/chantier/blob/main/docs/use-cases.md#a-site-manager-and-grillers-in-remote',
   },
   {
     id: 'foreman',

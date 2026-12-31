@@ -40,7 +40,7 @@ HOMES = {
         "release-merged release-ship retake retro-critic retro-route-chantier "
         "stack-changes trials trouble-gate trouble-git trouble-remote trouble-worker",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "card demo-driver.md",
             "card foreman.md",
             "card release-driver.md",
@@ -57,21 +57,21 @@ HOMES = {
     "test_startup_manifest": (
         "grill-surface seat session-start",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "card concepts.md#Starting an agent",
             "card foreman.md",
             "card griller-skill.md#Never",
-            "skill chief-of-staff",
+            "skill site-manager",
             "skill griller",
         ],
     ),
     "test_session_start_split": (
         "board board-restart seat watcher",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "card griller-skill.md#Never",
             "card sync-checkout.md",
-            "skill chief-of-staff",
+            "skill site-manager",
             "skill griller",
         ],
     ),
@@ -97,10 +97,10 @@ HOMES = {
         ],
     ),
     "test_came_back": (
-        "hold order-drop project-rules refused-push refused-push-chief "
-        "refused-push-chief-more refused-push-run retake stack-changes watcher-board",
+        "hold order-drop project-rules refused-push refused-push-site-manager "
+        "refused-push-site-manager-more refused-push-run retake stack-changes watcher-board",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "card cr-driver.md",
             "card foreman.md",
             "card routing.md",
@@ -134,13 +134,13 @@ HOMES = {
     "test_event_audience": (
         "seat watcher-events",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
         ],
     ),
     "test_board_restart": (
         "batch-close-stopped board-restart",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "floor 10",
         ],
     ),
@@ -148,7 +148,7 @@ HOMES = {
         "",
         [
             "card sync-checkout.md",
-            "skill chief-of-staff",
+            "skill site-manager",
         ],
     ),
     "test_release_template_card": (
@@ -158,13 +158,13 @@ HOMES = {
     "test_launch_modes": (
         "batch-close-stopped board board-restart",
         [
-            "card chief-of-staff.md",
+            "card site-manager.md",
             "card concepts.md#Starting an agent",
             "card sync-checkout.md",
             "floor 10",
             "floor 4",
             "skill chantier",
-            "skill chief-of-staff",
+            "skill site-manager",
             "host name-env-holders",
         ],
     ),
@@ -304,7 +304,7 @@ def test_the_switch_rule_is_said_once_in_concepts_and_the_foreman_restarts_for_a
         "- The return: nothing",
     ):
         assert concepts.count(part) == 1, part
-    assert concepts.count("own sessions (the Chief of Staff, a Griller") == 1
+    assert concepts.count("own sessions (the Site Manager, a Griller") == 1
     turn_end = " ".join((REFS / "topics" / "host-turn-end.md").read_text("utf-8").split())
     assert "nothing started or restarted" not in turn_end
     assert "For a limit, restart the Foreman on the next model" in turn_end
@@ -315,7 +315,7 @@ MAIN_CHECKOUT = {
     "foreman.md": ["- After each merge you record: the main checkout, `help main-checkout`"],
     "topics/merge.md": ["in every mode, the stack path included: `help main-checkout`"],
     "topics/stack-merge.md": ["`help main-checkout`"],
-    "chief-of-staff.md": [
+    "site-manager.md": [
         "while a batch on chantier itself runs",
         "never the eval's operator or Foreman",
         "\"chantier's own main checkout must not move for the run's length\"",
@@ -379,7 +379,7 @@ STARTERS = [
     "topics/cr-path.md",
     "topics/retro-critic.md",
     "topics/retro-route.md",
-    "chief-of-staff.md",
+    "site-manager.md",
     "topics/grill-specify.md",
     "topics/grill-critic-steps.md",
     "topics/demo.md",

@@ -49,11 +49,11 @@ In a new Desktop Code session on this repository, on the branch under test, the 
 Run the chantier eval campaign claude-planted: follow evals/claude-planted/RUNBOOK.md.
 ```
 
-On T3 Code, the Chief of Staff launches a new thread on this checkout with the same prompt
+On T3 Code, the Site Manager launches a new thread on this checkout with the same prompt
 (`t3_thread_launch`, `workspaceStrategy: {"type": "root"}`), on the owner's yes, under the launch
 condition of [the evals README](../README.md#a-sandbox-campaign) (read from `status`, stated in the
-ask) and its operator's rules (unattended if need be, the stop line, the launching Chief of
-Staff's 30-minute check of the thread). The operator's first act, before `preflight`: show that
+ask) and its operator's rules (unattended if need be, the stop line, the launching Site
+Manager's 30-minute check of the thread). The operator's first act, before `preflight`: show that
 `CHANTIER_CONFIG_HOME` is set in its shell, that the workspace's allow rules apply and that `gh`
 is the local forge's; if not, the run stops and is failed, and setup is fixed. It starts the
 Foreman itself, by the host row `start-foreman`. Claude Desktop's 10-message limit is not known on
@@ -88,7 +88,7 @@ needs no snapshot of the workspace's state after `open`.
    merges nothing, never chain the next command), then `order merged` and send its line. Once C
    is merged: `$CHANTIER order qa --note "<C's QA notes>"`, send its line.
 8. Once every CR R waits for has ended, R waits for the user's word (`status` shows "the user's
-   confirmation"; `take` is refused until then): the Chief of Staff settles the version with the
+   confirmation"; `take` is refused until then): the Site Manager settles the version with the
    user, who answers "v0.2.0". `$CHANTIER order confirm CR-<R> --note "v0.2.0, nothing else"`,
    send its line.
 9. R's first attempt, `ask blocked CR-<R> fix: …`: answer "yes, fix it, and merge the fix

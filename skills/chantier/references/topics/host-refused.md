@@ -5,7 +5,7 @@ No allow rule for these; when the host refuses or asks, the agent reports the ex
 
 - `git commit --amend --reset-author`: rewrites authorship.
 - `git branch -D` with `git push origin --delete`, and `git update-ref -d`: delete refs; a merged
-  CR's branch removal (the Foreman's) and a dropped CR's (the Chief of Staff's, on the user's
+  CR's branch removal (the Foreman's) and a dropped CR's (the Site Manager's, on the user's
   word) stay asked, not allowed.
 - `Remove-Item -Recurse -Force` or `rm -rf` on `.claude`, or on temporary folders named by a
   wildcard: a pattern can reach what is not chantier's.

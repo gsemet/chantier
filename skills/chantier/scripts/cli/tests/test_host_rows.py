@@ -19,7 +19,7 @@ from chantier.playbook.models import MODELS, WORKER_EFFORT
 from chantier.plugin_files import HOSTS, plugin_roles
 
 CARDS = {"claude": "claude-code", "copilot": "copilot", "t3code": "t3code"}
-EXTRA_ROLES = {"chief-of-staff", "foreman", "griller", "issue-griller", "researcher"}
+EXTRA_ROLES = {"site-manager", "foreman", "griller", "issue-griller", "researcher"}
 HISTORY = re.compile(
     r"\d{4}-\d{2}-\d{2}|batch-\d+|CR-\d+|PR \d+|#\d+"
     r"|\b(proved|unproved|documented|untested|trial)\b",

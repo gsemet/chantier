@@ -55,7 +55,7 @@ long_gate:
 
 An exemption (the last line) and a project with no long gate at all (`This project has no long
 gate: <why>`) are written there too: the Driver quotes that rule with `handback ready
---no-gate`, and the Foreman (or the Chief of Staff steering) checks it. A rule that is not
+--no-gate`, and the Foreman (or the Site Manager steering) checks it. A rule that is not
 written is a question for you, never a pass.
 
 A project whose CI runs the long suite faster than the machine may name that pipeline job as its
@@ -66,7 +66,7 @@ long gate instead:
 ```
 
 The Driver then runs no local gate, waits for that job on the forge and quotes the rule with
-`--no-gate`, and the Foreman (or the Chief of Staff steering) reads the job's state at the PR's
+`--no-gate`, and the Foreman (or the Site Manager steering) reads the job's state at the PR's
 head. A project with no CI, or whose runner is the same slow machine, gains nothing. GitLab and
 Copilot: unproved.
 
@@ -75,5 +75,5 @@ once with `long_gate:` then `parallel: <n>` in `chantier.yaml`; the number is wh
 carries. With no such key the long gates run one at a time.
 
 To have chantier declare them, say "init" (the tour looks for both gates and proposes the exact
-lines), or tell the Chief of Staff "our long gate is `<command>`". Either writes them only on
+lines), or tell the Site Manager "our long gate is `<command>`". Either writes them only on
 your yes.

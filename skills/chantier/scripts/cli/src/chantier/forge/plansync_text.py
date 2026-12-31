@@ -1,6 +1,6 @@
 """The sentences the planning sync's journal lines are told by (`sync-*@1` and `arrived@1`), and
 what the
-Chief of Staff does about each reason the planning sync is blocked for."""
+Site Manager does about each reason the planning sync is blocked for."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from chantier.core import clock
 
-# What the Chief of Staff does about each reason the planning sync is blocked for (the spec's C.6).
+# What the Site Manager does about each reason the planning sync is blocked for (the spec's C.6).
 WAY_OUT = {
     "not-a-branch": "check out the default branch",
     "no-upstream": "set it (`git branch -u <remote>/<branch>`)",
@@ -49,21 +49,21 @@ def sync_conflict_text(e: dict[str, Any]) -> str:
     return (
         "planning sync saw a conflict with the remote on "
         f"{files_shown(list(e.get('files') or []))}; "
-        "for the Chief of Staff: integrate by rebase, resolve to your best guess or ask the user"
+        "for the Site Manager: integrate by rebase, resolve to your best guess or ask the user"
     )
 
 
 def sync_blocked_text(e: dict[str, Any]) -> str:
     way = WAY_OUT.get(str(e.get("reason")), "read the text")
     return (
-        f"planning sync blocked ({e.get('reason')}): {e.get('text')}; for the Chief of Staff: {way}"
+        f"planning sync blocked ({e.get('reason')}): {e.get('text')}; for the Site Manager: {way}"
     )
 
 
 def sync_late_text(e: dict[str, Any]) -> str:
     return (
         f"planning sync late: {e.get('paths')} paths and {e.get('ahead')} commits not pushed since "
-        f"{clock.local_hhmm(e.get('since'))}; for the Chief of Staff: read sync, tell the user "
+        f"{clock.local_hhmm(e.get('since'))}; for the Site Manager: read sync, tell the user "
         "if it lasts"
     )
 
@@ -82,6 +82,4 @@ def arrived_text(e: dict[str, Any]) -> str:
         what = "back from 3-ready"
     else:
         what = f"moved from {before}"
-    return (
-        f"{who} {e.get('folder')} ({what}); for the Chief of Staff: tell the user, act on nothing"
-    )
+    return f"{who} {e.get('folder')} ({what}); for the Site Manager: tell the user, act on nothing"

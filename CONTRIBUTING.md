@@ -7,7 +7,7 @@ This guide is for the people who work on chantier itself. To use it, read the
 
 ### What is chantier?
 
-You only ever talk to the **Chief of Staff**, in your own session.
+You only ever talk to the **Site Manager**, in your own session.
 It keeps the backlog, asks you the questions a change needs, and starts work only on your go.
 
 1. **It learns your project.** It reads your `AGENTS.md` (or `CLAUDE.md`) for how you build,
@@ -16,17 +16,17 @@ It keeps the backlog, asks you the questions a change needs, and starts work onl
 2. **You file work.** Each item becomes a **Change Request**: a folder that keeps the raw request
    (`intake/`), its analysis (`01-intent.md`), every answer you give (`02-answers.md`) and the
    self-contained **Change Specification** (`03-change-spec.md`), and, when it needs another CR
-   first, a `depends.json` (`{"after": ["<slug>"]}`). After the grill, the Chief of Staff
+   first, a `depends.json` (`{"after": ["<slug>"]}`). After the grill, the Site Manager
    restates the CR and asks whether it is grilled enough; on your word a **spec-writer** agent
-   writes `03-change-spec.md`, and the Chief of Staff reviews it against your answers before showing
+   writes `03-change-spec.md`, and the Site Manager reviews it against your answers before showing
    it to you; on an impactful CR a **spec critic** agent checks it first.
-3. **You start a batch** ("run the P1s"; four slots; the Chief of Staff asks you whether the CRs run in parallel, as a series or as a stack, and recommends one: [batch modes](README.md#batch-modes)). After a preflight and your go, the
-   Chief of Staff starts one **Foreman** in a nested session. In **direct mode** (used under Remote
-   Control, where the host cannot start a Foreman session, or when you force it) no Foreman starts: the Chief of
-   Staff steers the batch from its own session, with the same limits, folders and reports, and a
+3. **You start a batch** ("run the P1s"; four slots; the Site Manager asks you whether the CRs run in parallel, as a series or as a stack, and recommends one: [batch modes](README.md#batch-modes)). After a preflight and your go, the
+   Site Manager starts one **Foreman** in a nested session. In **direct mode** (used under Remote
+   Control, where the host cannot start a Foreman session, or when you force it) no Foreman starts: the Site
+   Manager steers the batch from its own session, with the same limits, folders and reports, and a
    batch (a CR added while it runs is queued and taken when a slot frees, and a paused batch takes several, the first start setting it running); it may switch to Foreman mode on your word.
-   Direct mode is less dynamic than Foreman mode (the Chief
-   of Staff, busy steering, holds no grill in that session) but has the same lifecycle: a batch is
+   Direct mode is less dynamic than Foreman mode (the Site
+   Manager, busy steering, holds no grill in that session) but has the same lifecycle: a batch is
    running, then paused, then closed on your word. See [direct mode](docs/use-cases-direct.md).
 4. **The Foreman runs the batch.** It starts one background **Driver** per working CR (a slot is a
    running Driver), plus a stack driver and a QA driver, which takes a slot, when needed, and keeps itself warm with a heartbeat.
@@ -37,8 +37,8 @@ It keeps the backlog, asks you the questions a change needs, and starts work onl
    the default template shipped in the skill
    (`skills/chantier/references/topics/pr-template-body.md`), unless your project has its own
    template, which ranks above it.
-6. **The Foreman reports back** (the Chief of Staff, in direct mode). You steer through the Chief
-   of Staff (add, drop, a note on a CR; "I merged #42"); it forwards one `order` line to the
+6. **The Foreman reports back** (the Site Manager, in direct mode). You steer through the Site
+   Manager (add, drop, a note on a CR; "I merged #42"); it forwards one `order` line to the
    Foreman. You merge; the Foreman merges only a release's PR or fix, on your word.
 7. **A Release driver releases, when you ask.** It follows your project's own procedure, and
    stops for your approval before each irreversible action.
@@ -60,10 +60,10 @@ chantier is four things in one repository:
 
 1. **Six skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
    which role the session takes), the cards, the CLI and the assets; the entries
-   [`skills/chief-of-staff/`](skills/chief-of-staff/), [`skills/configure/`](skills/configure/),
+   [`skills/site-manager/`](skills/site-manager/), [`skills/configure/`](skills/configure/),
    [`skills/griller/`](skills/griller/), [`skills/researcher/`](skills/researcher/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
    `floor.md` (the ten rules no role, card, order or message overrides) and `concepts.md` (the shared
-   words); one card per role (`chief-of-staff.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
+   words); one card per role (`site-manager.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
    `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
    `coder.md`, `inspector.md`, `debugger.md`, `verifier.md`, `conflict-resolver.md` and
    `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
@@ -110,7 +110,7 @@ chantier is four things in one repository:
    Markdown: the CR folders in `1-inbox/`, `2-backlog/`,
    `3-ready/`, `4-batch/` (`1-pending/`, `2-actives/`, `3-done/`), `5-archives/` and `6-trash/`
    (each with a `work/` folder while it runs), and the batch's own files at the root of
-   `4-batch/` (`batch.json`, `events.jsonl`, the brief, `STATUS.md`). The one write elsewhere is not the CLI's: on the user's yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named, replaces there the user's own rules that name the renamed commands (`chantier serve`, `chantier webui`: P10 names each with its replacement), and nothing else there. The agents read the project's `AGENTS.md`, and the optional `chantier.yaml` files (the project's root and, with an external planning surface, the surface's) set the team, the models and the limits above the plugin's shipped defaults.
+   `4-batch/` (`batch.json`, `events.jsonl`, the brief, `STATUS.md`). The one write elsewhere is not the CLI's: on the user's yes, the Site Manager adds to `~/.claude/settings.json` the allow rules preflight's P10 named, replaces there the user's own rules that name the renamed commands (`chantier serve`, `chantier webui`: P10 names each with its replacement), and nothing else there. The agents read the project's `AGENTS.md`, and the optional `chantier.yaml` files (the project's root and, with an external planning surface, the surface's) set the team, the models and the limits above the plugin's shipped defaults.
    The CLI knows no role: the cards hold each role's contract, and `brief` builds each
    prompt from them and the facts. One named exception among the tools: `board`, the Chantier Board, the server of Chantier Web and Chantier Live, for
    the user on this machine and the local network, behind a key (in its URL for the web client, in
@@ -126,12 +126,12 @@ chantier is four things in one repository:
    same 10 s), it reads the forge, read-only, with the user's own `gh` or `glab`, on
    its own (no agent asks it), and needs the network for that, and a second, from the same read:
    when its forge read finds a PR merged that the record does not hold, it appends one line to
-   `forge-journal.jsonl` (planning folder, never published), which `status` prints for the Chief of
-   Staff to record at its next `status`; the board itself records nothing and messages no agent;
+   `forge-journal.jsonl` (planning folder, never published), which `status` prints for the Site
+   Manager to record at its next `status`; the board itself records nothing and messages no agent;
    a configuration save (the web client's Configuration page, or any client's `config.put`) also appends one `config@1` line to that journal for each key
    whose effective value it changes (the limits, and each role's agent, model and escalation),
-   which `status` and the watcher carry to the Chief of Staff; each write it makes to the backlog
-   also appends one `board@1` line to the project's journal, which the Chief of Staff's watcher
+   which `status` and the watcher carry to the Site Manager; each write it makes to the backlog
+   also appends one `board@1` line to the project's journal, which the Site Manager's watcher
    reads; takes its dependencies like the
    rest of the CLI and knows no role; its web client, in `clients/web/`, is hand-written HTML, CSS and ES modules, with no
    build step, served as plain files (`--ui` serves another folder, or none); the Board's code
@@ -152,17 +152,17 @@ chantier is four things in one repository:
    The forge reader is the Chantier Board's second role, a named exception among the tools: one
    process per planning surface and machine, `chantier board`, started by a session's watcher,
    detached, when none runs and the session holds the seat, on the user's one yes for the watcher
-   and the board, by the Chief of Staff on a host that cannot run the watcher, or by a seatless
+   and the board, by the Site Manager on a host that cannot run the watcher, or by a seatless
    watcher (`watch --no-seat`), which an isolated Griller runs on the user's one yes and which takes
    no seat; one a watcher started stops by itself when its seat leaves or 30 minutes after its last
    subscribed client, after its planning sync's last cycle. A seatless watcher's board stops 30 minutes
-   after its last client, or when a Chief of Staff's session takes it over (its watcher holding the
+   after its last client, or when a Site Manager's session takes it over (its watcher holding the
    seat, or its `board --seat`): a clean stop after its planning sync's last cycle, then that session's own
    start. The forge reader reads the
    forge, read-only, with the user's own `gh` or `glab`, on its own, and needs the network for
    that: at most once every 20 s while at least one client is subscribed to the Board (a board
    page, a session's watcher, `chantier live`), and not otherwise, but for a board started with
-   `--forge-always` by the Chief of Staff on a host that cannot run the watcher, which reads it
+   `--forge-always` by the Site Manager on a host that cannot run the watcher, which reads it
    every 20 s with or without a client (the user's answer of 2026-11-21), one query per
    repository of each project whose running batch has a PR the record does not hold merged, done, cancelled or abandoned; it appends to that project's `forge-journal.jsonl`
    (planning folder, never published) one line per merge the record does not hold and per CI
@@ -171,7 +171,7 @@ chantier is four things in one repository:
    project's GitHub repository (the one `origin` names, read with `git remote get-url`), read-only,
    with `gh api`: the issues labelled `chantier` changed since its last read and their comments, and
    appends one `issue-comment@1` line per `/chantier` comment of `issues.owner` it keeps; each session's watcher, run for the
-   Chief of Staff's whole session with or without a batch, subscribes to the Chantier Board's
+   Site Manager's whole session with or without a batch, subscribes to the Chantier Board's
    `events` topic for its project (the forge reader's lines, the board's writes, the planning sync's and an
    outside poller's `issue@1` lines), never reads the journal file or the forge, and starts the
    Board, detached, when none runs and its session holds the seat, and ends 20 s after the last new event for it that wakes, and no
@@ -233,7 +233,7 @@ agents/                     ← Claude Code agents, one per role
 hooks/, types/              ← Claude Code only: Chantier Pane mod and its contract, the reload after a compaction, and the guard of the writes of a worker and a CR Driver
 config/                     ← the plugin's shipped defaults (chantier.defaults.yml): the models each role runs, equal to the agent files' (a test checks it)
 com.github.copilot/agents/  ← Copilot agents, one per role (chantier-<role>)
-skills/chief-of-staff/      ← the Chief of Staff's entry point (thin: it loads the cards below)
+skills/site-manager/      ← the Site Manager's entry point (thin: it loads the cards below)
 pyproject.toml, uv.lock       ← the CLI's package: the only declaration of its dependencies, and their lock
 skills/configure/           ← `/chantier:configure`, the models by questions in the chat (thin: it loads configure.md)
 skills/griller/             ← the Griller's entry point (thin)

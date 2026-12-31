@@ -17,7 +17,7 @@ export default {
   'help.grill.line':
     "Les questions qu'un changement demande, posées une à une, puis consignées dans une spécification.",
   'help.grill.body':
-    'Le Chief of Staff, ou un Griller, pose les questions dont un changement a besoin. Chaque réponse est consignée dans la CR.\n\nQuand vous dites « grilled enough », vous choisissez où va la CR : le prochain batch (3-ready, par défaut) ou le batch en cours, proposé seulement quand un batch est ouvert.\n\nEnsuite le spec-writer écrit la Change Specification en arrière-plan. Sur une CR à fort impact, le spec critic la vérifie après coup et ne la modifie jamais.\n\nRien ne démarre sans votre feu vert.',
+    'Le Site Manager, ou un Griller, pose les questions dont un changement a besoin. Chaque réponse est consignée dans la CR.\n\nQuand vous dites « grilled enough », vous choisissez où va la CR : le prochain batch (3-ready, par défaut) ou le batch en cours, proposé seulement quand un batch est ouvert.\n\nEnsuite le spec-writer écrit la Change Specification en arrière-plan. Sur une CR à fort impact, le spec critic la vérifie après coup et ne la modifie jamais.\n\nRien ne démarre sans votre feu vert.',
   'help.planning_folder.name': 'Dossier de planification',
   'help.planning_folder.line': "L'endroit où chantier écrit tout, en Markdown et JSON simples.",
   'help.planning_folder.body':
@@ -31,16 +31,16 @@ export default {
   'help.cr_lifecycle.line':
     "De la planification à l'archive : étude, implémentation, QA et release.",
   'help.cr_lifecycle.body':
-    "Une CR est portée à travers la planification, l'étude, l'implémentation, la QA, le déploiement et enfin l'archive.\n\n- La planification se fait surtout avec le Chief of Staff.\n- La boucle d'implémentation centrale délègue à des Drivers, avec des revues strictes.\n- Une boucle de QA laisse un agent de validation agir comme un utilisateur, pour vérifier ce que l'intégration et les tests de bout en bout ne couvrent pas.\n- La release se fait avec une fusion automatique supervisée, et peut surveiller le déploiement, en production, sur les registres de paquets ou sur les pages de documentation.\n\nChaque étape a un agent qui agit, et plusieurs fichiers, surtout en Markdown, s'ajoutent au dossier de la CR en chemin.",
+    "Une CR est portée à travers la planification, l'étude, l'implémentation, la QA, le déploiement et enfin l'archive.\n\n- La planification se fait surtout avec le Site Manager.\n- La boucle d'implémentation centrale délègue à des Drivers, avec des revues strictes.\n- Une boucle de QA laisse un agent de validation agir comme un utilisateur, pour vérifier ce que l'intégration et les tests de bout en bout ne couvrent pas.\n- La release se fait avec une fusion automatique supervisée, et peut surveiller le déploiement, en production, sur les registres de paquets ou sur les pages de documentation.\n\nChaque étape a un agent qui agit, et plusieurs fichiers, surtout en Markdown, s'ajoutent au dossier de la CR en chemin.",
   'help.planning_modes.name': 'Modes de planification',
   'help.planning_modes.line': 'Planifier dans votre projet, ou dans un dépôt à part.',
   'help.planning_modes.body':
-    "Chantier planifie à l'un de deux endroits.\n\n- Dans le projet, par défaut, sans rien à déclarer : .agents/changes/ dans votre projet.\n- Externe : un dépôt git à part, la surface de planification, avec un dossier par projet. Le dépôt de votre projet ne reçoit que le code et, si vous le voulez, l'archive nettoyée de chaque CR dans sa PR.\n\nLe Chief of Staff, le Foreman et le Griller travaillent sur la branche par défaut : le checkout principal de votre projet en mode projet, celui de la surface en mode externe. Seul le code a des worktrees, un par CR, dans votre projet.\n\nDans une surface de planification, le Chantier Board commit et pousse le plan.",
+    "Chantier planifie à l'un de deux endroits.\n\n- Dans le projet, par défaut, sans rien à déclarer : .agents/changes/ dans votre projet.\n- Externe : un dépôt git à part, la surface de planification, avec un dossier par projet. Le dépôt de votre projet ne reçoit que le code et, si vous le voulez, l'archive nettoyée de chaque CR dans sa PR.\n\nLe Site Manager, le Foreman et le Griller travaillent sur la branche par défaut : le checkout principal de votre projet en mode projet, celui de la surface en mode externe. Seul le code a des worktrees, un par CR, dans votre projet.\n\nDans une surface de planification, le Chantier Board commit et pousse le plan.",
   'help.steering.name': 'Direct ou Foreman',
   'help.steering.line':
-    'Qui pilote le batch : le Chief of Staff lui-même, ou une session Foreman imbriquée.',
+    'Qui pilote le batch : le Site Manager lui-même, ou une session Foreman imbriquée.',
   'help.steering.body':
-    "En mode direct, le Chief of Staff pilote le batch lui-même. En mode Foreman, une session Foreman imbriquée le pilote.\n\nLe mode suit l'endroit où vous êtes : Foreman au poste de travail, direct depuis le téléphone sous Remote Control, ou dans un terminal ou VS Code. Dire foreman ou direct en force un.\n\nDans les deux modes, une CR ajoutée pendant que le batch tourne est mise en file et prise quand un slot se libère.\n\nLe mode direct est plus simple à distance. En mode Foreman, le Chief of Staff reste libre de grill pendant que le Foreman mène le batch. En mode direct, il ne grille pas tant qu'un batch tourne : ouvrez plutôt une session Griller.",
+    "En mode direct, le Site Manager pilote le batch lui-même. En mode Foreman, une session Foreman imbriquée le pilote.\n\nLe mode suit l'endroit où vous êtes : Foreman au poste de travail, direct depuis le téléphone sous Remote Control, ou dans un terminal ou VS Code. Dire foreman ou direct en force un.\n\nDans les deux modes, une CR ajoutée pendant que le batch tourne est mise en file et prise quand un slot se libère.\n\nLe mode direct est plus simple à distance. En mode Foreman, le Site Manager reste libre de grill pendant que le Foreman mène le batch. En mode direct, il ne grille pas tant qu'un batch tourne : ouvrez plutôt une session Griller.",
   'help.batch_modes.name': 'Modes de batch',
   'help.batch_modes.line':
     "Parallèle, série ou pile : comment les pull requests d'un batch se relient.",
@@ -54,38 +54,38 @@ export default {
   'help.gates.name': 'Gates',
   'help.gates.line': 'La gate rapide et la gate longue que vous déclarez dans votre AGENTS.md.',
   'help.gates.body':
-    "Une gate est une commande qui décide si le travail est assez bon pour continuer. Vous en déclarez deux dans votre AGENTS.md.\n\n- La gate rapide tourne souvent, par exemple dans le tour d'un Coder.\n- La gate longue tourne sur la tête poussée d'une CR, par un Verifier, avant que la CR soit rendue.\n\nÀ l'init, le Chief of Staff vérifie la gate longue et propose les lignes exactes à écrire dans votre AGENTS.md. Il les écrit sur votre accord.\n\nVous pouvez les changer plus tard : dites par exemple que votre gate longue est npm test.",
+    "Une gate est une commande qui décide si le travail est assez bon pour continuer. Vous en déclarez deux dans votre AGENTS.md.\n\n- La gate rapide tourne souvent, par exemple dans le tour d'un Coder.\n- La gate longue tourne sur la tête poussée d'une CR, par un Verifier, avant que la CR soit rendue.\n\nÀ l'init, le Site Manager vérifie la gate longue et propose les lignes exactes à écrire dans votre AGENTS.md. Il les écrit sur votre accord.\n\nVous pouvez les changer plus tard : dites par exemple que votre gate longue est npm test.",
   'help.costs.name': 'Coûts et limites',
   'help.costs.line': 'Ce que coûte un batch, et les limites qui le bornent.',
   'help.costs.body':
-    "Un batch a un budget. Le pilotage et les Drivers en sont l'essentiel ; le code lui-même en est une petite part.\n\nLa session du Chief of Staff est comptée à part, sur ses propres lignes, et jamais dans le budget.\n\nPour mesurer les vôtres, demandez « what did it cost? » ou lancez chantier cost. Il donne la dépense par rôle, par CR, et ce qui explique chaque chiffre.\n\nLes limites se règlent sur la page Configuration de Chantier Web, dans ses Réglages : les slots d'un nouveau batch (batch.slots), le nombre de CR spécifiées à la fois (specifying.parallel), et le contexte des Drivers : la taille à laquelle l'hôte compacte un Driver (context.autocompact) et le maximum au-delà duquel un Driver rend la main (context.maximum).",
+    "Un batch a un budget. Le pilotage et les Drivers en sont l'essentiel ; le code lui-même en est une petite part.\n\nLa session du Site Manager est comptée à part, sur ses propres lignes, et jamais dans le budget.\n\nPour mesurer les vôtres, demandez « what did it cost? » ou lancez chantier cost. Il donne la dépense par rôle, par CR, et ce qui explique chaque chiffre.\n\nLes limites se règlent sur la page Configuration de Chantier Web, dans ses Réglages : les slots d'un nouveau batch (batch.slots), le nombre de CR spécifiées à la fois (specifying.parallel), et le contexte des Drivers : la taille à laquelle l'hôte compacte un Driver (context.autocompact) et le maximum au-delà duquel un Driver rend la main (context.maximum).",
   'help.boards.name': 'Vues',
   'help.boards.line':
     'Trois façons de suivre un batch : ce Chantier Web, Chantier Pane dans Claude Code, Chantier Live dans un terminal.',
   'help.boards.body':
     "Le même état est montré de trois façons.\n\n- Ce Chantier Web : les batchs en direct, ce qui vous attend, le backlog et les CR fusionnées. Son tableau de bord dessine les batchs clos en graphiques, pour un projet ou, sur Tous les projets, additionnés sur tous les projets. Il peut tourner aussi sur votre téléphone, où vous pouvez trier le backlog. C'est un client de l'API publiée du Chantier Board, qu'un script peut utiliser aussi.\n- Chantier Pane : un volet en lecture seule dans Claude Code, ouvert avec /chantier-pane ; il ne marche que dans Claude Code pour l'instant.\n- Chantier Live (chantier live) : une vue d'un Chantier Board en marche dans votre terminal, en lecture seule envers le Board : elle n'écrit que live.json, ses deux largeurs de colonnes.\n\nLes trois vues montrent l'état ; la session de pilotage agit dessus.",
-  'help.chief_of_staff.name': 'Chief of Staff',
-  'help.chief_of_staff.line': 'La seule personne à qui vous parlez, dans votre propre session.',
-  'help.chief_of_staff.body':
-    "Vous parlez au Chief of Staff, dans votre propre session. Il tient le siège : l'unique session qui ouvre et mène les batchs dans le dépôt.\n\nIl tient le backlog, et pose les questions dont un changement a besoin. Rien ne démarre sans votre feu vert, et vous fusionnez les pull requests.\n\nIl ouvre un batch sur votre parole, et en mode direct il pilote le batch lui-même, en lançant les Drivers.\n\nSa session est comptée à part du budget du batch.",
+  'help.site_manager.name': 'Site Manager',
+  'help.site_manager.line': 'La seule personne à qui vous parlez, dans votre propre session.',
+  'help.site_manager.body':
+    "Vous parlez au Site Manager, dans votre propre session. Il tient le siège : l'unique session qui ouvre et mène les batchs dans le dépôt.\n\nIl tient le backlog, et pose les questions dont un changement a besoin. Rien ne démarre sans votre feu vert, et vous fusionnez les pull requests.\n\nIl ouvre un batch sur votre parole, et en mode direct il pilote le batch lui-même, en lançant les Drivers.\n\nSa session est comptée à part du budget du batch.",
   'help.griller.name': 'Griller',
-  'help.griller.line': 'Une session facultative qui grille à côté du Chief of Staff.',
+  'help.griller.line': 'Une session facultative qui grille à côté du Site Manager.',
   'help.griller.body':
-    "Un Griller est une session facultative à vous, lancée avec /chantier:griller. Il affine l'inbox et le backlog pendant que le Chief of Staff mène les batchs.\n\nIl n'ouvre jamais de batch. Le Chief of Staff reprend ce qu'il dépose.\n\nIl compte surtout en mode direct, où le Chief of Staff, occupé à piloter, ne grille pas tant qu'un batch tourne.",
+    "Un Griller est une session facultative à vous, lancée avec /chantier:griller. Il affine l'inbox et le backlog pendant que le Site Manager mène les batchs.\n\nIl n'ouvre jamais de batch. Le Site Manager reprend ce qu'il dépose.\n\nIl compte surtout en mode direct, où le Site Manager, occupé à piloter, ne grille pas tant qu'un batch tourne.",
   'help.foreman.name': 'Foreman',
   'help.foreman.line':
-    'Une session imbriquée qui pilote un batch, pour que le Chief of Staff reste libre.',
+    'Une session imbriquée qui pilote un batch, pour que le Site Manager reste libre.',
   'help.foreman.body':
-    'En mode Foreman, une session Foreman imbriquée pilote chaque batch. Elle lance les Drivers et suit le batch.\n\nVotre Chief of Staff reste libre pour une conversation naturelle et dynamique pendant que le batch tourne : vous pouvez grill les sujets à venir avec lui.\n\nLe Foreman est le choix par défaut au poste de travail. Depuis le téléphone, un terminal ou VS Code, le mode direct est utilisé, sauf si vous demandez foreman.',
+    'En mode Foreman, une session Foreman imbriquée pilote chaque batch. Elle lance les Drivers et suit le batch.\n\nVotre Site Manager reste libre pour une conversation naturelle et dynamique pendant que le batch tourne : vous pouvez grill les sujets à venir avec lui.\n\nLe Foreman est le choix par défaut au poste de travail. Depuis le téléphone, un terminal ou VS Code, le mode direct est utilisé, sauf si vous demandez foreman.',
   'help.driver.name': 'Driver',
   'help.driver.line':
     "Mène une CR dans son propre worktree, jusqu'à une pull request rendue prête.",
   'help.driver.body':
-    "Un Driver, ou CR driver, mène une CR jusqu'au bout. Il travaille dans le worktree git propre à la CR, dans votre projet.\n\nIl délègue à des workers courts : l'Investigator, le Coder, l'Inspector, le Verifier et le Debugger, dont chacun peut être votre propre agent. Ses revues sont strictes.\n\nIl termine quand la pull request est rendue prête à fusionner. Le Foreman, ou le Chief of Staff en mode direct, lance les Drivers.",
+    "Un Driver, ou CR driver, mène une CR jusqu'au bout. Il travaille dans le worktree git propre à la CR, dans votre projet.\n\nIl délègue à des workers courts : l'Investigator, le Coder, l'Inspector, le Verifier et le Debugger, dont chacun peut être votre propre agent. Ses revues sont strictes.\n\nIl termine quand la pull request est rendue prête à fusionner. Le Foreman, ou le Site Manager en mode direct, lance les Drivers.",
   'help.spec_writer.name': 'Spec-writer et spec critic',
   'help.spec_writer.line': "L'un écrit la Change Specification, l'autre la vérifie.",
   'help.spec_writer.body':
-    "Le spec-writer écrit la Change Specification en arrière-plan, dès que vous dites qu'une CR est grilled enough.\n\nSur une CR à fort impact, le spec critic vérifie ensuite la spécification. Il ne la modifie jamais.\n\nTous deux sont des agents du Chief of Staff ou du Griller : on ne vous demande pas de les attendre, et les Drivers du batch partent de la spécification qu'ils laissent.",
+    "Le spec-writer écrit la Change Specification en arrière-plan, dès que vous dites qu'une CR est grilled enough.\n\nSur une CR à fort impact, le spec critic vérifie ensuite la spécification. Il ne la modifie jamais.\n\nTous deux sont des agents du Site Manager ou du Griller : on ne vous demande pas de les attendre, et les Drivers du batch partent de la spécification qu'ils laissent.",
   'help.investigator.name': 'Investigator',
   'help.investigator.line': 'Facultatif : cartographie un code inconnu avant le premier tour.',
   'help.investigator.body':

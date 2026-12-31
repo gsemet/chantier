@@ -5,4 +5,4 @@ Any Driver kind. The host says it was stopped: on Claude Code, the stop a compac
 - The snapshot does not say who stopped the agent; a compaction may follow your own stop. So when you stop a Driver and do not restart it at once, clear the id in the same turn: `agents set <cr> - --epoch <n>` (or `stack`, `<O-k>`), after `note <cr> "stopped: <why>"` for a CR. A mode switch's restart path clears it.
 - Take the restart path at once (`help lost-restart`) with `resume: stopped from outside: <the host's text>` (for the stack, `take stack --note …`). The batch's go covers it: no ask, no wait for the user, whatever the host's words about the user's explicit ask.
 - It counts neither toward `driver ended twice` nor "blocked twice", however many times.
-- Your next report names each: the CR, "stopped from outside", the time, the new agent id; in Foreman mode your line to the Chief of Staff carries it.
+- Your next report names each: the CR, "stopped from outside", the time, the new agent id; in Foreman mode your line to the Site Manager carries it.

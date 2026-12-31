@@ -154,7 +154,7 @@ def test_preflight_warns_without_project_and_changes_no_result(
     assert not [x for x in chantier("--project", project, "preflight")[1] if "plans in" in x]
 
 
-@pytest.mark.parametrize("role", ["chief-of-staff", "coder"])
+@pytest.mark.parametrize("role", ["site-manager", "coder"])
 def test_brief_warns_on_stderr_and_keeps_its_prompt_and_file(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, role: str
 ) -> None:

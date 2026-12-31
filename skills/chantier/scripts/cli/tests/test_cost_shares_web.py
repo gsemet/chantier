@@ -224,7 +224,7 @@ def test_a_receipt_with_figures_and_no_shares_shows_none(
     pages: dict[str, dict[str, str]], place: str, name: str
 ) -> None:
     page = pages[name][place]
-    assert "Orchestration" not in page and "Chief of Staff" not in page
+    assert "Orchestration" not in page and "Site Manager" not in page
     assert "not computed yet" not in page and "not measured" not in page
 
 

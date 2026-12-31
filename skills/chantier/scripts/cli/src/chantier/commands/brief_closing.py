@@ -12,7 +12,7 @@ NEXT_FORMS = {
     "release-driver": "next <cr> --lease <n>",
     "stack-driver": "next stack --lease <n>",
     "foreman": "next --epoch <n>",
-    "chief-of-staff": "next",
+    "site-manager": "next",
     "griller": "next",
 }
 

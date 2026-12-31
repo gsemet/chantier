@@ -346,7 +346,7 @@ def lines(
     orders: list[Any],
     open_waits: frozenset[tuple[str, str]] = frozenset(),
 ) -> list[str]:
-    """The `status` lines for the Chief of Staff, one per open CR of `batch`: the `merged@1`
+    """The `status` lines for the Site Manager, one per open CR of `batch`: the `merged@1`
     entry that says the PR landed wins, else the first. A `checks-red@1` entry is never listed. A
     line of no published type or with a refused payload is skipped. Then the newest `batch.slots`
     `config@1` line of the batch while no `order slots` is recorded after it; no line for the

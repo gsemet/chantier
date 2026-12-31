@@ -182,8 +182,7 @@ export default {
   'config.not_used': 'not used',
   'config.per_column': '{setting}, {column}',
   'config.timing_steering_wake': 'Steering wake',
-  'config.timing_steering_wake.text':
-    'how often the Foreman or Chief of Staff wakes while it waits',
+  'config.timing_steering_wake.text': 'how often the Foreman or Site Manager wakes while it waits',
   'config.timing_cache_ttl': 'Prompt cache TTL',
   'config.timing_cache_ttl.text': 'the wake stays under it, to keep the cache warm',
   'config.timing_ci_reruns': 'CI re-runs max',

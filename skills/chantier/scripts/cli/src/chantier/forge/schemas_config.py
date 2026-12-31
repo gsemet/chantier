@@ -29,7 +29,7 @@ def config_text(e: dict[str, Any]) -> str:
         when = "from the next agent start" if end == "fallback" else when
         return (
             f"config changed on the board: {key} {old} -> {new}; applies {when}; "
-            "for the Chief of Staff: tell the user, act on nothing"
+            "for the Site Manager: tell the user, act on nothing"
         )
     was, now = e.get("old"), e.get("new")
     if key == "environments":  # names, none for no machine

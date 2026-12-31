@@ -10,7 +10,7 @@
 | Cloud | the host's environment | no: no main checkout (unproved) |
 | Planning surface | its folder is the surface's checkout, or the project's clone with the surface as a working directory; P6 and P7 accept both, refuse a linked worktree of either | yes: it writes the planning folder by absolute paths; a session started with no `cwd` lands there |
 
-With no argument the Chief of Staff's batches are direct in the Remote Control row and wherever
+With no argument the Site Manager's batches are direct in the Remote Control row and wherever
 the Foreman-mode P1 fails (terminal, VS Code), Foreman in the "Desktop, typed" row. A session in a
 worktree cannot move to the main checkout: the user starts a new session there. Whether a surface
 session may write the project's clone and worktrees outside its folder is **unproved**.

@@ -19,7 +19,7 @@ Record = dict[str, Any] | None
 
 
 def assign(repo: Repo, args: argparse.Namespace) -> list[str]:
-    """The Chief of Staff, before it starts a Griller for issue `n` on the CR of a folder."""
+    """The Site Manager, before it starts a Griller for issue `n` on the CR of a folder."""
     number = number_of("assign", args.target[0])
     place = listened(repo, "assign")
     folder = cr_folder_arg(repo, args.target[1])
@@ -75,13 +75,13 @@ def claim(repo: Repo, args: argparse.Namespace) -> list[str]:
         if not held.get("assigned_at"):
             raise refuse(
                 "claim",
-                f"#{number} has no assignment: the Chief of Staff's `issues assign` makes it",
+                f"#{number} has no assignment: the Site Manager's `issues assign` makes it",
             )
         if issue_claims.live(held) and held["session"] != key:
             raise refuse(
                 "claim",
                 f"#{number} is held by session {held['session']} (last answer "
-                f"{held.get('last_at')}); only the Chief of Staff takes it over, with assign "
+                f"{held.get('last_at')}); only the Site Manager takes it over, with assign "
                 "--over",
             )
         if all(s.get("key") != key for s in held["sessions"]):

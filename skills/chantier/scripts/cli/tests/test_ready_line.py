@@ -152,11 +152,11 @@ def test_the_long_gate_clause_is_absent_with_no_head() -> None:
     ("steering", "kw", "who"),
     [
         ("foreman", {}, "the Foreman"),
-        ("direct", {}, "the Chief of Staff"),
+        ("direct", {}, "the Site Manager"),
         ("foreman", {"agent": "drv", "live": True}, "its Driver"),
         ("foreman", {"agent": "drv", "live": False}, "the Foreman"),
         ("foreman", {"agent": "drv", "live": True, "host": "copilot"}, "the Foreman"),
-        ("direct", {"agent": "drv", "live": True, "host": "copilot"}, "the Chief of Staff"),
+        ("direct", {"agent": "drv", "live": True, "host": "copilot"}, "the Site Manager"),
     ],
 )
 def test_an_open_long_gate_is_owed_by_the_one_the_host_shows(
@@ -253,7 +253,7 @@ def _line(d: BatchRecord, events: list[EventRecord] | None = None) -> str:
 @pytest.mark.parametrize("steering", ["foreman", "direct"])
 def test_the_batch_line_names_the_shape_and_who_steers(mode: str, steering: str) -> None:
     line = _line(_batch(_cr(), mode=mode, steering=steering), [PASS])
-    word = "Foreman" if steering == "foreman" else "direct (the Chief of Staff)"
+    word = "Foreman" if steering == "foreman" else "direct (the Site Manager)"
     assert line.startswith(f"batch: shape {mode}; slots 0/4; steering {word}; rounds 3; ")
     assert "long gate owed: none; merges: the user" in line
 

@@ -17,7 +17,7 @@ its card, topic, floor line or refusal, never here.
 
 - What happened: [Auto mode](proofs/claude-code.md#auto-mode-1), batch-09.
 - Rule: a refused force push of a CR's branch goes up from the Driver to its steering session,
-  then to the Chief of Staff, then to the user.
+  then to the Site Manager, then to the user.
 - Where it lives: [`chantier help refused-push`](../skills/chantier/references/topics/refused-push.md).
 
 ## Auto-fix events on a batch's pull requests (2026-11-12)
@@ -54,7 +54,7 @@ its card, topic, floor line or refusal, never here.
 - What happened:
   [The Foreman's turn-end notice](proofs/claude-code.md#other-the-foremans-turn-end-notice),
   real-foreman run 2.
-- Rule: on a turn that a notice alone started, the Chief of Staff ends the turn at once, with no
+- Rule: on a turn that a notice alone started, the Site Manager ends the turn at once, with no
   tool call.
 - Where it lives: [`chantier help host-turn-end`](../skills/chantier/references/topics/host-turn-end.md).
 

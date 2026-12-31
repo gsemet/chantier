@@ -346,7 +346,7 @@ Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., 
 Untested. Intended path: `t3_thread_send(threadId=<childThreadId>, message=..., mode="auto")` from
 the user's session, a thread that did not start the Driver, and the Driver's answer the same way.
 
-## message-chief
+## message-site-manager
 
 Untested. Intended path: `t3_thread_send(threadId=<chiefThreadId>, message=..., mode="auto")`.
 

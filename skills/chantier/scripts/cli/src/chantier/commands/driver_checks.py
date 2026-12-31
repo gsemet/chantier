@@ -184,15 +184,15 @@ def handback_blocked(
         return [
             line,
             f"{cr} verified; the Foreman restarts a fresh Driver for the closing step, "
-            "with no ask to the Chief of Staff",
+            "with no ask to the Site Manager",
         ]
     if note.lower().startswith("context:"):
         return [
             line,
             f"{cr} out of context; the Foreman restarts a fresh Driver "
-            "from this state, with no ask to the Chief of Staff",
+            "from this state, with no ask to the Site Manager",
         ]
-    return [line, f"{cr} blocked; the Foreman asks the Chief of Staff"]
+    return [line, f"{cr} blocked; the Foreman asks the Site Manager"]
 
 
 CONFLICT = "the rebase resolved a conflict"

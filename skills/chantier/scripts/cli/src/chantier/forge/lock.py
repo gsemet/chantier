@@ -19,7 +19,7 @@ and no planning sync while this one runs. These old files are never removed whil
 
 Each watcher also holds `watch-<project>/<session>.lock`, the same way: `watchers` lists the
 sessions whose watcher of a project runs now. A seatless watcher (`watch --no-seat`) also holds
-`<session>.noseat` beside it: it is no Chief of Staff's and no Foreman's, so `watchers` skips it
+`<session>.noseat` beside it: it is no Site Manager's and no Foreman's, so `watchers` skips it
 unless asked."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""The Chief of Staff's watcher tells a stack left overdue (`forge/watch_stack.py`): once per CR and
+"""The Site Manager's watcher tells a stack left overdue (`forge/watch_stack.py`): once per CR and
 run, with its next block, in the plain and the `--stream` forms; never the Foreman's watcher, and
 it records nothing. No test sleeps: the watcher runs on an injected monotonic time and
 `clock.fix` pins the wall clock."""
@@ -24,7 +24,7 @@ from chantier.forge.watch import EVENTS, Watch
 from chantier.forge.watch_lines import OVERDUE_DIRECT, OVERDUE_FOREMAN, STACK_OVERDUE
 from chantier.forge.watch_reads import Rules
 
-FM, COS = "fm-1", "cos-1"
+FM, SM = "fm-1", "sm-1"
 PR = "https://github.com/o/r/pull/"
 T1, T2, T3 = "2026-12-01T10:00:00Z", "2026-12-01T10:05:00Z", "2026-12-01T10:50:00Z"
 THIRD_AT = 100  # the monotonic second a third CR turns ready, its hand-back at T3
@@ -69,22 +69,22 @@ THREE_F = line([1, 2, 3], OVERDUE_FOREMAN)
 # (case, minutes after T2 on the wall clock, the record's changes, the session's key, a third CR
 # at THIRD_AT, the stream form, wake_every, the events file unreadable, the told (second, line))
 ROWS: list[Any] = [
-    ("29 minutes", 29, {}, COS, False, True, 0.0, False, []),
-    ("30 minutes, stream", 30, {}, COS, False, True, 0.0, False, [(20, TWO_F)]),
-    ("30 minutes, plain", 30, {}, COS, False, False, 0.0, False, [(20, TWO_F)]),
-    ("30 minutes, wake_every", 30, {}, COS, False, True, 30.0, False, [(30, TWO_F)]),
-    ("a third CR", 30, {}, COS, True, True, 0.0, False, [(20, TWO_F), (THIRD_AT + 20, THREE_F)]),
-    ("direct mode", 30, {"steering": "direct"}, COS, False, True, 0.0, False, [(20, TWO_D)]),
+    ("29 minutes", 29, {}, SM, False, True, 0.0, False, []),
+    ("30 minutes, stream", 30, {}, SM, False, True, 0.0, False, [(20, TWO_F)]),
+    ("30 minutes, plain", 30, {}, SM, False, False, 0.0, False, [(20, TWO_F)]),
+    ("30 minutes, wake_every", 30, {}, SM, False, True, 30.0, False, [(30, TWO_F)]),
+    ("a third CR", 30, {}, SM, True, True, 0.0, False, [(20, TWO_F), (THIRD_AT + 20, THREE_F)]),
+    ("direct mode", 30, {"steering": "direct"}, SM, False, True, 0.0, False, [(20, TWO_D)]),
     ("the Foreman's watcher", 30, {}, FM, False, True, 0.0, False, []),
-    ("a stack driver", 30, {"stack_agent": "a-1"}, COS, False, True, 0.0, False, []),
-    ("a paused batch", 30, {"status": "paused"}, COS, False, True, 0.0, False, []),
-    ("a parallel batch", 30, {"mode": "parallel"}, COS, False, True, 0.0, False, []),
-    ("unreadable events", 30, {}, COS, False, True, 0.0, True, []),
+    ("a stack driver", 30, {"stack_agent": "a-1"}, SM, False, True, 0.0, False, []),
+    ("a paused batch", 30, {"status": "paused"}, SM, False, True, 0.0, False, []),
+    ("a parallel batch", 30, {"mode": "parallel"}, SM, False, True, 0.0, False, []),
+    ("unreadable events", 30, {}, SM, False, True, 0.0, True, []),
 ]
 
 
 @pytest.mark.parametrize("row", [pytest.param(r[1:], id=r[0]) for r in ROWS])
-def test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing(
+def test_the_site_managers_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing(
     repo: Path, monkeypatch: pytest.MonkeyPatch, row: tuple[Any, ...]
 ) -> None:
     minutes, fields, session, third, stream, wake_every, broken, want = row
@@ -123,7 +123,7 @@ def test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_recor
 def test_no_watcher_tells_a_stack_a_stack_driver_left_unplaced(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(autostart, "session_key", lambda: COS)
+    monkeypatch.setattr(autostart, "session_key", lambda: SM)
     monkeypatch.setattr(clock, "_fixed", [])
     clock.fix(clock.after(60 * 60, T2))
     write(repo, 2)

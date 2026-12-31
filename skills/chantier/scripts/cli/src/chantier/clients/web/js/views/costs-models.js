@@ -1,6 +1,6 @@
 // The Costs card "Where the money went": one stacked bar from $0 to the budget (a segment per
 // model, or per role), the unspent rest hatched, then a row per model or role and, under a rule,
-// the Chief of Staff's spend outside the budget. Built from `spendBy` (model/spend-by.js).
+// the Site Manager's spend outside the budget. Built from `spendBy` (model/spend-by.js).
 //   spendCard(r, state) returns the card's markup; bindSpendBy(root) binds its switch.
 import { delegate, html, vars } from '../core/dom.js';
 import { usd } from '../core/format.js';

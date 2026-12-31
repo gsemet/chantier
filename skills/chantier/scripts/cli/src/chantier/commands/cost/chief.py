@@ -1,4 +1,4 @@
-"""The Chief of Staff's sessions of a batch, priced apart from its spend and its budget."""
+"""The Site Manager's sessions of a batch, priced apart from its spend and its budget."""
 
 from __future__ import annotations
 
@@ -34,17 +34,17 @@ from chantier.costs.t3code import StoreError, open_store
 from chantier.costs.transcripts import transcript_path
 from chantier.rails import not_priced
 
-STEER_OUT = "Chief of Staff, steering the batch (outside the budget)"
+STEER_OUT = "Site Manager, steering the batch (outside the budget)"
 
 
-GRILL_OUT = "Chief of Staff, grill and specifications with the user (outside the budget)"
+GRILL_OUT = "Site Manager, grill and specifications with the user (outside the budget)"
 
 
-WHOLE = "Chief of Staff, whole session"
+WHOLE = "Site Manager, whole session"
 
 
 def _chief_unknown(cause: str) -> list[str]:
-    """The Chief of Staff's lines when nothing can be measured: unknown, never $0.00."""
+    """The Site Manager's lines when nothing can be measured: unknown, never $0.00."""
     why = f"unknown: {cause}" if cause.startswith("not measured") else f"unknown ({cause})"
     return [
         f"{STEER_OUT}: {why}",
@@ -56,7 +56,7 @@ def _chief_unknown(cause: str) -> list[str]:
 
 @dataclass
 class _Part:
-    """Calls, dollars and calls not priced of one part of the Chief of Staff's session."""
+    """Calls, dollars and calls not priced of one part of the Site Manager's session."""
 
     calls: int = 0
     usd: float = 0.0
@@ -99,12 +99,12 @@ def _chief_session(
     """The session whole, since the batch opened, and the steering row inside the window;
     `windows` are the recorded session's claim windows (None when it claimed none), `path` its
     transcript."""
-    whole = session_costs(path, scope=Scope("chief-of-staff", prices=prices))
-    scope = Scope("chief-of-staff", True, True, prices, windows)
+    whole = session_costs(path, scope=Scope("site-manager", prices=prices))
+    scope = Scope("site-manager", True, True, prices, windows)
     since = session_costs(path, d.created or "", scope=scope)
     steered = (
         without_specification_agents(
-            session_costs(path, scope=Scope("chief-of-staff", True, True, prices, windows, windows))
+            session_costs(path, scope=Scope("site-manager", True, True, prices, windows, windows))
         )
         if windows
         else []
@@ -146,7 +146,7 @@ def _why(n: int, un: dict[str, Any]) -> str:
 
 
 def steer_outside(c: _Chief) -> str | _Part | None:
-    """The Chief of Staff's steering outside the budget, decided from the read alone, one rule
+    """The Site Manager's steering outside the budget, decided from the read alone, one rule
     for the text and the receipt: `"unknown"` when the only calls of this part cannot be placed,
     the figure (`c.steer`) when calls are held there or none fell inside the claim windows, else
     `None` (the steering is all in the batch's spend)."""
@@ -188,15 +188,15 @@ def _chief_lines(c: _Chief) -> list[str]:
         + (f"; {not_priced(c.whole_un)}" if c.whole_un else ""),
     ]
     if c.untimed and steer.held():
-        lines.append(f"Chief of Staff: {c.untimed} calls without a time, not placed")
+        lines.append(f"Site Manager: {c.untimed} calls without a time, not placed")
     return lines
 
 
-CHIEF_UNREAD = "the Chief of Staff's session cannot be priced"
+CHIEF_UNREAD = "the Site Manager's session cannot be priced"
 
 
 def chief_read(repo: Repo, d: BatchRecord, public: bool = False) -> _Chief | str:
-    """The Chief of Staff's sessions of the batch, summed, read once; the cause (a string) when
+    """The Site Manager's sessions of the batch, summed, read once; the cause (a string) when
     nothing can be measured. With `public` (`close` alone: with `--unpriced`, or when what
     `--stopped` declares keeps no path), a cause that a published record may keep: what failed
     and whose transcript it was, with no path, id or helper output; there a price table that
@@ -205,7 +205,7 @@ def chief_read(repo: Repo, d: BatchRecord, public: bool = False) -> _Chief | str
     if d.host == "copilot":
         return "not measured on this host"
     if not chiefs:
-        return "no Chief of Staff transcript recorded"
+        return "no Site Manager transcript recorded"
 
     def cause(e: ChantierError) -> str:
         return (e.public or CHIEF_UNREAD) if public else str(e)
@@ -219,7 +219,7 @@ def chief_read(repo: Repo, d: BatchRecord, public: bool = False) -> _Chief | str
     if d.host == "t3code":
         return _t3_chief(repo, d, chiefs, prices, cause)
     c = _Chief()
-    for uuid in chiefs:  # every Chief of Staff session of the batch, summed
+    for uuid in chiefs:  # every Site Manager session of the batch, summed
         try:
             path = transcript_path(repo.session_root, uuid)
             parts = _chief_session(d, _claimed_windows(d, uuid), path, prices)
@@ -236,7 +236,7 @@ def _t3_chief(
     prices: dict[str, Any] | None,
     cause: Callable[[ChantierError], str],
 ) -> _Chief | str:
-    """The Chief of Staff's threads on T3 Code, through T3 Code's store: a part not read makes
+    """The Site Manager's threads on T3 Code, through T3 Code's store: a part not read makes
     the whole session a floor; the cause when nothing of it can be read."""
     try:
         with open_store() as store:
@@ -261,7 +261,7 @@ def _t3_chief(
 
 
 def chief_line(repo: Repo, d: BatchRecord, read: _Chief | str | None = None) -> list[str]:
-    """The Chief of Staff's session, priced apart from the spend and the budget, in the lines
+    """The Site Manager's session, priced apart from the spend and the budget, in the lines
     that add up: what it spent since the batch opened, steering and grilling apart, and the whole
     session, steering window included, with the part of it in the batch's spend named in a
     parenthesis. What a direct batch's steering row holds is that row's, never counted twice in
@@ -278,8 +278,8 @@ def _outside_part(p: _Part) -> dict[str, Any]:
 
 
 def chief_outside(read: _Chief | str) -> dict[str, Any]:
-    """The parts of the Chief of Staff's session outside the budget, as data: `outside` (the
-    grill, and the Chief of Staff's steering outside its claim windows, the text's line from
+    """The parts of the Site Manager's session outside the budget, as data: `outside` (the
+    grill, and the Site Manager's steering outside its claim windows, the text's line from
     the same `steer_outside`; `None` when nothing can be measured) and, then, `outside_unknown`
     with the cause. Never a $0.00 for what is not measured."""
     if isinstance(read, str):

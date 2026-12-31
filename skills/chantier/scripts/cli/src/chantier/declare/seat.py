@@ -21,7 +21,7 @@ def register(sub: Subparsers) -> None:
         sub,
         "seat",
         "chantier.commands.seat:seat",
-        "the repository's Chief of Staff session: show, take or leave the seat",
+        "the repository's Site Manager session: show, take or leave the seat",
         NO_BATCH,
     )
     s.add_argument("action", nargs="?", choices=["get", "take", "leave"], default="get")

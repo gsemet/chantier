@@ -305,7 +305,7 @@ def _normalise_args(args: argparse.Namespace, note: str) -> str:
 
 
 def order(args: argparse.Namespace) -> list[str]:
-    """The Chief of Staff's word, in the state at once; the Foreman sees it in `status` and
+    """The Site Manager's word, in the state at once; the Foreman sees it in `status` and
     marks it `order done` once its own part is done. `order merged --epoch <n>` is the Foreman
     recording a merge it made itself, `order add --fix-for --epoch <n>` a fix it starts under
     the grant: done at once."""
@@ -320,10 +320,10 @@ def order(args: argparse.Namespace) -> list[str]:
 
 
 def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool) -> list[str]:
-    """Apply and record one order, in the batch's own locks: the lines the Chief of Staff relays."""
+    """Apply and record one order, in the batch's own locks: the lines the Site Manager relays."""
     own = args.epoch is not None
     _check_own(args, own)
-    actor = "foreman" if own else "chief-of-staff"
+    actor = "foreman" if own else "site-manager"
     stopped = stop_before_merge(repo, args, actor) if args.kind == "merged" else None
     fresh: list[str] = []
     if args.kind == "qa" or (own and args.kind == "add" and args.fix_for):
@@ -362,7 +362,7 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
     target = f" {cr}" if cr and cr != "-" else ""
     text = f" {note}" if note else ""
     return [
-        f"[chief-of-staff→foreman] order {oid}: {args.kind}{target}{text}{w.clause}",
+        f"[site-manager→foreman] order {oid}: {args.kind}{target}{text}{w.clause}",
         *effect,
         *start,
         *fresh,

@@ -1,4 +1,4 @@
-"""The Chief of Staff's watcher tells a slot left idle (`forge/watch_stack.py`):
+"""The Site Manager's watcher tells a slot left idle (`forge/watch_stack.py`):
 a slot free and a CR takeable for 20 minutes, once per episode and run, in any batch mode, with its
 next block; never the Foreman's watcher, and it records nothing. No test sleeps: the watcher runs
 on an injected monotonic time and `clock.fix` pins the wall clock."""
@@ -23,7 +23,7 @@ from chantier.forge.watch import Watch
 from chantier.forge.watch_lines import IDLE_DIRECT, IDLE_FOREMAN, SLOT_IDLE
 from chantier.forge.watch_reads import Rules
 
-FM, COS = "fm-1", "cos-1"
+FM, SM = "fm-1", "sm-1"
 T0 = "2026-12-01T10:00:00Z"
 RUN_S = 400
 CRS = {
@@ -78,11 +78,11 @@ def after(minutes: int) -> str:
 # (case, session, the record's changes, the slots of the story, the plan: (second, minutes after
 # T0 on the wall clock, the record's new changes or None), the lines told)
 ROWS: list[Any] = [
-    ("19 minutes", COS, {}, 2, [(0, 19, None)], []),
-    ("20 minutes", COS, {}, 2, [(0, 20, None)], [line(idle("CR-2", T0), IDLE_FOREMAN)]),
+    ("19 minutes", SM, {}, 2, [(0, 19, None)], []),
+    ("20 minutes", SM, {}, 2, [(0, 20, None)], [line(idle("CR-2", T0), IDLE_FOREMAN)]),
     (
         "direct mode",
-        COS,
+        SM,
         {"steering": "direct"},
         2,
         [(0, 20, None)],
@@ -90,19 +90,19 @@ ROWS: list[Any] = [
     ),
     (
         "once per episode",
-        COS,
+        SM,
         {},
         2,
         [(0, 20, None), (60, 45, None)],
         [line(idle("CR-2", T0), IDLE_FOREMAN)],
     ),
     ("the Foreman's watcher", FM, {}, 2, [(0, 30, None)], []),
-    ("a paused batch", COS, {"status": "paused"}, 2, [(0, 30, None)], []),
-    ("every slot held", COS, {}, 1, [(0, 30, None)], []),
-    ("0 slots", COS, {}, 0, [(0, 30, None)], []),
+    ("a paused batch", SM, {"status": "paused"}, 2, [(0, 30, None)], []),
+    ("every slot held", SM, {}, 1, [(0, 30, None)], []),
+    ("0 slots", SM, {}, 0, [(0, 30, None)], []),
     (
         "a budget stop seen gone",
-        COS,
+        SM,
         {"budget_usd": 1, "spent_usd": 2},
         2,
         [(0, 30, None), (50, 40, {"spent_usd": 0}), (150, 59, None), (250, 61, None)],
@@ -119,7 +119,7 @@ def _apply(repo: Path, events: list[EventRecord], slots: int, fields: dict[str, 
 
 
 @pytest.mark.parametrize("row", [pytest.param(r[1:], id=r[0]) for r in ROWS])
-def test_the_chief_of_staffs_watcher_tells_a_slot_idle_once_per_episode_and_records_nothing(
+def test_the_site_managers_watcher_tells_a_slot_idle_once_per_episode_and_records_nothing(
     repo: Path, monkeypatch: pytest.MonkeyPatch, row: tuple[Any, ...]
 ) -> None:
     session, fields, slots, plan, want = row
@@ -162,7 +162,7 @@ def test_a_surface_hold_back_seen_gone_times_twenty_minutes_again(
     monkeypatch.setattr(
         surface_words, "take_held_back", lambda *_a, **_k: held[0] if held else None
     )
-    monkeypatch.setattr(autostart, "session_key", lambda: COS)
+    monkeypatch.setattr(autostart, "session_key", lambda: SM)
     monkeypatch.setattr(clock, "_fixed", [])
     _apply(repo, story(), 2, {})
     found = Repo.find()

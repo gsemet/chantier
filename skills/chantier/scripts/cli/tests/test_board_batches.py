@@ -19,7 +19,7 @@ FOREMAN = {
 }
 PAUSED = {"id": "batch-02", "status": "paused", "steering": "direct"}
 HEAD = "other batches on this surface: "
-PAUSED_TEXT = "beta batch-02 paused, steering direct (the Chief of Staff), 0 Drivers"
+PAUSED_TEXT = "beta batch-02 paused, steering direct (the Site Manager), 0 Drivers"
 
 
 def _surface(tmp_path: Path, batches: dict[str, object]) -> Path:

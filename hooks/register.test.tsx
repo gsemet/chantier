@@ -204,7 +204,7 @@ const words = async (ui: any) =>
     ...(await ui.findAll({ type: 'Markdown' })).map((m: any) => m.props.text),
   ].join('\n')
 
-for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:griller', 'chantier:researcher', 'chantier:status', 'another']) {
+for (const name of ['chantier', 'chantier:site-manager', 'chantier:griller', 'chantier:researcher', 'chantier:status', 'another']) {
   test(`loading the ${name} skill opens no pane and returns its prompt unchanged`, async ($, on) => {
     mock.clock(on)
     const w = world(on)
@@ -1100,7 +1100,7 @@ const LONG = [{ role: 'user' as const, text: 'A LONG TALK', toolUses: [] }]
 const reload = (who: string, brief: string, role: string) =>
   `You are ${who}in a chantier session; after this compaction, run ${brief} brief again (\`brief ${role}\` through your skill's \`$CHANTIER\` command; the Foreman with \`--epoch <n>\`) and read the file it names whole; the floor, in that brief, holds.`
 const RELOAD = {
-  cos: reload('the Chief of Staff ', 'your', 'chief-of-staff'),
+  sm: reload('the Site Manager ', 'your', 'site-manager'),
   griller: reload('the Griller ', 'your', 'griller'),
   researcher: reload('the Researcher ', 'your', 'researcher'),
   router: reload('', "your role's", '<role>'),
@@ -1118,19 +1118,19 @@ test('a compaction of a session that loaded a role skill ends with the reload li
   const w = world(on)
   w.put(INDEX, index())
   compacting(on)
-  await $.skill.prompt({ skill: 'chantier:chief-of-staff', text: 'THE PROMPT' })
+  await $.skill.prompt({ skill: 'chantier:site-manager', text: 'THE PROMPT' })
 
   for (const trigger of ['auto', 'manual']) {
     const out: any = await ($.session.compact as any)({ messages: LONG, trigger })
     expect(out.skip).toBeUndefined()
     expect(out.messages[0].text).toBe('SUMMARY')
-    expect(out.messages[out.messages.length - 1].text).toBe(RELOAD.cos)
+    expect(out.messages[out.messages.length - 1].text).toBe(RELOAD.sm)
   }
 })
 
 for (const [loads, expected] of [
   [['chantier', 'griller'], RELOAD.griller],
-  [['griller', 'chief-of-staff', 'griller'], RELOAD.griller],
+  [['griller', 'site-manager', 'griller'], RELOAD.griller],
   [['chantier'], RELOAD.router],
   [['chantier', 'researcher'], RELOAD.researcher],
 ] as const) {

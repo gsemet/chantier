@@ -28,7 +28,7 @@ GRANT = "; under the grant: the release/fix PR of {} (steering session)"
 
 
 def _steering(d: BatchRecord) -> str:
-    return "the Chief of Staff" if d.steering == "direct" else "the Foreman"
+    return "the Site Manager" if d.steering == "direct" else "the Foreman"
 
 
 def _driver_live(repo: Repo, d: BatchRecord, c: CrEntry, stopped: set[str]) -> bool:

@@ -266,10 +266,10 @@ def test_a_command_that_writes_refuses_a_paused_batch_by_name_and_status_reads_i
     [
         ("claude", "CLAUDE_CODE_SESSION_ID", True),
         ("copilot", "COPILOT_AGENT_SESSION_ID", True),
-        ("claude", "CLAUDE_CODE_SESSION_ID", False),  # no Chief of Staff transcript recorded
+        ("claude", "CLAUDE_CODE_SESSION_ID", False),  # no Site Manager transcript recorded
     ],
 )
-def test_the_chief_of_staff_claiming_a_foreman_batch_makes_it_direct(
+def test_the_site_manager_claiming_a_foreman_batch_makes_it_direct(
     repo: Path,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
@@ -302,12 +302,12 @@ def test_the_chief_of_staff_claiming_a_foreman_batch_makes_it_direct(
     assert out[1].startswith("steering direct:") and "epoch" not in out[1]
     assert out[2].startswith("watch: not running:")
     assert [(e["steering"], e["transcript"]) for e in steering] == [("direct", "uuid-chief")]
-    assert " steering direct (the Chief of Staff) " in chantier("status")[1][0]
+    assert " steering direct (the Site Manager) " in chantier("status")[1][0]
     assert chantier("status", "--refresh", "--epoch", 1)[0] == EXIT_CONFLICT  # the old number
     code, out, err = chantier("take", "CR-101", "--epoch", 2)
     assert code == 0, err
     _, facts = brief_of(chantier, out)
-    assert any(ln.startswith("Steering: the Chief of Staff") for ln in facts)
+    assert any(ln.startswith("Steering: the Site Manager") for ln in facts)
 
 
 @pytest.mark.parametrize("granted", [False, True])

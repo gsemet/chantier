@@ -327,8 +327,8 @@ def _yes_command(args: argparse.Namespace) -> str:
 def close(args: argparse.Namespace) -> tuple[list[str], int]:
     """The batch's own files go, its `retro.md` after it is kept in the batch's record
     (`5-archives/batches/batch-NN.md`, with the Completion table and the final cost, beside
-    `batch-NN.json`), and its merged CRs move from `3-done` to `5-archives`: the Chief
-    of Staff shows the user what would happen, with the dropped CRs' worktrees and branches it
+    `batch-NN.json`), and its merged CRs move from `3-done` to `5-archives`: the Site
+    Manager shows the user what would happen, with the dropped CRs' worktrees and branches it
     removes itself on the same word, and passes `--yes`. Without it, nothing is touched. It
     refuses while anything runs or `1-pending` or `2-actives` holds a CR, with or without `--yes`,
     and it prices the batch up to now: this is the final cost, printed either way. On every host
@@ -336,7 +336,7 @@ def close(args: argparse.Namespace) -> tuple[list[str], int]:
     do; calls of a model with no price make it a floor, printed with them. `--unpriced`, on the
     user's yes only, passes that refusal, and the stop on a subagent's `.meta.json` that cannot
     be read, and closes with the cost unknown (`close_cost`, `closed_unpriced` in the record;
-    only the Chief of Staff's line unknown when the rest can be priced); it is refused on a
+    only the Site Manager's line unknown when the rest can be priced); it is refused on a
     batch whose cost can be priced.
 
     Whether anything runs is read from the batch's record and from the end of the Claude

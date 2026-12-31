@@ -76,7 +76,7 @@ from chantier.role_wrappers import first_line_template, role_contract_lines
 from chantier.roles_data import Role, load_roles
 from chantier.status.views import shown_title
 
-STEERING_ROLES = ("foreman", "chief-of-staff")
+STEERING_ROLES = ("foreman", "site-manager")
 DRIVERS = ("cr-driver", "release-driver", "stack-driver", "qa-driver", "pruning-driver")
 ORDER, STACK, FOLDER, NONE = "order", "stack", "folder", "none"
 
@@ -294,7 +294,7 @@ def _facts(
         lines = [*_base(repo, batch), *own.lines]
         found = Facts(lines, {**fill, **own.fill}, titles=[own.title], record=moved)
         return found, batch, host, None
-    if role.name in ("chief-of-staff", "griller"):
+    if role.name in ("site-manager", "griller"):
         griller = role.name == "griller"
         title = session_title(repo, "💬", "Griller") if griller else chief_title(repo)
         lines = [*_chief_lines(repo, host), f"session title: {title}"]

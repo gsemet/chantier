@@ -18,15 +18,15 @@ REFS = SKILL / "references"
 # Every path the swap removed from references/. A name is allowed again only while a file of that
 # name exists under references/.
 _NAMES = """
-chief-of-staff-any chief-of-staff-batch-end chief-of-staff-batch-start
-chief-of-staff-direct chief-of-staff-grill chief-of-staff-merge chief-of-staff-release
-chief-of-staff-steering chief-of-staff-writer driver-conflicts driver-handback-other
+site-manager-any site-manager-batch-end site-manager-batch-start
+site-manager-direct site-manager-grill site-manager-merge site-manager-release
+site-manager-steering site-manager-writer driver-conflicts driver-handback-other
 driver-matrix driver-pr-extras driver-refused driver-retake driver-session
 driver-trouble driver foreman-conflict foreman-hold foreman-lost-driver foreman-merge
 foreman-pause foreman-refused foreman-release foreman-stack host-core-claude-code
 host-core-copilot hosts/copilot release-driver-end release-driver-merged
 release-driver-notes release-driver-ship reload-rules role-core
-session-start-chief-of-staff session-start-griller session-start stack-driver-changes
+session-start-site-manager session-start-griller session-start stack-driver-changes
 stack-driver-joins stack-driver-make stack-driver-restack startup-core titles
 """
 REMOVED = (*(f"{name}.md" for name in _NAMES.split()), "startup-manifest.json")

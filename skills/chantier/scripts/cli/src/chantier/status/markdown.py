@@ -107,7 +107,7 @@ def _no_cr(v: dict[str, Any]) -> bool:
 
 def batch_markdown(v: dict[str, Any]) -> str:
     who = {
-        "direct": "steered by the Chief of Staff (direct mode)",
+        "direct": "steered by the Site Manager (direct mode)",
         "foreman": "steered by a Foreman",
     }.get(v.get("steering") or "", "steering unknown")
     shape = {

@@ -3,9 +3,9 @@
 The construction site for your Software Factory.
 
 chantier runs a team of agents on your project's Change Requests (CRs), in batches, on Claude Code,
-GitHub Copilot or T3 Code ([supported hosts](docs/hosts.md)). You talk to one session, the Chief of
-Staff, and rarely open another: it keeps the backlog, asks the questions a change needs and opens a
-batch on your go. A Foreman, or the Chief of Staff itself in direct mode, steers the batch; one
+GitHub Copilot or T3 Code ([supported hosts](docs/hosts.md)). You talk to one session, the Site
+Manager, and rarely open another: it keeps the backlog, asks the questions a change needs and opens a
+batch on your go. A Foreman, or the Site Manager itself in direct mode, steers the batch; one
 Driver per CR runs its workers (coder, inspector, verifier...) in the CR's own worktree, up to a
 pull request that you merge. The `chantier` CLI keeps the record (orders, asks, waits, leases, the
 seat) and the rails: it refuses a step out of turn and advises the next one, but never decides a
@@ -22,16 +22,16 @@ To see all of it from outside, without asking an agent, open Chantier Web
   CRs are fungible in the plan: they can be handled, split, and so on.
 - **Working in batches.** chantier is not continuous delivery (1 intent = 1 PR = 1 release). It is
   n CRs → m PRs (normally close to n) → p batches (1, 2, 3...) → 1 release.
-- **One person to talk to.** You talk to the Chief of Staff, in your own session. It keeps the
+- **One person to talk to.** You talk to the Site Manager, in your own session. It keeps the
   backlog and asks the questions a change needs. Nothing starts without your go, and you merge
   the pull requests. Optional: a Griller session grills beside it.
-- **Direct or Foreman.** The Chief of Staff steers a batch itself (direct mode), or a nested
+- **Direct or Foreman.** The Site Manager steers a batch itself (direct mode), or a nested
   Foreman session steers it (Foreman mode). The mode follows where you are: Foreman at the
   desktop, direct from the phone under Remote Control, or in a terminal or VS Code; `foreman` or
-  `direct` forces one, and `/chantier:chief-of-staff factory` is Foreman mode with a batch kept
+  `direct` forces one, and `/chantier:site-manager factory` is Foreman mode with a batch kept
   open for a continuous flow of changes. In Direct and Foreman mode alike, a CR added while the
   batch runs is queued and taken when a slot frees. Direct mode is simpler to use remotely, from a
-  phone; Foreman mode lets you grill future topics with the Chief of Staff naturally while the
+  phone; Foreman mode lets you grill future topics with the Site Manager naturally while the
   Foreman runs the batch.
 - **Respect the project's rules.** Your changes must be able to land without chantier: chantier is
   there to industrialise. Your `AGENTS.md`, and an optional `chantier.yaml` (the project's, and its planning surface's;
@@ -47,24 +47,24 @@ To see all of it from outside, without asking an agent, open Chantier Web
 
 ## How Chantier works
 
-Everything starts with a new session and one boot skill, `/chantier:chief-of-staff`, with or
+Everything starts with a new session and one boot skill, `/chantier:site-manager`, with or
 without an argument. With none, the mode follows the surface; `foreman` or `direct` forces one, and
 `factory` is Foreman mode with a batch kept open. After any of the three, `parallel`, `series`,
 `stack` (or `continuous-stack`) or `final-stack` names the next batch's mode.
 
 ![How Chantier works](docs/batch-flow-server.svg)
 
-**Foreman mode** (`/chantier:chief-of-staff` at the desktop, or `/chantier:chief-of-staff foreman`):
-a nested Foreman session steers each batch; your Chief of Staff stays free for a natural, dynamic
-conversation while it runs. With `/chantier:chief-of-staff factory`, it also opens an empty, paused
+**Foreman mode** (`/chantier:site-manager` at the desktop, or `/chantier:site-manager foreman`):
+a nested Foreman session steers each batch; your Site Manager stays free for a natural, dynamic
+conversation while it runs. With `/chantier:site-manager factory`, it also opens an empty, paused
 batch (a stack delivered continuously) when none is open, and recommends that batch for each change
 you call grilled enough, before its specification.
 
 ![How chantier works, in Foreman mode](docs/how-chantier-works-simple-foreman.svg)
 
-**Direct mode** (`/chantier:chief-of-staff` under Remote Control, in a terminal or VS Code, or
-`/chantier:chief-of-staff direct`; a batch word after it, as in
-`/chantier:chief-of-staff direct series`, names the next batch's mode): the Chief of Staff steers
+**Direct mode** (`/chantier:site-manager` under Remote Control, in a terminal or VS Code, or
+`/chantier:site-manager direct`; a batch word after it, as in
+`/chantier:site-manager direct series`, names the next batch's mode): the Site Manager steers
 the batch itself; it works in a remote session; to grill while a batch runs, open a Griller
 session.
 
@@ -73,14 +73,14 @@ session.
 The plugin ships a Claude Code mod (`/chantier-pane`) that shows Chantier Pane right beside your
 session in Claude Code (not available in Remote Control; see [views](docs/views.md)).
 
-![A direct batch: the Chief of Staff's transcript, its Drivers and a Verifier in the Background tasks, and Chantier Pane](docs/direct-mode-session.png)
+![A direct batch: the Site Manager's transcript, its Drivers and a Verifier in the Background tasks, and Chantier Pane](docs/direct-mode-session.png)
 
 A direct batch: the Drivers run straight from the current session.
 
-While the batch runs, the Chief of Staff in direct mode declines to grill new requests and points
+While the batch runs, the Site Manager in direct mode declines to grill new requests and points
 you to a separate Griller session (`/chantier:griller`).
 
-The difference that matters most: in direct mode the Chief of Staff, busy steering, holds no
+The difference that matters most: in direct mode the Site Manager, busy steering, holds no
 grill while the batch runs; in Foreman mode it stays free to grill. In both, a new CR can join
 the running batch and waits for a free slot.
 
@@ -118,8 +118,8 @@ shared.
 ## Planning modes
 
 Chantier works on Change Requests, a folder of Markdown files describing what you want. It starts
-from an intent, written by hand or taken from a Jira, GitHub or GitLab issue, and the Chief of
-Staff helps you turn it into a Change Specification.
+from an intent, written by hand or taken from a Jira, GitHub or GitLab issue, and the Site
+Manager helps you turn it into a Change Specification.
 
 Chantier plans in one of two places, the **planning folder**:
 
@@ -128,11 +128,11 @@ Chantier plans in one of two places, the **planning folder**:
   (`projects/<name>/` with `project.md`, `checkout.yml` and `changes/`). Your project's repository
   gets only the code and, if you want, each CR's cleaned archive in its PR.
 
-The Chief of Staff, the Foreman and the Griller run on the default branch: your project's main
+The Site Manager, the Foreman and the Griller run on the default branch: your project's main
 checkout in-project, the surface's checkout in external mode. Only the code gets worktrees: each
 CR's Driver and workers, in your project. About remote sessions (proved 2026-11-20): a session the
-Chief of Staff starts from remote with no `cwd` lands in its own main checkout, so the Chief of
-Staff starts locally, then goes remote (Remote Control); there it can start a Foreman and a
+Site Manager starts from remote with no `cwd` lands in its own main checkout, so the Site
+Manager starts locally, then goes remote (Remote Control); there it can start a Foreman and a
 Griller the same way, and its batches stay direct with no argument.
 
 ![Planning modes: in-project and external](docs/planning-modes.svg)
@@ -151,14 +151,14 @@ what, when. You never merge through chantier: you merge, and the steering sessio
 
 ![Batch modes: parallel, series and stack](docs/batch-modes.svg)
 
-- **Parallel** (`open`'s default; the Chief of Staff asks you for the shape at the opening, with its recommendation): every CR starts from the default branch at once and
+- **Parallel** (`open`'s default; the Site Manager asks you for the shape at the opening, with its recommendation): every CR starts from the default branch at once and
   its PR is on the default branch. The first one ready to merge wins: you merge in the order things become
   ready to merge, unless you say otherwise. After each merge, every PR still open is rebased onto the
   default branch and its checks run again, conflict or not.
 - **Series** ("run these in series"): the CRs have a precise order, the one you gave. The next CR
   starts once the previous one is handed back ready, from the previous CR's pushed branch, and its
   PR is a draft. Once the previous one merges, the next one is rebased onto the default branch and
-  turns ready to merge. The Chief of Staff guides you merge by merge. On request ("switch to a stack", "switch to parallel"), a
+  turns ready to merge. The Site Manager guides you merge by merge. On request ("switch to a stack", "switch to parallel"), a
   running batch changes to any other mode at once; merged CRs never change.
 - **Stack** ("build a stack of these"): parallel, with a stack driver. Every CR starts at once, the
   PRs go each on the previous one, and as soon as two PRs are handed back ready the stack driver makes one native
@@ -196,7 +196,7 @@ same choice: "Current batch" over "Next batch".
 
 These figures come from two real batches of chantier's own eval, run on 2026-11-15 on a small sandbox
 repository: the same five frozen CRs, a $20 budget, one run each. Run 1 was steered by a Foreman on
-Sonnet 5.5, in stack mode; run 2 by the Chief of Staff in direct mode on Opus 5.5, in parallel mode.
+Sonnet 5.5, in stack mode; run 2 by the Site Manager in direct mode on Opus 5.5, in parallel mode.
 The workers (Drivers, Coder, Inspector, Verifier, conflict resolver) ran on Sonnet 5.5 in both. They
 are orders of magnitude, not averages.
 
@@ -204,19 +204,19 @@ are orders of magnitude, not averages.
 |---|---|---|
 | The batch (its budget's spend) | $10.28 | $11.52 ($11.91 once closed) |
 | Steering, inside that spend | $2.10 (20%) | $3.39 (30%) |
-| The Chief of Staff's session, outside the budget | about $4.67 | $0.05 |
+| The Site Manager's session, outside the budget | about $4.67 | $0.05 |
 | All in | about $14.6-15.0 | about $11.5-11.9 |
 
-In Foreman mode the Chief of Staff's $4.67 came from being woken at each Foreman turn, with a context
+In Foreman mode the Site Manager's $4.67 came from being woken at each Foreman turn, with a context
 of about 200k tokens.
 
 What the two runs show:
 
 - Steering and Drivers together are over 60% of the batch in both runs; coding is 7-8%.
 - A steering session starts at about 70k tokens of context before any work.
-- Inside the budget, the Sonnet Foreman cost less than the Opus Chief of Staff steering the same five
+- Inside the budget, the Sonnet Foreman cost less than the Opus Site Manager steering the same five
   CRs ($2.10 against $3.39, with about as many calls). But Foreman mode adds a second session, the
-  Chief of Staff's, and in run 1 it cost more outside the budget than the Foreman saved: all in, run 1
+  Site Manager's, and in run 1 it cost more outside the budget than the Foreman saved: all in, run 1
   cost about $3 more than run 2.
 - The workers' cost follows the batch mode, not the steering: parallel mode spent more on Verifiers
   and on rebases, stack mode spent on its stack driver.
@@ -225,14 +225,14 @@ What they do not show:
 
 - No general conclusion that a Foreman is cheaper or dearer than direct mode: one run each, and the
   two runs differ in batch mode as well as in steering.
-- Nothing on whether a Sonnet Foreman steers as well as the Opus Chief of Staff: both batches ended
+- Nothing on whether a Sonnet Foreman steers as well as the Opus Site Manager: both batches ended
   green, on a small sandbox, with an operator who knew the answers.
 - No spread: a fair comparison needs the same batch mode in both steerings and a few runs each.
 
 To measure your own, ask "what did it cost?" or run `chantier cost` (the batch's spend by role: the
 steering line, each Driver type, each worker type), `chantier cost --by cr` (by CR) and
-`chantier cost --explain` (what explains each figure: agents, calls, model, cache shares). The Chief
-of Staff's own session is priced apart, on its own lines, and never in the budget. How the cost is
+`chantier cost --explain` (what explains each figure: agents, calls, model, cache shares). The Site
+Manager's own session is priced apart, on its own lines, and never in the budget. How the cost is
 measured and capped is in [Costs and budgets](docs/costs.md).
 
 ## Change Requests Lifecycle
@@ -262,7 +262,7 @@ Custom connection to any external tools is also possible, as long as it translat
 
 This displays the major operations:
 
-- Planning, mainly with the Chief of Staff
+- Planning, mainly with the Site Manager
 - the central implementation loop, which delegation to drivers and strict reviews
 - a QA loop, where a validation agent can act like a user to validate all that is **not** validated by the integration, e2e tests
 - release process with supervised auto-merge, that can monitor the deployment (to production environment, to package registries, to documentation pages,...)
@@ -276,7 +276,7 @@ A release is a CR like the others: a Release driver runs it by your project's ow
 ![What a Release driver does](docs/release-driver.svg)
 
 A release procedure ranges from a simple package publish (PyPI, npm) to a long one, and the
-Release Driver and the Chief of Staff follow your project's own. For example, one project's
+Release Driver and the Site Manager follow your project's own. For example, one project's
 procedure, which the Release Driver follows with the tools its session has, each irreversible step
 on your approval: the project publishes to GitHub Pages and to a marketplace, so the Release Driver
 creates the release and its notes and puts them up for review, follows the release pipeline, waits
@@ -329,23 +329,23 @@ outside your project's repository, see [planning modes](docs/planning-modes.md).
 
 Then restart the session and type one of the entries, written here with the plugin's prefix (or the
 bare name, depending on how your host found the skill: see Skill names, below):
-`/chantier:chantier` asks Chief of Staff, Griller or Researcher, `/chantier:chief-of-staff` makes it the Chief
-of Staff, its mode following the surface (`/chantier:chief-of-staff foreman` or
-`/chantier:chief-of-staff direct` to force one, `/chantier:chief-of-staff factory` for a continuous
+`/chantier:chantier` asks Site Manager, Griller or Researcher, `/chantier:site-manager` makes it the Site
+Manager, its mode following the surface (`/chantier:site-manager foreman` or
+`/chantier:site-manager direct` to force one, `/chantier:site-manager factory` for a continuous
 flow of changes, and after any of them the next batch's mode, as in
-`/chantier:chief-of-staff factory series`), `/chantier:griller` makes it a Griller, a session that
-refines the inbox and the backlog while the Chief of Staff runs batches, `/chantier:researcher` makes it a Researcher, a study's own session (a question whose result is a report, in no batch), `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Chief of Staff's, and `/chantier:configure` asks in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes. Besides
+`/chantier:site-manager factory series`), `/chantier:griller` makes it a Griller, a session that
+refines the inbox and the backlog while the Site Manager runs batches, `/chantier:researcher` makes it a Researcher, a study's own session (a question whose result is a report, in no batch), `/chantier:status` gives the progress report of the running batch at once, in the same shape as the Site Manager's, and `/chantier:configure` asks in the chat which models each role runs, in what order, then writes the project's `chantier.yaml` after your yes. Besides
 the plugin, the only thing to install is [`uv`](https://docs.astral.sh/uv/); as a plugin the CLI runs from the plugin's own folder (`uvx --from`), so
 its first run only fetches the CLI's Python packages: it needs the network once, and uv's cache is
 enough after that; working on a
 repository also needs `git` and the forge's CLI, logged in: `gh` for GitHub, `glab` for GitLab; the CLI uses it too, and the network, when it reads a PR's base or draft state (`ship`, and `take`, `round` and `handoff` for a stacked CR) and in `forge-stack`.
 
-**Skill names.** chantier ships six skills: `chantier`, `chief-of-staff`, `griller`, `researcher`,
+**Skill names.** chantier ships six skills: `chantier`, `site-manager`, `griller`, `researcher`,
 `status` and `configure`. A session can offer each one under two names:
 
 - `/chantier:<name>`, with the plugin's prefix, when it comes from the installed plugin (Claude Code
   names plugin skills this way);
-- `/<name>`, the bare name (`/chief-of-staff`), when it comes from a personal skills folder such as
+- `/<name>`, the bare name (`/site-manager`), when it comes from a personal skills folder such as
   `~/.agents/skills/`, which `just install-t3code-skills` fills for T3 Code with links to a
   checkout's `skills/<name>` folders.
 
@@ -363,36 +363,36 @@ at the same chantier; a personal copy linked to another checkout runs that check
 back from the T3 Code links to the plugin's copy, run `just install-t3code-skills --uninstall` in
 the checkout they point at: it removes them.
 
-Once after installing, open a session on your project and run `/chantier:chief-of-staff init`. It
+Once after installing, open a session on your project and run `/chantier:site-manager init`. It
 checks `uv` and `git`, and the forge's CLI with its rights and branch rules, and offers to install a missing `gh` or `glab`. On Claude Code it checks
 the allow rules and adds the missing ones on your yes, or gives you one command line to run at
 your computer. It checks the long gate in `AGENTS.md` and writes the lines on your yes, with the root `chantier.yaml` entry (`long_gate.commands`) that makes it runnable.
 
 ## Use
 
-Talk to the Chief of Staff in plain language:
+Talk to the Site Manager in plain language:
 
 | You say | What happens |
 | --- | --- |
 | "init", "I am new here" | the five stage folders are created, then a guided tour of how your project works with chantier, and the checks of your machine, each missing piece asked and fixed |
-| "become chief of staff" (`/chantier:chief-of-staff`) | this session takes the seat: the one session that opens and runs batches in the repository |
-| "you are a griller" (`/chantier:griller`) | this session refines the inbox and the backlog, never opens a batch; the Chief of Staff picks up what it files |
+| "become site manager" (`/chantier:site-manager`) | this session takes the seat: the one session that opens and runs batches in the repository |
+| "you are a griller" (`/chantier:griller`) | this session refines the inbox and the backlog, never opens a batch; the Site Manager picks up what it files |
 | "study this" (`/chantier:researcher`) | a session of its own for a question whose result is a report: it explores in worktrees of its own, shows you the result, and you then decide on one CR, several or none |
 | "status?" (`/chantier:status`) | the progress report: the table of CRs, their state, their PR and the cost; it changes nothing |
 | "configure", "set the models" (`/chantier:configure`) | questions in the chat about each role's models and their order, with recommendations from what your host offers; it writes the project's `chantier.yaml` after your yes and shows the result |
-| "chantier reload" (`/chantier:chantier reload`, `/chantier:chief-of-staff reload`, `/chantier:griller reload`, `/chantier:researcher reload`) | the session reads chantier's rules again, typically after a compaction; on Claude Code the plugin also tells the session, at every compaction, to call its role skill again with `reload` |
+| "chantier reload" (`/chantier:chantier reload`, `/chantier:site-manager reload`, `/chantier:griller reload`, `/chantier:researcher reload`) | the session reads chantier's rules again, typically after a compaction; on Claude Code the plugin also tells the session, at every compaction, to call its role skill again with `reload` |
 | "file this idea" | a CR folder in the inbox; it can be refined at any stage |
 | "make it a P2" | it moves into the prioritized backlog |
 | "it is grilled enough" | the spec-writer writes the Change Specification; on an impactful CR the spec critic checks it after |
-| "run the P1s", "run these in series", "build a stack of these" | preflight, questions, the plan, then a Foreman starts on your go, or the Chief of Staff steers in direct mode, as the plan says (the surface, or your `foreman` / `direct`); a stack is one native stack on the forge, merged in one action from its top PR or one PR at a time from the bottom, as you choose; a PR ready to merge (out of draft) is mergeable at once, a PR in draft is not |
+| "run the P1s", "run these in series", "build a stack of these" | preflight, questions, the plan, then a Foreman starts on your go, or the Site Manager steers in direct mode, as the plan says (the surface, or your `foreman` / `direct`); a stack is one native stack on the forge, merged in one action from its top PR or one PR at a time from the bottom, as you choose; a PR ready to merge (out of draft) is mergeable at once, a PR in draft is not |
 | "status?" | one line per CR with its PR; a blocked CR comes back as a question; a CR that waits outside the batch is parked (its slot freed, its dependents waiting with it, back on top once its wait is cleared), and `close`, and any release that waits for it, wait for it |
-| "drop CR-103", "I merged #42" | an order for the steering session (the Foreman, or the Chief of Staff in direct mode), never a direct action on a Driver; a dropped CR goes where you say (the trash, the next batch or the backlog, never the inbox); "hold CR-103" keeps it out of the order without leaving the batch |
+| "drop CR-103", "I merged #42" | an order for the steering session (the Foreman, or the Site Manager in direct mode), never a direct action on a Driver; a dropped CR goes where you say (the trash, the next batch or the backlog, never the inbox); "hold CR-103" keeps it out of the order without leaving the batch |
 | "close the batch" | the check and the final cost, then closing on your yes |
 | "release v1.4.0" | a release CR, run by your project's procedure; you approve each irreversible action |
 | "what did it cost?" | measured cost: the Foreman, each Driver type, each worker type, and why |
 | "use my `rust-coder` agent as the coder" | that role runs your agent from the next batch |
 | "add a security review with `sec-reviewer`" | a new review step the Driver runs after the Inspector |
-| "our long gate is `npm test`" | the Chief of Staff proposes the `AGENTS.md` line and the root `chantier.yaml` entry (`long_gate.commands`) that makes the gate runnable, and writes both on your yes (see [Your gates](docs/gates.md)) |
+| "our long gate is `npm test`" | the Site Manager proposes the `AGENTS.md` line and the root `chantier.yaml` entry (`long_gate.commands`) that makes the gate runnable, and writes both on your yes (see [Your gates](docs/gates.md)) |
 | "which agents and models?" | the team: each role, its agent, its model (`chantier playbook`) |
 | "run the inspector on Opus" | a `model` for the role under `hosts.<host>.roles` in `chantier.yaml` (one, or an ordered list; `chantier models set` writes it), which the CLI resolves to the exact model (or refuses an unknown or ambiguous name) |
 

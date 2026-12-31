@@ -7,7 +7,7 @@ true, v2.1.290+) compacts after about an hour idle; the prompt cache lasts 1 h o
 API key (`promptCacheTtl`). `/compact` continues the same conversation.
 
 Recommendation: keep `idleCompaction` on and set `autoCompactWindow` to 300000 in
-`~/.claude/settings.json` for the Chief of Staff's and the Foreman's sessions (the plugin's Drivers
+`~/.claude/settings.json` for the Site Manager's and the Foreman's sessions (the plugin's Drivers
 carry the shipped `context.autocompact`; the other agents 200000); whether 300000 holds is **unproved** (read it back with `/autocompact`).
 
 ```json
@@ -17,6 +17,6 @@ carry the shipped `context.autocompact`; the other agents 200000); whether 30000
 After a compaction the plugin's mod adds a message naming the role (`help reload`): call your
 skill again with the argument `reload`, then run the brief again. **Unproved**. The
 mod is Claude Code's only; a session without it reloads by hand (`/chantier:chantier reload`,
-`/chantier:chief-of-staff reload`, `/chantier:griller reload`, `/chantier:researcher reload`).
+`/chantier:site-manager reload`, `/chantier:griller reload`, `/chantier:researcher reload`).
 
 [Trials](../../../../docs/proofs/claude-code.md#compact)

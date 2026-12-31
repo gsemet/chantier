@@ -144,7 +144,7 @@
   --stamp-rework: var(--state-waits);
 
   /* the Costs card "Where the money went": one colour per model in cost order (cycling after
-     eight), the Chief of Staff's grey, the hatch of the unspent rest, the over-budget mark */
+     eight), the Site Manager's grey, the hatch of the unspent rest, the over-budget mark */
   --m1: #d96c4a;
   --m2: #3a7bd5;
   --m3: #1f9d8b;

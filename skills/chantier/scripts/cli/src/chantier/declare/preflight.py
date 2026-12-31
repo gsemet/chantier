@@ -17,7 +17,7 @@ def register(sub: Subparsers) -> None:
     s.add_argument(
         "--direct",
         action="store_true",
-        help="the Chief of Staff steers the batch: P1 passes on any Claude Code entry point",
+        help="the Site Manager steers the batch: P1 passes on any Claude Code entry point",
     )
     s.add_argument(
         "--mode",

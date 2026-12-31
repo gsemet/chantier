@@ -36,7 +36,7 @@ def issue_comment_text(e: dict[str, Any]) -> str:
     """The line an `issue-comment@1` event is told by."""
     folders = ", ".join(e.get("folders") or []) or "no CR yet"
     theirs = any(str(a).startswith("session:") for a in e.get("audience") or [])
-    then = "for the issue's Griller" if theirs else "for the Chief of Staff: help issues"
+    then = "for the issue's Griller" if theirs else "for the Site Manager: help issues"
     return (
         f"/chantier comment by {e.get('author')} on {e.get('issue')} ({folders}): "
         f'"{e.get("text")}"; {then}'
@@ -48,5 +48,5 @@ def issue_text(e: dict[str, Any]) -> str:
     folders = ", ".join(e.get("folders") or [])
     return (
         f"tracker saw {e.get('event')} on {e.get('ref')} ({folders}): "
-        f'"{e.get("text")}"; for the Chief of Staff: tell the user in one line, record nothing'
+        f'"{e.get("text")}"; for the Site Manager: tell the user in one line, record nothing'
     )

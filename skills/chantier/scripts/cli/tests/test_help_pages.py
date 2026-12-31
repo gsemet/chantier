@@ -316,7 +316,9 @@ def _entry_points(where: str) -> str:
         assert isinstance(reading, str)
         return (REFERENCES / reading).read_text("utf-8").strip().splitlines()[-1]
     text = (SKILL / "SKILL.md").read_text("utf-8")
-    return next(line for line in text.splitlines() if line.startswith("- With **no live Chief"))
+    return next(
+        line for line in text.splitlines() if line.startswith("- With **no live Site Manager")
+    )
 
 
 @pytest.mark.parametrize("where", ["first-turn", "router"])

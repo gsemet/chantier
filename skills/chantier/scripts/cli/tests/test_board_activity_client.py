@@ -1,13 +1,20 @@
 """The Notifications page's Recent activity card, read as it ships: the page draws and mounts it
 after its list, its feed subscribes and stops what it subscribes, its model is pure and reads what a
-line says, and its words are in both languages."""
+line says, and its words are in both languages. And the `actor` its lines and `log` show for an
+event stored before the Site Manager's rename."""
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import pytest
+from batch_helpers import changes, open_batch
+from conftest import Chantier
+
+from chantier.board.state import project_state
+from chantier.core.repo import Repo
 
 WEB = Path(__file__).resolve().parents[1] / "src" / "chantier" / "clients" / "web"
 KEY = re.compile(r"^\s*'([\w.]+)':", re.M)
@@ -65,3 +72,19 @@ def test_the_words_the_card_uses_are_in_the_language(lang: str) -> None:
             used |= set(names) | ({f"{name}.one" for name in names} if counted else set())
     assert {"activity.heading", "activity.new.one", "activity.no_batch"} <= used
     assert used <= keys
+
+
+# the second: an event recorded before the Site Manager's rename, read and shown as it
+@pytest.mark.parametrize("actor", ["site-manager", "chief-of-staff"])
+def test_log_and_the_boards_events_show_a_stored_actor_as_the_site_manager(
+    repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, actor: str
+) -> None:
+    (cr,) = open_batch(repo, chantier, monkeypatch, "One")
+    event = {"t": "2026-12-01T10:00:00Z", "actor": actor, "kind": "note", "cr": cr, "note": "kept"}
+    with (changes(repo) / "4-batch" / "events.jsonl").open("a", encoding="utf-8") as events:
+        events.write(json.dumps(event) + "\n")
+    code, out, err = chantier("log", cr)
+    assert code == 0, err
+    assert "2026-12-01T10:00:00Z site-manager note note=kept" in out
+    shown = project_state("proj", Repo.find(), False, None)["events"]
+    assert [e["actor"] for e in shown if e.get("note") == "kept"] == ["site-manager"]

@@ -3,7 +3,7 @@ of the board that runs (the private-key op `board.stop`), and the wait for its p
 Then `board` goes on as it does with no board. Nothing is killed or signalled.
 
 The same stop takes over the server a seatless watcher started (`watch --no-seat`, its `server`
-entry marked `seatless`): a start that holds the seat (the Chief of Staff's watcher, or its
+entry marked `seatless`): a start that holds the seat (the Site Manager's watcher, or its
 `board --seat`) stops it, then starts its own."""
 
 from __future__ import annotations

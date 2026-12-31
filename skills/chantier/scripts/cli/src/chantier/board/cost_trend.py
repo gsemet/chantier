@@ -22,7 +22,7 @@ def previous_closed(history: list[Any], number: int) -> dict[str, Any] | None:
 
 
 def _chief_told(rec: dict[str, Any]) -> dict[str, Any]:
-    """A record's Chief of Staff share: the recorded one, else told from its `outside` and
+    """A record's Site Manager share: the recorded one, else told from its `outside` and
     `cost_usd` by the live rule (an older record), when its total is fully priced."""
     got = shares_of(rec)
     if got is not None:

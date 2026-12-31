@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 828" width="1240" height="828" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How Chantier works</title>
-  <desc>How Chantier works, with the Chantier Board (chantier board). A CR (Change Request) is an idea or request, grilled and specified. Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. The Chantier Board routes events and states: the Chief of Staff and the Foreman watch events; Drivers watch none. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Chief of Staff, which also grills small requests, starts a Spec-writer for each CR, and plans batches. Five Driver branches execute the batch: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver run short-lived Workers (Investigator, Coder, Inspector, Verifier, Debugger, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver. The Chantier Board (event and state router, forge reader) reads the forge (GitHub or GitLab), serves live state to Chantier Web and Chantier Live, wakes the Chief of Staff and the Foreman through their watchers, and takes the Drivers' states and messages without sending them any. Chief of Staff reports to you, and you merge the pull requests. When you ask for a retro at the batch's pause, the steering session starts a read-only retro critic, which checks the retro's points and drops by default.</desc>
+  <desc>How Chantier works, with the Chantier Board (chantier board). A CR (Change Request) is an idea or request, grilled and specified. Site Manager (SM) is the central chat you talk to; it can delegate orchestration to an optional Foreman session. The Chantier Board routes events and states: the Site Manager and the Foreman watch events; Drivers watch none. Optional Griller sessions (one topic per thread) talk with you and send ready CRs to the Site Manager, which also grills small requests, starts a Spec-writer for each CR, and plans batches. Five Driver branches execute the batch: CR Drivers (#1, #2), Stack Driver, QA Driver, and Release Driver. CR Drivers and the Stack Driver run short-lived Workers (Investigator, Coder, Inspector, Verifier, Debugger, Conflict resolver); QA Driver focuses tests on recent changes and what is not covered by existing e2e tests; Release Driver follows your release procedure. Workers return to their Driver. The Chantier Board (event and state router, forge reader) reads the forge (GitHub or GitLab), serves live state to Chantier Web and Chantier Live, wakes the Site Manager and the Foreman through their watchers, and takes the Drivers' states and messages without sending them any. Site Manager reports to you, and you merge the pull requests. When you ask for a retro at the batch's pause, the steering session starts a read-only retro critic, which checks the retro's points and drops by default.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="#334155"/>
@@ -24,8 +24,8 @@
 
   <!-- Header -->
   <text x="32" y="44" font-size="25" font-weight="700" fill="#0f172a">🏗️ How Chantier works</text>
-  <text x="32" y="68" font-size="13.5" fill="#475569">Chief of Staff (CoS) is the central chat you talk to; it can delegate orchestration to a Foreman session.</text>
-  <text x="32" y="86" font-size="13.5" fill="#475569">The Chantier Board routes events and states: the CoS and the Foreman watch events; Drivers watch none.</text>
+  <text x="32" y="68" font-size="13.5" fill="#475569">Site Manager (SM) is the central chat you talk to; it can delegate orchestration to a Foreman session.</text>
+  <text x="32" y="86" font-size="13.5" fill="#475569">The Chantier Board routes events and states: the SM and the Foreman watch events; Drivers watch none.</text>
 
   <!-- Top-right CR definition callout -->
   <rect x="908" y="22" width="300" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
@@ -81,20 +81,20 @@
   </g>
   <text x="94" y="218" font-size="12" font-weight="600" fill="#a16207" text-anchor="end">grill</text>
 
-  <!-- Grillers -> Chief of Staff -->
+  <!-- Grillers -> Site Manager -->
   <g fill="none" stroke="#a16207" stroke-width="1.6" marker-end="url(#arrow-amber)">
     <path d="M316,168 C354,168 336,274 294,332"/>
     <path d="M316,220 C340,220 320,282 280,332"/>
   </g>
   <text x="342" y="266" font-size="12" font-weight="600" fill="#a16207">ready CR</text>
 
-  <!-- Spec-writer (stacked card = 1 per CR, dispatched by Chief of Staff) -->
+  <!-- Spec-writer (stacked card = 1 per CR, dispatched by Site Manager) -->
   <rect x="462" y="202" width="176" height="54" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
   <rect x="456" y="196" width="176" height="54" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
   <text x="544" y="220" font-size="14.5" font-weight="700" fill="#14532d" text-anchor="middle">✍️ Spec-writer</text>
   <text x="544" y="239" font-size="12" fill="#166534" text-anchor="middle">writes spec · 1 per CR</text>
 
-  <!-- Chief of Staff -> Spec-writer -->
+  <!-- Site Manager -> Spec-writer -->
   <path d="M372,338 C406,278 416,223 450,223" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
 
   <!-- Retro critic: read-only, started by the steering session at the pause -->
@@ -103,14 +103,14 @@
   <text x="544" y="307" font-size="12" fill="#1e3a8a" text-anchor="middle">checks a retro you ask for</text>
   <line x1="548" y1="346" x2="548" y2="324" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
 
-  <!-- 01: You -> Chief of Staff -->
+  <!-- 01: You -> Site Manager -->
   <line x1="92" y1="381" x2="192" y2="381" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="148" y="367" font-size="13" text-anchor="middle">
     <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">01</tspan>
     <tspan fill="#475569"> One session</tspan>
   </text>
 
-  <!-- 07: Chief of Staff -> You (Report) -->
+  <!-- 07: Site Manager -> You (Report) -->
   <path d="M226,426 C186,486 106,486 74,413" fill="none" stroke="#ea580c" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrow-coral)"/>
   <text x="148" y="492" font-size="13" text-anchor="middle">
     <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#c2410c">07</tspan>
@@ -118,20 +118,20 @@
   </text>
   <text x="148" y="510" font-size="12" fill="#64748b" text-anchor="middle">you merge the PRs</text>
 
-  <!-- Column 2: Chief of Staff -->
+  <!-- Column 2: Site Manager -->
   <rect x="198" y="338" width="186" height="86" rx="14" fill="#1e3a8a"/>
-  <text x="291" y="367" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text>
+  <text x="291" y="367" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager</text>
   <text x="291" y="388" font-size="12" fill="#dbeafe" text-anchor="middle">your main session</text>
   <text x="291" y="407" font-size="11.5" fill="#bfdbfe" text-anchor="middle">grills small requests · plans</text>
 
-  <!-- 02: Chief of Staff -> Foreman -->
+  <!-- 02: Site Manager -> Foreman -->
   <line x1="384" y1="381" x2="466" y2="381" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="425" y="367" font-size="13" text-anchor="middle">
     <tspan font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#0f172a">02</tspan>
     <tspan fill="#475569"> Orders</tspan>
   </text>
 
-  <!-- Foreman -> Chief of Staff (asks / reports) -->
+  <!-- Foreman -> Site Manager (asks / reports) -->
   <path d="M490,418 C460,462 390,462 358,428" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-coral)"/>
   <text x="420" y="474" font-size="12" font-weight="600" fill="#c2410c" text-anchor="middle">asks / reports</text>
 
@@ -140,7 +140,7 @@
   <text x="548" y="378" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">👷 Foreman</text>
   <text x="548" y="400" font-size="12" fill="#ffedd5" text-anchor="middle">steers the batch</text>
   <text x="548" y="435" font-size="12.5" font-weight="600" fill="#475569" font-style="italic" text-anchor="middle">optional</text>
-  <text x="548" y="451" font-size="11.5" fill="#64748b" text-anchor="middle">(Chief of Staff can steer directly)</text>
+  <text x="548" y="451" font-size="11.5" fill="#64748b" text-anchor="middle">(Site Manager can steer directly)</text>
 
   <!-- 03: Foreman -> 5 Drivers -->
   <text x="692" y="150" font-size="13" text-anchor="middle">
@@ -221,8 +221,8 @@
     <tspan fill="#c2410c" font-weight="600"> Done or blocked: returns to driver</tspan>
   </text>
 
-  <!-- 06: Session watchers & events (distinct dotted violet arrows: CoS, Foreman, Drivers) -->
-  <!-- Chief of Staff watcher -->
+  <!-- 06: Session watchers & events (distinct dotted violet arrows: SM, Foreman, Drivers) -->
+  <!-- Site Manager watcher -->
   <line x1="291" y1="706" x2="291" y2="430" stroke="#7c3aed" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
   <rect x="239" y="562" width="104" height="32" rx="16" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
   <text x="291" y="582.5" font-size="12.5" font-weight="700" fill="#6d28d9" text-anchor="middle">👀 watcher</text>

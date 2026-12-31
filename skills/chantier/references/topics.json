@@ -12,7 +12,7 @@
         "release-driver",
         "stack-driver",
         "qa-driver",
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "researcher"
@@ -86,7 +86,7 @@
         "qa-driver",
         "release-driver",
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `--lease` refusal, `claim lost`, a lease `not confirmed`, a wait over 3 minutes"
     },
@@ -101,7 +101,7 @@
         "stack-driver",
         "release-driver",
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`push <cr>` exit 4, a force push or rebase the host refuses"
     },
@@ -326,7 +326,7 @@
       "roles": [
         "cr-driver",
         "pruning-driver",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "writing `pr-body.md`: the scope and the rules"
     },
@@ -337,7 +337,7 @@
       "roles": [
         "cr-driver",
         "pruning-driver",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`take`'s `template: shipped` line"
     },
@@ -346,7 +346,7 @@
         "topics/own-pr-template.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user wants their own PR template"
     },
@@ -562,7 +562,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an `order merged`, a CR ready to merge, a merge recorded"
     },
@@ -572,7 +572,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR to take back: a note, a round, a hand-back that sends it back"
     },
@@ -582,7 +582,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the main checkout after a merge, a sync of the checkout, a main checkout: <n> behind line"
     },
@@ -593,7 +593,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a merge recorded, the main checkout behind"
     },
@@ -604,7 +604,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user's grant to merge a CR or a release"
     },
@@ -615,7 +615,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR that owes the long gate, a gate to run or read"
     },
@@ -625,7 +625,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a ready ask, a local-gate clause, a `judge` that names it"
     },
@@ -635,9 +635,9 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
-      "trigger": "an open order of the Chief of Staff"
+      "trigger": "an open order of the Site Manager"
     },
     "drop": {
       "readings": [
@@ -645,7 +645,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an order that drops a CR, a dropped CR's PR"
     },
@@ -655,7 +655,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the end of a batch's last CR, a worktree to remove"
     },
@@ -665,7 +665,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR that waits on another, a chain, an `after`"
     },
@@ -675,7 +675,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a model to escalate, an escalation order"
     },
@@ -689,7 +689,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `working` CR whose Driver ended or went silent"
     },
@@ -699,7 +699,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a Driver to restart after a loss"
     },
@@ -709,7 +709,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a Driver's `blocked context:` hand-back"
     },
@@ -719,7 +719,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a Driver stopped from outside"
     },
@@ -729,7 +729,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an order to hold a CR or the batch"
     },
@@ -740,7 +740,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an order to park a CR"
     },
@@ -750,7 +750,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an `order mode` switch"
     },
@@ -760,7 +760,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a parallel batch's ready CRs with PRs: `conflicts`"
     },
@@ -770,7 +770,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the release CR to take"
     },
@@ -781,7 +781,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a release to tag"
     },
@@ -793,7 +793,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the batch's end; a retro the user asked for, to draft"
     },
@@ -804,7 +804,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the critic of a retro the user asked for, to start"
     },
@@ -815,7 +815,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a wake, a note, a watcher line"
     },
@@ -825,7 +825,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR the user takes from its Driver, or gives back"
     },
@@ -845,7 +845,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a handover to or from another session"
     },
@@ -855,7 +855,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the planning sync not running or stopped"
     },
@@ -865,7 +865,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a stack batch: `status` shows `shape stack`"
     },
@@ -877,7 +877,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a take of the stack, a `deliver by` note"
     },
@@ -887,7 +887,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `deliver by <time>` order note"
     },
@@ -897,7 +897,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a drop or a heavy CI in a stack"
     },
@@ -907,7 +907,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the stack on the forge to check"
     },
@@ -917,7 +917,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a merge recorded in a stack batch"
     },
@@ -927,7 +927,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the answer to a refused push or rebase"
     },
@@ -938,7 +938,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a Driver's `rebase <branch> <base>` line"
     },
@@ -949,7 +949,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a refused force push to judge"
     },
@@ -960,7 +960,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a legitimate refused force push to run"
     },
@@ -970,7 +970,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a stack driver's `hand-back ready to merge <stack link>`"
     },
@@ -980,7 +980,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a stack batch delivered `final`: a `no ask:`, a `delivery final, not due` ask or an `after <release> is published:` clause"
     },
@@ -990,7 +990,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a stack driver ended: blocked context, a local gate failed, a conflict"
     },
@@ -1000,7 +1000,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `forge saw …` line, a `checks red` line, a `forge saw conflict` line"
     },
@@ -1010,7 +1010,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a refused push judged legitimate, to run"
     },
@@ -1020,7 +1020,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a refused push: the gate check, a push not legitimate"
     },
@@ -1030,7 +1030,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a retro critic's verdicts to write"
     },
@@ -1040,7 +1040,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a working CR placed on another, the final-order take"
     },
@@ -1050,7 +1050,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a Driver with no pong, or ended with no hand-back recorded"
     },
@@ -1060,7 +1060,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`--outside-stack`, a ready CR refused behind a draft, a `shape:` note"
     },
@@ -1070,7 +1070,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a refused rebase judged legitimate, to run"
     },
@@ -1080,7 +1080,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a release CR waiting, stale or with a defect found"
     },
@@ -1090,7 +1090,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`long gate waived (O-<k>)` in a hand-back"
     },
@@ -1100,7 +1100,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a merge on GitHub of a PR in a native stack"
     },
@@ -1110,7 +1110,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a parked CR back, or dropped with dependents"
     },
@@ -1119,7 +1119,7 @@
         "topics/grill-series.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "a series of questions to the user, a CR's answers"
@@ -1129,7 +1129,7 @@
         "topics/grill-visuals.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "a visual question in a grill, a mock, the recap before a round"
@@ -1139,7 +1139,7 @@
         "topics/grill-options.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "the options of a question, a recommended answer"
@@ -1149,7 +1149,7 @@
         "topics/grill-backlog.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1160,7 +1160,7 @@
         "topics/grill-restate.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "before asking 'grilled enough?', a restatement"
@@ -1170,7 +1170,7 @@
         "topics/grill-specify.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "the spec-writer or the spec-critic to start, a specification to apply"
@@ -1180,7 +1180,7 @@
         "topics/grill-critic.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "an impactful CR's specification"
@@ -1190,7 +1190,7 @@
         "topics/grill-critic-steps.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "a spec-critic's report to apply"
@@ -1200,7 +1200,7 @@
         "topics/where-cr-goes.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "'grilled enough': the destination of a CR"
@@ -1210,7 +1210,7 @@
         "topics/grill-surface.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "a CR of another project of the surface, a relay"
@@ -1220,7 +1220,7 @@
         "topics/grill-outside-pr.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "trigger": "'archive <link>', a PR follow-up on a ticket"
@@ -1230,7 +1230,7 @@
         "topics/ticket-summary.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "issue-griller"
       ],
@@ -1241,7 +1241,7 @@
         "topics/ticket-summary-post.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user's yes to post a drafted text on a ticket"
     },
@@ -1250,7 +1250,7 @@
         "topics/session-start.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1261,7 +1261,7 @@
         "topics/session-start-surface.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1272,18 +1272,18 @@
         "topics/seat.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
-      "trigger": "`seat` output, a role question, 'become chief of staff' or 'griller'"
+      "trigger": "`seat` output, a role question, 'become site manager' or 'griller'"
     },
     "first-turn": {
       "readings": [
         "topics/first-turn.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1294,7 +1294,7 @@
         "topics/reload.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1305,7 +1305,7 @@
         "topics/titles.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1316,7 +1316,7 @@
         "topics/planning-sync.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1346,7 +1346,7 @@
         "topics/board.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the Board, the Chantier Board, `board`, a `board` line"
     },
@@ -1355,7 +1355,7 @@
         "topics/board-restart.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`board runs another build`, a new key, a restart"
     },
@@ -1364,7 +1364,7 @@
         "topics/watcher.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `watch: not running` line, the session's first yes"
     },
@@ -1373,7 +1373,7 @@
         "topics/watcher-lines.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `watch:` start or end line"
     },
@@ -1382,7 +1382,7 @@
         "topics/watcher-events.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a watcher's notification or end, a `forge saw` line"
     },
@@ -1391,7 +1391,7 @@
         "topics/watcher-board.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `board wrote (...)` line"
     },
@@ -1400,7 +1400,7 @@
         "topics/watcher-pull.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "no watcher can wake the session, `watch --once`"
     },
@@ -1409,7 +1409,7 @@
         "topics/remote-login.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "'board on my phone', `web`, `chantier login`"
     },
@@ -1419,7 +1419,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user wants to add or register a machine on T3 Code"
     },
@@ -1429,7 +1429,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver"
       ],
       "trigger": "a Driver on another machine; a prompt that starts with a command to run"
@@ -1439,7 +1439,7 @@
         "topics/allow-rules.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a P10 warn line, the allow-rules question"
     },
@@ -1448,7 +1448,7 @@
         "topics/allow-rules-more.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a broad or stale rule, a no, a refused settings edit"
     },
@@ -1457,7 +1457,7 @@
         "topics/forge-permissions.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "P9 at a first turn or step 1 of a batch (GitHub)"
     },
@@ -1466,7 +1466,7 @@
         "topics/forge-permissions-say.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "what the first message says of the forge"
     },
@@ -1475,7 +1475,7 @@
         "topics/issues.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "issue-griller"
       ],
       "trigger": "an `issue-comment@1` line, `issues on|off`, a project's listening"
@@ -1485,7 +1485,7 @@
         "topics/config.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`chantier.yaml`, `playbook`, a role's agent or model"
     },
@@ -1494,7 +1494,7 @@
         "topics/project-rules.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a session's start, a long gate to name"
     },
@@ -1503,7 +1503,7 @@
         "topics/refusals-to-say.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user asks for what the CLI will refuse"
     },
@@ -1512,7 +1512,7 @@
         "topics/refusals-to-say-more.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a release word, a CR with no specification, rounds, an unpriced model"
     },
@@ -1521,7 +1521,7 @@
         "topics/delivery-time.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a plan, a report, a sentence that says when work will be done"
     },
@@ -1530,7 +1530,7 @@
         "topics/trials.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "step 1 of a batch, a permission trial"
     },
@@ -1539,7 +1539,7 @@
         "topics/batch-plan.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user's go to run CRs, up to `open`"
     },
@@ -1548,7 +1548,7 @@
         "topics/batch-plan-show.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the plan shown at the go, an empty batch, a waiver"
     },
@@ -1557,7 +1557,7 @@
         "topics/batch-plan-mode.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the mode question, the steering mode, a forced `foreman` or `direct`"
     },
@@ -1566,7 +1566,7 @@
         "topics/factory.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the argument `factory`, `Factory: yes` in a `brief.md`"
     },
@@ -1575,7 +1575,7 @@
         "topics/batch-plan-cut.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a time given by the user, a wait between CRs"
     },
@@ -1584,7 +1584,7 @@
         "topics/foreman-start.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`open`, the Foreman to start"
     },
@@ -1593,7 +1593,7 @@
         "topics/steering-reports.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`status`, a Progress report, a delivery slip"
     },
@@ -1602,36 +1602,36 @@
         "topics/wake-status.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a wake of yours: a watcher block, a scheduled check"
     },
-    "refused-push-chief": {
+    "refused-push-site-manager": {
       "readings": [
-        "topics/refused-push-chief.md"
+        "topics/refused-push-site-manager.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
-      "trigger": "`[foreman→chief-of-staff] push <branch> ...`, a Driver's `push` line in direct mode"
+      "trigger": "`[foreman→site-manager] push <branch> ...`, a Driver's `push` line in direct mode"
     },
-    "refused-push-chief-more": {
+    "refused-push-site-manager-more": {
       "readings": [
-        "topics/refused-push-chief-more.md"
+        "topics/refused-push-site-manager-more.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a push judged not legitimate, a host refusal of your push"
     },
-    "refused-rebase-chief": {
+    "refused-rebase-site-manager": {
       "readings": [
-        "topics/refused-rebase-chief.md"
+        "topics/refused-rebase-site-manager.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
-      "trigger": "`[foreman→chief-of-staff] rebase <branch> <base>`"
+      "trigger": "`[foreman→site-manager] rebase <branch> <base>`"
     },
     "ask-lines": {
       "readings": [
@@ -1639,7 +1639,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an ask you word yourself, `asks \"<text>\"`"
     },
@@ -1648,7 +1648,7 @@
         "topics/order-verbs.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the user's word to turn into an `order`"
     },
@@ -1657,7 +1657,7 @@
         "topics/no-pr-accept.md"
       ],
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman"
       ],
       "trigger": "a CR `findings ready`: the ask, `order accept`, its warnings, filing its findings"
@@ -1667,7 +1667,7 @@
         "topics/order-drop.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR to take out of the batch, an `order drop` destination"
     },
@@ -1676,7 +1676,7 @@
         "topics/chain-conflict.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`chain <cr> after <cr>`, `conflict <cr> with <cr>`"
     },
@@ -1685,7 +1685,7 @@
         "topics/rounds-exception.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a CR blocked `rounds:` on a red the batch caused"
     },
@@ -1694,7 +1694,7 @@
         "topics/driver-question.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`ask ... blocked <cr> question`, `fix:`, `refused <cr>`, a typed wait, `parked`"
     },
@@ -1703,7 +1703,7 @@
         "topics/merge-words.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a PR to name to the user, a `handed back:` line"
     },
@@ -1712,7 +1712,7 @@
         "topics/merge-gaps.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `ready-to-merge` ask with gaps, a local gate clause, a screenshot gap"
     },
@@ -1721,7 +1721,7 @@
         "topics/merge-recorded.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `forge saw merged` line, 'I merged #n'"
     },
@@ -1730,7 +1730,7 @@
         "topics/merge-series-stack.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a series or stack batch's merge, `order mode`, a mismatched ask"
     },
@@ -1739,16 +1739,16 @@
         "topics/merge-stack-ready.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`stack-ready-to-merge`, a refused `forge-stack rebuild`"
     },
-    "stack-changes-chief": {
+    "stack-changes-site-manager": {
       "readings": [
-        "topics/stack-changes-chief.md"
+        "topics/stack-changes-site-manager.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a drop from a stack, a hold, an insert into a stack ready to merge"
     },
@@ -1757,7 +1757,7 @@
         "topics/batch-pause.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`final <STATUS.md path>`, the last CR ended"
     },
@@ -1766,7 +1766,7 @@
         "topics/retro-route.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the retro to offer, a point's route, a list of changes of your own"
     },
@@ -1775,7 +1775,7 @@
         "topics/retro-route-chantier.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `chantier` point the user wants posted as an issue"
     },
@@ -1784,7 +1784,7 @@
         "topics/batch-close.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "'close the batch', the close offer"
     },
@@ -1793,7 +1793,7 @@
         "topics/batch-close-stopped.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`close` refused for a held agent, `--stopped`"
     },
@@ -1802,7 +1802,7 @@
         "topics/recovery.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a stale heartbeat, an app restart, a Foreman not answering"
     },
@@ -1813,7 +1813,7 @@
         "topics/direct-mode-back.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "`open --direct`, a switch to direct mode"
     },
@@ -1823,7 +1823,7 @@
         "topics/direct-mode-back.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a switch of a batch between Foreman and direct mode"
     },
@@ -1832,7 +1832,7 @@
         "topics/direct-mode-epoch.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a claim of your number as Foreman, `--epoch`"
     },
@@ -1841,43 +1841,43 @@
         "topics/direct-mode-accept.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a request while a direct batch runs, the pause in direct mode"
     },
-    "release-chief": {
+    "release-site-manager": {
       "readings": [
-        "topics/release-chief.md"
+        "topics/release-site-manager.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a release CR to file or join, `order add --release`"
     },
-    "release-chief-approve": {
+    "release-site-manager-approve": {
       "readings": [
-        "topics/release-chief-approve.md"
+        "topics/release-site-manager-approve.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `ready-to-merge` ask of a release PR, `order approve`"
     },
-    "release-chief-auto": {
+    "release-site-manager-auto": {
       "readings": [
-        "topics/release-chief-auto.md"
+        "topics/release-site-manager-auto.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "'auto' during a release, `order grant`"
     },
-    "release-chief-after": {
+    "release-site-manager-after": {
       "readings": [
-        "topics/release-chief-after.md"
+        "topics/release-site-manager-after.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a refused publication, a refused main-checkout step, `release published`"
     },
@@ -1886,16 +1886,16 @@
         "topics/seat-handover.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
-      "trigger": "'hand the batch to another session', `your turn, you are the Chief of Staff`"
+      "trigger": "'hand the batch to another session', `your turn, you are the Site Manager`"
     },
     "demo": {
       "readings": [
         "topics/demo.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a `stack-ready-to-merge` with nothing to come but releases, the end of the CRs of a batch, 'demo'"
     },
@@ -1908,7 +1908,7 @@
         }
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a broad rule, a moved path"
     },
@@ -1921,7 +1921,7 @@
         }
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the host refused your edit of the settings, or the file is not JSON"
     },
@@ -1934,7 +1934,7 @@
         }
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the command lines to give for the allow rules"
     },
@@ -1948,7 +1948,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a command the host refuses whatever the rules"
     },
@@ -1962,7 +1962,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -1977,7 +1977,7 @@
         }
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a session to start, a session's class"
     },
@@ -1990,7 +1990,7 @@
         }
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a session to start from Remote Control"
     },
@@ -2004,7 +2004,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -2022,7 +2022,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "an Auto-fix event"
     },
@@ -2036,7 +2036,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the host's notice of a turn's end"
     },
@@ -2050,7 +2050,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a silent Driver"
     },
@@ -2064,7 +2064,7 @@
       ],
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the heartbeat to arm"
     },
@@ -2073,7 +2073,7 @@
         "topics/init-checks.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the tour's checks of the gates"
     },
@@ -2082,7 +2082,7 @@
         "topics/init-tools.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "the tour's checks of the allow rules and the forge's tools"
     },
@@ -2101,7 +2101,7 @@
         "topics/status-notes-more.md"
       ],
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "trigger": "a report's conditional Notes lines"
     }

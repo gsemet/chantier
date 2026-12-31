@@ -14,16 +14,16 @@ from chantier.core.repo import Repo
 from chantier.forge import autostart, issue_claims, issues_file
 
 WARN_AT = 0.8
-TO_CHIEF = "send the Chief of Staff [issue-griller→chief-of-staff] #{n}"
+TO_CHIEF = "send the Site Manager [issue-griller→site-manager] #{n}"
 STOP = (
     "next: post the blocked comment once (help issues), ask the user in this thread, "
     + TO_CHIEF
-    + " {word}, and answer nothing until the user's yes, here or in the Chief of Staff's chat"
+    + " {word}, and answer nothing until the user's yes, here or in the Site Manager's chat"
 )
 WARN = "next: " + TO_CHIEF + " budget-80 (help issues); say nothing of it on the issue"
 RAISED = "next: " + TO_CHIEF + " raised, then answer the comments waiting"
 GO_ON = (
-    "next: send the issue Griller [chief-of-staff→issue-griller] #{n} go on (host message-session)"
+    "next: send the issue Griller [site-manager→issue-griller] #{n} go on (host message-session)"
 )
 NOT_BLOCKED = (
     "issues budget --raise: #{n} is not blocked (a yes is already recorded, or the spend is under "

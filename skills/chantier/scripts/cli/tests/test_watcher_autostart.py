@@ -29,7 +29,7 @@ from chantier.plugin_files import cli_command
 
 ME, OTHER = "s-me", "s-other"
 VAR = "CLAUDE_CODE_SESSION_ID"
-CHIEF = "watch: not running: for the Chief of Staff, "
+CHIEF = "watch: not running: for the Site Manager, "
 LINE = CHIEF + "start in the background: "
 
 

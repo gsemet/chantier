@@ -1,6 +1,6 @@
 # Asking the user: a series
 
-For every grill or specification question, the Chief of Staff's and the Griller's, the closing "grilled enough?" included. Not a release approval, a force-push question or "looks stopped": those keep their shapes.
+For every grill or specification question, the Site Manager's and the Griller's, the closing "grilled enough?" included. Not a release approval, a force-push question or "looks stopped": those keep their shapes.
 - Grill at any stage, once for all a batch's CRs, item by item; skip a question whose answer would not change the specification. Only the user sets priorities and picks what runs.
 - One session grills an item at a time; the others take another item (agreed through the user, never locked).
 - One call, one item: never two CRs in the same call. A series is independent questions only, at most 5 or the host's figure (`$CHANTIER host ask-questions`).

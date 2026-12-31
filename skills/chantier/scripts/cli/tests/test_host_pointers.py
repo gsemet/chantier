@@ -29,7 +29,7 @@ BARE = re.compile(r"host rows?\b|host's (?:means|row|stop|reference)", re.I)
 # The Known gaps (CR-520's spec, 4c): a pointer with no row on any host; each must still match a
 # line, so the list shrinks once a gap is fixed.
 NO_ROW = (
-    ("chief-of-staff.md", "host row `ending`"),
+    ("site-manager.md", "host row `ending`"),
     ("topics/trials.md", 'host row "Trial before the go"'),
     ("topics/ticket-summary.md", "host's means to send one"),
 )

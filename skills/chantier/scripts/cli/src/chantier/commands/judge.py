@@ -174,7 +174,7 @@ def _record(repo: Repo, batch: str, args: argparse.Namespace) -> list[str]:
         note = " ".join(args.record.split())
         aid, old = record_ask(b, text + (f" | note: {args.record}" if note else ""))
         return [
-            f"[foreman→chief-of-staff] ask {aid}: {b.record.asks[-1].text}",
+            f"[foreman→site-manager] ask {aid}: {b.record.asks[-1].text}",
             *[f"{o} superseded by {aid} (marked read)" for o in old],
             *not_due_line(b, aid),
         ]

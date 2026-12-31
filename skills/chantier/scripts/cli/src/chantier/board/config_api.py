@@ -3,7 +3,7 @@
 surface's project file. The reading, the checks and the writing are the CLI's (`playbook/edit.py`);
 this module only routes to them and adds the journals' lines: the board's own, and, for each key
 whose effective value changed, one `config@1` line in the forge journal (a signal the watcher and
-`status` carry to the Chief of Staff). A `config@1` event its model refuses is set aside: the save
+`status` carry to the Site Manager). A `config@1` event its model refuses is set aside: the save
 stays written and the reply's `error` says `skipped: <message>`. A save's reply carries the context
 limits' warnings (`context_warnings`, never a refusal) in its `lines`."""
 

@@ -258,7 +258,7 @@ def test_record_records_the_printed_ask_with_the_sentence_and_clears_the_due_ite
     printed = bare(chantier, "judge", "CR-1", "--epoch", 1)[1][0].removeprefix("ask: ")
     code, out, err = bare(chantier, "judge", "CR-1", "--record", "one sentence", "--epoch", 1)
     assert code == 0, err
-    assert out[0] == f"[foreman→chief-of-staff] ask A-2: {printed} | note: one sentence"
+    assert out[0] == f"[foreman→site-manager] ask A-2: {printed} | note: one sentence"
     assert out[1] == "A-1 superseded by A-2 (marked read)"
     data = json.loads((changes(repo) / "4-batch" / "batch.json").read_text("utf-8"))
     assert data["asks"][-1]["text"] == f"{printed} | note: one sentence"
@@ -267,7 +267,7 @@ def test_record_records_the_printed_ask_with_the_sentence_and_clears_the_due_ite
     assert not any("CR-1 handed back" in x for x in bare(chantier, "next", "--epoch", 1)[1])
     code, out, _ = bare(chantier, "judge", "CR-1", "--record", "--epoch", 1)
     assert out == [
-        f"[foreman→chief-of-staff] ask A-3: {printed}",
+        f"[foreman→site-manager] ask A-3: {printed}",
         "A-2 superseded by A-3 (marked read)",
     ]
 

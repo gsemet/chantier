@@ -19,7 +19,7 @@ REFS = "skills/chantier/references"
             )
             for name in (
                 "chantier",
-                "chief-of-staff",
+                "site-manager",
                 "configure",
                 "griller",
                 "researcher",

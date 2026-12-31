@@ -145,7 +145,7 @@ Card row: Message a paused Driver from the user's session.
 No trial: only the session that started a Driver is known to message it, so the row says to read
 `handoff` and `log` and to record the handover as unreachable.
 
-## message-chief
+## message-site-manager
 
 Mark: proved (card: proved, same)
 

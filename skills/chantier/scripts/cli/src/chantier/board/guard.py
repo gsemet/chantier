@@ -10,7 +10,7 @@ from chantier.board import key_page
 from chantier.board.context import Request
 from chantier.board.reply import Reply, text
 
-NEEDS_KEY = "this board needs the link with its key: ask the Chief of Staff for it"
+NEEDS_KEY = "this board needs the link with its key: ask the Site Manager for it"
 READ = ("GET", "HEAD")
 WRITE = ("POST", "PUT")
 ALLOWED = (*READ, *WRITE)

@@ -219,8 +219,8 @@ export function counts(batch) {
 // take, so it waits for nobody else.
 const givenBack = (c) => Boolean(c.blocked?.startsWith('returned:')) && !c.open_waits?.length;
 
-// "Waiting for you": the blocked CRs, but one given back. The Foreman's unread asks to the Chief of
-// Staff are not the user's to answer: they stay in the Batch view.
+// "Waiting for you": the blocked CRs, but one given back. The Foreman's unread asks to the Site
+// Manager are not the user's to answer: they stay in the Batch view.
 export const waitingForYou = (batch) =>
   byState(batch, 'blocked').filter((c) => !givenBack(c)).length;
 
@@ -268,7 +268,7 @@ export function heartbeat(batch, nowIso) {
   return { stopped: false, minutes, late: wake != null && minutes > wake + HEARTBEAT_MARGIN_MIN };
 }
 
-// Who steers: the Foreman, or the Chief of Staff when the batch is direct.
+// Who steers: the Foreman, or the Site Manager when the batch is direct.
 export const steeringWord = (batch) =>
   batch.steering === 'direct' ? t('steering.direct') : t('steering.foreman');
 

@@ -15,7 +15,7 @@ from chantier.forge import autostart, issue_claims, issues_file
 from chantier.forge.watch_lines import Ended
 
 NO_SERVER = (
-    "watch: issue #{number}: no board running; the Chief of Staff's watcher starts it: run this "
+    "watch: issue #{number}: no board running; the Site Manager's watcher starts it: run this "
     "watcher again in 5 minutes"
 )
 NOT_YOURS = "watch: issue #{number}: not your claim any more: end"

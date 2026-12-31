@@ -306,7 +306,7 @@ def test_a_config_line_says_when_a_roles_key_applies(key: str, end: str) -> None
     told = config_text({"type": "config@1", "key": key, "old": None, "new": "a, b"})
     assert told == (
         f"config changed on the board: {key} inherited -> a, b; applies {end}; "
-        "for the Chief of Staff: tell the user, act on nothing"
+        "for the Site Manager: tell the user, act on nothing"
     )
 
 

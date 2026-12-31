@@ -81,7 +81,7 @@ def test_two_foreman_threads_on_one_claude_session_price_it_once(world: T3World)
 
 
 def test_two_chief_threads_on_one_claude_session_count_both_windows_once(world: T3World) -> None:
-    """A direct batch whose Chief of Staff claimed twice, from two threads on one Claude session,
+    """A direct batch whose Site Manager claimed twice, from two threads on one Claude session,
     with another session's claim between: the calls of both windows count, once each; the gap's
     and the earlier calls do not; the whole session is priced once."""
     t = [f"2998-0{m}-01T00:00:00Z" for m in range(1, 8)]
@@ -94,7 +94,7 @@ def test_two_chief_threads_on_one_claude_session_count_both_windows_once(world: 
     calls = 3 + 4 + 1 + TIED_CALLS  # both windows, the other claim's session, the tied Driver
     assert out[0].startswith(f"batch-01: ${calls * PRICED:.3f} over {calls} model calls"), out
     code, out, err = world.run("cost", "--explain")
-    whole = next(x for x in out if x.startswith("Chief of Staff, whole session: "))
+    whole = next(x for x in out if x.startswith("Site Manager, whole session: "))
     assert money(whole) == pytest.approx((10 + 1) * PRICED, abs=0.006), whole
 
 
@@ -343,7 +343,7 @@ def test_close_refuses_an_unread_t3_steering_thread_and_unpriced_closes_it_unkno
     assert isinstance(unpriced, dict) and unpriced["cause"] == cause and unpriced["declared"]
     receipt = data["cost_receipt"]
     assert isinstance(receipt, dict) and receipt["unknown"] == [cause]
-    assert f"- {line}" in text and "$0.00" not in text.split("Chief of Staff")[0]
+    assert f"- {line}" in text and "$0.00" not in text.split("Site Manager")[0]
 
 
 def _stack_agent(w: T3World) -> None:

@@ -63,7 +63,7 @@ def _check_host(r: _Report, host: str | None, direct: bool) -> None:
             "host is a Copilot agent session",
             "host is Copilot but COPILOT_AGENT_SESSION_ID is empty: not a Copilot agent session",
         )
-    elif direct:  # the Chief of Staff steers: no session to start
+    elif direct:  # the Site Manager steers: no session to start
         r.check(
             "P1",
             bool(entry),
@@ -321,6 +321,6 @@ def preflight(args: argparse.Namespace) -> tuple[list[str], int]:
     if host == "claude":
         _check_allow(r, repo, _wanted(args))
     own = "P3, P9" if direct else "P2, P3, P9"
-    r.lines.append(f"{own} and 'not unattended' are the Chief of Staff's own checks")
+    r.lines.append(f"{own} and 'not unattended' are the Site Manager's own checks")
     r.lines.append("preflight passed" if r.ok else "preflight FAILED: start nothing")
     return r.lines, 0 if r.ok else EXIT_PRECONDITION

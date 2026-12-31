@@ -68,7 +68,7 @@ def test_each_form_leaves_the_list_and_the_order_it_should(
     assert after_of(repo, target_id) == [ids[i] for i in kept], target
     note = ", ".join(ids[i] for i in kept) or "-"
     assert last_note(repo) == note
-    assert out[0].startswith(f"[chief-of-staff→foreman] order O-2: after {target_id} {note}")
+    assert out[0].startswith(f"[site-manager→foreman] order O-2: after {target_id} {note}")
     assert line.format(*ids) in "\n".join(out)
 
 

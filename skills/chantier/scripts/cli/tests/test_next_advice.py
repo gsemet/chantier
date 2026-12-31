@@ -288,7 +288,7 @@ STEPS: list[Any] = [
         {"gates": ()},
         [ROUND, VERIFIED],
         f'{STOP}`handback CR-1 ready {PR} --no-gate "<the project\'s rule>" --lease 2`, then send '
-        "its line to the Chief of Staff",
+        "its line to the Site Manager",
     ),
 ]
 
@@ -299,7 +299,7 @@ STEPS: list[Any] = [
 def test_driver_step_names_the_first_step_not_done(
     cr: dict[str, Any], facts: dict[str, Any], events: list[EventRecord], want: str
 ) -> None:
-    steering = "direct" if "Chief of Staff" in want else "foreman"
+    steering = "direct" if "Site Manager" in want else "foreman"
     d = batch([{**BASE, **cr}], steering=steering)
     assert driver_step(d, d.crs[0], events, FACTS._replace(**facts)).startswith(want)
 
@@ -381,7 +381,7 @@ def test_order_done_ends_with_the_first_due_item(leased: Led) -> None:  # noqa: 
 @pytest.mark.parametrize(
     ("epoch", "out", "added"),
     [
-        (None, ["order O-1 merged CR-1"], False),  # a Chief of Staff's, in a Foreman's batch
+        (None, ["order O-1 merged CR-1"], False),  # a Site Manager's, in a Foreman's batch
         (1, ["paused", "next: the retro"], False),  # the batch's end: endpause's line alone
         (1, ["order O-1 merged CR-1"], True),
     ],

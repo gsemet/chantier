@@ -24,7 +24,7 @@ from chantier.forge.schemas_msg import msg_text
 from chantier.forge.watch import EVENTS, Watch
 from chantier.forge.watch_reads import Rules
 
-FM, COS, BATCH = "fm-1", "cos-1", "batch-01"
+FM, SM, BATCH = "fm-1", "sm-1", "batch-01"
 FUTURE = "2999-01-01T00:00:00Z"
 NOT_DELIVERED = "not delivered: no watcher subscribed"
 
@@ -80,9 +80,9 @@ def test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other(
 ) -> None:
     write_batch(repo)
     fm = watcher(repo, monkeypatch)
-    monkeypatch.setattr(autostart, "session_key", lambda: COS)
+    monkeypatch.setattr(autostart, "session_key", lambda: SM)
     found = Repo.find()
-    cos = Watch(found, 0, "x", Rules(stream=True), served(found))
+    sm = Watch(found, 0, "x", Rules(stream=True), served(found))
     name_server(found.git_dir)
     fm.poll(0.0)  # the Foreman's watcher holds its lock
     other = {"type": "msg@1", "audience": [f"session:{FM}"], **messages_payload(), "batch": "b-2"}
@@ -109,9 +109,9 @@ def test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other(
         assert first_t > quiet + 2 and first[1] == merged_text(MERGED)
     else:
         assert first_t < quiet
-    assert not any("message from" in x for _, b in blocks(cos, quiet + 30, {}) for x in b)
+    assert not any("message from" in x for _, b in blocks(sm, quiet + 30, {}) for x in b)
     fm.close()
-    cos.close()
+    sm.close()
 
 
 def messages_payload() -> dict[str, Any]:
@@ -125,19 +125,19 @@ def messages_payload() -> dict[str, Any]:
     }
 
 
-def test_in_direct_mode_the_chief_of_staffs_plain_watcher_tells_the_message(
+def test_in_direct_mode_the_site_managers_plain_watcher_tells_the_message(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_batch(repo, foreman=COS, steering="direct")
-    monkeypatch.setattr(autostart, "session_key", lambda: COS)
+    write_batch(repo, foreman=SM, steering="direct")
+    monkeypatch.setattr(autostart, "session_key", lambda: SM)
     found = Repo.find()
     w = Watch(found, 0, "x", Rules(), served(found))
     name_server(found.git_dir)
     w.poll(0.0)
     code, out, _ = send(chantier, "blocked")
-    assert code == 0 and "to the Chief of Staff (direct): delivered" in out[0]
+    assert code == 0 and "to the Site Manager (direct): delivered" in out[0]
     line = messages()[0]
-    assert line["audience"] == [f"session:{COS}"] and line["steering"] == "direct"
+    assert line["audience"] == [f"session:{SM}"] and line["steering"] == "direct"
     reason = next(r for t in range(1, 60) if (r := w.poll(float(t))))
     assert reason == EVENTS and w.lines(reason)[0] == msg_text(line)
     w.close()

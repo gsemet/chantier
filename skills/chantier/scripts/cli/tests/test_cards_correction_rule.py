@@ -9,7 +9,7 @@ from chantier.commands.help import section
 
 REFS = SKILL / "references"
 # The two cards that ask share the rule's words; only a chantier correction's route differs.
-ASKING = ("chief-of-staff.md", "griller-skill.md")
+ASKING = ("site-manager.md", "griller-skill.md")
 RULE = (
     "A correction by the user that would hold next time (never a typo, a wrong name or a single "
     "value)",
@@ -23,15 +23,18 @@ RULE = (
 PHRASES = [
     *((card, phrase) for card in ASKING for phrase in RULE),
     (
-        "chief-of-staff.md",
+        "site-manager.md",
         'goes to the retro instead (`$CHANTIER note <cr> "correction: <their words>"`)',
     ),
     (
         "griller-skill.md",
-        "in a worktree, send the line to the Chief of Staff instead, as your other files: "
+        "in a worktree, send the line to the Site Manager instead, as your other files: "
         "`help griller-worktree`",
     ),
-    ("griller-skill.md", "goes to the Chief of Staff in one line (`$CHANTIER host message-chief`)"),
+    (
+        "griller-skill.md",
+        "goes to the Site Manager in one line (`$CHANTIER host message-site-manager`)",
+    ),
     ("topics/retro.md", "a correction by the user (except one they declined to keep)"),
 ]
 

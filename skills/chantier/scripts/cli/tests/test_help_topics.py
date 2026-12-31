@@ -40,7 +40,7 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-666 raised `REFERENCES_TOTAL` by the two cards' rule on a user's correction.
 # CR-664 raised both by the retro offer at the pause: how the kept points are presented and picked,
 # and the Retro layout.
-# CR-665 raised both by the lines on the session title: the Chief of Staff's start step and the
+# CR-665 raised both by the lines on the session title: the Site Manager's start step and the
 # `first-turn`, `foreman-start` and `titles` topics.
 # CR-667 raised `REFERENCES_TOTAL` by the Inspector card's rule to try to refute the change.
 # CR-668 raised REFERENCES_TOTAL by the sentences on the ids of the points to prove in
@@ -98,7 +98,7 @@ def test_every_topic_resolves_on_every_host(host: str) -> None:
             assert body.strip(), (t.name, form)
 
 
-@pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "chief-of-staff"])
+@pytest.mark.parametrize("role", ["cr-driver", "stack-driver", "foreman", "site-manager"])
 def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], role: str) -> None:
     code, out, _ = _run(capsys, "help", "--for", role)
     assert code == 0
@@ -108,8 +108,8 @@ def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], ro
         n for n, t in load_topics().items() if role in t.roles
     }
     assert ("wake-status" in {ln.partition(":")[0] for ln in out[1:]}) == (
-        role == "chief-of-staff"
-    )  # the Chief of Staff's wakes only
+        role == "site-manager"
+    )  # the Site Manager's wakes only
 
 
 def test_for_a_role_with_no_topic_and_for_an_unknown_role(
@@ -149,9 +149,9 @@ def test_help_prints_the_topic_whole_with_no_project(
     assert page.rstrip("\n") in "\n".join(out)
 
 
-def test_factory_is_the_chief_of_staffs_topic_only() -> None:
+def test_factory_is_the_site_managers_topic_only() -> None:
     topics = load_topics()
-    assert topics["factory"].roles == ["chief-of-staff"]
+    assert topics["factory"].roles == ["site-manager"]
     assert (REFERENCES / "topics" / "factory.md").is_file()
 
 
@@ -372,7 +372,7 @@ def test_an_isolated_griller_grills_and_only_a_live_seat_stops_it() -> None:
     card = (REFERENCES / "griller-skill.md").read_text(encoding="utf-8")
     topic = (REFERENCES / "topics" / "griller-offline.md").read_text(encoding="utf-8")
     (waits,) = [ln for ln in card.splitlines() if "record nothing" in ln]
-    assert "if the seat names a live session" in waits and "wait for that Chief of Staff" in waits
+    assert "if the seat names a live session" in waits and "wait for that Site Manager" in waits
     assert "ask the user once" in waits
     assert "`--unpublished`" in card and "`help griller-offline`" in card
     for text in (card, topic):  # `sync now` is only ever denied

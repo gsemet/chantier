@@ -59,7 +59,7 @@ def record(repo: Repo, kind: str, items: list[str], words: str) -> dict[str, Any
 
 
 def rescan(repo: Repo) -> dict[str, Any]:
-    """The user told the Chief of Staff to read again: the count starts over."""
+    """The user told the Site Manager to read again: the count starts over."""
     entry = {"t": clock.now(), "kind": "rescan"}
     _append(repo, entry)
     return entry

@@ -13,44 +13,44 @@ FAILED = 1
 SEAT_LINE = "watch: the seat of {project} is another session's now; ended"
 NO_KEY = (
     "watch: this run has no session key (the host gave no session id), so it cannot hold the "
-    "seat of {project}; no board started; ended (`help watcher`): for the Chief of Staff, "
+    "seat of {project}; no board started; ended (`help watcher`): for the Site Manager, "
     "start the watcher from the session's own background command, or the board by hand "
     "({cli} board --seat <session id> --forge-always)"
 )
 NO_SEAT = (
-    "watch: no seat for {project}, so no board started; ended (`help watcher`): for the Chief "
-    "of Staff, take the seat ({cli} seat take <session id>), then start again: {watch}"
+    "watch: no seat for {project}, so no board started; ended (`help watcher`): for the Site "
+    "Manager, take the seat ({cli} seat take <session id>), then start again: {watch}"
 )
 NO_TRANSCRIPT = (
     "watch: the seat of {project} records no session transcript, so it cannot be told this "
-    "session's; no board started; ended (`help watcher`): for the Chief of Staff, take the "
+    "session's; no board started; ended (`help watcher`): for the Site Manager, take the "
     "seat again from this session ({cli} seat take <session id>), then start again: {watch}"
 )
 UNREADABLE_SEAT = (
     "watch: the seat of {project} cannot be read ({error}), so no board started; ended "
-    "(`help watcher`): for the Chief of Staff, take the seat again ({cli} seat take <session id>), "
+    "(`help watcher`): for the Site Manager, take the seat again ({cli} seat take <session id>), "
     "then start again: {watch}"
 )
 NOT_STARTED = (
-    "watch: the board did not start within 20 s (`help board`): for the Chief of Staff, start "
+    "watch: the board did not start within 20 s (`help board`): for the Site Manager, start "
     "it with {cli} board --seat {session} and read its error"
 )
 STRAY = (
     "watch: the link reached the Board of PID {stray}, but board.json records PID {pid} (the "
     "one that holds the forge reader) and this watcher is not subscribed to it; ended: for the "
-    "Chief of Staff, stop the stray Board ({stop}), then start again: {watch}"
+    "Site Manager, stop the stray Board ({stop}), then start again: {watch}"
 )
 BAD_KEY = (
-    "watch: the board at {where} refused the key of board.json (`help board`): for the Chief "
-    "of Staff, restart it: stop it ({stop}), then start again: {watch}"
+    "watch: the board at {where} refused the key of board.json (`help board`): for the Site "
+    "Manager, restart it: stop it ({stop}), then start again: {watch}"
 )
 REFUSED = (
-    "watch: the board at {where} refused this watcher: {sentence} (`help board`): for the Chief "
-    "of Staff, restart it to run this version: stop it ({stop}), then start again: {watch}"
+    "watch: the board at {where} refused this watcher: {sentence} (`help board`): for the Site "
+    "Manager, restart it to run this version: stop it ({stop}), then start again: {watch}"
 )
 NOT_SERVED = (
     "watch: the board at {where} does not serve the events of {project} ({error}) "
-    "(`help board`): for the Chief of Staff, restart it: stop it ({stop}), then start again: "
+    "(`help board`): for the Site Manager, restart it: stop it ({stop}), then start again: "
     "{watch}"
 )
 NO_BOARD = (
@@ -59,12 +59,11 @@ NO_BOARD = (
 )
 OTHER_VERSION = "; board is chantier {version}: restart it to run this version"
 EVENTS_END = (
-    "watch: {name} still running: for the Chief of Staff, start again in the background now: "
-    "{watch}"
+    "watch: {name} still running: for the Site Manager, start again in the background now: {watch}"
 )
 IDLE_END = (
     "watch: no event for {name} in 2 h; ended, so a session that has ended leaves no board "
-    "running (`help watcher`): for the Chief of Staff, start again in the background now: {watch}"
+    "running (`help watcher`): for the Site Manager, start again in the background now: {watch}"
 )
 # the ends of a watcher on a Board it cannot use (`watch.py`, `watch_confirm.py`)
 LINK_ENDS = {
@@ -85,12 +84,12 @@ STREAM_TOLD = (
     "{watch})"
 )
 
-# the Chief of Staff's watcher (`watch_stack.py`): a stack due 30 minutes with no `take stack`
-STACK_OVERDUE = "watch: {words}; for the Chief of Staff: {tail}"
+# the Site Manager's watcher (`watch_stack.py`): a stack due 30 minutes with no `take stack`
+STACK_OVERDUE = "watch: {words}; for the Site Manager: {tail}"
 OVERDUE_FOREMAN = "tell the Foreman that a `take stack` is due; ask the owner nothing"
 OVERDUE_DIRECT = "take it yourself (`take stack --epoch <n>`); ask the owner nothing"
 # a slot free for 20 minutes with a CR takeable (`stack_upkeep.idle`), any batch mode
-SLOT_IDLE = "watch: {words}; for the Chief of Staff: {tail}"
+SLOT_IDLE = "watch: {words}; for the Site Manager: {tail}"
 IDLE_FOREMAN = (
     "tell the Foreman to take them now (`next --epoch`), or to record the dependency first "
     "(`order after`; `order hold` only on the user's word); ask the owner nothing"
@@ -100,7 +99,7 @@ IDLE_DIRECT = "take it yourself (`take <cr> --epoch <n>`); ask the owner nothing
 
 FOREMAN_NO_SERVER = (
     "watch: no Chantier Board runs for {project}, and the Foreman's watcher starts none; ended: "
-    "until the Chief of Staff's watcher or the board starts one, the timer is the Foreman's wake"
+    "until the Site Manager's watcher or the board starts one, the timer is the Foreman's wake"
 )
 FOREMAN_OTHER = (
     "watch: {batch} no longer records this session as its Foreman (another Foreman, or direct "
@@ -122,12 +121,12 @@ SEATLESS_NO_KEY = (
 )
 SEATLESS_NOT_STARTED = (
     "watch: the Chantier Board did not start within 20 s (`help griller-offline`): for an "
-    "isolated Griller, go on locally; a Chief of Staff starts the board"
+    "isolated Griller, go on locally; a Site Manager starts the board"
 )
 # its ends on a Board it cannot use: an isolated Griller stops and restarts no Board
 _SEATLESS_END = (
     "; ended (`help griller-offline`): for an isolated Griller, grill on with no watcher (`seat` "
-    "says whether a planning sync publishes what you record); the Board is a Chief of Staff's "
+    "says whether a planning sync publishes what you record); the Board is a Site Manager's "
     "or the "
     "user's to restart"
 )
@@ -145,7 +144,7 @@ SEATLESS_LINK_ENDS = {
     "silent": "watch: the board at {where} holds this surface and does not answer" + _SEATLESS_END,
 }
 SEATLESS_TOOK_OVER = (
-    "watch: a Chief of Staff's session took over the Chantier Board of {project} (PID {pid}); "
+    "watch: a Site Manager's session took over the Chantier Board of {project} (PID {pid}); "
     "still watching"
 )
 SEATLESS_STREAM_TOLD = (

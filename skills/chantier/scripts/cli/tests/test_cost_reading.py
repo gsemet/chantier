@@ -46,8 +46,8 @@ def mystery(mid: str, model: str) -> str:
 
 MYSTERY = mystery("mys-1", "mystery-model")  # 3000 tokens at $1 a million: $0.003
 FLOOR = 0.003
-CHIEF_STEERING = "Chief of Staff, steering the batch (outside the budget): "
-CHIEF_GRILL = "Chief of Staff, grill and specifications with the user (outside the budget): "
+CHIEF_STEERING = "Site Manager, steering the batch (outside the budget): "
+CHIEF_GRILL = "Site Manager, grill and specifications with the user (outside the budget): "
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def world(
     return build(repo, chantier, monkeypatch, tmp_path)
 
 
-def check_the_levels_and_the_chief_of_staff_apart(world: CostWorld) -> None:
+def check_the_levels_and_the_site_manager_apart(world: CostWorld) -> None:
     out = world.cost("--by", "cr")
     assert out[:2] == [
         f"batch-01: ${TOTAL_USD:.3f} over {TOTAL_CALLS} model calls",
@@ -72,7 +72,7 @@ def check_the_levels_and_the_chief_of_staff_apart(world: CostWorld) -> None:
         "$0.00 since the batch opened (0 calls, 0 spec-writers, 0 spec critics)"
     )
     assert out[-1].startswith(
-        "Chief of Staff, whole session: $9.02, context 22,010 tokens; not counted"
+        "Site Manager, whole session: $9.02, context 22,010 tokens; not counted"
     )
     assert json.loads(world.state.read_text())["chief_transcript"] == "uuid-chief"
 
@@ -106,7 +106,7 @@ def check_status_shares_summary_and_pages(world: CostWorld) -> None:
     assert not any(
         "%" in ln
         for ln in out
-        if ln.startswith("Chief of Staff") and "(outside the budget):" not in ln
+        if ln.startswith("Site Manager") and "(outside the budget):" not in ln
     )
     out = world.cost("--summary")
     assert out[0] == "Total: $1.00 of a $50 budget"
@@ -245,8 +245,8 @@ def check_the_chief_lines_add_up(world: CostWorld) -> None:
     )
     out = world.cost()
     steer = next(ln for ln in out if ln.startswith(CHIEF_STEERING))
-    grill = next(ln for ln in out if ln.startswith("Chief of Staff, grill and"))
-    whole = next(ln for ln in out if ln.startswith("Chief of Staff, whole session"))
+    grill = next(ln for ln in out if ln.startswith("Site Manager, grill and"))
+    whole = next(ln for ln in out if ln.startswith("Site Manager, whole session"))
     a, b, total = money(steer), money(grill), money(whole)
     assert "(1 calls)" in steer and "(3 calls, 0 spec-writers, 0 spec critics)" in grill
     assert abs(a + b - total) <= 0.02 and abs(a * 3 - b) <= 0.02 and a > 0  # noqa: PLR2004
@@ -257,7 +257,7 @@ def check_the_chief_lines_add_up(world: CostWorld) -> None:
 def check_the_specification_agents_sit_on_the_grill_line(
     world: CostWorld, out: list[str], b: float
 ) -> None:
-    own = world.chief.with_suffix("") / "subagents"  # the Chief of Staff's own agents
+    own = world.chief.with_suffix("") / "subagents"  # the Site Manager's own agents
     own.mkdir(parents=True)
     for name, kind in (("spec", "spec-writer"), ("critic", "spec-critic")):
         file = own / f"agent-{name}.jsonl"
@@ -266,7 +266,7 @@ def check_the_specification_agents_sit_on_the_grill_line(
         file.with_suffix("").with_suffix(".meta.json").write_text(json.dumps({"agentType": kind}))
     both = world.cost()
     assert both[0] == out[0] and not any("spec-" in ln for ln in both if "grill" not in ln)
-    grill_now = next(ln for ln in both if ln.startswith("Chief of Staff, grill and"))
+    grill_now = next(ln for ln in both if ln.startswith("Site Manager, grill and"))
     assert "(7 calls, 1 spec-writers, 1 spec critics)" in grill_now
     assert money(grill_now) > b
 
@@ -324,7 +324,7 @@ def check_no_price_is_a_floor_until_chantier_yaml_prices_it(
 
 
 def test_the_levels_the_pages_the_pause_and_a_relay(world: CostWorld) -> None:
-    check_the_levels_and_the_chief_of_staff_apart(world)
+    check_the_levels_and_the_site_manager_apart(world)
     check_status_shares_summary_and_pages(world)
     check_a_call_after_the_pause_and_a_relay(world)
 

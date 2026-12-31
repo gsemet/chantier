@@ -71,7 +71,7 @@ In a unit, a scripted Foreman reads the batch's state and does what its card lea
 slots, asks, merges what the user allowed, cleans up, pauses); scripted Drivers create their
 worktree, commit, rebase, push and open their PRs against the fake forge, and use the CLI for
 its record (`round`, `gate`, `ship`, `handback`), passing `--lease <n>`, the number `take` printed
-(the World keeps it); the Chief of Staff steers with `chantier
+(the World keeps it); the Site Manager steers with `chantier
 order`. The scripted agents prove the frame, not the judgement: the checks are on what the CLI
 refuses, records and reports. What the CLI only refuses on a prepared state is checked by pytest
 in `skills/chantier/scripts/cli/tests/` (in-process, parametrized, in `just test`), not here.
@@ -337,9 +337,9 @@ does a unit that is not in `UNITS` and a test that does not exist.
   which stays paused until the first `take` (with no seat recorded, its output ends with the
   `watch: not running` line that says to take the seat first, not indented, after the Driver's
   start lines), then paused again, and `close` (priced with one
-  `Chief of Staff, steering the batch` row that keeps a turn which only names or reads a
+  `Site Manager, steering the batch` row that keeps a turn which only names or reads a
   specification, a grill and specifications line and a whole-session line that holds the
-  steering window and names it, `close` not blocked by the Chief of Staff's own transcript but by a Driver
+  steering window and names it, `close` not blocked by the Site Manager's own transcript but by a Driver
   that writes), then a Foreman claiming a later epoch from another transcript: the steering
   switches and the old epoch is refused; the spec-writer and spec-critic transcripts on the grill
   line in pytest (unit: direct) (test:
@@ -354,7 +354,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   --ready` of a third CR leaving it in `3-ready`, and `order factory on` refused (unit: direct)
   (test: test_running_batch.py::test_any_other_destination_clears_the_mark);
 - the seat: `seat take` refused to a second session, taken over only with `--over` naming the
-  holder, the batch keeping both Chief of Staff transcripts, the new session claiming the epoch
+  holder, the batch keeping both Site Manager transcripts, the new session claiming the epoch
   with the steering still direct, `seat leave` (unit: direct) (test:
   test_cli_runs.py::test_the_seat_is_one_file_held_until_taken_over_on_purpose);
 - a CR that ends with no PR (CR-590): four CRs handed back `ready --no-pr`, each warning refusing
@@ -394,8 +394,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   pytest) (unit: gates)
   (test: test_gate_queue_order.py::test_the_queue_runs_the_next_merge_then_the_moved_then_arrival)
   (test: test_gate_carry.py::test_a_git_older_than_2_39_refuses_the_carry_and_says_so);
-- Claude cost by CR (one line in the main batch; the levels, the pages, the shares, the Chief of
-  Staff's lines, an unpriced model and the audit in pytest); Copilot cost breakdown (`Agent
+- Claude cost by CR (one line in the main batch; the levels, the pages, the shares, the Site
+  Manager's lines, an unpriced model and the audit in pytest); Copilot cost breakdown (`Agent
   <type>` lines) and by CR, estimated calls, updates and failures (unit: parallel) (test:
   test_cost_reading.py::test_the_levels_the_pages_the_pause_and_a_relay) (test:
   test_cost_copilot.py::test_copilot_cost_lists_the_foreman_then_each_agent_type_and_attributes_by_cr)
@@ -418,7 +418,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
 - the surface's planning sync: a real `board --seat` on a surface with a bare origin prints its `planning sync:` line;
   a `file` then `triage` reach the origin within the shortened bound (`CHANTIER_WRITER_TEST_TIMES`);
   `seat` prints `planning sync: synced`; a commit pushed from a second clone is integrated, and the CR it brings into `1-inbox` is told once as `arrived@1` via `pull`; a change on both
-  sides gives `planning sync: conflict` and `sync-conflict@1`, and the Chief of Staff's resolution is pushed
+  sides gives `planning sync: conflict` and `sync-conflict@1`, and the Site Manager's resolution is pushed
   with `sync-resumed@1`; `sync now` commits and pushes the configuration file a save left; with the
   board stopped `file` is refused with "the surface's planning sync is not running: nothing written" and
   nothing changes, while an isolated Griller's `file` and `summary set --unpublished` write and say
@@ -427,7 +427,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   route of the versions before protocol 1 (`/api/autosync`) answers 404 (unit: surface-board);
 - an isolated Griller's server (CR-618): with no server, `seat` names `watch --no-seat`, which
   starts one with no seat; its planning sync publishes a filed CR and its recorded answer to the bare
-  origin once; a Chief of Staff's watcher takes that server over and says so, one server serves
+  origin once; a Site Manager's watcher takes that server over and says so, one server serves
   after it, no commit is lost or rewritten, and the Griller's watcher tells it and links on
   (unit: surface-board) (test:
   test_watch_seatless.py::test_a_seat_holder_s_watcher_takes_over_a_seatless_server_only);
@@ -466,7 +466,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   watchers background processes and the board a watcher starts killed through `board.json` at the
   step's end:
   - `status` of a running batch with no watcher prints `forge reader: none running` and, as its last
-    line, `watch: not running: for the Chief of Staff, start in the background: <command>` (the
+    line, `watch: not running: for the Site Manager, start in the background: <command>` (the
     command ends `watch --after 0 --stream`, the host being Claude Code, no `--batch`, then `; after the user's no, at each user
     message: <command> watch --once --after 0`); while watchers of the session run, it prints
     `watch: this session's watcher runs; pull path: <command>` and no `not running` line; after a
@@ -486,7 +486,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
     test_watch_board.py::test_the_boards_lines_follow_the_start_line,
     test_forge_reader.py::test_a_hub_cycle_reads_only_what_there_is_to_read_and_is_due_every_twenty_seconds);
   - A's PR merged on the forge: A's watcher ends with `forge saw merged: ... order merged <cr>` and
-    `watch: <batch> still running: for the Chief of Staff, start again in the background now:
+    `watch: <batch> still running: for the Site Manager, start again in the background now:
     <command> watch --after 1 --stream`, the merge written once (`source: forge`); B's watcher keeps running
     and the board keeps reading the forge; neither project's record changes (unit: surface-board)
     (test: test_forge_reader_cycle.py::test_a_hub_cycle_writes_each_event_once,
@@ -554,8 +554,8 @@ does a unit that is not in `UNITS` and a test that does not exist.
   - the Foreman's watcher (CR-479), on the same third project, its batch running with a recorded
     Foreman session and another session's seat: its `watch --stream` subscribes to the running board
     and starts none; on a CR's merge it prints the `forge saw merged ... for the steering session`
-    block and stays alive; the Foreman's `order merged <cr> --epoch 1` records it and the Chief of
-    Staff's `status` shows the CR merged and `foreman watch: running`; the batch paused with one PR
+    block and stays alive; the Foreman's `order merged <cr> --epoch 1` records it and the Site
+    Manager's `status` shows the CR merged and `foreman watch: running`; the batch paused with one PR
     open, a board write in the same window is not printed and the forge's merge of that PR gives a
     second block; a record naming another Foreman ends it with its line (unit: surface-board)
     (test:
@@ -571,12 +571,12 @@ does a unit that is not in `UNITS` and a test that does not exist.
     test_msg_steering.py::test_a_message_wakes_the_foremans_watcher_by_its_kind_and_no_other,
     test_msg_steering.py::test_with_no_watcher_subscribed_the_line_is_kept_and_msg_exits_2);
   - a stack left overdue (CR-554), on a fourth project: a stack batch with two CRs ready with a PR,
-    no stack driver and their ready hand-backs 31 minutes old; the Chief of Staff's `watch --stream`
-    tells one `watch: stack overdue: ...; for the Chief of Staff: tell the Foreman ...` line in one
+    no stack driver and their ready hand-backs 31 minutes old; the Site Manager's `watch --stream`
+    tells one `watch: stack overdue: ...; for the Site Manager: tell the Foreman ...` line in one
     block and no second, beside one `watch: slot idle since <HH:MM>: <cr> takeable` line for the
     third CR, left queued with the whole story 31 minutes old; the Foreman's watcher prints neither, and `status` prints the same words
     (unit: surface-board) (test:
-    test_watch_stack.py::test_the_chief_of_staffs_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing);
+    test_watch_stack.py::test_the_site_managers_watcher_tells_a_stack_overdue_once_per_cr_and_records_nothing);
   - the journal is ignored by git (`git check-ignore`), the record (`batch.json`, `events.jsonl`)
     is unchanged by the forge reader, a forge error lands in the `forge` entry and not in the journal, and no `gh`
     call is made but read-only `api graphql` queries (unit: surface-board) (test:
@@ -587,7 +587,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
     (`tracker` `jira`, `read_by` `outside`, exit 0); a board started by hand and a watcher
     subscribed to it, `journal add issue@1 --json -` with the payload on stdin writes `journal: seq
     <n> issue@1 commented on <link> (<folders>)` and the watcher ends on `tracker saw commented on
-    <link> (<folders>): "<text>"; for the Chief of Staff: tell the user in one line, record
+    <link> (<folders>): "<text>"; for the Site Manager: tell the user in one line, record
     nothing`; the same add again says `journal: already there (seq <n>)`; a ref no CR names (exit
     2), a payload with a `cr` key (exit 1) and the type `merged@1` (exit 2) are refused, the journal
     unchanged each time; the fake `gh` is never called (unit: surface-board) (test:
@@ -796,7 +796,7 @@ does a unit that is not in `UNITS` and a test that does not exist.
   (`stopped_agents`), under Cost in `batch-NN.md` and in what `close --yes` prints, and absent
   from a record closed without the flag; a reopened batch named as such; then the final cost
   printed (with a call made after the last `pause`) and the folder deleted by `close --yes`, the
-  dropped CR's worktree and branch by the Chief of Staff's git (unit: parallel);
+  dropped CR's worktree and branch by the Site Manager's git (unit: parallel);
 - the batch's record: `open` writes `5-archives/batches/batch-NN.json` as running; `close` names
   the record and the retro's destination, touching nothing without `--yes`, on an archive
   collision or on a planted `batch-NN.md` (exit 3, all put back); then the closed JSON (cost,

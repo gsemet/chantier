@@ -40,7 +40,7 @@ def row(agent: str, kind: str, usd: float, calls: int, **fields: Any) -> dict[st
 
 def main(usd: float = 15.99, **fields: Any) -> dict[str, Any]:
     wake = {"wakes": 4, "wake_context": 400, "peak_context": 900, "grill": None}
-    return row("main", "chief-of-staff", usd, 10, **{**wake, **fields})
+    return row("main", "site-manager", usd, 10, **{**wake, **fields})
 
 
 DRIVERS = [
@@ -77,7 +77,7 @@ def test_the_split_adds_up_in_cents_with_steering_wakes_and_drivers_by_cost(
     assert [p["part"] for p in got["split"]] == ["steering", "drivers", "workers"]
     assert sum(round(p["usd"] * 100) for p in got["split"]) == total_cents(rows)
     assert got["steering"]["wakes"] == 4 and got["steering"]["context_avg"] == 100  # noqa: PLR2004
-    assert got["steering"]["label"] == "Chief of Staff, steering the batch"
+    assert got["steering"]["label"] == "Site Manager, steering the batch"
     assert [d["type"] for d in got["drivers"]] == ["cr-driver", "cr-reviewer"]
     assert got["drivers"][0] == {"type": "cr-driver", "usd": 33.01, "calls": 14, "unpriced": {}}
 
@@ -129,23 +129,23 @@ def test_the_steering_outside_the_budget_is_the_texts_whatever_the_batch_steerin
         assert len(lines) == 1 and text in lines[0]
 
 
-def test_a_chief_of_staff_that_cannot_be_measured_is_null_with_its_cause_never_zero() -> None:
+def test_a_site_manager_that_cannot_be_measured_is_null_with_its_cause_never_zero() -> None:
     got = cost_receipt(record("direct"), [main(), *DRIVERS], BY_DRIVER, "not measured on this host")
     assert got["outside"] is None and got["outside_unknown"] == "not measured on this host"
     assert "outside" not in str(got["steering"])
 
 
-def test_the_text_lines_are_the_ones_printed_before_the_receipt() -> None:
-    rows = [main(15.99), *DRIVERS]
+# the second: a row recorded before the Site Manager's rename, read and shown as it
+@pytest.mark.parametrize("kind", ["site-manager", "chief-of-staff"])
+def test_the_text_lines_are_the_ones_printed_before_the_receipt(kind: str) -> None:
+    rows = [main(15.99, type=kind), *DRIVERS]
     by_cr = {"CR-1": [16, 43.0, {}], "foreman": [10, 15.99, {}]}
     lines = cost_summary(record("foreman"), rows, by_cr, BY_DRIVER, ["a chief line"])
     assert lines == [
         "Total: $61.79 of a $100 budget",
-        "Chief of Staff, steering the batch $15.99 (26%), Drivers $15.34 (25%), "
-        "workers $30.46 (49%)",
+        "Site Manager, steering the batch $15.99 (26%), Drivers $15.34 (25%), workers $30.46 (49%)",
         "Most: CR-1 $43.00",
-        "Chief of Staff, steering the batch: 4 wakes, context 100 tokens on average, "
-        "900 at its peak",
+        "Site Manager, steering the batch: 4 wakes, context 100 tokens on average, 900 at its peak",
         "Driver cr-driver with its workers: $33.01 (14 calls)",
         "Driver cr-reviewer with its workers: $5.33 (2 calls)",
         "a chief line",
@@ -182,7 +182,7 @@ def _missing(tmp: Path) -> None:
 
 def _empty(tmp: Path) -> None:
     (tmp / "uuid-made-up-0001.jsonl").write_text("", encoding="utf-8")
-    session_costs(tmp / "uuid-made-up-0001.jsonl", scope=Scope(kind="chief-of-staff"))
+    session_costs(tmp / "uuid-made-up-0001.jsonl", scope=Scope(kind="site-manager"))
 
 
 def _broken(tmp: Path) -> None:
@@ -241,7 +241,7 @@ def _yaml(_: Path) -> None:
     ("source", "cause"),
     [
         (_missing, "the Foreman transcript is not found"),
-        (_empty, "no priced calls in the Chief of Staff transcript"),
+        (_empty, "no priced calls in the Site Manager transcript"),
         (_broken, "the Foreman transcript cannot be read"),
         (_corrupt(f"{SECRET}\n"), "the Foreman transcript has an unreadable record"),
         (_corrupt("[1]\n", "a Driver's"), "a Driver's transcript has an invalid record"),
@@ -303,7 +303,7 @@ def test_a_read_that_stopped_the_command_still_stops_it(
 
 
 @pytest.mark.parametrize("public", [False, True])
-def test_the_chief_of_staff_read_keeps_a_price_table_error_outside_an_unpriced_close(
+def test_the_site_manager_read_keeps_a_price_table_error_outside_an_unpriced_close(
     public: bool,
 ) -> None:
     """Only `close --unpriced` (`public`) takes an invalid price table as a cause, with no path;
@@ -321,8 +321,8 @@ def test_the_chief_of_staff_read_keeps_a_price_table_error_outside_an_unpriced_c
             assert raised.value is bad
 
 
-def test_the_chief_of_staff_cause_of_an_unpriced_close_has_no_path(tmp_path: Path) -> None:
-    """A Chief of Staff transcript that cannot be read: its cause with no path on the unpriced
+def test_the_site_manager_cause_of_an_unpriced_close_has_no_path(tmp_path: Path) -> None:
+    """A Site Manager transcript that cannot be read: its cause with no path on the unpriced
     close, the full text elsewhere."""
     d = cast(BatchRecord, SimpleNamespace(host="claude", created=""))
     repo = cast(Repo, SimpleNamespace(session_root=tmp_path / "proj"))
@@ -331,5 +331,5 @@ def test_the_chief_of_staff_cause_of_an_unpriced_close_has_no_path(tmp_path: Pat
         m.setattr(chief_mod, "price_table", lambda *_: None)
         m.setattr(chief_mod, "_claimed_windows", lambda *_: None)
         public = chief_mod.chief_read(repo, d, public=True)
-        assert public == "the Chief of Staff transcript is not found", public
+        assert public == "the Site Manager transcript is not found", public
         assert "uuid-made-up-0001" in str(chief_mod.chief_read(repo, d))

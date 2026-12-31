@@ -5,7 +5,7 @@
       "capability": "start-foreman",
       "name": "Start the Foreman's session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_thread_launch` with `title:` the brief's session title, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` (no worktree) and `modelSelection`.",
@@ -19,7 +19,7 @@
       "capability": "start-researcher",
       "name": "Start a Researcher's session",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -33,7 +33,7 @@
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "issue-griller"
@@ -49,7 +49,7 @@
       "capability": "set-own-title",
       "name": "Set a session's own title",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "researcher"
@@ -64,12 +64,12 @@
       "capability": "skills",
       "name": "The skills",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "The same six skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
+        "The same six skills: `skills/chantier` (router), `skills/site-manager`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
         "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root.",
         "How T3 Code passes a skill's arguments, and whether it shows `argument-hint`, is not known."
       ],
@@ -79,12 +79,12 @@
       "capability": "load-skill",
       "name": "Load another skill (the router)",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "Read the target skill's `SKILL.md` directly (e.g. `skills/chief-of-staff/SKILL.md` or `skills/griller/SKILL.md`) and follow its `$CHANTIER brief` line.",
+        "Read the target skill's `SKILL.md` directly (e.g. `skills/site-manager/SKILL.md` or `skills/griller/SKILL.md`) and follow its `$CHANTIER brief` line.",
         "No separate host skill-loader tool is required once the skill path is known."
       ],
       "mark": "untested"
@@ -93,7 +93,7 @@
       "capability": "list-sessions",
       "name": "List the sessions and their state",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_thread_list` returns `currentThreadId` and each project thread's `threadId`, `title`, `link`, `status` (`running`, `idle`, `completed`, ...).",
@@ -105,7 +105,7 @@
       "capability": "message-session",
       "name": "Message another session of the user",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -119,7 +119,7 @@
       "capability": "session-link",
       "name": "A session's link (for the seat)",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -133,7 +133,7 @@
       "name": "Start a Driver or a worker",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -173,7 +173,7 @@
       "name": "Start a Driver on another machine",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`delegate_task` as in `start-driver`, plus `target.environmentId`: the machine of the same name in `t3_environment_links`.",
@@ -187,7 +187,7 @@
       "name": "Models at an agent's start",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -207,7 +207,7 @@
       "name": "Effort at an agent's start",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -229,7 +229,7 @@
       "name": "Start a generic agent",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -248,7 +248,7 @@
       "name": "Start the next model of a role's list",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -267,7 +267,7 @@
       "name": "The model a role ran on",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`delegate_task`, `task_status` and `t3_thread_read` return `providerInstanceId`, `model` and `executedModel` (when reported by the provider).",
@@ -279,7 +279,7 @@
       "capability": "start-spec-writer",
       "name": "Start the Spec-writer",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -314,7 +314,7 @@
       "capability": "start-spec-critic",
       "name": "Start the Spec critic",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -349,7 +349,7 @@
       "name": "Start the Retro critic",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "The prompt is the output of `$CHANTIER brief retro-critic --points <file>` above `=== start`, unchanged.",
@@ -396,7 +396,7 @@
       "capability": "start-issue-griller",
       "name": "Start an issue Griller's session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_thread_launch` with `title:` the brief's session title, `message: <prompt>`, `workspaceStrategy: {\"type\": \"root\"}` and `modelSelection`.",
@@ -411,7 +411,7 @@
       "name": "Message a Driver",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_thread_send` to the Driver's `childThreadId` with `mode: \"auto\"` for mid-run updates.",
@@ -435,15 +435,15 @@
       "mark": "untested"
     },
     {
-      "capability": "message-chief",
-      "name": "Message the Chief of Staff",
+      "capability": "message-site-manager",
+      "name": "Message the Site Manager",
       "roles": [
         "foreman",
         "griller",
         "issue-griller"
       ],
       "means": [
-        "`t3_thread_send` to the Chief of Staff's `threadId` (from `seat`) with `mode: \"auto\"`.",
+        "`t3_thread_send` to the Site Manager's `threadId` (from `seat`) with `mode: \"auto\"`.",
         "The Foreman's lines and a Griller's `ready` line travel the same way."
       ],
       "mark": "proved"
@@ -485,7 +485,7 @@
       "name": "Stop a Driver",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`task_cancel` with the Driver's `taskId` and `reason`.",
@@ -498,7 +498,7 @@
       "name": "Stop an ended Driver that wakes again",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`task_cancel` stops running and queued turns, child delegates and later runs in that child thread.",
@@ -530,13 +530,13 @@
         "release-driver",
         "verifier",
         "demo-driver",
-        "chief-of-staff",
+        "site-manager",
         "researcher"
       ],
       "means": [
         "A child whose provider is Claude stops a background `Bash` or `PowerShell` task, or a `Monitor`, with `TaskStop` and the id the start returned.",
         "On another provider, use its own background-task stop tool (e.g. `manage_task` `kill` on Antigravity).",
-        "The Verifier stops its probe app before its verdict; a Driver, its CI watch; the Demo driver and the Chief of Staff, the demo's server."
+        "The Verifier stops its probe app before its verdict; a Driver, its CI watch; the Demo driver and the Site Manager, the demo's server."
       ],
       "mark": "untested"
     },
@@ -545,7 +545,7 @@
       "name": "Name the holders of the checkout's environment",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "On Windows, `Get-CimInstance Win32_Process` under `<plugin root>\\.venv\\` through the shell tool.",
@@ -558,7 +558,7 @@
       "capability": "stop-session",
       "name": "Stop another session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_thread_interrupt` with `threadId` and `stop: true` interrupts a top-level thread (such as a Foreman).",
@@ -570,7 +570,7 @@
       "capability": "agent-ids",
       "name": "Agent ids of the project",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A worker runs as the plugin's agent type `chantier:<role>` (`Agent`); a Driver through `delegate_task`, with no agent file.",
@@ -582,7 +582,7 @@
       "capability": "models",
       "name": "Models",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "cr-driver",
         "pruning-driver",
@@ -604,7 +604,7 @@
       "capability": "session-skills-tools",
       "name": "Skills and tools of a session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Compare a role's required skills and tools with the skills listed in the session prompt and the MCP tools available in the thread.",
@@ -616,7 +616,7 @@
       "capability": "preflight-p2",
       "name": "Preflight P2",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman"
       ],
       "means": [
@@ -629,7 +629,7 @@
       "capability": "ask-questions",
       "name": "Ask the user a series of questions",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -644,7 +644,7 @@
       "capability": "show-visual",
       "name": "Show a visual in the chat",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -659,7 +659,7 @@
       "capability": "run-board",
       "name": "Run the board",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Start `$CHANTIER board --seat <id>` (or `board --restart --seat <id>`) in a background shell command (`IsDaemon: true` when supported).",
@@ -684,7 +684,7 @@
       "capability": "workspace-trust",
       "name": "Trust of a workspace inside a trusted folder",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "T3 Code attaches the project root and any tracked folders (such as a planning surface) to the thread workspace.",
@@ -696,7 +696,7 @@
       "capability": "move-session",
       "name": "Move a started session to another folder",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`t3_worktree_handoff` moves a thread into a new git worktree; moving to an arbitrary folder is not offered.",
@@ -709,7 +709,7 @@
       "name": "Prompt cache TTL",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Prompt cache TTL depends on the underlying provider chosen for the thread.",
@@ -722,7 +722,7 @@
       "name": "Steering wake bound (60 minutes)",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "T3 Code schedules accept cron expressions (`schedule_task` or `schedule`), with no 60-minute cap enforced by the CLI.",
@@ -735,7 +735,7 @@
       "name": "Heartbeat",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Arm a recurring schedule (`schedule_task` or `schedule`) running `$CHANTIER status --refresh --batch <batch> --epoch <n>` at the session wake.",
@@ -748,7 +748,7 @@
       "name": "Run the watcher",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "issue-griller",
         "researcher"
@@ -796,7 +796,7 @@
       "name": "The watcher when the session ends",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Background shells tied to a T3 Code thread end when the provider session restarts or shuts down.",
@@ -808,7 +808,7 @@
       "capability": "board-session-end",
       "name": "The board when the session ends",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A board started by the watcher runs detached and stops when the seat leaves or 30 minutes after its last subscribed client.",
@@ -820,7 +820,7 @@
       "capability": "message-limit",
       "name": "Limit on messages",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -852,7 +852,7 @@
       "name": "A background subagent stops",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "An async `delegate_task` wakes the parent when it finishes; `task_status` then returns `workState: \"result_available\"` and `summary`.",
@@ -865,7 +865,7 @@
       "name": "A background subagent is stopped from outside",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "When the server restarts or a child is cancelled, T3 Code posts a system notice and `task_status` / `t3_thread_read` shows `cancelled` or `failed`.",
@@ -878,7 +878,7 @@
       "name": "Resume a stopped subagent",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Sending to a finished child thread with `t3_thread_send` starts a fresh task on that thread and returns its new `taskId`.",
@@ -891,7 +891,7 @@
       "name": "Compacting",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "researcher"
       ],
       "means": [
@@ -904,7 +904,7 @@
       "capability": "reload-after-compact",
       "name": "Reload after a compaction",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -940,11 +940,11 @@
       "name": "A Griller in a worktree",
       "roles": [
         "griller",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A Griller in a worktree sends its files to the seat's thread by `t3_thread_send`, naming the absolute paths.",
-        "Pass the Chief of Staff's `threadId` from `$CHANTIER seat` (see `message-session`)."
+        "Pass the Site Manager's `threadId` from `$CHANTIER seat` (see `message-session`)."
       ],
       "mark": "untested"
     },
@@ -952,7 +952,7 @@
       "capability": "surface-session-writes",
       "name": "A session in a planning surface writing in the project's clone",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "cr-driver",
@@ -968,7 +968,7 @@
       "capability": "allow-rules",
       "name": "How an allow rule matches",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "P10 does not run on T3 Code and no `~/.claude/settings.json` allow rule is written there.",
@@ -981,7 +981,7 @@
       "name": "A command in auto mode",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -997,7 +997,7 @@
       "capability": "windows-powershell-args",
       "name": "A forge argument on Windows PowerShell 5.1",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",

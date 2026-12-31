@@ -29,7 +29,7 @@ const surfacePill = (batch) => {
 };
 
 // The three modes; the current one is `on`. It shows the mode and changes nothing. On a live batch
-// each word carries a tooltip that says how to switch (ask the Chief of Staff); a closed record's
+// each word carries a tooltip that says how to switch (ask the Site Manager); a closed record's
 // words are plain.
 const modeWord = (batch, m, live) => {
   const cls = m === batch.mode ? 'on' : '';

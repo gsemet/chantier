@@ -99,7 +99,7 @@ def test_each_mode_word_of_a_live_batch_has_a_tip_in_both_languages() -> None:
         words = _read("js", "i18n", f"{lang}.js")
         assert re.search(r"'mode\.switch_to': .*\{mode\}", words), lang
         assert "'mode.current':" in words, lang
-    english = 'To switch, ask the Chief of Staff to "change the batch to {mode}"'
+    english = 'To switch, ask the Site Manager to "change the batch to {mode}"'
     assert english in _read("js", "i18n", "en.js")
 
 

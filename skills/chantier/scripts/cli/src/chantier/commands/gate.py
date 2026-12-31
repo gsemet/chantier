@@ -230,7 +230,7 @@ def _no_entry(cr: str, found: LongGate) -> ChantierError:
         "long_gate:",
         "  commands:",
         "    <name>: <the long gate's command>",
-        "(the Chief of Staff offers it to the user)",
+        "(the Site Manager offers it to the user)",
     ]
     return ChantierError(
         "\n".join([*lines, *long_gate_lines({}, found.ignored)[1:]]), EXIT_PRECONDITION

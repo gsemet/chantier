@@ -18,7 +18,7 @@ from chantier.commands.cost.t3rows import UNTIED, unknown
 from chantier.core.batch import read_batch
 from chantier.core.records import BatchRecord, read_events
 from chantier.core.repo import Repo
-from chantier.core.steering import NO_SESSION, never_steered
+from chantier.core.steering import NO_SESSION, STEERING_TYPES, never_steered
 from chantier.rails import not_priced, usd_text
 
 MAX_HOPS = 5  # parent links followed from a worker to its Driver
@@ -77,7 +77,7 @@ def cost_groups(
             )
         else:  # "driver": the type of the agent a chain of parents leads back to
             root = _driver_root(r, by_agent)
-            # the steering session's main row, a Foreman's or a Chief of Staff's, is never a Driver
+            # the steering session's main row, a Foreman's or a Site Manager's, is never a Driver
             key = "foreman" if root.get("own") or root["agent"] == "main" else root["type"]
         groups[key][0] += r["calls"]
         groups[key][1] += r["usd"]
@@ -120,18 +120,18 @@ def cost_kind(r: dict[str, Any]) -> str:
     return "Worker" if r["parent"] else "Driver"
 
 
-STEERING = "Chief of Staff, steering the batch"
+STEERING = "Site Manager, steering the batch"
 
 
-UNSPLIT = "Chief of Staff, steering the batch, grill included (not split on this host)"
+UNSPLIT = "Site Manager, steering the batch, grill included (not split on this host)"
 
 
 def cost_label(r: dict[str, Any]) -> str:
-    """The steering row of a direct batch is the Chief of Staff's, a Foreman's is the Foreman's;
+    """The steering row of a direct batch is the Site Manager's, a Foreman's is the Foreman's;
     their own subagents have a line of their own."""
     if r.get("own"):
         return str(r["own"])
-    if r["agent"] == "main" and r.get("type") == "chief-of-staff":
+    if r["agent"] == "main" and r.get("type") in STEERING_TYPES:
         return STEERING if "grill" in r else UNSPLIT  # Copilot rows are not split
     return cost_kind(r)
 
@@ -271,7 +271,7 @@ def cost_summary(
         *chief,
         f"Not counted: compaction calls, which leave no record (about ${COMPACTION_USD:.2f} each)",
     ]
-    return list(dict.fromkeys(lines))  # a model the Chief of Staff shares gets one hint
+    return list(dict.fromkeys(lines))  # a model the Site Manager shares gets one hint
 
 
 def _driver_line(k: str, v: list[Any]) -> str:

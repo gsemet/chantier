@@ -9,7 +9,7 @@ and writes in `--out` (default `evals/results/`) a JSON and a Markdown file,
 `behaviour-<date>-v<X.Y.Z>.json` and `.md`: per role, the card bytes read, the files read, the
 CLI's usage errors and refusals, the `--help` and `help <topic>` reads, the host's denials, the
 write guard's refusals, the waits, the tools not in the role's list and the pushes; across roles,
-the Drivers' runs per CR and the wake shares of the Foreman and the Chief of Staff; then each
+the Drivers' runs per CR and the wake shares of the Foreman and the Site Manager; then each
 detector's rate (`detectors.json`, a regex on tool calls), the S-list (a usage error or refusal seen
 in more than 2 % of a role's runs) and the regressions against the previous results file. It is
 for your machine, never for CI: the transcripts are local. Nothing leaves it: no network, no model.
@@ -28,8 +28,10 @@ name.
 
 The role of a run, the first rule that applies: the `agentType` of its `.meta.json` when it is
 `chantier:<role>`; the first line of its first prompt (`chantier Foreman n°`, or the kit's
-`audit.PROMPT` / `audit.QA_PROMPT`); a main session's first `Skill` call of the Chief of Staff or
-the Griller; else it is not a chantier role (counted once, measured no further).
+`audit.PROMPT` / `audit.QA_PROMPT`); a main session's first `Skill` call of the Site Manager or
+the Griller; else it is not a chantier role (counted once, measured no further). A saved run made
+before the Site Manager's rename calls it `chief-of-staff` (its skill, its skill's file, a results
+file's role): it is read as `site-manager`.
 
 Exit codes, as the kit's other tools: 0 written, 1 a privacy refusal, 2 usage, 4 external (git).
 Standard library only; POSIX and Windows.
@@ -62,7 +64,10 @@ SHELLS = {"Bash", "PowerShell"}
 WAIT_TOOLS = {"Monitor", "TaskStop", "TaskOutput", "BashOutput"}
 S_LINE = 2.0  # percent of a role's runs above which a message is an S-list line
 REGRESSION = 5.0  # points a detector's rate may rise before it is a regression
-CHIEF_SKILLS = {"chantier:chief-of-staff": "chief-of-staff", "chief-of-staff": "chief-of-staff",
+# what saved runs call the Site Manager: its old name is read as it, for those runs only
+OLD_STEERING = "chief-of-staff"
+CHIEF_SKILLS = {"chantier:site-manager": "site-manager", "site-manager": "site-manager",
+                f"chantier:{OLD_STEERING}": "site-manager", OLD_STEERING: "site-manager",
                 "chantier:griller": "griller", "griller": "griller"}
 GLOBAL_VALUE = {"--project", "--profile", "--skill", "--batch", "--host", "--session"}
 CHANTIER_SKILLS = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
@@ -70,7 +75,8 @@ CHANTIER_SKILLS = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.
 CARD = re.compile(r"skills/chantier/references(?:/([^\s\"'`<>|;&(),*?]+))?")
 CARD_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*")
 TOPIC = re.compile(r"[a-z][a-z0-9-]*")
-SKILL = re.compile(r"skills/(" + "|".join(map(re.escape, CHANTIER_SKILLS)) + r")/SKILL\.md")
+# a saved run reads the Site Manager's skill under its old folder
+SKILL = re.compile(r"skills/(" + "|".join(map(re.escape, [*CHANTIER_SKILLS, OLD_STEERING])) + r")/SKILL\.md")
 BRIEF = re.compile(r"chantier/briefs/")
 TASK_OUTPUT = re.compile(r"[/\\]tasks[/\\][^\s\"']+\.output")
 SLEEP = re.compile(r"(?:^|[;&|(\s])(?:sleep|Start-Sleep)\b", re.I)
@@ -278,7 +284,7 @@ def card_names(text: str) -> list[str]:
     text = text.replace("\\", "/")
     hits = []
     for rx, key in ((CARD, lambda m: (m[1] or "references/").rstrip(".,:")),
-                    (SKILL, lambda m: f"SKILL.md:{m[1]}"), (BRIEF, lambda m: "brief")):
+                    (SKILL, lambda m: f"SKILL.md:{'site-manager' if m[1] == OLD_STEERING else m[1]}"), (BRIEF, lambda m: "brief")):
         hits += [(m.start(), key(m)) for m in rx.finditer(text)]
     return [safe_card(name) for _, name in sorted(hits)]
 
@@ -660,14 +666,19 @@ def results_files(out: Path) -> list[tuple[str, Path, dict]]:
 
 def regressions(now: dict, before: dict) -> list[dict]:
     found = []
-    both = set(now["roles"]) & set(before.get("roles", {}))
+    # a previous file written before the Site Manager's rename keys it by its old name
+    new = lambda role: "site-manager" if role == OLD_STEERING else role
+    held_roles = {new(r) for r in before.get("roles", {})}
+    detectors = {det: {new(r): fig for r, fig in (per_role or {}).items()}
+                 for det, per_role in before.get("detectors", {}).items()}
+    both = set(now["roles"]) & held_roles
     for det, per_role in now["detectors"].items():
         for role, fig in per_role.items():
-            prior = (before.get("detectors", {}).get(det, {}) or {}).get(role)
+            prior = detectors.get(det, {}).get(role)
             if role in both and prior and fig["rate"] - prior["rate"] > REGRESSION:
                 found.append({"kind": "detector", "detector": det, "role": role, "rate": fig["rate"],
                               "previous": prior["rate"]})
-    held = {(x.get("role"), x.get("kind"), x.get("template")) for x in before.get("s_list", [])}
+    held = {(new(x.get("role")), x.get("kind"), x.get("template")) for x in before.get("s_list", [])}
     for line in now["s_list"]:
         if line["role"] in both and (line["role"], line["kind"], line["template"]) not in held:
             found.append({"kind": "s_list", "role": line["role"], "error_kind": line["kind"],
@@ -846,7 +857,7 @@ def measure(args, detectors: list[Detector]) -> int:
             "files_read": read, "files_skipped": skipped, "not_chantier_runs": plain, "host": "claude-code",
             "roles": roles,
             "driver_runs_per_cr": driver_figures(runs.get("cr-driver", [])),
-            "wake_shares": {r: wake_figures(runs[r]) for r in ("foreman", "chief-of-staff") if r in runs},
+            "wake_shares": {r: wake_figures(runs[r]) for r in ("foreman", "site-manager") if r in runs},
             "detectors": det, "s_list": s_list(roles), "previous": None, "regressions": []}
     cards = git("log", "-1", "--format=%h %cI", "--", "skills/chantier/references").split()
     data["cards_commit"], data["cards_date"] = (cards + ["", ""])[:2]

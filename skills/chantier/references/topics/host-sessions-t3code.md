@@ -1,6 +1,6 @@
 # T3 Code: sessions
 
-- The Chief of Staff starts a Foreman thread with `t3_thread_launch` (using `workspaceStrategy:
+- The Site Manager starts a Foreman thread with `t3_thread_launch` (using `workspaceStrategy:
   {"type": "root"}` on the project or planning surface checkout, never a worktree) and sends orders
   with `t3_thread_send`.
 - Drivers run as child threads started with `delegate_task` (`mode: "async"`), stopped with

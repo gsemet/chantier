@@ -1,4 +1,4 @@
-"""The orchestration and Chief of Staff shares (`commands/cost/shares.py`), on prepared rows."""
+"""The orchestration and Site Manager shares (`commands/cost/shares.py`), on prepared rows."""
 
 from __future__ import annotations
 
@@ -180,7 +180,7 @@ def part(usd: float | None, **fields: Any) -> dict[str, Any]:
             100.0,
             True,
             True,
-            (10, True, "a part of the Chief of Staff's thread was not read"),
+            (10, True, "a part of the Site Manager's thread was not read"),
         ),
         (
             {"grill": part(10), "steering": None},
@@ -196,7 +196,7 @@ def part(usd: float | None, **fields: Any) -> dict[str, Any]:
             False,
             (None, False, "nothing spent yet"),
         ),
-        (None, 100.0, True, False, (None, False, "no Chief of Staff transcript recorded")),
+        (None, 100.0, True, False, (None, False, "no Site Manager transcript recorded")),
     ],
 )
 def test_the_chiefs_share_is_grill_and_steering_over_the_spend(
@@ -206,14 +206,14 @@ def test_the_chiefs_share_is_grill_and_steering_over_the_spend(
     missed: bool,
     want: tuple[int | None, bool, str | None],
 ) -> None:
-    got = chief_share(outside, "no Chief of Staff transcript recorded", total, priced, missed)
+    got = chief_share(outside, "no Site Manager transcript recorded", total, priced, missed)
     assert (got["pct"], got["floor"], got["cause"]) == want
 
 
 def test_a_chief_thread_part_not_read_is_a_floor_in_the_receipt() -> None:
     d = batch("t3code")
-    read = _Chief(grill=_Part(3, 18.0, {}), missed=unknown("the Chief of Staff's thread", "gone"))
+    read = _Chief(grill=_Part(3, 18.0, {}), missed=unknown("the Site Manager's thread", "gone"))
     rows = [row("main", 82, None)]
     got = cost_receipt(d, rows, {}, read, record_units(d))["shares"]["chief"]
     assert got["pct"] == 22 and got["floor"] and "not read" in got["cause"]  # noqa: PLR2004
-    assert chief_text(got).startswith("Chief of Staff (outside the budget): at least 22% of")
+    assert chief_text(got).startswith("Site Manager (outside the budget): at least 22% of")
