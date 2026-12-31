@@ -12,7 +12,13 @@ from chantier.core.batch import Batch, find_cr_batch, read_batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.files import rel_in
 from chantier.core.git import git
-from chantier.core.heads import after_return, gate_passed, same_head
+from chantier.core.heads import (
+    Judged,
+    carry_at,
+    conflict_cut,
+    gate_passed,
+    judged_verdict,
+)
 from chantier.core.ids import normalize_cr
 from chantier.core.records import (
     TITLE_MAX,
@@ -70,43 +76,6 @@ def dirty_files(wt: Path) -> str:
 
 
 PATCH_ID_GIT = (2, 39)  # `git patch-id --verbatim` needs it
-
-
-class Judged(NamedTuple):
-    """A head a long gate pass or a verdict stands at, for a carry: the head, the base it was
-    judged on (None when the event recorded none), and the original judged head it chains from."""
-
-    head: str
-    base: str | None
-    origin: str
-
-
-def conflict_cut(events: list[EventRecord]) -> int:
-    """The index of the CR's last `order return`, or `ship` that resolved a conflict at a head no
-    earlier `ship --conflict` had, else -1: what was judged or carried before never carries."""
-    cut = -1
-    cut_heads: list[str | None] = []
-    for i, e in enumerate(events):
-        if e.kind == "return":
-            cut = i
-        elif e.kind == "ship" and e.conflict:
-            if not any(same_head(h, e.head) for h in cut_heads):
-                cut = i
-            cut_heads.append(e.head)
-    return cut
-
-
-def carry_at(
-    events: list[EventRecord], head: str | None, key: str | None = None
-) -> EventRecord | None:
-    """The last `carry` event recorded at a head (with `key`, when given), or None; None as well
-    when a `ship --conflict` is at or after it."""
-    cut = conflict_cut(events)
-    found = None
-    for i, e in enumerate(events):
-        if e.kind == "carry" and same_head(e.head, head) and (key is None or getattr(e, key)):
-            found = e if i > cut else None
-    return found
 
 
 class Across(NamedTuple):
@@ -174,19 +143,6 @@ def judged_gate(events: list[EventRecord]) -> Judged | None:
             seen.append(e.head)
             if gate_passed(events, e.head):
                 return Judged(str(e.head), e.base, str(e.head))
-    return None
-
-
-def judged_verdict(events: list[EventRecord]) -> Judged | None:
-    """The head of the CR's latest verdict when VERIFIED, or the latest head one was carried to;
-    None when a later NOT VERIFIED blocks it, and before the last cut (`conflict_cut`)."""
-    events = events[conflict_cut(events) + 1 :]
-    for e in reversed(events):
-        if e.kind == "carry" and e.head and e.verdict_from:
-            return Judged(str(e.head), e.base, str(e.verdict_from))
-        if e.kind == "verdict" and e.head:
-            ok = last_verdict(events, e.head) == "VERIFIED"
-            return Judged(str(e.head), e.base, str(e.head)) if ok else None
     return None
 
 
@@ -330,13 +286,6 @@ def carry_check(
     if _merges(wt, head_base, head):
         return f"a merge commit in {short_head(head)}'s commits"
     return _changed(wt, g, head, head_base, zero=what == "verdict")
-
-
-def last_verdict(events: list[EventRecord], head: str | None) -> str | None:
-    """The last verdict recorded at a head: it decides; a verdict at another head never counts."""
-    mine = after_return(events)
-    seen = [e.result for e in mine if e.kind == "verdict" and same_head(e.head, head)]
-    return seen[-1] if seen else None
 
 
 def last_verdict_head(events: list[EventRecord]) -> str | None:

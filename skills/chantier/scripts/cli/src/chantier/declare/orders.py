@@ -27,6 +27,15 @@ def _marks(s: argparse.ArgumentParser) -> None:
         help="add: the folder is a release CR, which waits by default for every CR of the batch "
         "that has not ended, its fixes aside",
     )
+    s.add_argument(
+        "--repair",
+        action="store_true",
+        help="add: a repair CR, placed below every CR not ended (help repair-cr)",
+    )
+    s.add_argument(
+        "--asked",
+        help="add --repair --epoch: the Foreman's repair ask that got no answer",
+    )
     s.add_argument("--environment", help=argparse.SUPPRESS)  # refused: `take` alone has it
 
 
@@ -52,7 +61,8 @@ def register(sub: Subparsers) -> None:
         "for a release CR: approve, grant, confirm, abandon (the user's words in --note: a "
         "release that did what cannot be undone ends where it is; `chantier abandon <folder>` "
         "is for a CR that no batch holds); the Foreman: done <O-k>, merged "
-        "--epoch, add --fix-for --epoch",
+        "--epoch, add --fix-for --epoch, add --repair --asked <A-k> --epoch, slots --epoch "
+        "(one more for one step, then the former number)",
     )
     s.add_argument("cr", nargs="?", default="-", help="the CR, or the order id for `done`")
     s.add_argument(

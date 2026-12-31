@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from chantier.commands.crs import carry_at, cr_events, dirty_files, last_verdict, short_head
+from chantier.commands.crs import cr_events, dirty_files, short_head
 from chantier.core import no_pr, places
 from chantier.core.batch import Batch
 from chantier.core.ended import ABANDONED
 from chantier.core.errors import EXIT_PRECONDITION, ChantierError
 from chantier.core.git import default_branch, git, is_ancestor
-from chantier.core.heads import after_return, same_head
+from chantier.core.heads import after_return, carry_at, last_verdict, same_head
 from chantier.core.no_pr_record import NoPr
 from chantier.core.observation import Observation
 from chantier.core.records import BatchRecord, CrEntry, EventRecord

@@ -204,7 +204,7 @@ def test_a_return_still_owes_gate_and_verdict(taken: Taken, since: str) -> None:
     verified(taken)
     run(taken, "ship", one, PR)
     data = record(repo)
-    data["crs"][0]["rounds"] = data["crs"][0]["round"] = 2
+    data["crs"][0]["round"] = 5  # every round the batch allows is used
     write_record(repo, data)
     handed(taken)
     if since == "rebased":

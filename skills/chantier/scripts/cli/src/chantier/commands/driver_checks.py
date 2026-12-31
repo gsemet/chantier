@@ -9,24 +9,21 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from chantier.commands.carry import carried_across, carry_reason, head_base
-from chantier.commands.crs import (
-    Across,
-    Judged,
-    across_of,
-    carry_at,
-    conflict_cut,
-    cr_events,
-    judged_gate,
-    judged_verdict,
-    last_verdict,
-    short_head,
-)
+from chantier.commands.crs import Across, across_of, cr_events, judged_gate, short_head
 from chantier.commands.handback_text import text_missing
 from chantier.commands.tree import read_folder, tree_of
 from chantier.core.batch import Batch
 from chantier.core.errors import EXIT_PRECONDITION, EXIT_USAGE, ChantierError
 from chantier.core.git import git
-from chantier.core.heads import gate_passed, same_head
+from chantier.core.heads import (
+    Judged,
+    carry_at,
+    conflict_cut,
+    gate_passed,
+    judged_verdict,
+    last_verdict,
+    same_head,
+)
 from chantier.core.no_pr import (
     holds_no_place,
     in_no_chain,

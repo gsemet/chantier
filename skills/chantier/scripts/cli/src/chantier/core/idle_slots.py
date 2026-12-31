@@ -6,7 +6,8 @@ it.
 A moment counts when the batch is running, the slots series (`slot_series.series`) shows a slot
 free (`used < total`, the total known and above 0) and the surface does not hold the project back
 (`held_back`), and at least one CR is takeable: a queued CR that is not held, with every `after`
-met (ready, merged or done), or a blocked CR cleared on a ground (`takeable.ground`).
+met (ready, merged or done, or, for no release, approved and verified at its pushed head), or a
+blocked CR cleared on a ground (`takeable.ground`).
 
 Not guessed, since the events do not hold them: a budget or amount stop, a slot another project's
 batch reserved, and a past hold-back caused by a project whose batch has since closed (its events
@@ -18,7 +19,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from chantier.core import clock
-from chantier.core.records import BatchRecord, EventRecord, round_limit
+from chantier.core.heads import approved_and_verified
+from chantier.core.records import BatchRecord, EventRecord
+from chantier.core.rounds import rounds_cap
 from chantier.core.slot_series import SlotInputs, series
 from chantier.status.takeable import Track, ground
 
@@ -39,6 +42,17 @@ class Episode:
         return int((clock.parse(self.end) - clock.parse(self.start)).total_seconds())
 
 
+def _met(t: Track | None, early: bool) -> bool:
+    """The `after` wait for `t`'s CR is over; `early`, as `rails.proven` says for a CR."""
+    if t is None:
+        return False
+    if t.status in DONE:
+        return True
+    if not early or t.status not in {"working", "blocked"} or t.held or t.parked or t.handed:
+        return False
+    return any(e.kind == "ship" for e in t.events) and approved_and_verified(t.events)
+
+
 def takeable_now(d: BatchRecord, tracks: dict[str, Track]) -> list[str]:
     """The takeable CRs after the events fed to `tracks`: cleared CRs first, then the queued ones,
     each group in batch order. A CR the record does not know is left out."""
@@ -49,7 +63,7 @@ def takeable_now(d: BatchRecord, tracks: dict[str, Track]) -> list[str]:
         if t is None or t.waiting:
             continue
         if t.status == "queued" and not t.held and not t.open_waits:
-            if all(tracks.get(a) is not None and tracks[a].status in DONE for a in t.after):
+            if all(_met(tracks.get(a), c.kind != "release") for a in t.after):
                 queued.append(c.id)
         elif t.status == "blocked" and ground(
             t,
@@ -57,7 +71,7 @@ def takeable_now(d: BatchRecord, tracks: dict[str, Track]) -> list[str]:
             open_waits=len(t.open_waits),
             cleared=t.clears > 0,
             unheld=t.unheld,
-            rounds=(t.round, t.limit or round_limit(d, c)),
+            rounds=(t.round, rounds_cap(d, t.limit or c.rounds)),
             context=t.context is not None,
         ):
             back.append(c.id)

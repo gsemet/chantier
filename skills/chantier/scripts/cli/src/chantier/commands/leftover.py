@@ -45,8 +45,8 @@ def _out(c: CrEntry) -> bool:
     return c.status == "blocked" or is_held(c)
 
 
-def _waited_ids(d: BatchRecord, c: CrEntry) -> list[str]:
-    return [u.split()[0] for u in unmet(d, c)]
+def _waited_ids(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> list[str]:
+    return [u.split()[0] for u in unmet(d, c, met)]
 
 
 def _ends(ids: list[str], roots: dict[str, list[str]]) -> list[str]:
@@ -54,14 +54,14 @@ def _ends(ids: list[str], roots: dict[str, list[str]]) -> list[str]:
     return list(dict.fromkeys(r for i in ids for r in roots.get(i, [i])))
 
 
-def carried(d: BatchRecord) -> dict[str, list[str]]:
+def carried(d: BatchRecord, met: frozenset[str]) -> dict[str, list[str]]:
     """The queued CRs (the release included) with unmet waits that are only blocked or held CRs,
     directly or through such queued CRs, each with the CRs it waits for in the end."""
     found = {x.id: x for x in d.crs}
     roots: dict[str, list[str]] = {}
     for _ in d.crs:  # each pass settles at least one more queued CR, or none is left to settle
         for c in d.crs:
-            ids = _waited_ids(d, c)
+            ids = _waited_ids(d, c, met)
             if c.status != "queued" or c.id in roots or not ids:
                 continue
             if all(i in found and (_out(found[i]) or i in roots) for i in ids):
@@ -69,10 +69,10 @@ def carried(d: BatchRecord) -> dict[str, list[str]]:
     return roots
 
 
-def left(d: BatchRecord) -> list[CrEntry]:
+def left(d: BatchRecord, met: frozenset[str]) -> list[CrEntry]:
     """The CRs that keep the batch open, by order, when every CR is ended or one of them and at
     least one is not ended; none otherwise."""
-    queued = carried(d)
+    queued = carried(d, met)
     rest = [c for c in d.crs if c.status not in ENDED]
     if not rest or not all(_out(c) or c.id in queued for c in rest):
         return []
@@ -88,7 +88,7 @@ def _unpark(c: CrEntry, take: str) -> str:
     return f"{c.id} is parked ({shown}): its wait cleared ({clear}), then {take}"
 
 
-def way_back(d: BatchRecord, c: CrEntry) -> str:
+def way_back(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> str:
     """One CR's way back: the text `close` and `left_open` give."""
     if recorded_study(c):
         return study_way_out(c)
@@ -103,5 +103,5 @@ def way_back(d: BatchRecord, c: CrEntry) -> str:
         why = c.blocked_reason or "no reason recorded"
         return f'{c.id} is blocked ({why}): take it back (`take {c.id} --note "<why>" --epoch <n>`)'
     found = {x.id: x for x in d.crs}
-    named = ", ".join(f"{i} {_kind(found[i])}" for i in carried(d).get(c.id, []))
+    named = ", ".join(f"{i} {_kind(found[i])}" for i in carried(d, met).get(c.id, []))
     return f"{c.id} is queued, waiting for {named}: it starts once each is back"

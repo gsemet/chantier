@@ -7,17 +7,8 @@ from pathlib import Path
 
 from chantier.commands import place
 from chantier.commands.carry import Base, carried_across, carry_reason, head_base
-from chantier.commands.crs import (
-    Across,
-    across_of,
-    carry_at,
-    cr_events,
-    judged_gate,
-    judged_verdict,
-    last_verdict,
-    short_head,
-)
-from chantier.core.heads import gate_passed
+from chantier.commands.crs import Across, across_of, cr_events, judged_gate, short_head
+from chantier.core.heads import carry_at, gate_passed, judged_verdict, last_verdict
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.playbook.long_gate import load_long_gate

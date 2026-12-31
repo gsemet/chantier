@@ -13,8 +13,9 @@ import pytest
 from conftest import sh, shared_state
 
 from chantier.commands import crs
-from chantier.commands.crs import Judged, carry_check, git_version
+from chantier.commands.crs import carry_check, git_version
 from chantier.core.errors import ChantierError
+from chantier.core.heads import Judged
 
 
 @pytest.mark.parametrize(

@@ -6,11 +6,13 @@ from collections.abc import Collection
 from typing import NamedTuple
 
 from chantier.core import ended, no_pr
-from chantier.core.records import BatchRecord, CrEntry, EventRecord, round_limit
+from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.releases import over_amount
 from chantier.core.repo import Repo
+from chantier.core.rounds import round_limit
 from chantier.core.waits import open_counted, what
 from chantier.rails import is_held, over_budget, slot_free, waits_all
+from chantier.rails_proven import proven
 from chantier.stack_words import (
     FINDINGS_READY,
     PR_IN_DRAFT,
@@ -90,9 +92,10 @@ def _round(c: CrEntry) -> int:
     return max(c.round, 1)
 
 
-def waits(d: BatchRecord, c: CrEntry) -> list[str]:
-    """What a queued CR waits for: the rule of `take`, read from the batch's record."""
-    return waits_all(d.crs, c, d.mode) if c.status == "queued" else []
+def waits(d: BatchRecord, c: CrEntry, met: frozenset[str]) -> list[str]:
+    """What a queued CR waits for: the rule of `take`, read from the batch's record and `met`,
+    the CRs `rails.proven` names."""
+    return waits_all(d.crs, c, d.mode, met) if c.status == "queued" else []
 
 
 def unheld(c: CrEntry) -> bool:
@@ -155,6 +158,7 @@ def takeable(
     if over_budget(d):
         return []
     tracks = tracks_of(events) if any(c.status == "blocked" for c in d.crs) else {}
+    met = proven(d, events)
     back: list[Takeable] = []
     queued: list[Takeable] = []
     for c in sorted(d.crs, key=lambda x: x.order):
@@ -163,7 +167,7 @@ def takeable(
         if c.environment_wait and c.id not in freed:  # `take --later`
             continue
         if c.status == "queued":
-            if not (is_held(c) or waits(d, c) or over_amount(d, c)):
+            if not (is_held(c) or waits(d, c, met) or over_amount(d, c)):
                 queued.append(Takeable(c.id, "queued", None))
         elif c.status == "blocked" and (t := _cleared(d, c, tracks.get(c.id) or Track(c.id))):
             back.append(t)

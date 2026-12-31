@@ -1680,14 +1680,15 @@
       ],
       "trigger": "`chain <cr> after <cr>`, `conflict <cr> with <cr>`"
     },
-    "rounds-exception": {
+    "repair-cr": {
       "readings": [
-        "topics/rounds-exception.md"
+        "topics/repair-cr.md"
       ],
       "roles": [
+        "foreman",
         "site-manager"
       ],
-      "trigger": "a CR blocked `rounds:` on a red the batch caused"
+      "trigger": "the same check red on several PRs, or a small fix the batch needs"
     },
     "driver-question": {
       "readings": [

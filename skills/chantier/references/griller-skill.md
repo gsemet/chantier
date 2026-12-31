@@ -17,7 +17,7 @@ A correction by the user that would hold next time (never a typo, a wrong name o
 
 - Re-read the CR's folder before each act: no claim, no lock; another session may have written.
 - Before the first question of a session, read `$CHANTIER help grill-visuals`: it is mandatory, not a rare case.
-- One series of questions at a time, every question through the host's question tool (`$CHANTIER host ask-questions`), from the first, unasked, "grilled enough?" and the destination too; several ready at once go in one call, up to the host's figure (independent, one CR per call, `help grill-series`). Its text first, in the user's language, asks for no typed answer. Never a numbered list answered "1.A, 2.B".
+- One series of questions at a time, every question through the host's question tool (`$CHANTIER host ask-questions`; a Site Manager with a batch running asks in text), from the first, unasked, "grilled enough?" and the destination too; several ready at once go in one call, up to the host's figure (independent, one CR per call, `help grill-series`). Its text first, in the user's language, asks for no typed answer. Never a numbered list answered "1.A, 2.B".
 - Record each answer in `02-answers.md` at once, in English.
 - Restate in full before "grilled enough?".
 - At "grilled enough?" and at each spec-writer start, ask the destination: the next batch (recommended) or the running batch when one is open. The last `Destination:` line is the one acted on (`help where-cr-goes`).

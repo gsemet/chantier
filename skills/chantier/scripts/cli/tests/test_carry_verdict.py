@@ -10,7 +10,8 @@ import pytest
 from conftest import sh
 from test_gate_carry import git_at
 
-from chantier.commands.crs import Judged, carry_check
+from chantier.commands.crs import carry_check
+from chantier.core.heads import Judged
 
 LINES = [f"line {i}" for i in range(1, 31)]
 BLOCKS = ["head", *[x for _ in range(4) for x in ("a", "b", "c", "")]]

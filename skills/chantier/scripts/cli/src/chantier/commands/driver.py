@@ -47,6 +47,7 @@ from chantier.core.no_pr import (
 )
 from chantier.core.records import LIVE, BatchRecord, CrEntry, Lease
 from chantier.core.repo import Repo
+from chantier.core.rounds import max_rounds
 from chantier.core.waits import hhmm
 from chantier.driver_prompt import DriverBlock, driver_row, start_lines
 from chantier.forge import journal
@@ -55,12 +56,11 @@ from chantier.lifecycle.session import RenderedBatch
 from chantier.lifecycle.stages import changes_lock, cr_directory, done_cr, start_cr
 from chantier.plugin_files import archive_path, cli_command
 from chantier.rails import (
-    check_round,
     held,
     is_held,
     is_parked,
 )
-from chantier.rails_round import check_stray_round
+from chantier.rails_round import check_round, check_stray_round
 from chantier.stack_words import PR_IN_DRAFT, READY_TO_MERGE, draft_clause, ready_word
 from chantier.stacks import start_on_for
 from chantier.status.views import shown_title
@@ -178,12 +178,16 @@ def take(args: argparse.Namespace) -> list[str]:
     ]
 
 
+ESCALATE_LINE = "escalate: this round's Coder starts on the escalation: line of its brief"
+
+
 def round_(args: argparse.Namespace) -> list[str]:
     """A Driver counts a round before it starts the round's Coder; once the budget is spent, or
-    past the batch's limit or the one the user granted the CR, it is refused (exit 5), the
-    budget first (its own message), the round count unchanged and nothing logged. A round on
-    which nothing happened since the last one is refused too (exit 2). Prints the Driver's
-    context size. The round event keeps the worktree's head and a fingerprint of its content."""
+    past the CR's limit (`records.round_limit`), it is refused (exit 5), the budget first (its
+    own message), the round count unchanged and nothing logged. A round on which nothing happened
+    since the last one is refused too (exit 2). A round above `max_rounds` says that its Coder
+    starts on the escalation model. Prints the Driver's context size. The round event keeps the
+    worktree's head and a fingerprint of its content."""
     repo = Repo.find()
     batch = find_cr_batch(repo, args.cr, args.batch)
     from chantier.commands.batch_status import refresh_for_check  # noqa: PLC0415 - slow import
@@ -207,7 +211,8 @@ def round_(args: argparse.Namespace) -> list[str]:
         facts = cr_facts(repo, batch, b.record, c)
         context = driver_context_line(repo, b.record, c.agent, c)
     off = off_chain_lines(repo, b.record, c)  # a CR placed in the stack while it works hears it
-    return [f"round {c.round} of {limit} for {c.id}", *facts, *off, context, *fresh]
+    above = [ESCALATE_LINE] if c.round > max_rounds(b.record) else []
+    return [f"round {c.round} of {limit} for {c.id}", *above, *facts, *off, context, *fresh]
 
 
 def handback(args: argparse.Namespace) -> list[str]:

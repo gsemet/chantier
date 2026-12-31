@@ -372,10 +372,10 @@ def stack_base(
         if not planned:
             return start_base(b_data, c, repo, landed)
     order = chain(b_data)
-    ids = [x.id for x in order]
-    i = ids.index(c.id) if c.id in ids else 0
-    below = next((x for x in reversed(order[:i]) if x.id not in landed), None)
-    return below.branch if below is not None else default
+    i = next((n for n, x in enumerate(order) if x.id == c.id), 0)
+    # a change not placed and with no PR (a repair CR just added) has no branch yet
+    under = [x for x in order[:i] if x.stacked or x.pr or x.kind == "release"]
+    return next((x.branch for x in reversed(under) if x.id not in landed), default)
 
 
 def off_place(d: BatchRecord, c: CrEntry, repo: Repo) -> tuple[str, str] | None:

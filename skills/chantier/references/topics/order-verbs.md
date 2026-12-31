@@ -1,7 +1,7 @@
 # The orders
 
 Orders are the user's word. Each is one `$CHANTIER order`, applied to the state at once and printed as the line to send the Foreman (by your host's means, `$CHANTIER host message-session`), who does what needs its hands and marks it done; in direct mode, do what it needs yourself. For `order qa`, send the order's line with the `lease:` and `brief:` lines it printed, together, as printed. `status` lists the open ones, those the CLI applied apart from those nothing has touched. A CR is named `CR-<n>` or `<n>`; a second drop of a dropped CR, and a note on a cancelled one, are refused (exit 2).
-- `order add --note <prepared-folder or a release's fix file> [--fix-for <release-cr> | --release]`
+- `order add --note <prepared-folder or a release's fix file> [--fix-for <release-cr> | --release | --repair]`: `--repair`, a repair CR, below every CR not ended (`help repair-cr`)
 - `order after <cr> --note "<cr>,<cr>"`: what a queued CR, or a release that has not acted, waits for, `-` for none. `--add <cr>`: one more wait, the rest kept; `--remove` takes one out. A ref is an id, slug or path. Refusals on a release: `help chain`.
 - `order drop <cr> --note trash|ready|P1..P4`: where it goes, with its work; never the inbox; a release or fix CR too (`help order-drop`)
 - `order abandon <release-cr> --note "<the user's words>"`: on the user's explicit word, a release that did what cannot be undone ends as abandoned, in the batch; refused while it works (`help order-drop`)
@@ -11,8 +11,8 @@ Orders are the user's word. Each is one `$CHANTIER order`, applied to the state 
 
 - `order merged <cr>`: the user merged its PR, to `3-done`; on a CR already merged nothing is recorded and there is no line to send
 - `order accept <cr> --note "<the user's words>"`: a CR handed back `findings ready` (no PR) ends done, to `3-done`, after the user saw its verdict and warnings (`help no-pr-accept`); `order merged` and `order accept` each refuse the other's CR
-- `order slots --note <n>`: 0 holds, a number resumes
-- `order rounds <cr> --note <n>`: on the user's word, or under the rounds exception (`help rounds-exception`)
+- `order slots --note <n>`: 0 holds, a number resumes; the Foreman's `--epoch`: one more for one step, then back
+- `order rounds <cr> --note <n>`: on the user's word
 - `order budget --note <usd>`
 - `order mode --note parallel|series|stack`: any mode to any other, on the user's word
 - `order qa --note "<what to test>"`: a QA driver on the project's head; takes a slot

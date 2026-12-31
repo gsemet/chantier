@@ -91,7 +91,7 @@ def idle_text(
     """The first sentence that says why the project's free slot is not filled, else None (no free
     slot, or one the next `take` fills). A CR the budget does not stop is takeable by
     `words.takeable`: the same list as `next`."""
-    from chantier import rails  # noqa: PLC0415
+    from chantier import rails, rails_proven  # noqa: PLC0415
     from chantier.status.words import next_to_start, waits  # noqa: PLC0415
 
     if not rails.slot_free(d) or d.status not in ("running", "paused"):
@@ -108,7 +108,8 @@ def idle_text(
         queued = [c for c in d.crs if c.status == "queued"]
         if not queued:
             return "slots idle: no queued CR"
-        said = "; ".join(f"{c.id} {_why_not(d, c, waits(d, c))}" for c in queued)
+        met = rails_proven.proven(d, _events(repo, d, events))
+        said = "; ".join(f"{c.id} {_why_not(d, c, waits(d, c, met))}" for c in queued)
         return f"slots idle: every queued CR waits: {said}"
     return _environments_full(repo, d) or _held_back(repo, d, s)
 

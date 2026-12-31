@@ -6,24 +6,20 @@ import subprocess
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from chantier.commands.crs import (
-    Across,
-    Judged,
-    carry_at,
-    carry_check,
-    conflict_cut,
-    dirty_files,
-    judged_gate,
-    judged_verdict,
-    last_verdict,
-    short_head,
-)
+from chantier.commands.crs import Across, carry_check, dirty_files, judged_gate, short_head
 from chantier.commands.tree import read_folder
 from chantier.core import places
 from chantier.core.ended import ENDED
 from chantier.core.errors import EXIT_EXTERNAL, ChantierError
 from chantier.core.git import git, run
-from chantier.core.heads import gate_passed
+from chantier.core.heads import (
+    Judged,
+    carry_at,
+    conflict_cut,
+    gate_passed,
+    judged_verdict,
+    last_verdict,
+)
 from chantier.core.records import BatchRecord, CrEntry, EventRecord
 from chantier.core.repo import Repo
 from chantier.stack_parts import owes_run, parts

@@ -254,8 +254,8 @@ def test_a_recorded_studys_round_and_wait_read_as_before(
     held.after = [below.id]
     waiter = entry("CR-103", "queued", after=[held.id])
     crs = [below, held, waiter]
-    assert waits_for(crs, held, "series") == ["CR-101 queued"]
-    assert waits_for(crs, waiter, "series") == ["CR-102 queued", "CR-101 queued"]
+    assert waits_for(crs, held, "series", frozenset()) == ["CR-101 queued"]
+    assert waits_for(crs, waiter, "series", frozenset()) == ["CR-102 queued", "CR-101 queued"]
 
 
 def test_validate_names_a_study_line_and_a_stray_pr_line_but_not_a_done_study(

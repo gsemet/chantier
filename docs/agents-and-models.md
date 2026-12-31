@@ -371,7 +371,8 @@ the Retro critic and the Study reviewer run Fable 5.2, and every other role Sonn
 the shipped Claude models need Claude Code 2.1.354 or later. The roles that judge
 keep cards with goals and boundaries, not procedures. On a named trouble a coding task goes to a new
 agent on the role's `escalation` list (first Opus 5.6 by default, set per role in the
-configuration), once per CR and then the user, and the report says so. On Copilot the agent files' models run when no
+configuration), once per CR and then the user, and the report says so. The two rounds after
+`max_rounds` (3 by default) run their Coder on that list too. On Copilot the agent files' models run when no
 model is passed; a model you set starts a generic agent until Copilot is proved to start a named
 agent with a model (the eval's probe). The agent files set `model-policy: required`, except the
 Coder's, which leaves it out for that probe: with the policy, the file's model wins over a model

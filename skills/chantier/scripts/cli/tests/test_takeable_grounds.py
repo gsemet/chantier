@@ -57,17 +57,11 @@ GRANTED = (
     "round granted",
     "escalate: rounds",
 )
-EXCEPTION = (
-    {"round": 3, "rounds": 5},
-    [ev("order", T0, order_kind="note", note="rounds exception: x"), blocked(T1), rounds(T2)],
-    "round granted",
-    "escalate: rounds",  # an exception note older than the hand-back no longer counts
-)
-LIVE_EXCEPTION = (
-    {"round": 3, "rounds": 5},
-    [blocked(T0), ev("order", T1, order_kind="note", note="rounds exception: x"), rounds(T2)],
-    "round granted",
-    "rounds exception: x",
+LEFT = (  # a `rounds:` hand-back below the limit of 3 + 2, with no order
+    {"round": 3},
+    [blocked(T0, "rounds: the tests")],
+    "rounds left",
+    "escalate: rounds",
 )
 CLEARED = (
     {"waits": [{**WAIT, "cleared_at": T2}], "blocked_reason": "parked: PR"},
@@ -86,8 +80,8 @@ CONTEXT = (
 
 @pytest.mark.parametrize(
     ("fields", "events", "ground", "note"),
-    [GRANTED, EXCEPTION, LIVE_EXCEPTION, CLEARED, UNHELD, CONTEXT],
-    ids=["granted", "old exception", "live exception", "cleared", "unheld", "context"],
+    [GRANTED, LEFT, CLEARED, UNHELD, CONTEXT],
+    ids=["granted", "rounds left", "cleared", "unheld", "context"],
 )
 def test_each_ground_gives_one_take_line_with_its_note(
     fields: dict[str, Any],
@@ -105,13 +99,14 @@ def test_each_ground_gives_one_take_line_with_its_note(
     ("fields", "events"),
     [
         ({"round": 5, "rounds": 5}, [blocked(T0), rounds(T1)]),  # the grant is spent
+        ({"round": 5}, [blocked(T0, "rounds: the tests")]),  # 5 of 5
         ({"round": 3, "rounds": 5, "held": "O-1"}, [blocked(T0), rounds(T1)]),  # held
         ({"waits": [{**WAIT}], "blocked_reason": "parked: PR"}, [blocked(T0)]),  # wait open
         ({"waits": [{**WAIT, "cleared_at": T0}]}, [blocked(T1)]),  # cleared before the hand-back
         ({"blocked_reason": "context: x"}, [blocked(T0, "context: x"), blocked(T1, "context: x")]),
         ({"blocked_reason": "question: which?"}, [blocked(T0)]),  # nobody's word is given
     ],
-    ids=["spent", "held", "open wait", "old clear", "second context end", "question"],
+    ids=["spent", "limit", "held", "open wait", "old clear", "second context end", "question"],
 )
 def test_a_blocked_cr_without_a_ground_is_not_taken_back(
     fields: dict[str, Any], events: list[EventRecord]
@@ -163,6 +158,7 @@ REPLAYED = [
     ),
     ({"blocked_reason": "unheld: user"}, [ev("unhold", T2, "CR-2")], {}),
     ({"blocked_reason": "context: x"}, [], {}),
+    ({"blocked_reason": "rounds: x", "round": 3}, [], {}),
     ({}, [], {"after": ["CR-2"]}),  # CR-3 waits for the blocked CR-2
     ({"blocked_reason": "question: x"}, [], {}),
 ]
@@ -182,6 +178,8 @@ def test_the_replay_of_the_events_agrees_with_the_live_list(
         events.append(ev("depends", T1, "CR-3", after=third["after"]))
     if fields.get("blocked_reason", "").startswith("context:"):
         events[8] = blocked(T1, "context: x")
+    if fields.get("blocked_reason", "").startswith("rounds:"):
+        events[8] = blocked(T1, "rounds: x")
     d = batch(fields, CrEntry(id="CR-3", status="queued", order=3, **third))
     live = [t.cr for t in takeable(d, events)]
     assert takeable_now(d, tracks_of(events)) == live

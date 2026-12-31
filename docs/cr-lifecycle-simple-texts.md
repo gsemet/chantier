@@ -70,7 +70,7 @@ running batch, as you choose;
 
 own worktree · branch
 🔨 Coder ⇄ 📏 Inspector
-4-batch/ · ≤ 3 rounds
+4-batch/ · ≤ 5 rounds
 ```
 
 ```md

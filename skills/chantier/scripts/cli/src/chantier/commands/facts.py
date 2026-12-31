@@ -17,9 +17,10 @@ from chantier.commands.stack_rows import stack_lines as stack_lines  # noqa: PLC
 from chantier.core import leases, no_pr, places
 from chantier.core.batch import stale_epoch
 from chantier.core.lease_line import lease_line
-from chantier.core.records import BatchRecord, CrEntry, round_limit
+from chantier.core.records import BatchRecord, CrEntry
 from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
+from chantier.core.rounds import round_limit
 from chantier.core.steering import shown_actor
 from chantier.forge import journal
 from chantier.lifecycle.stages import cr_directory

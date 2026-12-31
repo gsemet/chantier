@@ -92,12 +92,12 @@ def test_series_a_queued_third_starts_on_the_first_past_a_parked_second() -> Non
     third = d.crs[2]
     pred = series_predecessor(d.crs, third)
     assert pred is not None and pred.id == "CR-1"
-    assert waits_for(d.crs, third, "series") == []  # accepted once the first is ready
+    assert waits_for(d.crs, third, "series", frozenset()) == []  # accepted once the first is ready
     assert start_on_for(d, third) == "b-1"
     third.status, third.start_on, third.branch, third.pr = "working", "b-1", "b-3", f"{PR}3"
     assert not out_of_order(d.crs, third, "series") and start_base(d, third, REPO) == "b-1"
     fourth = d.crs[3]
-    assert waits_for(d.crs, fourth, "series") == ["CR-3 working"]
+    assert waits_for(d.crs, fourth, "series", frozenset()) == ["CR-3 working"]
     d.crs[0].status = "merged"
     third.status = "ready"
     third.pr_draft = False

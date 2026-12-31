@@ -103,16 +103,16 @@ def test_the_plugin_runs_with_no_setup_and_writes_only_in_the_planning_folder(
     assert any(ln.startswith("worktree: ") and "not created yet" in ln for ln in out)
     _worker_briefs(chantier, out, repo)
     _, out, _ = chantier("round", "CR-101", "--note", "round 1")
-    assert out[0] == "round 1 of 3 for CR-101"
-    assert chantier("status")[1][-2].startswith("CR-101 working r1/3")
+    assert out[0] == "round 1 of 5 for CR-101"
+    assert chantier("status")[1][-2].startswith("CR-101 working r1/5")
     code, _, err = chantier("round", "CR-101")  # nothing happened since round 1: refused
     assert code == EXIT_PRECONDITION and "nothing happened since" in err
-    assert chantier("status")[1][-2].startswith("CR-101 working r1/3")
-    for i in range(2):
+    assert chantier("status")[1][-2].startswith("CR-101 working r1/5")
+    for i in range(4):
         chantier("note", "CR-101", f"note {i}")
         assert chantier("round", "CR-101")[0] == 0
     assert chantier("round", "CR-101")[0] == EXIT_BUDGET  # the round limit is a rail
-    assert chantier("order", "rounds", "CR-101", "--note", "4")[0] == 0
+    assert chantier("order", "rounds", "CR-101", "--note", "6")[0] == 0
     chantier("note", "CR-101", "another round")
     _, out, _ = chantier("note", "CR-101", "context")
     context = {  # Copilot records no context: a bare line (79d9b08f)

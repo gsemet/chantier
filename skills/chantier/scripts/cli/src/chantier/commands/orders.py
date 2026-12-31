@@ -16,6 +16,7 @@ from chantier.commands.orders_apply import (
 )
 from chantier.commands.orders_handover import given, told
 from chantier.commands.orders_merged import stop_before_merge
+from chantier.commands.orders_own import check_own_kind, check_own_record, check_repair_flags
 from chantier.commands.orders_waive import USAGE as WAIVE_USAGE
 from chantier.commands.orders_word import Word
 from chantier.commands.take_environment import check_qa, refuse_elsewhere
@@ -48,7 +49,7 @@ def _check_args(args: argparse.Namespace, note: str, new_release: bool) -> None:
     if kind == "add" and not note.strip():
         raise ChantierError(
             "order add --note <prepared-CR-folder-or-specification> "
-            "[--fix-for <release-cr> | --release]",
+            "[--fix-for <release-cr> | --release | --repair]",
             EXIT_USAGE,
         )
     if new_release and (kind != "add" or args.fix_for):
@@ -57,6 +58,7 @@ def _check_args(args: argparse.Namespace, note: str, new_release: bool) -> None:
             "CR; a fix of it is `order add --fix-for <release-cr>`",
             EXIT_USAGE,
         )
+    check_repair_flags(args)
     if kind == "accept" and not note.strip():
         raise ChantierError(ACCEPT_USAGE, EXIT_USAGE)
     if kind == "qa" and not note.strip():
@@ -86,15 +88,6 @@ def _check_after_flags(args: argparse.Namespace) -> None:
     given = [v for v in (args.note, add, remove) if v is not None]
     if len(given) != 1 or not given[0].strip():
         raise ChantierError(AFTER_USAGE, EXIT_USAGE)
-
-
-def _check_own(args: argparse.Namespace, own: bool) -> None:
-    if own and args.kind != "merged" and not (args.kind == "add" and args.fix_for):
-        raise ChantierError(
-            "only `order merged` and `order add --fix-for` take --epoch: the "
-            "Foreman's own merge or fix",
-            EXIT_USAGE,
-        )
 
 
 def _reopen(b: Batch, kind: str) -> list[str]:
@@ -223,6 +216,7 @@ def _word(b: Batch, args: argparse.Namespace, req: _Req) -> Word:
         order_id=req.oid,
         stopped=req.stopped,
         unreachable=getattr(args, "unreachable", False),
+        repair=getattr(args, "repair", False),
     )
 
 
@@ -260,6 +254,7 @@ def _record_order(b: Batch, args: argparse.Namespace, req: _Req) -> str:
         order_kind=args.kind,
         note=note,
         **({"to": note} if args.kind == "drop" else {}),
+        **({"asked": args.asked} if getattr(args, "asked", None) else {}),
     )
     return oid
 
@@ -308,7 +303,8 @@ def order(args: argparse.Namespace) -> list[str]:
     """The Site Manager's word, in the state at once; the Foreman sees it in `status` and
     marks it `order done` once its own part is done. `order merged --epoch <n>` is the Foreman
     recording a merge it made itself, `order add --fix-for --epoch <n>` a fix it starts under
-    the grant: done at once."""
+    the grant, `order add --repair --asked <A-k> --epoch <n>` a repair CR whose ask got no
+    answer, `order slots --note <n> --epoch <n>` one slot more and back: done at once."""
     note = args.note or ""
     new_release = bool(getattr(args, "release", False))
     _check_args(args, note, new_release)
@@ -322,7 +318,7 @@ def order(args: argparse.Namespace) -> list[str]:
 def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool) -> list[str]:
     """Apply and record one order, in the batch's own locks: the lines the Site Manager relays."""
     own = args.epoch is not None
-    _check_own(args, own)
+    check_own_kind(args)
     actor = "foreman" if own else "site-manager"
     stopped = stop_before_merge(repo, args, actor) if args.kind == "merged" else None
     fresh: list[str] = []
@@ -336,6 +332,7 @@ def _ordered(repo: Repo, args: argparse.Namespace, note: str, new_release: bool)
         RenderedBatch(repo, resolve_batch(repo, args.batch), actor=actor) as b,
     ):
         check_epoch(b, args.epoch)
+        check_own_record(b, args, note)
         qa_row = _qa_row(repo, b) if args.kind == "qa" else None  # before any state changes
         reopened = _reopen(b, args.kind)
         cr = _qa_folder(repo, b, note) if qa_row else args.cr

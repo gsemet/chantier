@@ -3,8 +3,6 @@ batch is paused (the one pause body, `closing.record_pause`)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 from chantier.commands import tidy
 from chantier.commands.closing import record_pause
 from chantier.commands.leftover import ended_words, left, way_back, way_out
@@ -15,6 +13,7 @@ from chantier.core.records import BatchRecord, EventRecord, read_events
 from chantier.core.repo import Repo
 from chantier.lifecycle.session import RenderedBatch
 from chantier.rails import all_merged
+from chantier.rails_proven import proven
 
 __all__ = ["end_of_batch", "left_open", "way_back"]
 PAUSE = "`chantier pause --epoch <n>`"
@@ -27,13 +26,14 @@ def _next_line() -> str:
     )
 
 
-def left_open(d: BatchRecord, events: Iterable[EventRecord] = ()) -> list[str]:
+def left_open(d: BatchRecord, events: list[EventRecord]) -> list[str]:
     """A CR ended and every CR not ended is parked, held or blocked, or queued behind such CRs:
     the batch pauses nothing and cleans nothing; one line says what keeps it open."""
-    rest = left(d)
+    met = proven(d, events)
+    rest = left(d, met)
     if not rest:
         return []
-    ways = "; ".join(way_back(d, c) for c in rest)
+    ways = "; ".join(way_back(d, c, met) for c in rest)
     out = way_out(d, rest, events)
     return [
         f"{d.id}: every other CR is {ended_words(d)}; {ways}: "

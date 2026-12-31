@@ -7,9 +7,11 @@ import contextlib
 from pathlib import Path
 from typing import Any
 
-from chantier.core.errors import EXIT_PRECONDITION, ChantierError
+from chantier.core.errors import EXIT_BUDGET, EXIT_PRECONDITION, ChantierError
 from chantier.core.git import git
-from chantier.core.records import CrEntry, EventRecord
+from chantier.core.records import BatchRecord, CrEntry, EventRecord
+from chantier.core.rounds import round_limit
+from chantier.rails import check_amount, check_budget
 
 
 def worktree_print(wt: Path | None) -> dict[str, Any]:
@@ -51,3 +53,19 @@ def check_stray_round(events: list[EventRecord], c: CrEntry, now_print: dict[str
         "if a new round is really needed, note why first",
         EXIT_PRECONDITION,
     )
+
+
+def check_round(d: BatchRecord, c: CrEntry) -> int:
+    """A round is counted before its Coder starts; past the budget, or past the limit, only the
+    user grants more. The budget is checked first: when both are spent, more rounds alone would
+    not let the Driver go on."""
+    check_budget(d)
+    check_amount(d, c)
+    limit = round_limit(d, c)
+    if c.round >= limit:
+        raise ChantierError(
+            f"{c.id}: round limit {limit} reached; hand back `blocked rounds:`, only the "
+            "user grants more (`order rounds`)",
+            EXIT_BUDGET,
+        )
+    return limit

@@ -2,10 +2,11 @@
 its replay over time (`core/idle_slots.py`): one `Track` per CR, fed event by event, and the one
 `ground` function that tells a blocked CR the Foreman can take back at once (a cleared CR).
 
-The grounds, in the table's order: an `order return` of a CR the user had taken over, a round
-granted after the latest blocked hand-back, a wait cleared after it, an `order unhold` of a CR held
-while working, a `context:` end (a second end of the same kind with nothing new since the first is a
-question to the Site Manager, not a take). A CR still handed over is never cleared."""
+The grounds, in the table's order: an `order return` of a CR the user had taken over, a round left
+after a `rounds:` hand-back or granted after the latest blocked one, a wait cleared after it, an
+`order unhold` of a CR held while working, a `context:` end (a second end of the same kind with
+nothing new since the first is a question to the Site Manager, not a take). A CR still handed over
+is never cleared."""
 
 from __future__ import annotations
 
@@ -15,15 +16,15 @@ from typing import NamedTuple
 from chantier.core.records import EventRecord
 
 ROUND, WAIT, UNHELD, CONTEXT = "round granted", "wait cleared", "unheld", "out of context"
+ROUNDS_LEFT = "rounds left"  # a `rounds:` hand-back below the CR's limit
 RETURNED = "returned by the user"
-EXCEPTION = "rounds exception:"
 GONE = {"cancel"}  # the events that end a CR with no other word
 ORDER_ENDS = {"merged": "merged", "accept": "done", "abandon": "cancelled", "drop": "cancelled"}
 NEWS = {"round", "ship", "push", "verdict", "gate", "carry"}  # a head or a round: something new
 
 
 class Ground(NamedTuple):
-    word: str  # `RETURNED`, `ROUND`, `WAIT`, `UNHELD` or `CONTEXT`
+    word: str  # `RETURNED`, `ROUND`, `ROUNDS_LEFT`, `WAIT`, `UNHELD` or `CONTEXT`
     note: str  # the `--note` of the take, without the wait's words (the caller adds them)
 
 
@@ -55,23 +56,25 @@ class Track:
     clears: int = 0  # waits cleared since the latest blocked hand-back
     hb_t: str = ""  # the latest blocked hand-back's time, "" with none
     granted: bool = False  # `order rounds` since that hand-back
-    exception: str | None = None  # a `rounds exception:` note since that hand-back
+    spent: bool = False  # that hand-back was `rounds:`, while the block is its own
     limit: int | None = None  # the rounds the user granted
     round: int = 0
     context: str | None = None  # the kind of the latest hand-back, while the block is its own
     repeated: bool = False  # that end repeats the one before with nothing new
+    events: list[EventRecord] = field(default_factory=list)  # all fed to it, in order
     _last_end: str | None = None
     _news: bool = False
     _note: bool = False
 
     def feed(self, e: EventRecord) -> None:
         """Take one event of the CR (or an order about it) into account."""
+        self.events.append(e)
         k = e.kind
         if k == "add":
             self.status = "queued"
         elif k == "take":
-            self.status, self.granted, self.exception = "working", False, None
-            self.parked = self.unheld = self.waiting = False
+            self.status, self.granted = "working", False
+            self.parked = self.unheld = self.waiting = self.spent = False
             self.context = self.returned = None
         elif k == "handback":
             self._handback(e)
@@ -92,18 +95,18 @@ class Track:
 
     def _held(self, e: EventRecord) -> None:
         if e.kind == "hold":
-            self.held, self.context = True, None
+            self.held, self.context, self.spent = True, None, False
             if getattr(e, "from") == "working":
                 self.status = "blocked"
         elif e.kind == "unhold":
             self.held, self.context = False, None
             self.unheld = self.status == "blocked"
         else:
-            self.status, self.parked, self.context = "blocked", True, None
+            self.status, self.parked, self.context, self.spent = "blocked", True, None, False
             self.open_waits = {str(x) for x in (e.waits or [])}
 
     def _handed(self, e: EventRecord) -> None:
-        self.status, self.context = "blocked", None
+        self.status, self.context, self.spent = "blocked", None, False
         self.handed = e.kind == "handover"
         self.returned = None if self.handed else str(e.handover)
 
@@ -122,7 +125,8 @@ class Track:
             self.status, self._news = "ready", True
             return
         self.status, self.hb_t = "blocked", e.t
-        self.clears, self.granted, self.exception = 0, False, None
+        self.clears, self.granted = 0, False
+        self.spent = " ".join((e.note or "").lower().split()).startswith("rounds:")
         self.open_waits |= {str(x) for x in (e.waits or [])}
         kind, real = end_kind(e.note)
         self.context = kind
@@ -152,8 +156,6 @@ class Track:
             self.granted = True
             text = str(e.note or "").strip()
             self.limit = int(text) if text.isdigit() else self.limit
-        elif kind == "note" and " ".join(str(e.note or "").split()).startswith(EXCEPTION):
-            self.exception = " ".join(str(e.note).split())
 
 
 def tracks_of(events: list[EventRecord]) -> dict[str, Track]:
@@ -183,8 +185,8 @@ def ground(  # noqa: PLR0913 - keyword-only reads of the record, named at the ca
         return None
     if t.returned:  # whatever its rounds: the new Driver starts with the user's commits
         return Ground(RETURNED, f"resume: handover {t.returned} returned")
-    if t.granted and rounds[0] < rounds[1]:
-        return Ground(ROUND, t.exception or "escalate: rounds")
+    if (t.granted or t.spent) and rounds[0] < rounds[1]:
+        return Ground(ROUND if t.granted else ROUNDS_LEFT, "escalate: rounds")
     if cleared or unheld:
         return Ground(WAIT, "wait cleared") if cleared else Ground(UNHELD, "unhold")
     if context and t.context and not t.repeated:

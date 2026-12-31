@@ -349,7 +349,7 @@ def test_a_wait_something_else_holds_asks_for_no_check() -> None:
     for n, more in enumerate(kept, 2):
         crs.append({"id": f"CR-{n}", "status": "queued", "environment_wait": wait} | more)
     d = BatchRecord.model_validate({"id": "batch-01", "status": "running", "crs": crs})
-    assert [c.id for c in environment_slots.waiting(d)] == ["CR-2"]
+    assert [c.id for c in environment_slots.waiting(d, frozenset())] == ["CR-2"]
 
 
 def test_a_waiting_cr_keeps_no_other_project_from_a_freed_surface_slot(

@@ -636,7 +636,8 @@
       "means": [
         "Send the full question text first with `send_to_user` (4,000-character limit per call), then call `ask_question` with up to 5 questions and 4 options each.",
         "The UI adds numbering and an \"Other\" free-text option automatically; prefix the recommended option with `(Recommended)`.",
-        "In a Claude session on this host the tool is `AskUserQuestion`: at most 4 questions per call."
+        "In a Claude session on this host the tool is `AskUserQuestion`: at most 4 questions per call.",
+        "Site Manager, while a batch it opened is running: no question form; ask in the reply's text and end the turn."
       ],
       "mark": "proved"
     },

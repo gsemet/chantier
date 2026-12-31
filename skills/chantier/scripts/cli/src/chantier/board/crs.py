@@ -13,11 +13,13 @@ from chantier.core import waits as typed_waits
 from chantier.core.cr_times import cr_times
 from chantier.core.files import rel_in, subject
 from chantier.core.no_pr import holds_no_place, in_no_chain, summary
-from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, round_limit
+from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease
 from chantier.core.releases import fix_apart, merged_release, ranked, releases
 from chantier.core.repo import Repo
+from chantier.core.rounds import round_limit
 from chantier.lifecycle.stages import STATE_FOLDERS
 from chantier.rails import ENDED, series_predecessor
+from chantier.rails_proven import proven
 from chantier.stack_words import READY_TO_MERGE, ready_word
 from chantier.stacks import chain, stack_base, top_cr
 from chantier.status import handover_words
@@ -128,7 +130,7 @@ def stage_of(repo: Repo, folder: Path | None) -> str | None:
 
 def _row(repo: Repo, d: BatchRecord, c: CrEntry, events: list[EventRecord]) -> dict[str, Any]:
     folder = _folder_of(repo, c)
-    waiting = waits(d, c)
+    waiting = waits(d, c, proven(d, events))
     place = [x.id for x in chain(d)]
     ranks = [x.id for x in ranked(d.crs)]
     base = base_of(d, c, repo)

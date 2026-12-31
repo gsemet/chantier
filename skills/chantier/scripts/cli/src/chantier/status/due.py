@@ -8,7 +8,7 @@ from itertools import takewhile
 from typing import NamedTuple
 
 from chantier.commands.crs import Across
-from chantier.core import environment_slots, lease_stack, leases, no_pr, surface_words
+from chantier.core import environment_slots, lease_stack, leases, no_pr, repair, surface_words
 from chantier.core.records import BatchRecord, CrEntry, EventRecord, Lease, OrderRecord
 from chantier.core.releases import holding, marked, ranked
 from chantier.core.repo import Repo
@@ -35,7 +35,7 @@ from chantier.status.words import Takeable, takeable
 
 
 class Due(NamedTuple):
-    kind: str  # take, check, drop, judge, gate, order, restack, reclaim
+    kind: str  # take, check, drop, judge, gate, order, repair, restack, reclaim
     unit: str
     text: str  # the line, without its `due: `
 
@@ -297,6 +297,19 @@ def _orders(d: BatchRecord) -> list[Due]:
     return out
 
 
+def _repairs(d: BatchRecord) -> list[Due]:
+    """Each repair ask with no answer after its wait: the Foreman's own add."""
+    out = []
+    for folder, ask in repair.unanswered(d):
+        text = (
+            f"{ask.id} has had no answer for {repair.WAIT_MINUTES} minutes: `order add --note "
+            f"{folder} --repair --asked {ask.id} --epoch <n>`, take it in the first free slot, "
+            "then tell the user (`help repair-cr`)"
+        )
+        out.append(Due("repair", ask.id, text))
+    return out
+
+
 def _restacks(d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The restacks owed: after a merge under them, after `order after` moved them across a
     release, and to take the changes of a release that left or was abandoned out of them."""
@@ -360,13 +373,14 @@ def _studies(d: BatchRecord) -> list[Due]:
 
 def due(repo: Repo, d: BatchRecord, events: list[EventRecord]) -> list[Due]:
     """The steering session's due items, in order: a free slot to take (and the first stack), a
-    CR handed back with no ask, an order not done, a restack owed, a lease not confirmed. The
-    commands carry the batch's own `--epoch`."""
+    CR handed back with no ask, an order not done, a repair ask with no answer, a restack owed, a
+    lease not confirmed. The commands carry the batch's own `--epoch`."""
     found = [
         *_studies(d),
         *_takes(repo, d, events),
         *_judges(repo, d, events),
         *_orders(d),
+        *_repairs(d),
         *_restacks(d, events),
     ]
     found += _reclaims(repo, d)

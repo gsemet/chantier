@@ -289,7 +289,7 @@ review against the spec
 
 ```md
 no
-🔁 FIX-REQUIRED → next round (≤ 3)
+🔁 FIX-REQUIRED → next round (≤ 5)
 yes
 rounds out
 ```
