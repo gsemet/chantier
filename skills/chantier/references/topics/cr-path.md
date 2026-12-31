@@ -26,7 +26,7 @@
 
 ## A review step
 
-Each `Team:` review step comes after the `inspector`, in order. The CLI writes it no brief; the agent may be the user's own: your prompt is all it knows.
+The CLI writes a `Team:` review step no brief; the agent may be the user's own: your prompt is all it knows.
 
 ```text
 chantier <review name> for <cr> "<title>" of batch <batch>, in the project <root>.
@@ -60,7 +60,7 @@ Carry it out yourself, one note as each step ends; a fresh Driver resumes at the
 
 - Once after `VERIFIED` (unless the log holds a `closing: VERIFIED at` note): `closing: VERIFIED at <sha7>; PR <link>; base <branch>; pr-body.md posted at <sha7 or not yet>; evidence: <files verify.md names>; UNVERIFIED: <claims or none>; next: <the steps>`. A matrix probe's `VERIFIED` and a verdict `ship` carries need none.
 - Past the maximum (a `context:` line says `maximum reached`), or when the host asks: `handback <cr> blocked <reason>`, reason `context: closing: <last step done>; next: <what is left>` in place of the line's, end; a fresh Driver gets `resume: closing`.
-- No move and no later edit starts the check again: after it, the Driver corrects drift and posts.
+- No move and no later edit starts the check again: after it, you correct drift and post.
 
 ## Ready hand-back
 
