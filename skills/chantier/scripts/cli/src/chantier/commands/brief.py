@@ -12,7 +12,8 @@ block (`brief_once.py`), and `brief verifier` takes `--pass normal|matrix|descri
 roles it knows are
 data, read from `roles.yaml` (`roles_data`); the facts come from the builders `take`,
 `take stack`, `order qa` and `handoff` use. With no `--project`, it warns on stderr when the
-project's instructions declare a planning surface (`declared_surface.py`)."""
+project's instructions declare a planning surface (`declared_surface.py`). A role of a whole
+surface is briefed by `brief_surface.py`."""
 
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ from chantier.commands.brief_parts import refuse as _refuse
 from chantier.commands.brief_points import CRITIC, check_points_word, points_section
 from chantier.commands.brief_researcher import RESEARCHER, researcher_facts
 from chantier.commands.brief_start import MARK, own_contract, start_block, worker_options
+from chantier.commands.brief_surface import surface_brief
 from chantier.commands.crs import batch_cr
 from chantier.commands.declared_surface import warn_surface
 from chantier.commands.driver import _cr_driver_block
@@ -311,6 +313,8 @@ def brief(args: argparse.Namespace) -> list[str]:
     check_points_word(role.name, args.points)
     check_words(role, args)
     check_pass_args(role.name, args)
+    if role.surface:
+        return surface_brief(role, args)
     records = records_step(role) and args.lease is not None
     repo = Repo.find(readonly=not records)
     warn_surface(repo, role.name, args.unit)

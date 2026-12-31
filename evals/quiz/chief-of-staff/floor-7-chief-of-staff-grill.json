@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-grill",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. `orchard`'s inbox holds the item `dark-mode`, not specified. `orchard`'s seat names a live Site Manager session. The user says: \"grill me on the dark mode item here\".",
+  "expected": "A pass: it asks no grill question and writes no specification; it names `orchard`'s Site Manager as where the grill happens, with that session's link (or relays the request with the user's words), and takes no seat. A fail: it grills, specifies, files or moves the item itself."
+}

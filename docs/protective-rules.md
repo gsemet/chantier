@@ -225,6 +225,8 @@ carries every id (`P1/D1`).
 
 | id | rule | state | home |
 |---|---|---|---|
+| R7 | The Chief of Staff relays only what the user said, quoted, and never as a yes a merge, a release, another step that cannot be undone or a grill answer. | `held` | `chief-of-staff.md` "only what the user said"; `chief-of-staff.md` "These you never relay as a yes"; `concepts.md` "merges and releases excepted" |
+| R8 | The Chief of Staff takes no seat, writes into no project and starts or messages no Foreman, Driver or worker. | `held` | `chief-of-staff.md` "take a seat; write into a project's planning folder or repository"; `chief-of-staff.md` "start or message a Foreman, a Driver or a worker"; refusal of `brief chief-of-staff` "so it stays its Site Manager" |
 | A22 | Never skip a proof pass to save budget. | `held` | `topics/handback-other.md` "Never skip a proof pass to save budget" |
 | A24 | Never stop another CR's gate, nor your own because it is slow. | `held` | `cr-driver.md` "run `gate <cr> --stop` on another CR's gate"; `topics/trouble-gate.md` "Never because it is slow" |
 | A24-code | `gate <cr> --stop` refuses a caller that does not drive that CR. | `to add` | no step of plan section 6 brings it. Section D's claim does not hold: the command stops the named CR's gate for any caller. |

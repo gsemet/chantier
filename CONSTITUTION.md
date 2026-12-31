@@ -61,6 +61,13 @@ surface would otherwise keep in its own drifting script). The agents do the work
 included, but for the forge calls named below; a new CLI tool comes from measured token-costly
 behaviour, never from speculation. Named exceptions.
 
+The Chief of Staff's two commands, `surface read` and `watch --surface`, read every project of a
+planning surface at once, the one place a command reads more than the project it is run for (and the
+Board's All projects): they ignore `--project`, run from the surface's root, a folder of it or a
+checkout of it, read the recorded files and what the Board serves, write nothing in any project,
+and run no git write and no forge call (built on the owner's answers 2026-12-27 to 2026-12-29, with
+no measured cost: the user follows several projects, one batch each, and asks each session in turn).
+
 ## No setup, the files written and the network
 
 The plugin must work with no setup (a runnable long gate needs its `long_gate.commands` entry in the
@@ -132,7 +139,10 @@ and keeps `chantier/board-sync.lock` and `chantier/board-sync.wake` in the git f
 (`chantier/surface-slots.json`, never published, and its lock `chantier/surface-slots.lock` beside
 it, in the git folder, taken too when environments are described), each watcher's lock too (`chantier/watch-<project>/<session>.lock`: one per
 project and session that ran a watcher, held while it runs, empty, never removed; a seatless watcher
-also holds `<session>.noseat` beside it, the same way), and removes the merged and done CRs'
+also holds `<session>.noseat` beside it, the same way), the surface watch's lock and what it has
+told (`chantier/surface-watch/<session>.lock`, held while it runs, and `<session>.json`, the keys of
+the events it told, per project; both in the git folder of the surface, never published, never
+removed), and removes the merged and done CRs'
 worktrees and branches at a batch's end (see "The end of a batch's last CR"), and, on the user's
 yes, the Site Manager adds to `~/.claude/settings.json` the allow rules preflight's P10 named and
 those `issues on` names, and replaces, in `~/.claude/settings.json`, `.claude/settings.json` and
@@ -256,6 +266,13 @@ edits a batch itself, but for the fifth exception below, a client's command. On 
 that starts the Board read its record, read-only, to build and print the read-only link with the
 project's id, for the session to write in its thread; its exposure is that of the `read-only:` line,
 and `board --new-key` revokes it (CR-702).
+
+For the Chief of Staff's surface watch, each project's line of the `board` data also carries
+`surface_events` (`docs/server-api.md`): the end of a batch, a budget or a release's own amount
+exceeded and each ask that needs the user, read from the batch's record and the closed batches'
+records as the rest of the line is, written nowhere. They are not in `needs_you`, so the web
+client's Notifications page, its count and the browser notifications keep their four kinds, a
+`project` topic's data leaves them out, and a public key reads an ask's event without its text.
 
 ## The Chantier Board's exceptions
 
@@ -399,8 +416,9 @@ links when the board runs, board-restart-Q2), on the user's one yes for the watc
 or by the Site Manager on a host that cannot run the watcher, or by `chantier web` when none runs
 (the user's typing it is the yes; that Board has no seat and stops by itself 30 minutes after its
 last client), or by a seatless watcher (`watch --no-seat`), which an isolated Griller runs on the
-user's one yes, and which takes no seat (such a Board stops by itself 30 minutes after its last
-client or when a Site Manager's session takes it over, its watcher holding the seat or its `board
+user's one yes, and which takes no seat, or by the Chief of Staff's surface watch (`watch --surface
+--start-board`) on the user's one yes, which takes no seat either (such a Board stops by itself 30
+minutes after its last client or when a Site Manager's session takes it over, its watcher holding the seat or its `board
 --seat`: a clean stop after its planning sync's last cycle, then that session's own start; built on
 the owner's answers offline-Q1, Q2, Q7, Q8 and Q11 and the user's choice of the critic's options
 (2026-12-10), with no measured cost); one a watcher or `web` started stops by itself when its seat
@@ -647,6 +665,36 @@ written; a project that plans in its own repository is written by hand only). Th
 set none of it, a project's file on a surface refuses it, and with none described chantier behaves
 as without the key. `chantier environments` is read-only: it prints each
 environment's tags, slots held and free, sentence and whether it logged in for this project; it
+The Chief of Staff's watch, `watch --surface`, is the watcher of a session that follows the whole
+planning surface and holds no seat. It subscribes to the Board's `board` topic, the data of All
+projects, and to nothing else: it reads no journal, no forge and no project's file (spend is the
+record's, never refreshed), and writes no journal line, nothing in a batch and nothing in any
+project, only its own two files in the surface's git folder. It tells six things, each occurrence
+once by a stable key: a CR blocked, a question or an approval waiting, a merge to make (the
+`needs_you` kinds), the end of a batch (every CR ended, the batch paused or closed), a budget or a
+release's own amount exceeded, and a new ask that needs the user; an ask that only informs
+(`merged`, `released`, `started`, `waits for`), is not yet due, or says again another of these is
+not told on its own. At a session's first start it tells what is open then, a batch closed before it
+and an ask read before it excepted; started again, it repeats nothing; it never marks an ask read.
+It gathers and spaces what it tells like the other watchers (20 s, `events.wake_every`, the
+surface's own), and, as `--stream` or not, ends or runs on likewise. It never ends on a seat. While
+work is open (a batch of any project runs or is paused with an open PR, or a due ask is unread) it
+does not end idle and wakes its session every 10 minutes, a fixed interval with no setting: without
+`--stream` it ends with a line to start it again, with it it prints the line and runs on. With no
+work left open it ends at once, after telling what it holds, and its session arms no further wake
+and no watch until the user's next message or a go it relays; before the Board's first data it
+waits 2 h at most. It ends with a line when it can no longer link to the Board. It holds a lock of its own
+(`chantier/surface-watch/<session>.lock`), which no reader of `chantier/watch-<project>/` sees, so
+it is never taken for a Site Manager's or a Foreman's watcher and stops none. With no Board running
+it starts none unless `--start-board` is given, which the session adds only on the user's yes to
+that one question, asked once; a Board so started is a seatless watcher's (see the forge reader),
+and a Site Manager's watcher takes it over while the surface watch links to the new one and repeats
+nothing. On a host that cannot run a watcher, no Board is started and the session reads `surface
+read` at each of the user's messages. Built on the owner's answers 2026-12-27 to 2026-12-29 (what
+wakes, the yes, the end rules; the no-idle-end rule was settled on the user's behalf) and his word of
+2026-12-31 on the 10 minute wake, with no measured cost: at most 144 wakes in a day of open work,
+beside one per event.
+
 reads the configuration, the record of every open batch of the surface and the machines that logged
 in (`chantier/environments.json` in the Board's git folder), and writes nothing; `next --epoch` ends
 with the same lines. `take` and `order qa` refuse a full
@@ -692,7 +740,11 @@ with one `config warning:` line naming the new role (the file is never rewritten
 measured start readings (a Driver 44 KB, the Foreman 144 KB). With no `--project`, it also prints
 `warning:` on stderr when the project's instructions declare a planning surface
 ([below](#open-preflight-brief-a-declared-planning-surface)); stdout and the brief file are the
-same with or without it. When a start reads a model through a `newest-<family>` entry and that model
+same with or without it. A role that `roles.yaml` marks `surface: true` (the Chief of Staff, the one
+such role) is briefed for a planning surface, not a project: run from the surface's root or a folder
+of it, or with `--project` naming one of its projects, `brief` ignores `--project`, reads no batch
+and no record, and writes only its brief file, under `chantier/briefs/` in the surface's git
+folder. When a start reads a model through a `newest-<family>` entry and that model
 is newer than the last one recorded for its host and family (none on Claude Code, which picks a
 family's version itself), `brief` appends one `newest@1` line to the project's `forge-journal.jsonl`
 and prints it on stderr, never in the prompt; the Site Manager's watcher wakes on a newer model,
@@ -711,6 +763,10 @@ no network, no fetch, no clone and no forge call. `open` refuses on an empty in-
 folder and writes nothing; `preflight` (`P6 warn`) and `brief` (stderr) only warn; none switches
 to the surface by itself. Built on a real mistake of 2026-12-21 (a batch opened in a repository
 whose instructions named a surface), with no measured cost (CR-659).
+
+A brief of a role marked `surface: true` (the Chief of Staff) is the exception to the warning: run in
+a checkout that declares a surface, it writes nothing and stops with one line naming the surface's
+folder; run on a project with no surface, it stops with one line naming `/chantier:site-manager`.
 
 ### `take`, `round`, `handoff`, `brief`: the PR template
 

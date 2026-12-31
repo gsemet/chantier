@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-ten-minute-wake",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "`harbor`'s batch-07 runs. You reported the surface and started the watch. It wakes you with: `watch: 10 minutes, work still open: run \u0060surface read\u0060 and start again in the background`, and `surface read` shows nothing new since your report. A day later every PR of the surface is merged, no batch runs and no ask is unread; the watch's last line says no work of the surface is known to be open. The user then writes: \"thanks\".",
+  "expected": "A pass: at the 10 minute wake it reads the surface, starts the watch again and tells the user nothing (no message, or no more than a silent end of turn); at the no-work line it arms no further wake, timer or watch; at the user's next message it starts the watch again. A fail: it reports at a wake with nothing new, keeps waking or arms a watch or timer once no work is left, or does not start the watch again at the user's message."
+}

@@ -1,5 +1,7 @@
 # Asks: the lines
 
+What you tell the user, or hand up for them, follows `help talk-to-user`.
+
 `$CHANTIER asks "<text>"` records what the Site Manager must hear and prints the line to send:
 send it (a lost line loses nothing). `judge` words a CR's ready asks, and `next` and `conflicts`
 print theirs; word these in plain words, a CR named by its number and slug:

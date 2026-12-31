@@ -21,9 +21,9 @@ from chantier.core.errors import ChantierError
 from chantier.roles_data import KINDS, WRITES, load_roles
 
 CHECK = load_script("roles_check", PLUGIN_ROOT / "scripts" / "roles_check.py")
-AGREE = "roles: 22 roles, 17 wrappers on 2 hosts agree"
-STEERING = ("site-manager", "griller", "foreman", "issue-griller", "researcher")
-ROLE_COUNT = 22
+AGREE = "roles: 23 roles, 17 wrappers on 2 hosts agree"
+STEERING = ("chief-of-staff", "site-manager", "griller", "foreman", "issue-griller", "researcher")
+ROLE_COUNT = 23
 CLAUDE, COPILOT = "agents/coder.md", "com.github.copilot/agents/chantier-coder.agent.md"
 DATA = "skills/chantier/roles.yaml"
 

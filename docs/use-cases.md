@@ -151,6 +151,15 @@ and takes the seat, and the batch follows it.
   the [Claude Code reference, "Starting a session from Remote Control"](../skills/chantier/references/topics/host-remote.md)
   (`chantier help host-remote`) and its [trials](proofs/claude-code.md).
 
+## Follow several projects at once
+
+> "Where does everything stand?" · "Tell alpha to go."
+
+With several projects in one planning surface, `/chantier:chief-of-staff` in a session at the
+surface's root follows them all, tells what needs you with its link, and passes your words to each
+project's Site Manager. Merges, releases and grills stay between you and the Site Manager. See
+[planning modes](planning-modes.md#following-several-projects-the-chief-of-staff).
+
 ## Plan outside your project's repository
 
 > "Plan this project in my planning surface."

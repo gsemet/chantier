@@ -84,7 +84,7 @@ def is_dev_mode(repo: Repo | None) -> bool:
     return is_dev_checkout() and is_chantier_project(repo)
 
 
-def cli_command(repo: Repo | None = None) -> str:
+def cli_command(repo: Repo | None = None, surface: bool = False) -> str:
     """How every agent runs this CLI, by the mode. The dev mode, when the plugin root holds `.git`
     (a folder or a file: chantier's own checkout) and the session's project `repo` is chantier,
     runs the local code, `uv run --no-sync --project "<plugin root>" chantier` (the environment is
@@ -92,10 +92,13 @@ def cli_command(repo: Repo | None = None) -> str:
     command). The plugin mode, in every other case (a host's plugin copy, or another project even
     when the plugin is loaded from chantier's checkout), runs the plugin's own folder,
     `uvx --from "<plugin root>" chantier --skill "<skill folder>"`.
-    A planning surface adds `--project "<folder>"` after `chantier`."""
+    A planning surface adds `--project "<folder>"` after `chantier`, except with `surface`, a
+    command of the whole surface."""
     skill = skill_dir()
     root = skill.parents[1]
-    option = f' --project "{repo.project_folder.as_posix()}"' if repo and repo.external else ""
+    option = ""
+    if repo and repo.external and not surface:
+        option = f' --project "{repo.project_folder.as_posix()}"'
     if is_dev_mode(repo):
         return f"{dev_launch(root)}{option}"
     return f"{plugin_launch(root, skill)}{option}"

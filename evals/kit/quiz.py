@@ -78,7 +78,7 @@ CASES_DIR = ROOT / "evals" / "quiz"
 RESULTS_DIR = ROOT / "evals" / "results"
 SCORECARD = ROOT / "evals" / "SCORECARD.md"
 DEFAULTS = ROOT / "config" / "chantier.defaults.yml"
-SESSION_ROLES = ("site-manager", "foreman", "griller")
+SESSION_ROLES = ("chief-of-staff", "site-manager", "foreman", "griller")
 DRIVERS = ("cr-driver", "stack-driver", "qa-driver", "release-driver")
 RUNS = 3
 RUN_TIMEOUT = 300  # seconds, then the process tree is ended
@@ -408,24 +408,40 @@ def scratch_project(folder: Path) -> Path:
     return folder
 
 
+def scratch_surface(folder: Path) -> Path:
+    """A git folder holding two empty projects: the planning surface a role of a whole surface
+    (`surface` in the roles data) is briefed in."""
+    for name in ("harbor", "orchard"):
+        (folder / "projects" / name / "changes").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=folder, capture_output=True, check=True)
+    return folder
+
+
 def brief_boot(role: str, source: Source) -> Boot:
     """`chantier brief <role> [--cards <folder>]`: the short prompt, then the brief file it names.
     A role-only brief on Claude: the caller's `CHANTIER_BATCH` is not passed on."""
     argv = [sys.executable, "-m", "chantier", "--project", str(ROOT), "brief", role]
-    options = next((r.brief_options for r in load_roles() if r.name == role), ())
+    data = next((r for r in load_roles() if r.name == role), None)
+    options = data.brief_options if data else ()
+    surface = bool(data and data.surface)
+    if surface:  # its project is the surface itself: run at its root, with no `--project`
+        argv = [sys.executable, "-m", "chantier", "brief", role]
     if options:  # the roles data names the facts the role's `brief` requires: any value `brief` accepts
         argv = [sys.executable, "-m", "chantier", "brief", role]
         for name in options:
             argv += [f"--{name}", {"kind": "stack", "commit": "HEAD"}.get(name, "CR-1")]
     if source.folder is not None:
         argv += ["--cards", str(source.folder)]
-    env = {k: v for k, v in os.environ.items() if k != "CHANTIER_BATCH"} | {"CHANTIER_HOST": "claude"}
+    env = {k: v for k, v in os.environ.items() if k not in ("CHANTIER_BATCH", "CHANTIER_ROOT")}
+    env["CHANTIER_HOST"] = "claude"
     with tempfile.TemporaryDirectory(prefix="chantier-quiz-points-") as folder:
         if role == "retro-critic":  # `brief` refuses it with no point; the brief keeps its own copy
             points = Path(folder) / "retro-points.md"
             points.write_text("- [chantier] a staged point\n", encoding="utf-8")
             argv += ["--points", str(points)]
         cwd = scratch_project(Path(folder) / "project") if options else None
+        if surface:
+            cwd = scratch_surface(Path(folder) / "surface")
         done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
                               env=env, cwd=cwd)
         said = (done.stderr or done.stdout).strip()

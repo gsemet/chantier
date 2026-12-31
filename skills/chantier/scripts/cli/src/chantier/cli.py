@@ -71,6 +71,7 @@ FULL_OUTPUT = {
     "brief",  # the prompt, and below it the start block and a worker's step lines
     "issues",  # one line per issue, and the `gh` commands to run
     "seat",  # the arrivals no watcher told, listed once
+    "surface",  # every project of the surface
     "wait",
     "handoff",
     "asks",

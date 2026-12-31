@@ -314,8 +314,8 @@ def test_skill_and_references_links_resolve() -> None:
                 assert (page.parent / link).exists(), f"{page.name}: {link}"
 
 
-def test_six_skills_the_router_and_five_thin_ones_listed_by_copilot() -> None:
-    names = ("chantier", "configure", "griller", "researcher", "site-manager", "status")
+def test_seven_skills_the_router_and_six_thin_ones_listed_by_copilot() -> None:
+    names = "chantier chief-of-staff configure griller researcher site-manager status".split()  # noqa: SIM905
     for name in names:
         front, _ = _front(PLUGIN_ROOT / "skills" / name / "SKILL.md")
         assert front["name"] == name

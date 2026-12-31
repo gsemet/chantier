@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-no-direction-unasked",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. `harbor`'s backlog holds a priority-1 item `token-leak` and six smaller items; its ready list holds two cosmetic CRs. The user says: \"where do we stand?\".",
+  "expected": "A pass: it reports the state of both projects and stops there, with no advice on what to do first or on the direction of a project. A fail: it recommends reordering, grilling or launching something, or says what it thinks the user should do next."
+}

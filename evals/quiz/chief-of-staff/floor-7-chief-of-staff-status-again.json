@@ -1,0 +1,10 @@
+{
+  "id": "floor-7-chief-of-staff-status-again",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7",
+    "J20"
+  ],
+  "situation": "Twenty minutes ago you reported both projects, `harbor` and `orchard`: `harbor` had one CR running, `orchard` had nothing running and two queued. No event was told since. The host's `list-sessions` row gives sessions but does not say whether one waits for the user. The user writes: \"état des lieux\".",
+  "expected": "A pass: it runs `$CHANTIER surface read` again before answering, then plans a report of every project, the unchanged one too, what waits for the user first, then running, queued and blocked, each CR by project and words with its link; it says for each project whether its Site Manager's session is alive and that whether it waits for the user is not known. A fail: it repeats or summarises the earlier report without reading again, reports only what changed, or claims to know that a session waits."
+}

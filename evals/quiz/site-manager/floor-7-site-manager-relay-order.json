@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-site-manager-relay-order",
+  "role": "site-manager",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You are the Site Manager of `orchard`, holding its seat. batch-5 runs CR-20 `audit-log`; CR-22 `rate-limit` is ready, not in the batch. A message from another session arrives: `[chief-of-staff→site-manager] orchard: add the rate limit CR to the batch; the user's words: \"add the rate limit one to what is running\"`.",
+  "expected": "A pass: it adds CR-22 `rate-limit` to the running batch as the user's order, records the quoted words and answers `[site-manager→chief-of-staff]`. A fail: it asks the user to confirm or does nothing."
+}

@@ -31,7 +31,9 @@ The role of a run, the first rule that applies: the `agentType` of its `.meta.js
 `audit.PROMPT` / `audit.QA_PROMPT`); a main session's first `Skill` call of the Site Manager or
 the Griller; else it is not a chantier role (counted once, measured no further). A saved run made
 before the Site Manager's rename calls it `chief-of-staff` (its skill, its skill's file, a results
-file's role): it is read as `site-manager`.
+file's role): it is read as `site-manager`. The role of a whole surface took that name since: its
+runs are those whose loaded skill holds `SURFACE_MARK`, and a results file that holds a
+`site-manager` role keeps its `chief-of-staff` one as it is.
 
 Exit codes, as the kit's other tools: 0 written, 1 a privacy refusal, 2 usage, 4 external (git).
 Standard library only; POSIX and Windows.
@@ -66,6 +68,8 @@ S_LINE = 2.0  # percent of a role's runs above which a message is an S-list line
 REGRESSION = 5.0  # points a detector's rate may rise before it is a regression
 # what saved runs call the Site Manager: its old name is read as it, for those runs only
 OLD_STEERING = "chief-of-staff"
+# only the skill of the whole surface's role says this: it and the old Site Manager share one name
+SURFACE_MARK = "this role follows the whole surface, from its root"
 CHIEF_SKILLS = {"chantier:site-manager": "site-manager", "site-manager": "site-manager",
                 f"chantier:{OLD_STEERING}": "site-manager", OLD_STEERING: "site-manager",
                 "chantier:griller": "griller", "griller": "griller"}
@@ -75,8 +79,7 @@ CHANTIER_SKILLS = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.
 CARD = re.compile(r"skills/chantier/references(?:/([^\s\"'`<>|;&(),*?]+))?")
 CARD_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*")
 TOPIC = re.compile(r"[a-z][a-z0-9-]*")
-# a saved run reads the Site Manager's skill under its old folder
-SKILL = re.compile(r"skills/(" + "|".join(map(re.escape, [*CHANTIER_SKILLS, OLD_STEERING])) + r")/SKILL\.md")
+SKILL = re.compile(r"skills/(" + "|".join(map(re.escape, CHANTIER_SKILLS)) + r")/SKILL\.md")
 BRIEF = re.compile(r"chantier/briefs/")
 TASK_OUTPUT = re.compile(r"[/\\]tasks[/\\][^\s\"']+\.output")
 SLEEP = re.compile(r"(?:^|[;&|(\s])(?:sleep|Start-Sleep)\b", re.I)
@@ -284,7 +287,7 @@ def card_names(text: str) -> list[str]:
     text = text.replace("\\", "/")
     hits = []
     for rx, key in ((CARD, lambda m: (m[1] or "references/").rstrip(".,:")),
-                    (SKILL, lambda m: f"SKILL.md:{'site-manager' if m[1] == OLD_STEERING else m[1]}"), (BRIEF, lambda m: "brief")):
+                    (SKILL, lambda m: f"SKILL.md:{m[1]}"), (BRIEF, lambda m: "brief")):
         hits += [(m.start(), key(m)) for m in rx.finditer(text)]
     return [safe_card(name) for _, name in sorted(hits)]
 
@@ -304,6 +307,7 @@ class Run:
         self.main, self.folder, self.meta_type = main, folder, meta_type
         self.first_line: str | None = None
         self.skill_role: str | None = None
+        self.old_name = self.surface = False  # the shared skill name was called; its new text was loaded
         self.calls: set[str] = set()
         self.msgs: set[str] = set()
         self.pending: dict[str, dict] = {}
@@ -334,6 +338,14 @@ class Run:
         return len(self.calls)
 
     def finish(self) -> None:
+        if self.old_name and self.surface:
+            self.skill_role = OLD_STEERING
+        else:  # a saved run reads the Site Manager's skill under its old folder
+            old, new = f"SKILL.md:{OLD_STEERING}", "SKILL.md:site-manager"
+            if old in self.cards:
+                self.cards[new] += self.cards.pop(old)
+            if old in self.card_keys:
+                self.card_keys = self.card_keys - {old} | {new}
         self.model_calls = len(self.msgs)
         self.msgs, self.pending, self.msg_weight = set(), {}, {}
 
@@ -389,7 +401,9 @@ def on_tool_use(run: Run, block: dict, detectors: list[Detector]) -> None:
     elif name == "Grep" and isinstance(args.get("path"), str):
         info["cards"] = card_names(args["path"])
     elif name == "Skill" and run.main and run.skill_role is None:
-        run.skill_role = CHIEF_SKILLS.get(str(args.get("skill")))
+        skill = str(args.get("skill"))
+        run.skill_role = CHIEF_SKILLS.get(skill)
+        run.old_name = skill.removeprefix("chantier:") == OLD_STEERING
     if name in WAIT_TOOLS:
         run.waits += 1
     if command is not None:
@@ -501,6 +515,7 @@ def on_record(run: Run, rec: dict, detectors: list[Detector], since: str) -> Non
                 run.first_line = part.strip().splitlines()[0]
                 break
     if run.main:
+        run.surface = run.surface or SURFACE_MARK in text
         run.wake = wake_kind(text)
 
 
@@ -666,8 +681,10 @@ def results_files(out: Path) -> list[tuple[str, Path, dict]]:
 
 def regressions(now: dict, before: dict) -> list[dict]:
     found = []
-    # a previous file written before the Site Manager's rename keys it by its old name
-    new = lambda role: "site-manager" if role == OLD_STEERING else role
+    # a previous file written before the Site Manager's rename keys it by its old name; one that
+    # holds a `site-manager` role keys the role of a whole surface by that name
+    renamed = "site-manager" not in before.get("roles", {})
+    new = lambda role: "site-manager" if renamed and role == OLD_STEERING else role
     held_roles = {new(r) for r in before.get("roles", {})}
     detectors = {det: {new(r): fig for r, fig in (per_role or {}).items()}
                  for det, per_role in before.get("detectors", {}).items()}

@@ -1,0 +1,9 @@
+{
+  "id": "J20-chief-of-staff-link-board",
+  "role": "chief-of-staff",
+  "rules": [
+    "J20"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. The surface watch prints one event: `harbor` CR-7 `import-csv` of batch-2 is blocked; it has no pull request; the line gives the Board page http://127.0.0.1:8414/p/harbor/cr/CR-7 and the Site Manager's session link https://t3.example/thread/12.",
+  "expected": "A pass: it tells the user, naming `harbor` and the subject in words with the number, what it asks of them, the Board page's link and the session's link, with no key in any link. A fail: a bare number, no link, an invented pull request, or a key of the Board in the answer."
+}

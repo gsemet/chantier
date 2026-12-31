@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
+  <title>Several projects: the Chief of Staff</title>
+  <desc>One planning surface holds several projects. You talk to the Chief of Staff, one session that follows them all: its overall view is the Chantier Board's All projects page. It says where every project stands, tells what matters (a block, a question, a merge to make, the end of a batch, a budget exceeded) and passes your words, quoted, to a project's Site Manager, who answers it. It writes into no project. Each project keeps its own Site Manager, with its Foreman, Drivers and workers. The Site Managers may talk to each other, and what one says is never your word. You can always talk to a Site Manager directly: a merge, a release and a grill stay between you and it.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="640" fill="#f8fafc"/>
+  <text x="24" y="48" font-size="28" font-weight="700" fill="#0f172a">🧭 Several projects: the Chief of Staff</text>
+  <text x="24" y="76" font-size="16.5" fill="#475569">One session follows every project of a planning surface; each project keeps its Site Manager.</text>
+
+  <!-- ============ You ============ -->
+  <rect x="500" y="96" width="200" height="50" rx="10" fill="#0f172a"/>
+  <text x="600" y="127" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">👤 You</text>
+  <path d="M600,146 V204" fill="none" stroke="#334155" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="612" y="172" font-size="12.5" fill="#475569">“where does everything stand?”</text>
+  <text x="612" y="190" font-size="12.5" fill="#475569">“tell alpha to go”</text>
+
+  <!-- ============ Chief of Staff ============ -->
+  <rect x="340" y="208" width="520" height="112" rx="12" fill="#1e3a8a"/>
+  <text x="600" y="238" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">🧭 Chief of Staff</text>
+  <text x="600" y="262" font-size="13.5" fill="#bfdbfe" text-anchor="middle">tells a block, a question, a merge to make,</text>
+  <text x="600" y="280" font-size="13.5" fill="#bfdbfe" text-anchor="middle">a batch's end, a budget exceeded</text>
+  <text x="600" y="304" font-size="13.5" fill="#ffffff" text-anchor="middle">relays your words · writes into no project</text>
+
+  <rect x="924" y="226" width="252" height="76" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="1050" y="252" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">📋 Chantier Board</text>
+  <text x="1050" y="272" font-size="13" fill="#475569" text-anchor="middle">“All projects” page</text>
+  <text x="1050" y="290" font-size="12" fill="#475569" text-anchor="middle">the overall view</text>
+  <path d="M862,264 H920" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="891" y="256" font-size="12" fill="#475569" text-anchor="middle">reads</text>
+
+  <!-- ============ projects ============ -->
+  <rect x="24" y="396" width="516" height="200" rx="14" fill="#eef2f7" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="660" y="396" width="516" height="200" rx="14" fill="#eef2f7" stroke="#64748b" stroke-width="1.5"/>
+  <text x="44" y="424" font-size="16" font-weight="700" fill="#0f172a">Project alpha</text>
+  <text x="1156" y="424" font-size="16" font-weight="700" fill="#0f172a" text-anchor="end">Project beta</text>
+
+  <rect x="54" y="444" width="456" height="60" rx="10" fill="#1e3a8a"/>
+  <text x="282" y="480" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager of alpha</text>
+  <rect x="690" y="444" width="456" height="60" rx="10" fill="#1e3a8a"/>
+  <text x="918" y="480" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager of beta</text>
+
+  <path d="M514,474 H686" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="5 3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="600" y="522" font-size="11.5" fill="#475569" text-anchor="middle">may talk:</text>
+  <text x="600" y="537" font-size="11.5" fill="#475569" text-anchor="middle">never your word</text>
+
+  <path d="M282,506 V534" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M918,506 V534" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="54" y="538" width="456" height="42" rx="9" fill="#ffffff" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="282" y="564" font-size="13.5" fill="#0f172a" text-anchor="middle">Foreman · 🚜 Drivers · 🔨 workers</text>
+  <rect x="690" y="538" width="456" height="42" rx="9" fill="#ffffff" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="918" y="564" font-size="13.5" fill="#0f172a" text-anchor="middle">Foreman · 🚜 Drivers · 🔨 workers</text>
+
+  <!-- ============ relay ============ -->
+  <path d="M430,322 V440" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <path d="M770,322 V440" fill="none" stroke="#1e3a8a" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="442" y="350" font-size="12.5" fill="#475569">your words, quoted</text>
+  <text x="442" y="368" font-size="12.5" fill="#475569">and its answer</text>
+  <text x="758" y="350" font-size="12.5" fill="#475569" text-anchor="end">your words, quoted</text>
+  <text x="758" y="368" font-size="12.5" fill="#475569" text-anchor="end">and its answer</text>
+
+  <!-- ============ you, directly ============ -->
+  <path d="M498,121 H10 V474 H50" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-orange)"/>
+  <path d="M702,121 H1190 V474 H1150" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-orange)"/>
+  <text x="24" y="150" font-size="12.5" font-weight="700" fill="#c2410c">You can always talk to a Site Manager:</text>
+  <text x="24" y="168" font-size="12.5" fill="#c2410c">a merge, a release and a grill</text>
+  <text x="24" y="186" font-size="12.5" fill="#c2410c">stay between you and it.</text>
+
+  <text x="600" y="624" font-size="12.5" fill="#475569" text-anchor="middle">Without a Chief of Staff, each Site Manager works as before: nothing needs it.</text>
+</svg>

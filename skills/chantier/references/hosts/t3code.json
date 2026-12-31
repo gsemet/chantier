@@ -33,6 +33,7 @@
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller",
@@ -43,12 +44,22 @@
         "`t3_thread_read` with that `threadId` (`limit: 1`) returns `thread.title`, `thread.link`, `thread.providerInstanceId` and `thread.model`.",
         "`foreman set`, `foreman transcript`, `seat take`: `$T3CODE_THREAD_ID` exactly as printed, any prefix such as `mcp:` kept, never shortened, never added to."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same id, to name itself to a Site Manager; it runs no `seat take`."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "set-own-title",
       "name": "Set a session's own title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller",
@@ -58,18 +69,28 @@
         "`t3_thread_update` with `action: \"rename\"` and `title: \"<title>\"` (omit `threadId` for the current thread).",
         "Pass the same title to `seat take --title` and update the seat whenever the role or batch changes."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same call, with its brief's `session title:` line; it takes no seat, so no `seat take --title`."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "skills",
       "name": "The skills",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "The same six skills: `skills/chantier` (router), `skills/site-manager`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
+        "The same seven skills under `skills/`: `chantier` (router), `chief-of-staff`, `site-manager`, `configure`, `griller`, `researcher`, `status`.",
         "Exposed to T3 Code providers via symlinks in `~/.agents/skills/` (`just install-t3code-skills`) so `<skill>/../..` resolves to the plugin root.",
         "How T3 Code passes a skill's arguments, and whether it shows `argument-hint`, is not known."
       ],
@@ -79,6 +100,7 @@
       "capability": "load-skill",
       "name": "Load another skill (the router)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -93,18 +115,29 @@
       "capability": "list-sessions",
       "name": "List the sessions and their state",
       "roles": [
+        "chief-of-staff",
         "site-manager"
       ],
       "means": [
         "`t3_thread_list` returns `currentThreadId` and each project thread's `threadId`, `title`, `link`, `status` (`running`, `idle`, `completed`, ...).",
         "Check the seat's `threadId` with `t3_thread_list` or `t3_thread_read`; a thread in `running`, `waiting`, `queued` or `starting` is alive."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same calls, on the `threadId` each project's seat records (`$CHANTIER surface read`), project by project."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "message-session",
       "name": "Message another session of the user",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -113,12 +146,22 @@
         "`t3_thread_send` with `threadId`, `message` and `mode: \"auto\"` (starts an idle thread, steers a running turn or queues).",
         "In replies to the user, mention any thread by its verbatim `link`."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same call, to the `threadId` of that project's seat (`$CHANTIER surface read`)."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "session-link",
       "name": "A session's link (for the seat)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller"
       ],
@@ -126,7 +169,16 @@
         "`t3_thread_read` (`limit: 1`) and `t3_thread_list` return `link` as `[<title>](t3-thread://v2/<env>/<threadId>)`.",
         "Pass that `link` to `seat take --link` so other sessions can reference this thread."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "It records no link of its own (no seat); a Site Manager's link is the one its seat holds (`surface read`)."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "start-driver",
@@ -629,6 +681,7 @@
       "capability": "ask-questions",
       "name": "Ask the user a series of questions",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"
@@ -639,7 +692,16 @@
         "In a Claude session on this host the tool is `AskUserQuestion`: at most 4 questions per call.",
         "Site Manager, while a batch it opened is running: no question form; ask in the reply's text and end the turn."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same tools, for its one question: whether to start the Board for the surface watch."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "show-visual",
@@ -748,6 +810,7 @@
       "capability": "run-watcher",
       "name": "Run the watcher",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "griller",
@@ -756,7 +819,7 @@
       ],
       "means": [
         "Use the first way below whose tool is in this session's own tool list; with none, the last.",
-        "Not a Griller: while a batch runs or is paused and your heartbeat is not armed, keep a 30-minute `schedule_task` (`bindToCurrentThread`, `scheduledTaskId`).",
+        "Not a Griller or CoS: while a batch runs or is paused and no heartbeat is armed, keep a 30-minute `schedule_task` (`bindToCurrentThread`, `scheduledTaskId`).",
         "Its prompt runs `$CHANTIER status`, starts the watcher by this row on its `watch: not running` line, and answers with the mini status (`help wake-status`).",
         "Delete it (`delete_scheduled_task`) once no batch runs or is paused, when you arm your heartbeat, at your `final` (Foreman): never two tasks of yours at once."
       ],
@@ -776,6 +839,15 @@
           "means": [
             "An issue Griller runs the `Monitor` way above, and arms it again at each expiry while it holds its claim, batch or not.",
             "It stops at its watcher's 24 h or claim-gone line, and it keeps no `schedule_task`."
+          ],
+          "mark": "untested"
+        },
+        {
+          "tool": "Monitor, for the Chief of Staff",
+          "means": [
+            "The `Monitor` way above: armed again at each expiry while a batch of the surface runs or is paused with an open PR, or a due ask is unread.",
+            "It keeps no `schedule_task`: the surface watch alone wakes it (every 10 minutes); after its no-work line, arm nothing.",
+            "With no `Monitor`, the background command below."
           ],
           "mark": "untested"
         },
@@ -821,6 +893,7 @@
       "capability": "message-limit",
       "name": "Limit on messages",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -891,6 +964,7 @@
       "capability": "compact",
       "name": "Compacting",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "researcher"
@@ -905,6 +979,7 @@
       "capability": "reload-after-compact",
       "name": "Reload after a compaction",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"

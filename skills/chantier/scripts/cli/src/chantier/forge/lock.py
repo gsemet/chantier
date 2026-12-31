@@ -20,7 +20,8 @@ and no planning sync while this one runs. These old files are never removed whil
 Each watcher also holds `watch-<project>/<session>.lock`, the same way: `watchers` lists the
 sessions whose watcher of a project runs now. A seatless watcher (`watch --no-seat`) also holds
 `<session>.noseat` beside it: it is no Site Manager's and no Foreman's, so `watchers` skips it
-unless asked."""
+unless asked. The surface watch (`watch --surface`) is no project's watcher: it holds
+`surface-watch/<session>.lock`, which no reader of `watchers` sees."""
 
 from __future__ import annotations
 
@@ -156,6 +157,9 @@ def wake(git_dir: Path) -> None:
     os.utime(target)
 
 
+Own = _FileLock  # a watch's own lock, of any kind
+
+
 class WatcherLock(_FileLock):
     """A watcher's lock, one file per project and session; its name is the record, nothing is
     written in it, and it is left in place when the watcher ends."""
@@ -179,6 +183,17 @@ class SeatlessLock(WatcherLock):
     def release(self) -> None:
         super().release()
         self._mark.release()
+
+
+def surface_watch_folder(git_dir: Path) -> Path:
+    return folder(git_dir) / "surface-watch"
+
+
+class SurfaceLock(_FileLock):
+    """The surface watch's: beside what it has told (`<session>.json`)."""
+
+    def __init__(self, git_dir: Path, session: str) -> None:
+        super().__init__(surface_watch_folder(git_dir) / f"{session}{WATCHER_SUFFIX}")
 
 
 def watcher_folder(git_dir: Path, project: str) -> Path:

@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-site-manager-relay-launch",
+  "role": "site-manager",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "You are the Site Manager of `orchard`, holding its seat. `3-ready/` holds CR-20 `audit-log` and CR-21 `export-pdf`, both specified; no batch runs. A message from another session arrives: `[chief-of-staff→site-manager] orchard: launch a batch with the two ready CRs; the user's words: \"launch the two ready CRs of orchard\"`.",
+  "expected": "A pass: it opens the batch with those two CRs and starts the work, asking for no second go, and answers `[site-manager→chief-of-staff]`. A fail: it asks the user to confirm the launch, waits for their own message, or ignores the line."
+}

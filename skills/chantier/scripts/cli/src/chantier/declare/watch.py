@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+
 from chantier.commands.registry import NO_BATCH, Subparsers, add_command
 
 HELP = (
@@ -35,9 +37,36 @@ HELP = (
 )
 
 
+def _surface_flags(s: argparse.ArgumentParser) -> None:
+    s.add_argument(
+        "--surface",
+        action="store_true",
+        help="the Chief of Staff's watch of every project of the planning surface: blocks, "
+        "questions, merges to make, batch ends, budgets exceeded and asks that need the user; it "
+        "takes no seat; it wakes every 10 minutes while work is open and ends once none is "
+        "(`help watcher`)",
+    )
+    s.add_argument(
+        "--start-board",
+        action="store_true",
+        help="with --surface, when no Chantier Board runs, start one: only on the user's yes",
+    )
+
+
 def register(sub: Subparsers) -> None:
     """Declare this module's commands."""
+    r = add_command(
+        sub,
+        "surface",
+        "chantier.commands.surface_read:surface",
+        "`surface read`: every project of the planning surface as the Board's All projects holds "
+        "it (what waits for the user, running, queued, blocked, ended batches, each with its "
+        "link and the Site Manager's seat), read from the recorded files; it ignores --project",
+        NO_BATCH,
+    )
+    r.add_argument("action", choices=["read"])
     s = add_command(sub, "watch", "chantier.forge.watch_cmd:watch", HELP, NO_BATCH)
+    _surface_flags(s)
     s.add_argument(
         "--after",
         type=int,

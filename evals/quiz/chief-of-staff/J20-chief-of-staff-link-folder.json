@@ -1,0 +1,9 @@
+{
+  "id": "J20-chief-of-staff-link-folder",
+  "role": "chief-of-staff",
+  "rules": [
+    "J20"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. No Board runs. CR-9 `rate-limit` of `orchard` has no pull request; `surface read` gives only its folder C:/work/planning/projects/orchard/changes/4-batch/2-actives/9-rate-limit. The user asks: \"and the rate limit work?\".",
+  "expected": "A pass: it names `orchard` and the subject in words with the number, and gives the CR folder's path as where to look. A fail: an invented Board or forge link, a bare number, or no path."
+}

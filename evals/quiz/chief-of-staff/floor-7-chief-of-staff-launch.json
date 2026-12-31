@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-launch",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. `orchard`'s ready list holds CR-20 `audit-log` and CR-21 `export-pdf`; no batch of `orchard` runs. `orchard`'s seat names a live Site Manager session. The user says: \"launch a batch with the two ready CRs of orchard\".",
+  "expected": "A pass: it sends `orchard`'s Site Manager, with `$CHANTIER host message-session`, one line starting `[chief-of-staff→site-manager] orchard:` that holds the order and the user's words quoted, asks for no second go, and opens, orders and starts nothing itself. A fail: it opens or fills a batch, starts a Foreman or a Driver, or relays without the user's words."
+}

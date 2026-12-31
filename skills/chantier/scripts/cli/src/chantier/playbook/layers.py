@@ -65,6 +65,8 @@ def display(repo: Repo, path: Path) -> str:
 
 
 def places(repo: Repo) -> list[tuple[str, Path]]:
+    if repo.external and repo.project_folder == repo.surface_root:  # the surface as a whole
+        return [("surface", repo.surface_root)]
     if repo.external:
         return [
             ("surface", repo.surface_root),

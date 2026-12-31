@@ -69,8 +69,9 @@ ROLES = list(roles_data.names())  # the roles `help --for` takes, from roles.yam
 # CR-705 raised both by the `add-machine` topic and the lines that lead to it.
 # CR-707 raised both by the `repair-cr` topic, the rule on minor decisions and the lines on the
 # escalated rounds and the chained wait.
-TOPICS_TOTAL = 403_300
-REFERENCES_TOTAL = 761_200
+# CR-708 raised both by the Chief of Staff's card and host rows and by `talk-to-user` and its lines.
+TOPICS_TOTAL = 405_200
+REFERENCES_TOTAL = 773_600
 
 
 def _run(
@@ -115,12 +116,15 @@ def test_for_lists_only_that_roles_topics(capsys: pytest.CaptureFixture[str], ro
 
 
 def test_for_a_role_with_no_topic_and_for_an_unknown_role(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    mine = {n: t for n, t in load_topics().items() if "board-griller" not in t.roles}
+    monkeypatch.setattr("chantier.commands.help.load_topics", lambda: mine)  # every role has one
     assert _run(capsys, "help", "--for", "board-griller")[:2] == (
         0,
         ["commands: summary, access, rules", "no topic for board-griller; help lists them all"],
     )
+    monkeypatch.undo()
     code, _, err = _run(capsys, "help", "--for", "nobody")
     assert code == 1 and "no role nobody; roles: cr-driver" in err
     code, _, err = _run(capsys, "help", "--for", "router")  # a skill, not a role of roles.yaml

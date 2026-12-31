@@ -51,7 +51,9 @@ def _board(ctx: Context, a: Any, last: str | None) -> Reading:
 
 def _project(ctx: Context, project: Project, a: Any, last: str | None) -> Reading:
     state, print_ = reads.state_of(ctx, project, ask=True)
-    return _unchanged(print_, last, lambda: {**state, "rev": print_, "now": clock.now()})
+    return _unchanged(
+        print_, last, lambda: {**reads.shown_state(state), "rev": print_, "now": clock.now()}
+    )
 
 
 def _costs(ctx: Context, project: Project, a: Any, last: str | None) -> Reading:

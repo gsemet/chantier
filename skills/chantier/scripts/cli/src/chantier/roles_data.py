@@ -32,7 +32,14 @@ FIELDS = (
     "commands",
     "hosts",
 )
-OPTIONAL = ("session_model", "models_of", "orchestration", "brief_options", "session_first")
+OPTIONAL = (
+    "session_model",
+    "models_of",
+    "orchestration",
+    "brief_options",
+    "session_first",
+    "surface",
+)
 BRIEF_OPTIONS = ("kind", "crs", "commit", "record-cr")  # the facts `brief` may take for a role
 OUT_OF_STEP = "the plugin files are out of step"
 
@@ -58,7 +65,8 @@ class Role:
     own spend counts in the batch's orchestration share; `brief_options` the facts `brief` takes
     for this role alone (each one of `BRIEF_OPTIONS`), all of them required; `session_first` the
     first line of a session's prompt, which `brief` fills with a batch (a role with a
-    `session_model` and no `first`)."""
+    `session_model` and no `first`); `surface` a session that follows a whole planning surface,
+    not a project, which `brief` briefs from its root."""
 
     name: str
     kind: str
@@ -77,6 +85,7 @@ class Role:
     orchestration: bool = False
     brief_options: tuple[str, ...] = ()
     session_first: str | None = None
+    surface: bool = False
 
 
 def roles_file() -> Path:
@@ -151,6 +160,13 @@ def _session_first(where: str, raw: dict[str, Any]) -> str | None:
     return _text(where, "session_first", raw["session_first"])
 
 
+def _surface(where: str, raw: dict[str, Any]) -> bool:
+    flag = _flag(where, raw, "surface")
+    if flag and (raw.get("kind") != "steering" or raw["first"] is not None):
+        raise _bad(where, "surface: only a steering role with a null first")
+    return flag
+
+
 def _role(index: int, raw: Any) -> Role:
     where = f"role {index + 1}"
     if not isinstance(raw, dict):
@@ -192,6 +208,7 @@ def _role(index: int, raw: Any) -> Role:
         orchestration=_orchestration(where, raw),
         brief_options=_brief_options(where, raw),
         session_first=_session_first(where, raw),
+        surface=_surface(where, raw),
     )
 
 

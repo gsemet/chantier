@@ -20,11 +20,12 @@ from chantier.host_rows import FILES, load_rows
 from chantier.role_wrappers import first_line_template
 from chantier.roles_data import load_roles
 
-ROLE_COUNT = 22
+ROLE_COUNT = 23
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
-NAMES = list(ROLES)
-UNWRAPPED = {"site-manager", "griller", "foreman", "issue-griller", "researcher"}
+# a role of a whole surface has no unit and no project: its brief is `test_brief_surface.py`'s
+NAMES = [n for n, r in ROLES.items() if not r.surface]
+UNWRAPPED = {"chief-of-staff", "site-manager", "griller", "foreman", "issue-griller", "researcher"}
 WORKERS = ("coder", "conflict-resolver", "debugger", "inspector", "investigator", "verifier")
 FIRST = re.compile(r"Prompt starts with: `(chantier [a-z-]+ for [^`]*)`")
 CAPABILITY = re.compile(r"^([a-z0-9-]+): .+ \((?:proved|untested)\)$", re.M)
@@ -363,7 +364,7 @@ def test_cards_reads_the_card_and_the_floor_from_its_folder(
 
 
 def test_the_role_table_matches_the_shipped_wrappers_and_the_host_rows() -> None:
-    assert len(ROLES) == ROLE_COUNT and list(ROLES) == NAMES
+    assert len(ROLES) == ROLE_COUNT
     for name, data in ROLES.items():
         assert (REFS / data.card).resolve().is_file()
         for host_name in ("claude", "copilot"):

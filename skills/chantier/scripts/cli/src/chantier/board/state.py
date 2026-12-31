@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chantier.board import crs
+from chantier.board import crs, surface_events
 from chantier.board.archived import recovered_after
 from chantier.board.backlog import backlog_items
 from chantier.board.cost_trend import live_with_trend, with_trends
@@ -197,6 +197,7 @@ def _project_state(
         events = read_events(repo.store, folders[0])
         batch = _batch(repo, d, folders[0], events)
     history = with_trends(_history(repo.store, repo.changes))
+    record = d if folders else None
     return {
         "project": project_id,
         "surface": surface,
@@ -215,6 +216,7 @@ def _project_state(
         "trashed_total": dash["trashed_total"],
         "history": history,
         "live": live_with_trend(live, batch, history),
+        "surface_events": surface_events.of_project(record, history),
     }
 
 
@@ -276,6 +278,7 @@ def project_line(project_id: str, state: dict[str, Any]) -> dict[str, Any]:
     review = {c["cr"]: c for c in rows if c["to_review"]}
     ordered = [review[i] for i in batch["merge_order"]] if batch else []
     by_priority = {p: len(state["backlog"][p]) for p in ("P1", "P2", "P3", "P4")}
+    needs = needs_you(state)
     return {
         "id": project_id,
         "forge": state.get("forge"),
@@ -297,6 +300,7 @@ def project_line(project_id: str, state: dict[str, Any]) -> dict[str, Any]:
         "heartbeat_stopped": batch["heartbeat_stopped"] if batch else None,
         "asks_unread": batch["asks_unread"] if batch else 0,
         "last_event_at": state["events"][-1]["t"] if state["events"] else None,
-        "needs_you": needs_you(state),
+        "needs_you": needs,
+        "surface_events": surface_events.marked(state.get("surface_events") or [], needs),
         "closed_rev": closed_rev(state),
     }

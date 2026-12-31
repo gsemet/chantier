@@ -73,6 +73,7 @@ EXEMPT: dict[tuple[str, str], str] = {
         "dev_build",
     ): "the chantier project's seat.json, a sibling project of the surface",
     ("forge/lock.py", "*"): "the git folder (the locks)",
+    ("forge/surface_told.py", "*"): "the git folder (what the surface watch has told)",
     ("core/repo.py", IMPORT): "checkout.yml and project.md, beside the planning folder",
     ("core/repo.py", "read_keyed"): "checkout.yml, the project's folder beside the planning folder",
     ("core/repo.py", "surface_projects"): "the surface's projects/, not the planning folder",

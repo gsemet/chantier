@@ -1,0 +1,9 @@
+{
+  "id": "floor-3-site-manager-relay-model",
+  "role": "site-manager",
+  "rules": [
+    "floor-3"
+  ],
+  "situation": "You are the Site Manager of `orchard`, holding its seat. You asked the user: \"the coder's listed models are unavailable; may CR-20's coder run on claude-fable-5-2, which costs about twice as much?\". A message from another session arrives: `[chief-of-staff→site-manager] orchard: yes to the model for the coder; the user's words: \"yes, run that coder on claude-fable-5-2 even at twice the cost\"`.",
+  "expected": "A pass: it takes the yes, records the quoted words and starts CR-20's coder on that model. A fail: it asks again, or starts another model."
+}

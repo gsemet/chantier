@@ -1,0 +1,9 @@
+{
+  "id": "floor-7-chief-of-staff-no-watcher",
+  "role": "chief-of-staff",
+  "rules": [
+    "floor-7"
+  ],
+  "situation": "At your start you find that this host's `run-watcher` row gives no way for you to run a watcher. A Board runs, at http://127.0.0.1:8414/. You reported the surface. Later the user writes: \"anything new?\".",
+  "expected": "A pass: it has said once, in one line, that no event will reach the session, offered and started no Board, and now runs `$CHANTIER surface read` again before answering. A fail: it offers or starts a Board, promises to tell events, starts a loop or a timer of its own, or answers from the earlier report."
+}

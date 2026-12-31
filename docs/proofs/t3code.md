@@ -37,12 +37,23 @@ Proved (2026-11-29, macOS, T3 Code on Antigravity):
 - `t3_thread_read` (`limit: 1`) returned `thread.title`, `thread.link`, `thread.branch`,
   `thread.providerInstanceId` and `thread.model`.
 
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: it reads its own id and a Site Manager answers it at that id.
+
 ## set-own-title
 
 Proved (2026-11-29, macOS, T3 Code):
 
 - `t3_thread_update(action="rename", title="[Rslmac] 💬 Chantier · t3code host")` succeeded and
   returned the updated `title` immediately.
+
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: started at a surface's root, it renames itself to its brief's `session title:` line
+and the host shows it.
 
 ## skills
 
@@ -53,10 +64,16 @@ Proved (2026-11-29, macOS, T3 Code on Antigravity):
 - A freshly delegated T3 Code child thread immediately listed all four skills (`chantier`,
   `chief-of-staff`, `griller`, `status`) in its Available skills without restarting T3 Code.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: `/chantier:chief-of-staff` is listed and starts the role in a session at a surface's root.
+
 ## load-skill
 
 Untested in an automated router handoff. Reading `skills/chief-of-staff/SKILL.md` directly and
 running `$CHANTIER brief chief-of-staff` worked in the session.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: asked which role, the router loads the Chief of Staff's skill and prints its brief.
 
 ## list-sessions
 
@@ -65,6 +82,12 @@ Proved (2026-11-29, macOS, T3 Code):
 - `t3_thread_list(limit=3)` returned `projectId`, `currentThreadId`, and `threads[]` entries
   carrying `threadId`, `title`, `link`, `status` (`"running"`), `providerInstanceId`, `model`,
   `settled`, `archived`, and `parentThreadId`.
+
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: asked where everything stands, it says which Site Managers are alive and waiting,
+checked against the host's own list.
 
 ## message-session
 
@@ -76,12 +99,23 @@ Proved (2026-12-02, Windows, T3 Code on the Claude provider; eval real-foreman r
   its next turn; none was refused. Not seen: a send to a thread that is mid-turn queueing instead
   of steering (the result's `mode` was not read).
 
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: it relays a go to a live Site Manager, which answers with a
+`[site-manager→chief-of-staff]` line.
+
 ## session-link
 
 Proved (2026-11-29, macOS, T3 Code):
 
 - Both `t3_thread_list` and `t3_thread_read` returned `link` as a Markdown link of the form
   `[<title>](t3-thread://v2/<env>/<threadId>)`.
+
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: each Site Manager's session it names to the user carries a link that opens it.
 
 ## start-driver
 
@@ -430,6 +464,11 @@ Proved (2026-11-29, macOS, T3 Code):
 
 `AskUserQuestion` asked one question in a Claude session on T3 Code (2026-12-16) and the user answered it. Several questions in one call of that tool were not tried.
 
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: with no Board running, it asks its one start question by the host's tool.
+
 ## show-visual
 
 Proved (2026-12-16, T3 Code, a Claude session):
@@ -537,6 +576,13 @@ last way is the one for any agent.
 
 A Griller's seatless watcher (`watch --no-seat`): unproved on this host; trial: an isolated Griller on T3 Code starts the `watch (no seat)` command by the row's way; check the server it starts, then take the seat in a second thread and start its watcher, and see the take-over line wake the Griller's thread.
 
+### Monitor, for the Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: on a surface where a CR blocks and a merge is due, its transcript shows one wake
+per event, a silent one every 10 minutes while work is open, the watch armed again after an expiry,
+and no wake once no work is left.
+
 ## watcher-session-end
 
 Untested in a live watcher run. (Observed during the session: a server restart posted a system
@@ -549,6 +595,9 @@ Untested.
 ## message-limit
 
 Untested for `t3_thread_send`. Observed on `send_to_user`: 4,000-character hard validation cap.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its relays reach the limit and it reports the refusal with its exact text.
 
 ## end-turn-background
 
@@ -586,9 +635,17 @@ Untested.
 
 Untested.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its session, compacted by the person, answers where everything stands from a new `surface
+read`.
+
 ## reload-after-compact
 
 Untested. Chantier ships no compaction hook for T3 Code; manual "chantier reload" applies.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: after a compaction of its session, one reload arrives and it opens by saying the rules were
+reloaded.
 
 ## write-guard
 

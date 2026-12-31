@@ -33,8 +33,22 @@ def local_link(ctx: Context, read_only: bool = False) -> str | None:
 
 def for_read_key(ctx: Context, data: dict[str, Any]) -> dict[str, Any]:
     """The board's data as the public read-only key sees it: its `local_url` holds the public
-    key, never the private one."""
+    key, never the private one, and an ask's event holds no text (it may name a local path)."""
+    if "projects" in data:
+        data = {**data, "projects": [_untold(line) for line in data["projects"]]}
     return {**data, "local_url": local_link(ctx, read_only=True)} if "local_url" in data else data
+
+
+def _untold(line: dict[str, Any]) -> dict[str, Any]:
+    events = line.get("surface_events") or []
+    kept = [{k: v for k, v in e.items() if k != "text"} for e in events]
+    return {**line, "surface_events": kept}
+
+
+def shown_state(state: dict[str, Any]) -> dict[str, Any]:
+    """A project's state as its page reads it: the surface watch's events go on the project's
+    line of the board alone."""
+    return {k: v for k, v in state.items() if k != "surface_events"}
 
 
 def state_of(ctx: Context, project: Project, ask: bool) -> tuple[dict[str, Any], str]:
@@ -112,4 +126,4 @@ def state_data(ctx: Context, project: Project) -> tuple[dict[str, Any], str]:
     """The state a client is shown (the 5-minute rule runs), with its `rev` and the instant, and
     that `rev` (the fingerprint, as the ETag was)."""
     data, print_ = state_of(ctx, project, ask=True)
-    return {**data, "rev": print_, "now": clock.now()}, print_
+    return {**shown_state(data), "rev": print_, "now": clock.now()}, print_

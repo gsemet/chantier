@@ -33,6 +33,7 @@
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -41,12 +42,22 @@
         "`get_session(\"self\")` gives the session's id and title.",
         "The transcript's id is `$CLAUDE_CODE_SESSION_ID`."
       ],
-      "mark": "proved"
+      "mark": "proved",
+      "ways": [
+        {
+          "tool": "the Chief of Staff",
+          "means": [
+            "The same id, to name itself to a Site Manager; it runs no `seat take`."
+          ],
+          "mark": "untested"
+        }
+      ]
     },
     {
       "capability": "set-own-title",
       "name": "Set a session's own title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller",
@@ -62,14 +73,16 @@
       "capability": "skills",
       "name": "The skills",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "`/chantier:chantier` (the router), `/chantier:site-manager`, `/chantier:configure`, `/chantier:griller`, `/chantier:researcher`, `/chantier:status`.",
+        "The router `/chantier:chantier`; `/chantier:chief-of-staff` (the surface), `/chantier:site-manager` (one project).",
+        "`/chantier:configure`, `/chantier:griller`, `/chantier:researcher`, `/chantier:status`.",
         "`/chantier:site-manager [foreman|direct|factory] [parallel|series|stack|continuous-stack|final-stack]`: steering, next batch.",
-        "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of the three role skills reloads the rules."
+        "A plugin's `skills/<name>/` is `/<plugin>:<name>`; the argument `reload` of the router and of the four role skills reloads the rules."
       ],
       "mark": "untested"
     },
@@ -77,6 +90,7 @@
       "capability": "load-skill",
       "name": "Load another skill (the router)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -91,6 +105,7 @@
       "capability": "list-sessions",
       "name": "List the sessions and their state",
       "roles": [
+        "chief-of-staff",
         "site-manager"
       ],
       "means": [
@@ -103,6 +118,7 @@
       "capability": "message-session",
       "name": "Message another session of the user",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -117,6 +133,7 @@
       "capability": "session-link",
       "name": "A session's link (for the seat)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller"
       ],
@@ -529,6 +546,7 @@
       "capability": "ask-questions",
       "name": "Ask the user a series of questions",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"
@@ -651,6 +669,7 @@
       "capability": "run-watcher",
       "name": "Run the watcher",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "griller",
@@ -659,7 +678,7 @@
       "means": [
         "`Monitor`, with its longest timeout (30 minutes), running the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is.",
         "Each block (`... still watching`) and the monitor's end start a turn; auto mode drops every `Monitor` allow rule: the classifier decides the start.",
-        "At the monitor's expiry, arm it again with the last `still watching` command (else the first) while a batch runs or is paused, else at the user's next message.",
+        "At the monitor's expiry, arm it again (last `still watching` command, else first) while a batch runs or is paused (CoS: of the surface), else at next message.",
         "A Griller: no heartbeat; never armed again at expiry: at the user's next message, after the isolation test. No `Monitor`: one line, its local path."
       ],
       "mark": "untested"
@@ -693,13 +712,14 @@
       "capability": "message-limit",
       "name": "Limit on messages",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
         "Claude Desktop limits messages between sessions: 10 since someone last typed.",
-        "A refused send is reported, never sent another way; the limit applies to the lines between a Griller and the Site Manager, and to a hand-over's."
+        "A refused send is reported, never sent another way; it applies to a Griller's and the Chief of Staff's lines with a Site Manager, and a hand-over's."
       ],
       "mark": "untested"
     },
@@ -763,6 +783,7 @@
       "capability": "compact",
       "name": "Compacting",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "researcher"
@@ -778,6 +799,7 @@
       "capability": "reload-after-compact",
       "name": "Reload after a compaction",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"

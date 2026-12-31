@@ -24,8 +24,8 @@ import type {
 const PANE = 'chantier-pane'
 const TITLE = 'Chantier Pane'
 const COMMAND = 'chantier-pane'
-const ROLE_SKILLS = ['chantier', 'site-manager', 'griller', 'researcher']
-const WHO: Record<string, string> = { 'site-manager': 'the Site Manager', griller: 'the Griller', researcher: 'the Researcher' }
+const ROLE_SKILLS = ['chantier', 'chief-of-staff', 'site-manager', 'griller', 'researcher']
+const WHO: Record<string, string> = { 'chief-of-staff': 'the Chief of Staff', 'site-manager': 'the Site Manager', griller: 'the Griller', researcher: 'the Researcher' }
 const reloadLine = (role: string) => {
   const known = role in WHO
   return `You are ${known ? `${WHO[role]} in` : 'in'} a chantier session; after this compaction, run ${known ? 'your' : "your role's"} brief again (\`brief ${known ? role : '<role>'}\` through your skill's \`$CHANTIER\` command; the Foreman with \`--epoch <n>\`) and read the file it names whole; the floor, in that brief, holds.`
@@ -1072,13 +1072,14 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // A skill load records a chantier role skill (the router, the Site Manager, a Griller, a Researcher) for the
+  // A skill load records a chantier role skill (the router, the Chief of Staff, the Site Manager, a Griller, a Researcher) for the
   // reload after a compaction and opens nothing: the pane opens on `/chantier-pane` only. The
   // prompt is returned unchanged.
   on('skill.prompt', async ($, e, next) => {
     const result = await next(e)
     const name = e.skill.split(':').pop() ?? ''
-    if (ROLE_SKILLS.includes(name)) await update($, roles, list => [...list.filter(n => n !== name), name])
+    // a Site Manager that calls the Chief of Staff's skill stays Site Manager: its role is kept
+    if (ROLE_SKILLS.includes(name)) await update($, roles, list => (name === 'chief-of-staff' && list.includes('site-manager') ? list : [...list.filter(n => n !== name), name]))
     return result
   })
 
