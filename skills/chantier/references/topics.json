@@ -2,11 +2,33 @@
   "version": 1,
   "paths": "relative to this folder (references/); a reading: file, file#heading (a level-2 heading of that file), or {\"claude\": ..., \"copilot\": ...} (that host only), or {\"dev\": ...} (chantier's own dev mode only)",
   "topics": {
+    "talk-to-user": {
+      "readings": [
+        "topics/talk-to-user.md"
+      ],
+      "roles": [
+        "site-manager",
+        "chief-of-staff",
+        "griller",
+        "board-griller",
+        "issue-griller",
+        "researcher",
+        "foreman",
+        "cr-driver",
+        "pruning-driver",
+        "release-driver",
+        "stack-driver",
+        "qa-driver",
+        "demo-driver"
+      ],
+      "trigger": "a text for the user, your own or one handed up for them"
+    },
     "session-shell": {
       "readings": [
         "topics/session-shell.md"
       ],
       "roles": [
+        "chief-of-staff",
         "cr-driver",
         "pruning-driver",
         "release-driver",
@@ -1296,7 +1318,8 @@
       "roles": [
         "site-manager",
         "griller",
-        "researcher"
+        "researcher",
+        "chief-of-staff"
       ],
       "trigger": "'chantier reload', a skill argument `reload`, a host reload"
     },
@@ -1307,7 +1330,8 @@
       "roles": [
         "site-manager",
         "griller",
-        "researcher"
+        "researcher",
+        "chief-of-staff"
       ],
       "trigger": "a role set or changed, a session to rename"
     },

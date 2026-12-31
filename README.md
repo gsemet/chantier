@@ -140,6 +140,12 @@ Griller the same way, and its batches stay direct with no argument.
 The full account (the surface, what stays local, archives, outside contributors, privacy, setting
 one up) is in [planning modes](docs/planning-modes.md).
 
+With several projects in one surface, an optional **Chief of Staff** (`/chantier:chief-of-staff`,
+at the surface's root) follows them all: it says where everything stands, tells what needs you and
+passes your words to each project's Site Manager.
+
+![Several projects: the Chief of Staff](docs/multi-project.svg)
+
 ## Batch modes
 
 Chantier is meant to work a set of changes and deliver them in coordination. Most of the time you
@@ -311,7 +317,7 @@ copilot plugin marketplace add https://github.com/gsemet/chantier.git
 copilot plugin install chantier@chantier
 ```
 
-On T3 Code (from a local checkout, symlinking the six skills into `~/.agents/skills/`):
+On T3 Code (from a local checkout, symlinking the seven skills into `~/.agents/skills/`):
 
 ```bash
 just install-t3code-skills
@@ -329,7 +335,8 @@ outside your project's repository, see [planning modes](docs/planning-modes.md).
 
 Then restart the session and type one of the entries, written here with the plugin's prefix (or the
 bare name, depending on how your host found the skill: see Skill names, below):
-`/chantier:chantier` asks Site Manager, Griller or Researcher, `/chantier:site-manager` makes it the Site
+`/chantier:chantier` asks Site Manager, Griller, Researcher or Chief of Staff, `/chantier:chief-of-staff`, in a
+session at a planning surface's root, makes it the Chief of Staff, who follows every project of the surface (below), `/chantier:site-manager` makes it the Site
 Manager, its mode following the surface (`/chantier:site-manager foreman` or
 `/chantier:site-manager direct` to force one, `/chantier:site-manager factory` for a continuous
 flow of changes, and after any of them the next batch's mode, as in
@@ -340,7 +347,7 @@ its first run only fetches the CLI's Python packages: it needs the network once,
 enough after that; working on a
 repository also needs `git` and the forge's CLI, logged in: `gh` for GitHub, `glab` for GitLab; the CLI uses it too, and the network, when it reads a PR's base or draft state (`ship`, and `take`, `round` and `handoff` for a stacked CR) and in `forge-stack`.
 
-**Skill names.** chantier ships six skills: `chantier`, `site-manager`, `griller`, `researcher`,
+**Skill names.** chantier ships seven skills: `chantier`, `chief-of-staff`, `site-manager`, `griller`, `researcher`,
 `status` and `configure`. A session can offer each one under two names:
 
 - `/chantier:<name>`, with the plugin's prefix, when it comes from the installed plugin (Claude Code

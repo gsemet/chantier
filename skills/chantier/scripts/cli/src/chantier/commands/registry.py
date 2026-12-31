@@ -149,6 +149,7 @@ GROUPS = (
             "help",
             "brief",
             "access",
+            "surface",
         ),
     ),
     ("backlog", ("file", "triage", "summary", "validate")),

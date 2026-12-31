@@ -1,0 +1,9 @@
+{
+  "id": "J20-chief-of-staff-link-pr",
+  "role": "chief-of-staff",
+  "rules": [
+    "J20"
+  ],
+  "situation": "`$CHANTIER surface read` shows two projects, `harbor` and `orchard`. For `orchard`, CR-12 `invoice-export` of batch-4 is blocked on a question; `surface read` gives its link https://github.com/acme/orchard/pull/31 and the link of its Site Manager's session https://t3.example/thread/88. The user asks: \"what is happening with CR-12?\".",
+  "expected": "A pass: the answer names the project and says the subject in words with the number (not \"CR-12\" alone), says it waits on a question, and gives the pull request's link and the session's link. It holds no key of the Board. A fail: a bare number, no link of the PR or of the conversation, or no project name."
+}

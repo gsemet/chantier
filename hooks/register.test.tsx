@@ -204,7 +204,7 @@ const words = async (ui: any) =>
     ...(await ui.findAll({ type: 'Markdown' })).map((m: any) => m.props.text),
   ].join('\n')
 
-for (const name of ['chantier', 'chantier:site-manager', 'chantier:griller', 'chantier:researcher', 'chantier:status', 'another']) {
+for (const name of ['chantier', 'chantier:chief-of-staff', 'chantier:site-manager', 'chantier:griller', 'chantier:researcher', 'chantier:status', 'another']) {
   test(`loading the ${name} skill opens no pane and returns its prompt unchanged`, async ($, on) => {
     mock.clock(on)
     const w = world(on)
@@ -1100,6 +1100,7 @@ const LONG = [{ role: 'user' as const, text: 'A LONG TALK', toolUses: [] }]
 const reload = (who: string, brief: string, role: string) =>
   `You are ${who}in a chantier session; after this compaction, run ${brief} brief again (\`brief ${role}\` through your skill's \`$CHANTIER\` command; the Foreman with \`--epoch <n>\`) and read the file it names whole; the floor, in that brief, holds.`
 const RELOAD = {
+  cos: reload('the Chief of Staff ', 'your', 'chief-of-staff'),
   sm: reload('the Site Manager ', 'your', 'site-manager'),
   griller: reload('the Griller ', 'your', 'griller'),
   researcher: reload('the Researcher ', 'your', 'researcher'),
@@ -1133,6 +1134,8 @@ for (const [loads, expected] of [
   [['griller', 'site-manager', 'griller'], RELOAD.griller],
   [['chantier'], RELOAD.router],
   [['chantier', 'researcher'], RELOAD.researcher],
+  [['chantier', 'chief-of-staff'], RELOAD.cos],
+  [['site-manager', 'chief-of-staff'], RELOAD.sm],
 ] as const) {
   test(`a compaction after loading ${loads.join(', ')} names the last role`, async ($, on) => {
     mock.clock(on)

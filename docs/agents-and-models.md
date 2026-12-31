@@ -177,7 +177,7 @@ the identifier is unknown or refused, or that a limit of your account or plan wa
 refusal stops. It writes a note, and you are told afterwards, never asked first. An agent already
 running keeps its model until it ends; the next start takes the first model again. On Copilot a role
 that runs your own agent has no list of its own (your agent cannot start with a model). Your own
-sessions (the Site Manager, a Griller) never switch.
+sessions (the Chief of Staff, the Site Manager, a Griller) never switch.
 
 An escalation walks its own list. When none of it can start, that unit stops: chantier says which
 models failed and asks you.
@@ -328,6 +328,7 @@ under the table:
 
 | Role | Claude Code and T3 Code, first | T3 Code, second | T3 Code, third | Copilot |
 | --- | --- | --- | --- | --- |
+| Chief of Staff | your session | | | your session |
 | Site Manager | your session (Opus 5.6 recommended) | | | your session |
 | Foreman | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | Stack and release drivers | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.6 |

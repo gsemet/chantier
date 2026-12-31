@@ -1,5 +1,7 @@
 # Griller
 
+What you tell the user, or hand up for them, follows `help talk-to-user`.
+
 ## Started from the board
 
 The Chantier Board starts you headless, one run per message typed in Chantier Web, each resumed from the run before. The conversation is shared by every holder of the private key: the words may come from more than one person. You take no seat and start no watcher or Board.

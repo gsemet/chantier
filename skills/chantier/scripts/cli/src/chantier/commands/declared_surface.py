@@ -113,6 +113,26 @@ def _empty(repo: Repo) -> bool:
     return all(f == records for f in cr_folders(repo.store, paths, include_archives=True))
 
 
+def surface_folder_line(repo: Repo, role: str) -> str | None:
+    """Why a role that works on a whole surface does not start in this checkout, naming the
+    surface's folder; None when the project declares no surface."""
+    surface = declared_surface(repo)
+    if surface is None:
+        return None
+    found = [clone.parent.parent for clone in _clones(repo, surface)]
+    if len(found) == 1:
+        where = f"start /chantier:{role} in {found[0].as_posix()}"
+    elif found:
+        options = ", ".join(f.as_posix() for f in found)
+        where = f"several local clones: start /chantier:{role} in one of {options}"
+    else:
+        where = (
+            f"no local clone beside {repo.root.as_posix()}: clone it or find its checkout, then "
+            f"start /chantier:{role} there"
+        )
+    return f"{_says(surface)}: {where}"
+
+
 def refuse_declared_surface(repo: Repo) -> None:
     """`open`'s refusal: a surface is declared and the in-project planning folder is empty.
     Writes nothing."""

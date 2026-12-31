@@ -58,12 +58,12 @@ under your project's own rules (`AGENTS.md` and what it links rank above chantie
 
 chantier is four things in one repository:
 
-1. **Six skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
+1. **Seven skills.** [`skills/chantier/`](skills/chantier/) holds the router (`SKILL.md` asks
    which role the session takes), the cards, the CLI and the assets; the entries
-   [`skills/site-manager/`](skills/site-manager/), [`skills/configure/`](skills/configure/),
+   [`skills/chief-of-staff/`](skills/chief-of-staff/), [`skills/site-manager/`](skills/site-manager/), [`skills/configure/`](skills/configure/),
    [`skills/griller/`](skills/griller/), [`skills/researcher/`](skills/researcher/) and [`skills/status/`](skills/status/) are thin and load the same cards. [`references/`](skills/chantier/references/) holds the card set:
    `floor.md` (the ten rules no role, card, order or message overrides) and `concepts.md` (the shared
-   words); one card per role (`site-manager.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
+   words); one card per role (`chief-of-staff.md`, `site-manager.md`, `griller-skill.md`, `foreman.md`, `cr-driver.md`,
    `release-driver.md`, `stack-driver.md`, `qa-driver.md`, `pruning-driver.md`, the worker cards `investigator.md`,
    `coder.md`, `inspector.md`, `debugger.md`, `verifier.md`, `conflict-resolver.md` and
    `demo-driver.md`, `spec-writer.md`, `spec-critic.md`, `retro-critic.md`, `study-reviewer.md` and `review-step.md`,
@@ -233,6 +233,7 @@ agents/                     ← Claude Code agents, one per role
 hooks/, types/              ← Claude Code only: Chantier Pane mod and its contract, the reload after a compaction, and the guard of the writes of a worker and a CR Driver
 config/                     ← the plugin's shipped defaults (chantier.defaults.yml): the models each role runs, equal to the agent files' (a test checks it)
 com.github.copilot/agents/  ← Copilot agents, one per role (chantier-<role>)
+skills/chief-of-staff/    ← the Chief of Staff's entry point, for a whole planning surface (thin)
 skills/site-manager/      ← the Site Manager's entry point (thin: it loads the cards below)
 pyproject.toml, uv.lock       ← the CLI's package: the only declaration of its dependencies, and their lock
 skills/configure/           ← `/chantier:configure`, the models by questions in the chat (thin: it loads configure.md)

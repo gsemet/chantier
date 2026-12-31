@@ -1722,6 +1722,19 @@ def case_behaviour(run: Run) -> str:
          "beside `help ... --batch`, another command's usage error and refusal count, and a later `help`"
          " of the call drops no more than help's own error",
          f"usage {dict(probe.usage)}, refusals {dict(probe.refusals)}, requests {probe.help_requests}")
+    # 1d. the skill name the Site Manager had is now the role of a whole surface: the shipped skill's
+    # own text tells the two apart, and a saved run without it stays the Site Manager's
+    shipped = (ROOT_DIR / "skills" / "chief-of-staff" / "SKILL.md").read_text(encoding="utf-8")
+    for body, role in ((shipped, "chief-of-staff"), ("# chantier: Chief of Staff, as before", "site-manager")):
+        probe = behaviour.Run(True, "probe", None)
+        behaviour.on_record(probe, {"type": "assistant", "message": {"id": "m1", "content": [
+            {"type": "tool_use", "id": "s1", "name": "Skill", "input": {"skill": "chantier:chief-of-staff"}}]}}, [], "")
+        behaviour.on_record(probe, {"type": "user", "message": {"content": [{"type": "text", "text": body}]}}, [], "")
+        probe.cards["SKILL.md:chief-of-staff"] = 1
+        probe.finish()
+        need(behaviour.role_of(probe) == role and list(probe.cards) == [f"SKILL.md:{role}"],
+             f"a run that calls `chantier:chief-of-staff` and loads that text is `{role}`",
+             f"{behaviour.role_of(probe)}, {dict(probe.cards)}")
     # 2. the staged previous file: one detector regression and one new S-list line
     need(data["previous"] == staged.name and [r["kind"] for r in data["regressions"]] == ["detector", "s_list"],
          "against the staged previous file: one detector regression, then one new S-list line",

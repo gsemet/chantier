@@ -64,6 +64,10 @@ CR-692 lowered the CR Driver's by its card's shorter list of rare topics, and se
 Manager's to its new measure.
 CR-699 raised the Coder's and the Conflict resolver's by their `Shell:` line's words on a command
 over 4 minutes.
+CR-708 raised the Pruning Driver's, both Grillers', the Demo driver's, the Researcher's and
+the Foreman's by their line that leads to `help talk-to-user`, and the Site Manager's by that line
+and the lines on a relayed message; it added the figure of the Chief of Staff, a role of a whole
+surface.
 The paths of the run are counted as one byte each, so the figures hold on
 every machine."""
 
@@ -73,7 +77,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import PLUGIN_ROOT, SKILL, Chantier
+from conftest import PLUGIN_ROOT, SKILL, Chantier, Surface
 from test_brief import NAMES, REFS, ROLES, _run, _world
 from test_driver_prompt import brief_path
 
@@ -85,7 +89,7 @@ BRIEF_BYTES: dict[str, int] = {
     "release-driver": 8_000,
     "stack-driver": 8_000,
     "qa-driver": 3_500,
-    "pruning-driver": 11_300,
+    "pruning-driver": 11_400,
     "coder": 4_500,
     "conflict-resolver": 4_300,
     "debugger": 4_000,
@@ -94,14 +98,15 @@ BRIEF_BYTES: dict[str, int] = {
     "verifier": 9_200,
     "spec-writer": 3_800,
     "spec-critic": 3_000,
-    "board-griller": 3_700,
+    "board-griller": 3_800,
     "retro-critic": 3_000,
     "study-reviewer": 3_000,
-    "demo-driver": 6_200,
+    "demo-driver": 6_300,
     "issue-griller": 5_700,
-    "site-manager": 12_600,
-    "griller": 9_200,
-    "researcher": 5_300,
+    "chief-of-staff": 5_300,
+    "site-manager": 13_800,
+    "griller": 9_300,
+    "researcher": 5_400,
     "foreman": 8_900,
 }
 
@@ -117,7 +122,12 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
     text = path.read_text(encoding="utf-8")
     card = (SKILL / "references" / ROLES[role].card).read_text(encoding="utf-8")
     assert text.startswith(card.rstrip("\n") + "\n\n=== floor\n")
-    runs = [f for p in (repo.parent, PLUGIN_ROOT) for f in (p.resolve(), p)]
+    _check_figure(role, text, repo.parent)
+
+
+def _check_figure(role: str, text: str, folder: Path) -> None:
+    """The brief's bytes, the paths of the run (`folder`'s and the plugin's) counted as one each."""
+    runs = [f for p in (folder, PLUGIN_ROOT) for f in (p.resolve(), p)]
     for run_path in sorted((str(p) for p in runs), key=len, reverse=True):
         text = text.replace(Path(run_path).as_posix(), ".").replace(run_path, ".")
     total = len(text.encode("utf-8"))
@@ -128,6 +138,17 @@ def test_each_roles_brief_starts_with_its_card_and_stays_within_its_figure(
         f'BRIEF_BYTES["{role}"] to {-(-total // 100) * 100:_} in test_brief_bytes.py in this PR, '
         "or remove as much text"
     )
+
+
+def test_the_brief_of_a_whole_surfaces_role_stays_within_its_figure(
+    surface: Surface, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "chief-1")
+    monkeypatch.setenv("CHANTIER_HOST", "claude")
+    code, out, err = chantier("brief", "chief-of-staff")
+    assert code == 0, err
+    text = brief_path(out[1:]).read_text(encoding="utf-8")
+    _check_figure("chief-of-staff", text, surface.root)
 
 
 @pytest.mark.parametrize("role", ["cr-driver", "foreman"])

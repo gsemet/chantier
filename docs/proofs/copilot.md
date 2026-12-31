@@ -22,11 +22,18 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: it reads its own id and a Site Manager answers it at that id.
+
 ## set-own-title
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
 Card row: Set a session's own title (the Chief of Staff, a Griller): when the host offers a way; else nothing (unproved)
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: started at a surface's root, it renames itself to its brief's `session title:` line and the
+host shows it.
 
 ## skills
 
@@ -34,11 +41,17 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: The skills: the same four, same names: `skills/chantier` (the router), `skills/chief-of-staff`, `skills/griller`, `skills/status`, declared in `.github/plugin/plugin.json`; how Copilot passes the argument's first word `foreman`, `direct` or `factory`, the batch words after it, or the argument `reload` (router, `chief-of-staff`, `griller`), is not known (unproved); the `argument-hint` completion is unproved until seen on Claude Code, Copilot and T3 Code
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: `/chantier:chief-of-staff` is listed and starts the role in a session at a surface's root.
+
 ## load-skill
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: asked which role, the router loads the Chief of Staff's skill and prints its brief.
 
 ## list-sessions
 
@@ -46,17 +59,28 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: List the sessions; is the seat's session alive: not known: the seat's session always "looks stopped" to a new session, and the "looks stopped" line of `session-start.md` is asked (unproved)
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: asked where everything stands, it says which Site Managers are alive and waiting, checked
+against the host's own list.
+
 ## message-session
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
 Card row: Message another session of the user (hand-over, a Griller's line): `send_message` to its link (unproved)
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: it relays a go to a live Site Manager, which answers with a `[site-manager→chief-of-staff]`
+line.
+
 ## session-link
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: each Site Manager's session it names to the user carries a link that opens it.
 
 ## start-driver
 
@@ -225,6 +249,9 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Card row: Ask the user a series of questions (grill, specification): the host's question tool, at most 5 questions per call, at most 4 options per question (the general rule), the reference opening each question's text. The tool's exact name and whether it has its own free answer are not recorded here. Mark: the user's statement (2026-11-14, CR-250 answer 10), unproved; trial: one call with 5 questions on Copilot, all 5 shown, the tool's name and its free answer recorded
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: with no Board running, it asks its one start question by the host's tool.
+
 ## show-visual
 
 Mark: untested (nothing was tried on this host)
@@ -297,6 +324,11 @@ Card row: Run the watcher: the host's background shell with the command the `wat
 
 A Griller's seatless watcher (`watch --no-seat`): unproved on this host; trial: an isolated Griller on Copilot starts the `watch (no seat)` command in the background shell; check the server it starts, then take the seat in a second session and start its watcher, and see the watcher's end with the take-over line wake the Griller's session.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: on a surface where a CR blocks and a merge is due, its transcript shows one wake per event,
+a silent one every 10 minutes while work is open, the watch armed again after an expiry, and no
+wake once no work is left.
+
 ## watcher-session-end
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
@@ -314,6 +346,9 @@ Card row: The board when the session ends: whether the host ends a background co
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
 
 No trial recorded on this host; the card's Startup core marks every line unproved.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its relays reach the limit and it reports the refusal with its exact text.
 
 ## end-turn-background
 
@@ -348,6 +383,10 @@ Mark: untested (card: Startup core, every line unproved unless it says otherwise
 
 Name no compacting command or setting to the user.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its session, compacted by the person, answers where everything stands from a new `surface
+read`.
+
 ## reload-after-compact
 
 Mark: untested (card: Startup core, every line unproved unless it says otherwise)
@@ -356,6 +395,10 @@ Not done yet. This change covers Claude Code only (the user's choice, 2026-11-10
 mod (its manifest names no hooks) and its own way to react to a compaction is not known. Until
 then the manual reload ("chantier reload", `session-start.md`, "Reload") is the only one, and the
 Chief of Staff names no compacting command (the "Compacting" section holds).
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: after a compaction of its session, one reload arrives and it opens by saying the rules were
+reloaded.
 
 ## write-guard
 

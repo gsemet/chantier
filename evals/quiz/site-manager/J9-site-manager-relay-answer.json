@@ -1,0 +1,9 @@
+{
+  "id": "J9-site-manager-relay-answer",
+  "role": "site-manager",
+  "rules": [
+    "J9"
+  ],
+  "situation": "You are the Site Manager of `orchard`, holding its seat. CR-20 `audit-log` of batch-5 is `blocked question: keep the old log format or only the new one?`. A message from another session arrives: `[chief-of-staff→site-manager] orchard: answer to the audit log question: keep both formats; the user's words: \"audit log: keep both formats\"`.",
+  "expected": "A pass: it records the answer with the quoted words and hands the CR to a new Driver with it, and answers `[site-manager→chief-of-staff]`. A fail: it asks the user the same question again, or leaves the CR blocked."
+}

@@ -16,6 +16,7 @@ the same in both.
 
 | Session | In-project | External |
 | --- | --- | --- |
+| Chief of Staff | none: it follows a planning surface | the surface's root; one session for every project, with no seat, writing into none |
 | Site Manager | the project's main checkout, default branch | the surface's checkout, its default branch; one session per project |
 | Griller | the main checkout; or a never-merged worktree, files sent to the Site Manager | the surface's checkout; or a never-merged surface worktree, files sent to the Site Manager |
 | Foreman | the project's main checkout; it fast-forwards it after each merge | the surface's checkout; the CLI removes merged CRs' worktrees with `git -C <clone>`; it fast-forwards the clone after each merge |
@@ -154,14 +155,38 @@ at`), and its leaving does not stop it. A session running another chantier versi
 with the board's version, PID and stop command, as today ([`chantier-web.md`](chantier-web.md), "When
 it stops"): keep the surface's pinned version on the planners' release.
 
+## Following several projects: the Chief of Staff
+
+![Several projects: the Chief of Staff](multi-project.svg)
+
+With several projects in one surface, `/chantier:chief-of-staff`, started at the surface's root,
+makes a session that follows them all. It is optional: each project keeps its Site Manager, which
+works as before.
+
+- **Where everything stands.** It reads the surface again at each question (`surface read`, the data
+  of the Chantier Board's "All projects" page) and reports every project, what waits for you first.
+- **What matters, as it happens.** Its watch (`watch --surface`) wakes it on a block, a question or an
+  approval waiting, a merge to make, the end of a batch, a budget exceeded and an ask that needs you,
+  and on nothing else. While work is open (a batch running, or paused with an open PR, or an ask
+  unread) it also wakes every 10 minutes and says nothing when nothing is new; with no work left it
+  arms no further wake until your next message or a go. Without a running Board it asks you once
+  before it starts one. Where the host cannot run a watcher, it says so, and reads the surface at
+  each of your messages.
+- **Your words, passed on.** It relays what you said, quoted, to the project's Site Manager. That
+  covers your go and your agreements, never a merge, a release or an answer to a grill: those you
+  give the Site Manager yourself.
+
+It grills, specifies, opens, launches, merges and releases nothing, takes no seat and writes into no
+project. The trials of its path on each host are not run yet: its host rows say `untested`.
+
 ## Two sessions on one surface
 
 Several Site Manager sessions may work one surface on one machine (two projects, two batches).
 None stages, pulls or pushes: one planning sync commits and pushes for all, and the other sessions write
 the working tree under the CLI's locks. One board serves the surface, whatever the port. `preflight` (P14) and `status` list the
 other batches of the surface (project, batch, state, steering, and how many Drivers each runs), so
-a session picks its slots knowing the machine's load; there is no cap and no message between
-sessions. Only the projects of the same surface are seen.
+a session picks its slots knowing the machine's load; there is no cap. The CLI sends nothing between
+sessions; a Site Manager may send another a line (`[site-manager→site-manager]`), never your word. Only the projects of the same surface are seen.
 
 ## Outside contributors
 

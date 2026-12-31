@@ -129,17 +129,27 @@ def watch_command(repo: Repo, n: int, streaming: bool = False, seatless: bool = 
     it runs so (`streaming`), whatever the host, and on a host whose reference runs it so (Claude
     Code, through `Monitor`); else the plain form, with no host too. `seatless`: with `--no-seat`,
     the seatless watcher's own."""
-    try:
-        stream = streaming or detect_host() in STREAM_HOSTS
-    except ChantierError:  # no host known (a bare terminal): the plain form
-        stream = False
     mode = " --no-seat" if seatless else ""
-    return f"{cli_command(repo)} watch{mode} --after {n}" + (" --stream" if stream else "")
+    return f"{cli_command(repo)} watch{mode} --after {n}" + _stream(streaming)
 
 
 NO_SEAT_LINE = (
     "watch (no seat): for an isolated Griller, on the user's yes, in the background: {watch}"
 )
+
+
+def surface_watch_command(repo: Repo, streaming: bool = False, start: bool = False) -> str:
+    """The surface watch's command; `start`: it may start the Board, on the user's yes."""
+    board = " --start-board" if start else ""
+    return f"{cli_command(repo, surface=True)} watch --surface{board}" + _stream(streaming)
+
+
+def _stream(streaming: bool) -> str:
+    try:
+        stream = streaming or detect_host() in STREAM_HOSTS
+    except ChantierError:  # no host known (a bare terminal): the plain form
+        stream = False
+    return " --stream" if stream else ""
 
 
 def no_seat_line(repo: Repo, transcript: str | None) -> list[str]:

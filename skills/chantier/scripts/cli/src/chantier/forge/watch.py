@@ -115,7 +115,7 @@ class Watch:
         self.look = Look()  # the batch in flight, and the stack overdue lines it holds
         self.project = project_name(repo)
         self.session = autostart.session_key()
-        self.own = lock.WatcherLock(repo.git_dir, self.project, self.session)
+        self.own: lock.Own = lock.WatcherLock(repo.git_dir, self.project, self.session)
         self.subscribed = subscription(self.session, rules.audiences)
         d = autostart.foreman_batch(repo)  # the batch that records this session as its Foreman
         self.foreman = d.id if d is not None else None

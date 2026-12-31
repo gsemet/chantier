@@ -14,12 +14,21 @@ def _upper_first(word: str) -> str:
     return word[:1].upper() + word[1:]
 
 
-def session_title(repo: Repo, icon: str, subject: str, env: str | None = None) -> str:
-    """The code (the first label of the machine's name, its first 6 characters, first letter
-    uppercase; `Remote` when `env` is), the icon, the project, ` · <subject>`."""
+def _code(env: str | None) -> str:
+    """The first label of the machine's name, its first 6 characters, first letter uppercase;
+    `Remote` when `env` is."""
     machine = _upper_first(socket.gethostname().split(".", 1)[0][:6])
-    code = "Remote" if env == "Remote" else machine
-    return f"[{code}] {icon} {_upper_first(project_name(repo))} · {subject}"
+    return "Remote" if env == "Remote" else machine
+
+
+def session_title(repo: Repo, icon: str, subject: str, env: str | None = None) -> str:
+    """The code, the icon, the project, ` · <subject>`."""
+    return f"[{_code(env)}] {icon} {_upper_first(project_name(repo))} · {subject}"
+
+
+def surface_title() -> str:
+    """The Chief of Staff's: the surface's every project, never a batch."""
+    return f"[{_code(None)}] 💬 All projects · CoS"
 
 
 def _of_batch(batch: str) -> str:

@@ -226,13 +226,14 @@ The Site Manager starts the Chantier Board, `chantier board`, a small server of 
 the phone or any device of the local network once you open it to the network. It serves the
 batch with its CRs (state, round, cost, PR), the inbox, `3-ready` and the backlog, the merged and
 trashed CRs, the costs, and each CR's files (text and images). Started by a session, it stops when
-that session leaves the seat; started by hand, it serves until you stop it. It writes in the backlog only (the inbox, the priorities, `3-ready`), never in a batch:
+that session leaves the seat; started by hand, it serves until you stop it. With no Board running, a
+Chief of Staff's watch of the surface may start one too, on your yes. It writes in the backlog only (the inbox, the priorities, `3-ready`), never in a batch:
 file an idea, move items between those places or mark one for the running
 batch (`work/running-batch`, in the CR's own folder), label and group them, edit an item's Markdown
 files, and declare the next batch ready (`next-batch.json`, the time and the CRs then in
 `3-ready`; it decides nothing). Every write lands in `board-journal.jsonl` (not committed); the
 "rescan" button empties it, to tell the Site Manager the backlog changed. Each write also lands as one `board@1` line in the project's `forge-journal.jsonl`, which a Site Manager's watcher (or its pull path) reads: "rescan" is for one that runs neither. The surface's Home
-(the overview of the projects) is read-only.
+(the overview of the projects) is read-only; it is also the Chief of Staff's overall view.
 
 - **The link.** The Site Manager gives you one link, `http://<address>:<port>/?k=<key>` (the port is 8765
   unless it is held, then the next free one above it, as the start line prints). When the

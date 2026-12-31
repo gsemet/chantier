@@ -47,11 +47,15 @@ class LinkFeed:
     (a `Linked` with no transport) or refusal, which it passes on: the watcher decides what
     comes next (the same board again, or a board started), and links again from its cursor."""
 
-    def __init__(self, link: Link, project: str, after: int) -> None:
+    def __init__(
+        self, link: Link, project: str, after: int, topic: tuple[str, dict[str, Any]] | None = None
+    ) -> None:
+        """`topic`: what it watches in place of the project's events, with its arguments."""
         self.link = link
         self.queue: queue.Queue[Got] = queue.Queue()
         self.closed = threading.Event()
-        link.want([(TOPIC, TOPIC, {"project": project, "after": after})])
+        name, args = topic or (TOPIC, {"project": project, "after": after})
+        link.want([(name, name, args)])
         self.thread = threading.Thread(target=self._run, name="chantier-watch-link", daemon=True)
         self.thread.start()
 

@@ -17,6 +17,8 @@
 # --record-cr; `brief` refuses one missing, or given for a role that does not list it),
 # session_first (with session_model and a null first: the first line of the prompt `brief`
 # prints for a batch, its <batch>, <n> and <session> filled; with no seat, " <session>" goes).
+# surface (true: a steering session of a whole planning surface, not of a project: `brief` runs at
+# the surface's root, ignores --project and reads no batch).
 # `gone` maps a role the plugin no longer has to the role that replaces it: a chantier.yaml
 # that still sets the old name is read, the entry ignored with a warning naming the new role.
 version: 1
@@ -346,6 +348,25 @@ roles:
     unit: none
     rows: null
     commands: [init, migrate, playbook, brief, open, order, status, asks, note, file, triage, close, cancel, foreman, next, environments, board, msg, host, help]
+    hosts:
+      claude:
+        wrapper: null
+        tools: []
+      copilot:
+        wrapper: null
+        tools: []
+  - name: chief-of-staff
+    kind: steering
+    surface: true
+    started_by: [user]
+    writes: none
+    reply: none
+    card: chief-of-staff.md
+    first: null
+    description: 'Follows every chantier project of a planning surface for the user, tells what matters and relays their words to each Site Manager. Started by the user.'
+    unit: none
+    rows: [set-own-title, list-sessions, message-session, session-link, own-session-id, run-watcher, ask-questions, message-limit, compact, reload-after-compact]
+    commands: [brief, surface, watch, seat, help, host]
     hosts:
       claude:
         wrapper: null

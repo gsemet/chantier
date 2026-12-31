@@ -31,6 +31,7 @@
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -45,6 +46,7 @@
       "capability": "set-own-title",
       "name": "Set a session's own title",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller",
@@ -60,12 +62,13 @@
       "capability": "skills",
       "name": "The skills",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "The same six skills: `skills/chantier` (router), `skills/site-manager`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
+        "The same seven skills under `skills/`: `chantier` (router), `chief-of-staff`, `site-manager`, `configure`, `griller`, `researcher`, `status`.",
         "Declared in `.github/plugin/plugin.json`; how Copilot passes `foreman`, `direct`, `factory`, batch words or `reload`, or shows `argument-hint`, is not known."
       ],
       "mark": "untested"
@@ -74,13 +77,14 @@
       "capability": "load-skill",
       "name": "Load another skill (the router)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
         "Not recorded on this host: which tool loads another skill.",
-        "The six skills are declared in `.github/plugin/plugin.json`."
+        "The seven skills are declared in `.github/plugin/plugin.json`."
       ],
       "mark": "untested"
     },
@@ -88,6 +92,7 @@
       "capability": "list-sessions",
       "name": "List the sessions and their state",
       "roles": [
+        "chief-of-staff",
         "site-manager"
       ],
       "means": [
@@ -100,6 +105,7 @@
       "capability": "message-session",
       "name": "Message another session of the user",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -114,6 +120,7 @@
       "capability": "session-link",
       "name": "A session's link (for the seat)",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller"
       ],
@@ -524,6 +531,7 @@
       "capability": "ask-questions",
       "name": "Ask the user a series of questions",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"
@@ -643,6 +651,7 @@
       "capability": "run-watcher",
       "name": "Run the watcher",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "griller",
@@ -685,6 +694,7 @@
       "capability": "message-limit",
       "name": "Limit on messages",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "foreman",
         "griller"
@@ -754,6 +764,7 @@
       "capability": "compact",
       "name": "Compacting",
       "roles": [
+        "chief-of-staff",
         "foreman",
         "site-manager",
         "researcher"
@@ -768,6 +779,7 @@
       "capability": "reload-after-compact",
       "name": "Reload after a compaction",
       "roles": [
+        "chief-of-staff",
         "site-manager",
         "griller",
         "researcher"

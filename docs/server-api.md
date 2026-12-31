@@ -123,7 +123,7 @@ refused (400).
 
 | Op | Arguments | Data |
 | --- | --- | --- |
-| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `planning sync`, `newer` (see Data from a newer chantier, above), `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost) |
+| `board.get` | none | `board`, `version`, `surface`, `pid`, `served`, `served_origin`, `origin`, `home`, `local_url`, `seats`, `projects`, `planning sync`, `newer` (see Data from a newer chantier, above), `protocols`, `now`. Each line of `projects` carries `needs_you`, the list of what needs the user (kinds `question`, `approval`, `merge` and `blocked`, each with `key`, `kind`, `cr`, `item`, `title`, `folder`, `pr`, `text`, `note`, `since`, `session`, `merge_place`, `merge_total`, newest first), built from the record and the planning folder, read-only, and `open_prs` (the open PRs of the running batch, one `{cr, title, pr, state}` per CR with `state` `ready`, `red` or `working`, ready and red first in merge order; red is a `checks-red@1` journal line later than the CR's hand-back, never a forge read). `board.get` also carries `activity`, the 20 newest events across the surface's projects (`project`, `kind`, `at`, `cr`, `title`, `batch`, `pr`, newest first; no cost). Each line of `projects` also carries `surface_events`, the events the Chief of Staff's surface watch tells beside those four kinds (see [below](#surface_events)) |
 | `project.state` | `project`, `rev`? | the project's state, with `rev` and `now`; with `rev` equal to the current one, `{"changed": false, "rev": ...}`. `batch.slots` is `{taken, total, surface, reason}`: `surface` is `null` with no limit, else `{running, limit, others: {<project>: <n>}, above, reserved_for, until}` (the surface's workers over `surface.slots`; `above` when more run than the limit; the project and end of a live reservation), and `reason` the sentence that says why the project's free slot is not filled (the one `status` and `next` print), or `null`. A queued CR row has `held_back`, the sentence, on the CR `next_to_start` names when the surface holds it back, else `null`. `batch.timeline.slots` is `{project, surface}`: `project` the slots used over time `[{from, to, used, total, held_back}]`, `surface` the surface's `[{from, to, used, total, others, capped}]` or `null` with no cap at any moment (`to` null on the open last stretch). Each CR row of `batch.crs` has `environment`, the name of the other machine the CR runs on, or ran on once finished, else `null`. Each CR row of `batch.crs` has `lease`, and the batch `stack_lease`: `null` when the unit never had a lease, else `{n, renewed, expires, ended, gate}`, facts only (`gate`: `"gate running"`, `"gate queued"` or `null`); a client compares `expires` with `now` itself |
 | `project.tree` | `project`, `path`? | `{path, files, now}`: the files and folders of the planning folder at `path` |
 | `project.file` | `project`, `path` | a text file as `{text, cut, sha256}` (`cut` is true when the text was shortened); a binary file is 415 (read it over HTTP, below) |
@@ -231,6 +231,22 @@ that ran past 600 s (it is stopped).
 ```sh
 curl -s -X POST http://127.0.0.1:8765/api/v1/call/cli.run   -H "X-Chantier-Board-Key: $KEY" -H "Content-Type: application/json"   -d '{"argv": ["status"], "project": "chantier"}'
 ```
+
+### surface_events
+
+A field of each line of `projects` in `board.get` and the `board` topic, never part of
+`needs_you` (the Notifications page, its count and the browser notifications keep their four
+kinds) and not in a `project` topic's data. It is read from the batch's record and the closed
+batches' records, and written nowhere. Each entry has `kind`, `key` (one per occurrence) and
+`batch`:
+
+| `kind` | When | `key` | Other fields |
+| --- | --- | --- | --- |
+| `end` | a batch with at least one CR has every CR ended and is paused or closed (the newest three closed batches) | `end:<batch>:<CR ids>` | `closed` |
+| `budget` | the batch's spend, or a release's own amount, is over its limit | `budget:<batch>:<amount>`, `budget:<batch>:<release>:<amount>` | `amount`, `spent` (the record's figures, US dollars), `cr` for a release |
+| `ask` | an ask of the batch needs the user (one that only informs, or is not yet due, is left out) | `ask:<batch>:<ask>` | `ask`, `cr`, `read`, `repeat` (it says again what another event of the line says), `text` |
+
+A public key reads an `ask` entry without its `text`.
 
 ## The topics
 

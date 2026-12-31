@@ -89,6 +89,7 @@ journal interests: --project= --profile= --skill= --kind={pr,issue} --json
 sync: --project= --profile= --skill= action?{now}
 validate: --project= --profile= --skill=
 watch: --project= --profile= --skill= --after= --for= --once --stream --no-seat
+surface: --project= --profile= --skill= action{read}
 """  # noqa: E501
 
 TOKEN = re.compile(

@@ -347,7 +347,7 @@ def test_a_seatless_watcher_is_a_watcher_for_the_writer_only(
 MARKS: dict[str, tuple[str, list[str]]] = {
     "claude": ("untested", []),
     "copilot": ("untested", []),
-    "t3code": ("proved", ["proved", "untested", "untested"]),
+    "t3code": ("proved", ["proved", "untested", "untested", "untested"]),
 }
 
 

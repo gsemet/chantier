@@ -23,11 +23,20 @@ Mark: proved (card: proved, same)
 
 Card row: Own session id and title.
 
+### The Chief of Staff
+
+Mark: untested. No session of the role that follows a whole planning surface (`chief-of-staff`) was
+run here. Trial: it reads its own id and a Site Manager answers it at that id.
+
 ## set-own-title
 
 Mark: untested (card: proved for a Chief of Staff's own session, 2026-11-08 (Battlestation, a session renamed itself); the Foreman's case stays unproved: the trial is a Foreman that sets its title and `get_session("self")` shows it)
 
 Card row: Set a session's own title (the Chief of Staff, a Griller, the Foreman).
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: started at a surface's root, it renames itself to its brief's `session title:` line and the
+host shows it.
 
 ## skills
 
@@ -35,11 +44,17 @@ Mark: untested (card: documented: <https://code.claude.com/docs/en/plugins-refer
 
 Card row: The skills.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: `/chantier:chief-of-staff` is listed and starts the role in a session at a surface's root.
+
 ## load-skill
 
 Mark: untested (card: unproved until the router runs; trial: `/chantier:chantier` in a session with no Chief of Staff, answer a role, see the skill load)
 
 Card row: Load another skill (the router).
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: asked which role, the router loads the Chief of Staff's skill and prints its brief.
 
 ## list-sessions
 
@@ -47,17 +62,28 @@ Mark: untested (card: unproved; trial: two sessions on one repository, one stopp
 
 Card row: List the sessions and their state; is the seat's session alive.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: asked where everything stands, it says which Site Managers are alive and waiting, checked
+against the host's own list.
+
 ## message-session
 
 Mark: untested (card: proved for the Chief of Staff's session (the row above); between two sessions of the user, unproved; trial: a Griller's `ready` line to the Chief of Staff's session)
 
 Card row: Message another session of the user (hand-over, a Griller's line).
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: it relays a go to a live Site Manager, which answers with a `[site-manager→chief-of-staff]`
+line.
+
 ## session-link
 
 Mark: untested (card: unproved until recorded; trial: `get_session("self")` and note the link field)
 
 Card row: A session's link (for the seat).
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: each Site Manager's session it names to the user carries a link that opens it.
 
 ## start-driver
 
@@ -229,6 +255,9 @@ Mark: untested (card: the figures: the user's statements (2026-11-14, CR-250 ans
 
 Card row: Ask the user a series of questions (grill, specification).
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: with no Board running, it asks its one start question by the host's tool.
+
 ## show-visual
 
 Mark: untested (nothing was tried on this host)
@@ -299,6 +328,11 @@ Card row: Run the watcher.
 
 A Griller's seatless watcher (`watch --no-seat`): unproved on this host; trial: an isolated Griller on Claude Code starts the `watch (no seat)` command under `Monitor`; check the server it starts, then take the seat in a second session and start its watcher, and see the take-over line wake the Griller's session.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: on a surface where a CR blocks and a merge is due, its transcript shows one wake per event,
+a silent one every 10 minutes while work is open, the watch armed again after an expiry, and no
+wake once no work is left.
+
 ## watcher-session-end
 
 Mark: untested (card: unproved; trial as for the board's row. Until then an orphaned watcher ends once the project's seat is another session's or, with no batch in flight, 2 h after its last event or its batch's end (the CLI); a Foreman's watcher also ends when the batch records another Foreman or closes, and, with no PR of the batch open, 2 h after its last event (it keeps running while the batch is paused); while one is in flight it runs until the seat moves (accepted, watcher-limit-Q1); the board it observed stops 30 minutes after it ends; the trial, when run, records its date and result in this row)
@@ -319,6 +353,9 @@ Mark: untested (card: Proved in use, same; the figure comes from the earlier car
 typed): a refused send is reported, never sent another way. Proved in use, same; the figure comes from
 the earlier card, with no dated trial. The limit applies to the lines between a Griller and the
 Chief of Staff, and to a hand-over's.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its relays reach the limit and it reports the refusal with its exact text.
 
 ## end-turn-background
 
@@ -393,6 +430,10 @@ measured compaction near 165 to 170k at 300000 above, the model's window may cap
 maximum may never be reached. Trial: one Driver past 200k on Claude Code, its compaction point
 read from its session file and recorded here.
 
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: its session, compacted by the person, answers where everything stands from a new `surface
+read`.
+
 ## reload-after-compact
 
 Mark: untested (card: unproved until seen in a session.)
@@ -416,6 +457,10 @@ record which one the model picked, the role's or the router) and the answer open
 reloaded line. The mod is Claude Code's only (`CONTRIBUTING.md`): the automatic reload exists only
 where the plugin's mod loads. The manual reload ("chantier reload", or `/chantier:chantier
 reload`, `/chantier:chief-of-staff reload`, `/chantier:griller reload`) works everywhere, and is what a session without the mod has.
+
+The Chief of Staff (`chief-of-staff`, the role of a whole planning surface): untested on this row.
+Trial: after a compaction of its session, one reload arrives and it opens by saying the rules were
+reloaded.
 
 ## write-guard
 

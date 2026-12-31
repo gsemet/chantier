@@ -168,6 +168,58 @@ SEATLESS_NO_LINK = (
 SEATLESS_TYPES = ("sync-conflict@1", "sync-blocked@1", "sync-late@1", "sync-resumed@1")
 
 
+# the surface watch (`watch --surface`, `watch_surface.py`)
+SURFACE_NO_KEY = (
+    "watch: this run has no session key (the host gave no session id), so no watcher of the "
+    "surface can be told apart; no Board started; ended: say once that no event will reach this "
+    "session, and read the surface again at each message of the user ({cli} surface read)"
+)
+SURFACE_NO_BOARD = (
+    "watch: no Chantier Board runs for this planning surface; none started; ended: ask the user "
+    "once this session whether to start it (it runs in the background and publishes the surface "
+    "through their own git). On yes: {watch}. On no: say that no event will reach this session, "
+    "and answer from the recorded files ({cli} surface read)"
+)
+SURFACE_NOT_STARTED = (
+    "watch: the Chantier Board did not start within 20 s (`help board`): say that no event will "
+    "reach this session, and answer from the recorded files ({cli} surface read)"
+)
+_SURFACE_END = (
+    "; ended: no event reaches this session now; answer from `surface read` and start again at "
+    "the user's next message: {watch}"
+)
+SURFACE_LINK_ENDS = {
+    "key": "watch: the board at {where} refused the key of board.json" + _SURFACE_END,
+    "refused": "watch: the board at {where} refused this watcher: {sentence}" + _SURFACE_END,
+    "not_served": "watch: the board at {where} does not serve the surface ({error})" + _SURFACE_END,
+    "stray": (
+        "watch: the link reached the Board of PID {stray}, but board.json records PID {pid}, "
+        "so this watcher is not subscribed to the recorded one" + _SURFACE_END
+    ),
+    "silent": "watch: the board at {where} holds this surface and does not answer" + _SURFACE_END,
+}
+SURFACE_START = "watch: the planning surface, for blocks, questions, merges, batch ends, budgets"
+SURFACE_STREAM_TOLD = (
+    "watch: surface events told; still watching (if this watcher stops, start again: {watch})"
+)
+SURFACE_EVENTS_END = "watch: the surface is still watched: start again in the background: {watch}"
+SURFACE_IDLE_END = (
+    "watch: no work of the surface is known to be open (no batch running, no paused one with an "
+    "open PR, no due ask unread); ended: arm no further wake and no watch; start again at the "
+    "user's next message, or when you relay a go: {watch}"
+)
+_SURFACE_QUIET = "tell the user only what is new and needs them, else say nothing"
+SURFACE_WAKE_END = (
+    "watch: 10 minutes, work still open: run `surface read` and start again in the background: "
+    "{watch}; " + _SURFACE_QUIET
+)
+SURFACE_STREAM_WAKE = (
+    "watch: 10 minutes, work still open: run `surface read`; "
+    + _SURFACE_QUIET
+    + "; still watching (if this watcher stops, start again: {watch})"
+)
+
+
 # the lines the Foreman acts on: the forge's merges, red CI, conflicts and waits met, and its
 # Drivers' messages, and a surface slot reserved for the project
 FOREMAN_TYPES = (
