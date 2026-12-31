@@ -11,7 +11,7 @@ from chantier.core.clock import hm
 from chantier.core.records import BatchRecord, CrEntry, read_events
 from chantier.core.repo import Repo
 from chantier.forge import journal
-from chantier.plugin_files import skill_dir
+from chantier.plugin_files import cli_command, skill_dir
 
 WAIT_TEXT_MAX = 70
 BOARD_SIDE = "<main machine>"
@@ -20,14 +20,17 @@ BOARD_SIDE = "<main machine>"
 def without_board_paths(repo: Repo, lines: list[str]) -> list[str]:
     """`status`'s lines as a logged-in machine reads them: a folder of the Board's machine (the
     clone, its worktrees, the planning surface, the plugin) that a recorded text quotes, such as
-    git's error in a blocked planning sync, reads `<main machine>`. Unchanged on the main one."""
+    git's error in a blocked planning sync, reads `<main machine>`. The Board's launch command
+    stays whole: that machine's client puts its own in its place (`clients/remote.py`). Unchanged
+    on the main one."""
     if observation.environment() is None:
         return lines
     folders = [repo.root, repo.worktrees, skill_dir().parents[1]]
     folders += [repo.surface_root] if repo.external else []
     said = sorted({x for p in folders for x in (p.as_posix(), str(p))}, key=len, reverse=True)
     found = re.compile(rf"(?<![\w/])(?:{'|'.join(map(re.escape, said))})(?![\w-])")
-    return [found.sub(BOARD_SIDE, x) for x in lines]
+    launch = cli_command(repo)
+    return [launch.join(found.sub(BOARD_SIDE, x) for x in line.split(launch)) for line in lines]
 
 
 def _unread_blocked(repo: Repo, d: BatchRecord, cr: str) -> tuple[str, str] | None:

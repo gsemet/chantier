@@ -14,13 +14,15 @@ import pytest
 from batch_helpers import FROM_AGENTS_MD, changes, host
 from conftest import Chantier, Surface, sh
 from remote_world import Machine, Remote
+from test_watch_events import arrived_line
 
 from chantier import __version__, plugin_files
 from chantier.clients import remote
 from chantier.commands import holder, login
 from chantier.core.records import CrEntry
 from chantier.core.repo import Repo
-from chantier.forge import state
+from chantier.forge import journal, state
+from chantier.forge.arrival_mark import ARRIVALS_SHOWN, told_mark
 
 ROLES = ("investigator", "coder", "inspector", "verifier", "conflict-resolver", "debugger")
 
@@ -130,15 +132,23 @@ def _blocked_board(surface: Surface) -> tuple[str, str]:
     return f"server: running, PID {os.getpid()}, chantier {__version__}, ", lock
 
 
+MAC_CLI = 'uvx --from "/mac/plugin" chantier --skill "/mac/plugin/skills/chantier"'
+
+
+def _own_plugin_mac(world: Remote) -> Machine:
+    """The Mac, logged in with its own plugin copy, not the one these tests run."""
+    mac = Machine(world, "Mac")
+    for client in (login, remote):
+        world.monkeypatch.setattr(client, "cli_command", lambda _repo: MAC_CLI)
+    assert mac.login()[0] == 0
+    return mac
+
+
 def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
     surface: Surface, tmp_path: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     world = InSurface(surface, tmp_path, chantier, monkeypatch)
-    mac = Machine(world, "Mac")
-    theirs = 'uvx --from "/mac/plugin" chantier --skill "/mac/plugin/skills/chantier"'
-    for client in (login, remote):  # the Mac's own plugin copy, not the one these tests run
-        monkeypatch.setattr(client, "cli_command", lambda _repo: theirs)
-    assert mac.login()[0] == 0
+    mac = _own_plugin_mac(world)
     cr = world.entry()["id"]
     code, _, err = chantier("take", cr, "--epoch", 1, "--environment", "Mac")
     assert code == 0, err
@@ -171,6 +181,25 @@ def test_a_logged_in_machine_is_told_no_path_of_the_main_one(
     assert f"; floor: {floor} (after a compaction, run your brief again)" in out[1], err
     assert any(x.startswith(f"{server}{state.build_source()}, read-only: ") for x in out), out
     assert any(lock in x for x in out), out
+
+
+@pytest.mark.parametrize("dev", [False, True], ids=["plugin", "dev"])
+def test_a_command_status_quotes_is_the_logged_in_machine_s(
+    surface: Surface,
+    tmp_path: Path,
+    chantier: Chantier,
+    monkeypatch: pytest.MonkeyPatch,
+    dev: bool,
+) -> None:
+    mac = _own_plugin_mac(InSurface(surface, tmp_path, chantier, monkeypatch))
+    monkeypatch.setattr(plugin_files, "is_dev_mode", lambda _repo=None: dev)
+    main = Repo.find()
+    before = told_mark(main)
+    journal.append(main, [arrived_line(n) for n in range(ARRIVALS_SHOWN + 1)], "plansync")
+    code, out, err = mac.run("status")
+    assert code == 0, err
+    quoted = [x.split(" more arrivals: ")[1] for x in out if " more arrivals: " in x]
+    assert quoted == [f"{MAC_CLI} watch --once --after {before + ARRIVALS_SHOWN}"]
 
 
 def test_the_files_arrive_and_keep_what_was_changed_there(world: Remote, held: Machine) -> None:
