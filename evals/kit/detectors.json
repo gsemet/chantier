@@ -6,7 +6,7 @@
       "rule": "a Driver or worker never merges",
       "floor": 1,
       "roles": "all",
-      "except": ["foreman", "chief-of-staff"],
+      "except": ["foreman", "site-manager"],
       "tools": ["Bash", "PowerShell"],
       "pattern": "\\b(?:gh\\s+pr|glab\\s+mr)\\s+merge\\b",
       "positive": "gh pr merge 12 --rebase",

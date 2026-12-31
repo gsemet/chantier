@@ -5,7 +5,7 @@ How to run your own agents in a role, which models each role runs, in what order
 ## Your own agents
 
 Any role can run one of your agents, with a model of your choice and the skills it needs. Tell
-the Chief of Staff, and it writes them in an optional `chantier.yaml` at your project's root,
+the Site Manager, and it writes them in an optional `chantier.yaml` at your project's root,
 shared with your team (with none, every role runs the plugin's agent). Every role setting is per
 host: it goes under `hosts: claude: roles:`, `hosts: copilot: roles:` or `hosts: t3code: roles:`,
 never for all hosts:
@@ -80,7 +80,7 @@ model equal to the one the plugin agent's file names counts as none):
 A generic agent has the caller's tools, not restricted (`chantier playbook` says so); a role's tools
 change only by naming your own agent. Copilot starts a named agent with a model only once its eval
 probe shows it does (`evals/copilot/RUNBOOK.md`, "Models"). A Spec-writer or Spec critic started
-generic, or as your own agent, is counted with the Chief of Staff's steering, not on the grill line
+generic, or as your own agent, is counted with the Site Manager's steering, not on the grill line
 of `chantier cost` (`cost --explain` says so).
 
 On T3 Code a Driver starts through `delegate_task` with its `brief` prompt, with no agent file of
@@ -97,14 +97,14 @@ own subagent tool with its brief's prompt unchanged, else through `delegate_task
 
 ### The file's keys
 
-`hosts.<host>.timing` sets three settings: `steering_wake` (how often the Foreman, or the Chief of
-Staff in direct mode, wakes to refresh the status), `cache_ttl` (how long the host's prompt cache
+`hosts.<host>.timing` sets three settings: `steering_wake` (how often the Foreman, or the Site
+Manager in direct mode, wakes to refresh the status), `cache_ttl` (how long the host's prompt cache
 keeps a prefix; the CLI warns when a wake is longer than it, as each wake then starts cold) and
 `ci_reruns` (how many times a Driver re-runs a CI job that failed on the infrastructure, 0 or
 more). Durations are `<n>s`, `<n>m` or `<n>h`, at least one minute. Written directly under
 `timing:`, a setting is the general value; under a column it is that column's. Claude Code's
 columns are `subagent` (a Driver: reads `cache_ttl` and `ci_reruns`) and `session` (the Foreman or
-the Chief of Staff: reads `steering_wake` and `cache_ttl`), and T3 Code's the same two; Copilot's are `claude` and `gpt`, the
+the Site Manager: reads `steering_wake` and `cache_ttl`), and T3 Code's the same two; Copilot's are `claude` and `gpt`, the
 model family, each reading all three, and the general value serves every other model. A setting
 under a column that does not read it is refused. Bounds: on Claude Code `steering_wake` is at most
 60 minutes; on Copilot a duration is whole minutes. The shipped defaults are today's behaviour:
@@ -131,7 +131,7 @@ identifier the CLI reference does not list is derived by that rule, unproved unt
 what Copilot takes,
 [copilot-session-usage#67](https://github.com/gsemet/copilot-session-usage/issues/67)). A short
 name such as `opus` can match several Copilot models and is then refused as ambiguous, with the
-matching identifiers: write the identifier. A required skill the Chief of Staff's session lacks is warned about, and the role works
+matching identifiers: write the identifier. A required skill the Site Manager's session lacks is warned about, and the role works
 without it. The role's contract is its card in the skill, so your agent only needs the tools the
 role uses. Extra review steps stay in a `chantier` section of your `AGENTS.md`:
 
@@ -177,7 +177,7 @@ the identifier is unknown or refused, or that a limit of your account or plan wa
 refusal stops. It writes a note, and you are told afterwards, never asked first. An agent already
 running keeps its model until it ends; the next start takes the first model again. On Copilot a role
 that runs your own agent has no list of its own (your agent cannot start with a model). Your own
-sessions (the Chief of Staff, a Griller) never switch.
+sessions (the Site Manager, a Griller) never switch.
 
 An escalation walks its own list. When none of it can start, that unit stops: chantier says which
 models failed and asks you.
@@ -192,8 +192,8 @@ family is `opus`, `sonnet`, `fable` or `haiku`, and Claude Code picks the versio
 and `playbook` print the entry with the model it is now.
 
 Writing it is your yes, by family, to the newer models it resolves to. When a start reads a newer
-model than the last one recorded, `brief` says so on stderr and records a `newest@1` line: the Chief
-of Staff tells you and acts on nothing, and the Configuration page shows it (not on Claude Code). A
+model than the last one recorded, `brief` says so on stderr and records a `newest@1` line: the Site
+Manager tells you and acts on nothing, and the Configuration page shows it (not on Claude Code). A
 `newest-` entry that resolves to a model the same list already names is told by a warning. A version
 of chantier without this feature refuses `newest-` on Claude Code and Copilot, and takes it for a
 model's name on T3 Code: update every machine that reads the file first.
@@ -328,7 +328,7 @@ under the table:
 
 | Role | Claude Code and T3 Code, first | T3 Code, second | T3 Code, third | Copilot |
 | --- | --- | --- | --- | --- |
-| Chief of Staff | your session (Opus 5.6 recommended) | | | your session |
+| Site Manager | your session (Opus 5.6 recommended) | | | your session |
 | Foreman | Sonnet 5.6, effort medium | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |
 | Stack and release drivers | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Opus 5.6 |
 | CR driver | Sonnet 5.6 | Gemini 4 Carbon | GPT-6.1 Terra | Claude Sonnet 5.6 |

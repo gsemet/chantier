@@ -133,7 +133,7 @@ def check_cost(chantier: Chantier, files: Files, ids: list[str], old: str, new: 
     code, out, err = chantier("cost", "--batch", "batch-01")
     assert code == 0, (out, err)
     text = "\n".join(out)
-    spent = "\n".join(ln for ln in out if not ln.startswith("Chief of Staff"))  # none ran here
+    spent = "\n".join(ln for ln in out if not ln.startswith("Site Manager"))  # none ran here
     assert money(out[0]) == pytest.approx(10 * call_usd(300), abs=1e-3), text
     assert "10 model calls" in out[0] and "unknown" not in spent and "at least" not in spent, text
     assert "On T3 Code:" in "\n".join(chantier("cost", "--explain", "--batch", "batch-01")[1])
@@ -150,8 +150,8 @@ def check_cost(chantier: Chantier, files: Files, ids: list[str], old: str, new: 
 
 
 def check_watcher(repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The watcher's key is the Foreman's thread: its own session is told to start it, the Chief
-    of Staff's sees it run."""
+    """The watcher's key is the Foreman's thread: its own session is told to start it, the Site
+    Manager's sees it run."""
     write_record(repo, {**record(repo), "chief_transcripts": [CHIEF]})
     code, out, err = chantier("status")
     assert code == 0, err
@@ -345,7 +345,7 @@ def test_a_t3_driver_still_held_after_a_move_to_claude_code(
     assert "no transcript found" not in err and held not in err, (out, err)
 
 
-def test_a_t3_chief_of_staff_taking_over_leaves_the_replaced_foreman_apart(
+def test_a_t3_site_manager_taking_over_leaves_the_replaced_foreman_apart(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, files: Files
 ) -> None:
     (cr_id,) = open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)

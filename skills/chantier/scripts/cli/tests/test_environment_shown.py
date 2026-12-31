@@ -84,7 +84,7 @@ def test_a_board_row_names_the_other_machine_its_cr_runs_or_ran_on(
 
 
 def test_the_add_machine_guide_is_the_steering_roles_and_names_what_it_must() -> None:
-    assert set(load_topics()["add-machine"].roles) == {"chief-of-staff", "foreman"}
+    assert set(load_topics()["add-machine"].roles) == {"site-manager", "foreman"}
     guide = (REFERENCES / "topics" / "add-machine-t3code.md").read_text(encoding="utf-8")
     pages = ("install", "cli", "remote-access", "providers-claude")
     login = "chantier login <private link> --environment <name> --project <id>"

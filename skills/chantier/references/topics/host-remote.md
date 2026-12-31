@@ -8,7 +8,7 @@ session"). With neither, the new session lands in the steering session's own fol
 a main checkout (the surface's, or the project's with the surface as a working directory). What
 lies outside reaches it by absolute paths in its prompt; no card names a `cwd`.
 
-A Chief of Staff for remote is started locally (desktop, no worktree), then put in Remote Control;
+A Site Manager for remote is started locally (desktop, no worktree), then put in Remote Control;
 from there it starts a Foreman or, on the user's word, a Griller in its own folder. Chantier explains the user's steps and never does them. A session the
 user creates from the remote client's own "Remote Control" entry lands in a worktree, which blocks
 planning on the default branch. Unproved: a session the user creates from the remote client on a

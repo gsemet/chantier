@@ -305,7 +305,7 @@ def test_unpriced_closes_past_an_unread_meta_json(world: World) -> None:
     assert data["closed_unpriced"]["cause"] == cause
 
 
-def test_unpriced_keeps_the_total_when_only_the_chief_of_staffs_meta_json_is_unread(
+def test_unpriced_keeps_the_total_when_only_the_site_managers_meta_json_is_unread(
     world: World,
 ) -> None:
     world.transcript(NOW, ENDED)
@@ -314,7 +314,7 @@ def test_unpriced_keeps_the_total_when_only_the_chief_of_staffs_meta_json_is_unr
     write_record(world.repo, {**record(world.repo), "chief_transcripts": [CHIEF_ID]})
     with pytest.raises(ValueError, match="Expecting"):
         world.chantier("close", "--yes")
-    cause = "a subagent's metadata in the Chief of Staff session cannot be read"
+    cause = "a subagent's metadata in the Site Manager session cannot be read"
     _closes(world.chantier, "--unpriced", "--yes")
     data, page = _archive(world.repo, world.tmp, NOW, CHIEF_ID)
     assert "closed_unpriced" not in data and "final cost unknown" not in page

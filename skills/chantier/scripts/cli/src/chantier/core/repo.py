@@ -23,8 +23,8 @@ CHANGES = Path(".agents") / "changes"
 RECORDS = Path("5-archives") / "batches"  # each batch's `batch-NN.json` and `batch-NN.md`
 
 
-# What `chantier open` records in batch.json (SETTINGS: the branch and the remote the Chief of
-# Staff read in the project's AGENTS.md), and the fixed rules every batch runs on.
+# What `chantier open` records in batch.json (SETTINGS: the branch and the remote the Site
+# Manager read in the project's AGENTS.md), and the fixed rules every batch runs on.
 DEFAULT_CONFIG = {
     "default_branch": None,
     "remote": "origin",

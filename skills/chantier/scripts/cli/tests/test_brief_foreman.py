@@ -48,7 +48,7 @@ def test_the_foremans_prompt_is_whole_as_brief_prints_it(
     out = _run(chantier, "foreman", None, None)
     path = brief_path(out)
     project = f"{repo.name[:1].upper()}{repo.name[1:]}"
-    first = "chantier Foreman n°1 of batch batch-01, for the Chief of Staff"
+    first = "chantier Foreman n°1 of batch batch-01, for the Site Manager"
     rest = [
         f"session title: [Battle] ⚙️ {project} · Foreman (Batch 01)",
         f"Read {path.as_posix()} whole, first.",
@@ -62,7 +62,7 @@ def test_the_foremans_prompt_is_whole_as_brief_prints_it(
     (changes(repo) / "seat.json").unlink()
     code, out, err = chantier("brief", "foreman", "--epoch", "2")
     assert code == 0, err
-    assert prompt_of(out)[0] == "chantier Foreman n°2 of batch batch-01, for the Chief of Staff."
+    assert prompt_of(out)[0] == "chantier Foreman n°2 of batch batch-01, for the Site Manager."
     assert "epoch: 2" in _part(_norm(path), "=== facts", "=== host rows: ")
 
 

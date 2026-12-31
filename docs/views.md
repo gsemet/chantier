@@ -7,7 +7,7 @@ Three views of the same work: Chantier Pane, a read-only pane in Claude Code ove
 ### What it is
 
 A Claude Code mod (early access): a read-only pane over the planning folder's `STATUS.json` (in a surface,
-the projects whose seat or current batch, as its Foreman or Chief of Staff, names this session, else
+the projects whose seat or current batch, as its Foreman or Site Manager, names this session, else
 every project under a line saying no seat names it). It shows the live batches, the backlog (and `3-ready`), and the
 merged and trashed CRs. Nothing of it on Copilot, and the pane is not shown in a Remote Control view
 ([anthropics/claude-code#99217](https://github.com/anthropics/claude-code/issues/99217)). It writes
@@ -94,7 +94,7 @@ What it shows, redrawn once a second:
   defaults to 10, so that `Event` keeps 20 columns, and the left column is drawn only where that
   fits. Projects: each
   project watched with its batch and its backlog. Agents: the project's sessions, in this order:
-  `Chief of Staff (seat) <title>` (who holds the seat; it says nothing of whether that session
+  `Site Manager (seat) <title>` (who holds the seat; it says nothing of whether that session
   runs), `Foreman` with its heartbeat (`beat <n> min ago`, followed by `late` in red when it is
   more than 5 minutes past the steering wake, or `heartbeat stopped`) while the batch runs under a
   Foreman, one `Driver <cr> <phase>` per working CR (the phase names the worker the Driver runs),
@@ -219,7 +219,7 @@ working 1  ready 2  held 1  done 0
 │   inbox 0 backlog 2                   ││ 11-23 12:14:00 foreman         handback CR-102      ││ #13 CR-103 ready to merge 35m Add the a… │
 ╰───────────────────────────────────────╯│ 11-23 11:51:00 foreman         handback CR-103      ││ #12 CR-102 checks running 12m Fix the l… │
 ╭─ Agents ──────────────────────────────╮│ 11-23 10:02:31 foreman         take CR-101          │╰──────────────────────────────────────────╯
-│ Chief of Staff (seat)  Demo, the Chi… ││ 11-22 18:40:12 chief-of-staff  open                 │╭─ Tasks ──────────────────────────────────╮
+│ Site Manager (seat)  Demo, the Chi… ││ 11-22 18:40:12 site-manager  open                 │╭─ Tasks ──────────────────────────────────╮
 │ Foreman  beat 3 min ago               ││                                                     ││ State   Task                             │
 │ Driver CR-101 coder r1                ││                                                     ││ working CR-101  Export the report as CSV │
 │                                       ││                                                     ││         lease 08:55  round 1/3  coder r1 │

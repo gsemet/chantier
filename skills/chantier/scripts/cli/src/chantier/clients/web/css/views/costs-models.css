@@ -1,6 +1,6 @@
 /* The Costs card "Where the money went": the head with its by model / by role switch, one line,
    a stacked bar from $0 to the budget (the unspent rest hatched), the axis, then one row per
-   model or role and the Chief of Staff's grey row under a rule. Type sizes, radii and spacing come
+   model or role and the Site Manager's grey row under a rule. Type sizes, radii and spacing come
    from the tokens; the 2 px gap between segments is the one value outside the scale. */
 .costs .spend {
   display: flex;

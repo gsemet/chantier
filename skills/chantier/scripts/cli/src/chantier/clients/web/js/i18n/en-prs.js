@@ -42,7 +42,7 @@ export default {
   'pv.ready_no': 'not ready to merge now',
   'pv.merged_ago': 'merged {age} ago',
   'pv.closed_ago': 'closed {age} ago',
-  'pv.merged_not_recorded': 'merged on the forge, not recorded yet: tell the Chief of Staff',
+  'pv.merged_not_recorded': 'merged on the forge, not recorded yet: tell the Site Manager',
   'pv.dis.draft': 'ready in the record, draft on the forge',
   'pv.dis.closed': 'ready in the record, closed on the forge',
   'pv.dis.conflicting': 'ready in the record, conflicting on the forge',

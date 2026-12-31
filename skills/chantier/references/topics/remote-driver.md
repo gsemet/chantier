@@ -7,7 +7,7 @@ Its session, worktree, workers, tests, gate and push are on that machine; the Bo
 - Then, in that clone: `chantier login <private link> --environment <name> --project <id>`.
 - The network is plain HTTP: the private key and the CR's files travel in clear. A trusted network only, else a VPN or a tunnel the user sets up.
 
-**The Foreman and the Chief of Staff**
+**The Foreman and the Site Manager**
 - With no environment described, a Driver goes elsewhere on the user's word only: `take <cr> --environment <name> --epoch <n>`, then `$CHANTIER host start-driver-elsewhere`, its prompt unchanged.
 - With environments described (`help config`), the Foreman chooses, with no word to wait for: what the CR needs (its `machine:` line and files) against each machine's tags, sentence and free slots (`environments`, the last lines of `next`). The CLI matches nothing, never goes over a machine's slots and refuses a name not described.
 - Elsewhere: `take <cr> --environment <name> --why "<one line>" --epoch <n>`, then start it as above. The main machine needs no reason.

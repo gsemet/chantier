@@ -220,7 +220,7 @@ def test_the_seatless_watcher_tells_the_publication_lines_and_its_take_over(
     assert w.poll(2 * quiet + 1) == EVENTS
     assert [e["type"] for e in w.events] == TOLD[::-1] and w.cursor == 2 + len(PASSED)
     assert len(w.tell(2 * quiet + 1)) == len(TOLD) + 1  # the two lines, then still watching
-    _seat(repo, OTHER)  # a Chief of Staff takes the seat, then the server
+    _seat(repo, OTHER)  # a Site Manager takes the seat, then the server
     board.running = entry(pid=PID + 1, seated=True)
     now = 2 * quiet + 1 + max(RETRY_S, SEAT_CHECK_S)
     assert w.poll(now) is None  # it never ends on the seat
@@ -369,7 +369,7 @@ def test_the_cards_and_the_rules_name_the_seatless_watcher() -> None:
     references = SKILL / "references"
     card = _words(references / "griller-skill.md")
     topic = _words(references / "topics" / "griller-offline.md")
-    assert "Start the board; only the Chief of Staff does." in card
+    assert "Start the board; only the Site Manager does." in card
     assert "Start the board or the watcher" not in card and "help griller-offline" in card
     named = (
         "offer",

@@ -1,6 +1,6 @@
 """The two shares the cost shows first, computed once from dollars: what orchestration (the
 steering session and the Drivers of the roles `roles.yaml` marks `orchestration`) and what the
-Chief of Staff (outside the budget) cost, each over the batch's spend. Every reader, the `cost`
+Site Manager (outside the budget) cost, each over the batch's spend. Every reader, the `cost`
 text, the receipt, the closed record and the board, reads this figure."""
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ NO_PARENT_LINK = "no parent link on this host"
 NOT_PRICED = "calls not priced"
 NO_TIME = "calls without a time"
 UNTIED_CAUSE = "agents not tied to a CR may hold a Driver's spend"
-NOT_READ = "a part of the Chief of Staff's thread was not read"
+NOT_READ = "a part of the Site Manager's thread was not read"
 NO_SPEND = "nothing spent yet"
 
 
@@ -67,8 +67,8 @@ def orchestration_share(
     units: dict[str, str] | None = None,
     steering_unknown: str | None = None,
 ) -> dict[str, Any]:
-    """Orchestration over the batch's spend: the steering rows (the Foreman's, or the Chief of
-    Staff's in a direct batch, with their own subagents) and the own rows of the orchestrating
+    """Orchestration over the batch's spend: the steering rows (the Foreman's, or the Site
+    Manager's in a direct batch, with their own subagents) and the own rows of the orchestrating
     Drivers, not their workers. Not measured where no Driver can be told (Copilot) or a call is
     not priced; a floor where untied agents of T3 Code hold spend."""
     if steering_unknown:
@@ -97,7 +97,7 @@ def chief_share(
     priced: bool,
     not_read: bool = False,
 ) -> dict[str, Any]:
-    """The Chief of Staff's share: its grill and its steering outside the budget over the batch's
+    """The Site Manager's share: its grill and its steering outside the budget over the batch's
     spend. `outside` is the receipt's (`None` with the cause in `unknown`). A steering of `None`
     counts as zero; a part with calls not priced, a steering with calls without a time or a
     thread part not read makes it a floor, the batch's spend being priced."""
@@ -142,12 +142,12 @@ def _text(label: str, s: dict[str, Any]) -> str:
 
 
 def orchestration_text(d: BatchRecord, s: dict[str, Any]) -> str:
-    """The `cost` line of the orchestration share; a direct batch's steering is the Chief of
-    Staff's, inside the batch."""
+    """The `cost` line of the orchestration share; a direct batch's steering is the Site
+    Manager's, inside the batch."""
     who = "steering" if d.steering == "direct" else "Foreman"
     return _text(f"Orchestration ({who} + CR Drivers):", s)
 
 
 def chief_text(s: dict[str, Any]) -> str:
-    """The `cost` line of the Chief of Staff's share."""
-    return _text("Chief of Staff (outside the budget):", s)
+    """The `cost` line of the Site Manager's share."""
+    return _text("Site Manager (outside the budget):", s)

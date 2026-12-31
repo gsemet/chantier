@@ -33,5 +33,5 @@ def newest_text(e: dict[str, Any]) -> str:
     return (
         f"newer model in use: Newest {str(e.get('family')).capitalize()} {e.get('old')} -> "
         f"{e.get('new')} ({host}, {e.get('role')}){generic}; "
-        "for the Chief of Staff: tell the user, act on nothing"
+        "for the Site Manager: tell the user, act on nothing"
     )

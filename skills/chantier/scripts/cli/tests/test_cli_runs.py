@@ -24,7 +24,7 @@ def _prepared(repo: Path, chantier: Chantier, title: str = "Fix login") -> Path:
 
 
 MAX_OUTPUT_LINES = 10  # past ten lines the tool output is cut
-FROM_AGENTS_MD = ("--default-branch", "main")  # what the Chief of Staff read in the project's rules
+FROM_AGENTS_MD = ("--default-branch", "main")  # what the Site Manager read in the project's rules
 
 
 def test_the_seat_is_one_file_held_until_taken_over_on_purpose(
@@ -41,7 +41,7 @@ def test_the_seat_is_one_file_held_until_taken_over_on_purpose(
         "--env",
         "Mac",
         "--title",
-        "[Mac] 💬 Proj · CoS",
+        "[Mac] 💬 Proj · SM",
         "--link",
         "claude://s-1",
     )
@@ -51,9 +51,7 @@ def test_the_seat_is_one_file_held_until_taken_over_on_purpose(
     seat = json.loads((changes / "seat.json").read_text(encoding="utf-8"))
     assert seat["session"] == "s-1" and seat["link"] == "claude://s-1"
     assert set(seat) == {"session", "transcript", "env", "title", "link"}  # no date
-    assert (
-        chantier("seat")[1][0] == 'seat s-1 env Mac title "[Mac] 💬 Proj · CoS" link claude://s-1'
-    )
+    assert chantier("seat")[1][0] == 'seat s-1 env Mac title "[Mac] 💬 Proj · SM" link claude://s-1'
     assert chantier("seat", "take", "s-1", "--title", "again")[0] == 0  # the same session
     code, _, err = chantier("seat", "take", "s-2")
     assert code == EXIT_PRECONDITION and "held by s-1" in err and "--over s-1" in err
@@ -152,7 +150,7 @@ def test_a_direct_batch_is_recorded_shown_and_queues_added_work(
     assert json.loads(batch.read_text(encoding="utf-8"))["steering"] == "direct"
     assert "Steering: direct" in (batch.parent / "brief.md").read_text(encoding="utf-8")
     assert " steering direct " in chantier("status")[1][0]
-    assert "steered by the Chief of Staff (direct mode) · independent PRs (parallel)" in (
+    assert "steered by the Site Manager (direct mode) · independent PRs (parallel)" in (
         batch.parent / "STATUS.md"
     ).read_text(encoding="utf-8")
     code, _, err = chantier("order", "qa", "--note", "test it")
@@ -165,7 +163,7 @@ def test_a_direct_batch_is_recorded_shown_and_queues_added_work(
     code, out, err = chantier("take", "CR-101", "--epoch", 0)
     assert code == 0, err
     _, facts = brief_of(chantier, out)
-    assert any(ln.startswith("Steering: the Chief of Staff") for ln in facts)
+    assert any(ln.startswith("Steering: the Site Manager") for ln in facts)
 
 
 def test_a_foreman_batch_takes_added_work_and_a_direct_preflight_leaves_out_p2(

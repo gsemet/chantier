@@ -147,11 +147,11 @@ def test_a_drivers_figures_are_priced_on_its_cr(away: Elsewhere) -> None:
     assert re.search(r"at least \$[\d.]+ \(Mac, figures of \d\d:\d\d; 6 calls", cost), cost
     assert money(cost) == pytest.approx(6 * CALL, abs=5e-3)
     assert re.search(r"at least \$[\d.]+ \(Mac, figures of \d\d:\d\d\)", status), status
-    # received in full, they are measured: 2 Foreman and 3 Driver calls of 8, 1 call of the Chief
+    # received whole, they are measured: 2 Foreman and 3 Driver calls of 8, 1 of the Site Manager
     by_role = "\n".join(away.main("cost"))
     assert "share not measured" not in by_role and "calls not priced" not in by_role, by_role
     assert "Orchestration (Foreman + CR Drivers): 62% of the batch's spend" in by_role, by_role
-    assert "Chief of Staff (outside the budget): 12% of the batch's spend" in by_role, by_role
+    assert "Site Manager (outside the budget): 12% of the batch's spend" in by_role, by_role
     split = next(x for x in away.main("cost", "--summary") if x.startswith("Foreman $"))
     assert "%)" in split and "not measured" not in split, split
     sent = next(b["caller"]["spend"] for b in reversed(away.sent) if b["caller"].get("spend"))

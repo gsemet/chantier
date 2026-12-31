@@ -45,7 +45,7 @@ def register(sub: Subparsers) -> None:
         action="store_true",
         help="on the user's word only: close a batch whose final cost cannot be priced, or that "
         "stops on a subagent's .meta.json, with its cost unknown, kept in the batch's record "
-        "(`closed_unpriced`; only the Chief of Staff's line when the rest can be priced); "
+        "(`closed_unpriced`; only the Site Manager's line when the rest can be priced); "
         "without --yes it shows what goes; refused on a batch whose cost can be priced, a floor "
         "included",
     )

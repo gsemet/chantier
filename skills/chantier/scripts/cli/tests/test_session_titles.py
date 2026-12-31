@@ -39,7 +39,7 @@ def test_seat_take_with_no_title_prints_it_the_rename_and_the_take_with_it(
     path = repo / ".agents" / "changes" / "seat.json"
     code, out, err = chantier("seat", "take", "mcp:s-1", "--env", "Mac", "--link", link, *untitled)
     assert code == 0, err
-    title = f"[Battle] 💬 {repo.name[:1].upper()}{repo.name[1:]} · CoS"
+    title = f"[Battle] 💬 {repo.name[:1].upper()}{repo.name[1:]} · SM"
     shipped = json.loads((SKILL / "references" / "hosts" / rows).read_text(encoding="utf-8"))
     (row,) = [r for r in shipped["rows"] if r["capability"] == "set-own-title"]
     assert out[:3] == [
@@ -67,7 +67,7 @@ def test_seat_take_with_no_title_prints_it_the_rename_and_the_take_with_it(
         pytest.param(None, ("Remote", "Remote", ""), id="remote"),
     ],
 )
-def test_the_chief_of_staffs_title_names_the_batch_it_steers_itself(
+def test_the_site_managers_title_names_the_batch_it_steers_itself(
     repo: Path,
     chantier: Chantier,
     monkeypatch: pytest.MonkeyPatch,
@@ -82,7 +82,7 @@ def test_the_chief_of_staffs_title_names_the_batch_it_steers_itself(
         write_record(repo, record(repo) | {"steering": batch[0], "status": batch[1]})
     status, out, err = chantier("seat", "take", "s-1", *(["--env", env] if env else []))
     assert status == 0, err
-    title = f"[{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · CoS{suffix}"
+    title = f"[{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · SM{suffix}"
     assert f'title: none given; this session\'s title is "{title}"' in out
     given = f" --env {env}" if env else ""  # no --env or --link the call did not give
     (then,) = [ln for ln in out if ln.startswith("then: ")]
@@ -121,7 +121,7 @@ def test_the_then_line_runs_as_printed_in_a_posix_shell_and_powershell(
 ) -> None:
     monkeypatch.setenv("CHANTIER_HOST", "claude")
     monkeypatch.setattr(socket, "gethostname", lambda: "BattleStation")
-    title = f"[Battle] 💬 {repo.name[:1].upper()}{repo.name[1:]} · CoS"
+    title = f"[Battle] 💬 {repo.name[:1].upper()}{repo.name[1:]} · SM"
     links = [
         "[L'état](t3-thread://v2/env/x)",
         "[L\u2019état $HOME `id` $(id)](t3-thread://v2/env/x)",
@@ -161,7 +161,7 @@ def test_the_foremans_brief_states_the_titles_its_reader_needs(
         None: [],
         "foreman": [f"session title: {foreman}"],
         "direct": [
-            f"session title (the Chief of Staff, steering): [Battle] 💬 {project} · CoS (Batch 01)",
+            f"session title (the Site Manager, steering): [Battle] 💬 {project} · SM (Batch 01)",
             f"session title (a Foreman you start): {foreman}",
         ],
     }[steering]

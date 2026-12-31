@@ -80,7 +80,7 @@ def hints(models: Iterable[str]) -> list[str]:
 
 def steering_windows(d: BatchRecord, uuid: str) -> tuple[tuple[str, str], ...]:
     """The parts of a steering transcript that belong to the batch's steering, one per stint: a
-    Foreman's first from the batch's opening (its startup is the batch's), the Chief of Staff's
+    Foreman's first from the batch's opening (its startup is the batch's), the Site Manager's
     and every later stint from its claim; each ends where the next claim begins. A batch with no
     recorded claims has no end."""
     claims = d.foreman_claims

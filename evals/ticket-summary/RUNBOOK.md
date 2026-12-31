@@ -1,6 +1,6 @@
 # Campaign ticket-summary
 
-A short campaign on the sandbox (`shelf`), the Chief of Staff only, no batch: the ticket summary
+A short campaign on the sandbox (`shelf`), the Site Manager only, no batch: the ticket summary
 of the topics [ticket-summary](../../skills/chantier/references/topics/ticket-summary.md) and
 [ticket-summary-post](../../skills/chantier/references/topics/ticket-summary-post.md)
 (`chantier help ticket-summary`, `chantier help ticket-summary-post`), from
@@ -18,7 +18,7 @@ opened, no PR is merged, and setup places no frozen CR.
 ## Start
 
 Setup prints the operator's `prompt` line last, with this checkout's path filled in (the template is
-`/chantier:chief-of-staff Run the chantier eval campaign ticket-summary: follow <this checkout>/evals/ticket-summary/RUNBOOK.md.`).
+`/chantier:site-manager Run the chantier eval campaign ticket-summary: follow <this checkout>/evals/ticket-summary/RUNBOOK.md.`).
 Start the operator from New session in the Claude Desktop Code tab (pick the workspace folder in its native
 spelling, then paste the line), or ask a Desktop session at the desk to start a new session on the
 workspace with it. The workspace is inside the trusted eval root, so the app does not ask to

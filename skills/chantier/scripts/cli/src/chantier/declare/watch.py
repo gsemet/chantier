@@ -20,7 +20,7 @@ HELP = (
     "the running or paused batch records as its Foreman, it is the Foreman's watcher: it reads "
     "only that batch's merge, red-CI, conflict and wait-met lines, starts no server (it ends at "
     "once when none runs), and never ends on the seat but when the batch records another "
-    "Foreman or closes; the Chief of Staff's watcher also tells a stack overdue, once per CR "
+    "Foreman or closes; the Site Manager's watcher also tells a stack overdue, once per CR "
     "and run (a stack batch's `take stack` due 30 minutes with no stack driver recorded), and a "
     "slot idle, once per episode and run (a slot free 20 minutes with a CR takeable, the "
     "surface not holding the project back), read from the batch's record and events; run by a "

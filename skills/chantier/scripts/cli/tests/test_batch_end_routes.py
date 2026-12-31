@@ -85,7 +85,7 @@ def test_a_t3_stack_leaves_no_worktree_and_a_repeated_order_merged_records_nothi
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, count: int
 ) -> None:
     """A stack on T3 Code, steered by a Foreman: every Driver handed back, the stack driver
-    cleared, then the Chief of Staff's `order merged`, bottom first, of the first `count` CRs."""
+    cleared, then the Site Manager's `order merged`, bottom first, of the first `count` CRs."""
     ids = started(repo, chantier, monkeypatch, 2, 2, *STACK)
     write_record(repo, {**record(repo), "host": "t3code"})
     host(monkeypatch, "t3code")
@@ -118,7 +118,7 @@ def test_a_t3_stack_leaves_no_worktree_and_a_repeated_order_merged_records_nothi
             code, lines, err = merge(chantier, cr_id, own)
             assert code == 0, err
             assert lines[0] == f"{cr_id} already merged"
-            assert not any(line.startswith("[chief-of-staff→foreman]") for line in lines), lines
+            assert not any(line.startswith("[site-manager→foreman]") for line in lines), lines
     assert state() == before
 
 

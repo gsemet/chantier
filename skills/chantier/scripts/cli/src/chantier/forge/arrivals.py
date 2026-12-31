@@ -4,7 +4,7 @@ the planning sync (stages read from git's trees, after an integration of the ups
 `file` and `triage` commands (the stage before and after one move).
 
 A CR is identified by its slug (its folder's name). A CR that was in `4-batch`, `5-archives` or
-`6-trash` before the change is not an arrival (a restore, the owning Chief of Staff's own doing),
+`6-trash` before the change is not an arrival (a restore, the owning Site Manager's own doing),
 and a CR that ends in `3-ready` or `4-batch` is none either."""
 
 from __future__ import annotations

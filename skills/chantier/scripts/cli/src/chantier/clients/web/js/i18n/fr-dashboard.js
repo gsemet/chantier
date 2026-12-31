@@ -43,8 +43,8 @@ export default {
   'dashboard.orchestration_series': 'orchestration',
   'dashboard.other_models': 'autres modèles',
   'dashboard.unsplit': 'non réparti',
-  'dashboard.outside': 'Hors des batches (grill, Chief of Staff) : {x}, hors du total',
-  'dashboard.outside_none': 'Hors des batches (grill, Chief of Staff) : pas de chiffre',
+  'dashboard.outside': 'Hors des batches (grill, Site Manager) : {x}, hors du total',
+  'dashboard.outside_none': 'Hors des batches (grill, Site Manager) : pas de chiffre',
   'dashboard.top': 'CRs les plus chers',
   'dashboard.top_none': "Aucun CR de ces batches n'a de coût",
 };

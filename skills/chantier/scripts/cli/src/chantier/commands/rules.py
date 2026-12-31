@@ -139,7 +139,7 @@ def playbook(args: argparse.Namespace) -> tuple[list[str], int]:
     view = View(starts, offered, lost[0] if lost else None)
     lines = playbook_lines(made, host, (plugin_roles(host), session_roles(host)), label, view)
     lines += _live_lines(repo, host, timing, made, bool(args.batch))
-    # first lines to copy as printed: the Chief of Staff's all, the Foreman's (in a batch) only
+    # first lines to copy as printed: the Site Manager's all, the Foreman's (in a batch) only
     # those of the agents whose description says the Foreman starts them
     started_by = "Foreman" if args.batch else None
     lines += chief_prompt_lines(host, repo.root.as_posix(), started_by, starts)

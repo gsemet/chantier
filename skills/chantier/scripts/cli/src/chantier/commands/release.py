@@ -170,7 +170,7 @@ def cancel(args: argparse.Namespace) -> list[str]:
             raise ChantierError(f"{args.cr} is done, accepted with no PR: nothing to cancel")
         if c.status != "cancelled" and c.left_to is None:
             raise ChantierError(
-                f"cancel {args.cr}: no destination recorded; the Chief of Staff's "
+                f"cancel {args.cr}: no destination recorded; the Site Manager's "
                 f'"order drop {args.cr} --note trash|ready|P1..P4" names it',
                 EXIT_PRECONDITION,
             )

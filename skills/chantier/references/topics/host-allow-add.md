@@ -1,6 +1,6 @@
 # Claude Code: the allow-rules command line
 
-The Chief of Staff gives it only when the host refused its edit of `~/.claude/settings.json`, or
+The Site Manager gives it only when the host refused its edit of `~/.claude/settings.json`, or
 that file is not JSON (P10 prints `unreadable: ...`); otherwise it adds the rules itself on the
 user's yes (`help allow-rules`). **Unproved**.
 

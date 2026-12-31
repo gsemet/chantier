@@ -107,7 +107,7 @@ REFUSED = [
     ("t3code", "foreman", "skills: [a]", '"skills" is not set on a session'),
     ("copilot", "foreman", "tools: [a]", '"tools" is not set on a session'),
     ("copilot", "foreman", "effort: medium", "Copilot cannot start an agent with an effort"),
-    ("claude", "chief-of-staff", "model: opus", "is not one of the plugin's roles"),
+    ("claude", "site-manager", "model: opus", "is not one of the plugin's roles"),
     ("claude", "griller", "model: opus", "is not one of the plugin's roles"),
 ]
 
@@ -150,7 +150,7 @@ def test_the_boards_row_has_a_model_and_no_agent_and_a_save_is_journalled(
 
 def test_the_cards_hold_the_rule_and_no_start_foreman_row_names_a_model() -> None:
     cards = SKILL / "references"
-    chief = (cards / "chief-of-staff.md").read_text(encoding="utf-8")
+    chief = (cards / "site-manager.md").read_text(encoding="utf-8")
     concepts = (cards / "concepts.md").read_text(encoding="utf-8")
     for text in (chief, concepts):
         assert "outside" in text and "list" in text and "explicit yes" in text

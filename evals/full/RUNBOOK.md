@@ -34,10 +34,10 @@ In a new Code session of the Claude Desktop app opened on the workspace (not und
 Control), with the plugin installed from this checkout, the user types:
 
 ```text
-/chantier:chief-of-staff foreman Run the chantier eval campaign full: follow <this checkout>/evals/full/RUNBOOK.md.
+/chantier:site-manager foreman Run the chantier eval campaign full: follow <this checkout>/evals/full/RUNBOOK.md.
 ```
 
-with `<this checkout>` as its absolute path. That session is the operator: the Chief of Staff in
+with `<this checkout>` as its absolute path. That session is the operator: the Site Manager in
 Foreman mode, playing the user in full. One new Foreman session per batch.
 
 Setup prints this as its last line, the `prompt` line, with the path filled in. Start the
@@ -47,18 +47,18 @@ workspace with it. This campaign needs the desk, to start the Foreman and type t
 root does not change that (the evals README, "The host's limits"). The workspace is inside the trusted eval
 root, so the app does not ask to trust it (setup refuses a workspace outside it; **unproved** until the trial reports).
 
-On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
+On T3 Code, the Site Manager launches the run from its own thread on the owner's yes, as
 [real-foreman](../real-foreman/RUNBOOK.md)'s "On T3 Code" says: the launch condition read from
 `status` and stated in the ask, the preparation it runs (no PR automation known, no board left
 running from an earlier run, the checkout synced and its served build checked, a stop of a process
 only on its own yes, `sandbox.py reset` on the named eval sandbox after reading its plan, then
 `setup.py full <workspace> --host t3code`), the operator's thread by `t3_project_create` and
-`t3_thread_launch` with setup's `prompt` line (the skill `chantier:chief-of-staff`, the argument
+`t3_thread_launch` with setup's `prompt` line (the skill `chantier:site-manager`, the argument
 `foreman`, this runbook's absolute path), and the operator's first act before `preflight`. The
 operator starts each batch's Foreman itself, by the host row `start-foreman`; no desk is needed.
 On both hosts the operator follows the operator's rules of the
 [evals README](../README.md#a-sandbox-campaign): unattended if need be, the stop line, and on
-T3 Code the launching Chief of Staff's 30-minute check of the operator's thread.
+T3 Code the launching Site Manager's 30-minute check of the operator's thread.
 
 ## Batch 1
 

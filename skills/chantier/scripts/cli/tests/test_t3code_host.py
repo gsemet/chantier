@@ -113,7 +113,7 @@ def test_t3code_brief_host_and_help(
 ) -> None:
     _clear_host_env(monkeypatch)
     monkeypatch.setenv("T3CODE_THREAD_ID", "thread-abc")
-    code, out, err = chantier("brief", "chief-of-staff")
+    code, out, err = chantier("brief", "site-manager")
     assert code == 0, (out, err)
     text = brief_path(out).read_text(encoding="utf-8")
     assert "host: t3code" in text

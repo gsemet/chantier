@@ -180,13 +180,13 @@ def test_close_of_a_batch_that_never_held_a_cr(
         assert done["cost_usd"] is None and done["cost_cause"] == NONE_STEERED
         assert done["cost_receipt"]["steering"]["none"] == NONE_STEERED
         assert shown.count(f"Total: {NONE_STEERED}") == THRICE  # preview, done lines, batch-NN.md
-        assert "$0.00" not in shown.split("Chief of Staff")[0]
+        assert "$0.00" not in shown.split("Site Manager")[0]
 
 
 def test_a_never_steered_close_with_an_invalid_chantier_yaml_is_refused_and_writes_nothing(
     repo: Path, chantier: Chantier, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Nothing to price, but the Chief of Staff's prices cannot be read: `close` stops, as it
+    """Nothing to price, but the Site Manager's prices cannot be read: `close` stops, as it
     always did, with the configuration's error, and keeps none of it in a record."""
     monkeypatch.setenv("CHANTIER_CLAUDE_PROJECTS", str(tmp_path / "claude-projects"))
     assert empty(repo, chantier, monkeypatch)[0] == 0

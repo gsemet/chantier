@@ -26,7 +26,7 @@ from chantier.role_wrappers import role_contract_lines
 from chantier.roles_data import Role, default_effort, models_of
 
 MARK = "=== start (not part of the prompt)"
-NO_START = ("chief-of-staff", "griller")  # the user's own sessions: no parent starts them
+NO_START = ("site-manager", "griller")  # the user's own sessions: no parent starts them
 ITS_FILE = "(its file's)"  # the user's own agent with no model of its own in the configuration
 
 

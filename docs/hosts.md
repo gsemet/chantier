@@ -21,8 +21,8 @@ Direct mode runs on any Claude Code entry point (the Desktop app, the terminal, 
 Remote Control session), in a Copilot agent session and in a T3 Code thread, checked by
 `chantier preflight --direct`.
 With no argument it is the mode under Remote Control and on a host that cannot start a Foreman;
-a forced `foreman` under Remote Control starts the Foreman in the Chief of Staff's folder;
-`direct` forces it anywhere. The heartbeat is the same, run in the Chief of Staff's own
+a forced `foreman` under Remote Control starts the Foreman in the Site Manager's folder;
+`direct` forces it anywhere. The heartbeat is the same, run in the Site Manager's own
 session: `chantier status` prints "heartbeat N min" (since its last wake) or "heartbeat stopped"
 (a loop ended on purpose).
 
@@ -53,7 +53,7 @@ another provider is shown as unknown; the headless board Griller is not implemen
 yet.
 
 **A batch that changes host.** A batch follows its Foreman to another host at `foreman set`, between
-Claude Code and T3 Code only: Copilot is neither a source nor a target, and the Chief of Staff's own
+Claude Code and T3 Code only: Copilot is neither a source nor a target, and the Site Manager's own
 claim, in direct mode, does not move the batch. To resume a batch on the new host, have its next
 Foreman started from a session there: until that Foreman claims the batch, `chantier brief foreman`
 and `chantier host start-foreman` use that session's host (for a direct batch they keep the batch's).
@@ -69,7 +69,7 @@ Claude Code and Copilot start none.
 settings, so the Foreman's session can be reached from your phone. A host classifier may refuse
 the Foreman an action (starting a Release driver, say) until you allow it in that session: type
 one line there saying so, from your phone if you are away, and it does that action once, except a
-Driver's force push, which goes to the Chief of Staff, not to you.
+Driver's force push, which goes to the Site Manager, not to you.
 
 | Forge | CLI | Connector | Where |
 | --- | --- | --- | --- |

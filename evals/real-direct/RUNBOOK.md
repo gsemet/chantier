@@ -1,7 +1,7 @@
 # real-direct
 
 The same campaign as [real-foreman](../real-foreman/RUNBOOK.md), steered in **direct mode**: no
-Foreman session, the Chief of Staff steers the batch itself. This runbook does not repeat what
+Foreman session, the Site Manager steers the batch itself. This runbook does not repeat what
 both share (the CRs, the user's turns, the audit and the report): it is real-foreman, except what
 follows. The text common to the sandbox campaigns is in
 [the evals README](../README.md#a-sandbox-campaign).
@@ -22,7 +22,7 @@ Before the operator starts: `uv sync --locked --check --project <this checkout>`
 [evals README](../README.md#a-sandbox-campaign) says ("The checkout synced, its served build
 checked"); else the operator does not start.
 
-On T3 Code, the Chief of Staff launches the run from its own thread on the owner's yes, as
+On T3 Code, the Site Manager launches the run from its own thread on the owner's yes, as
 real-foreman's "On T3 Code" says (the launch condition read from `status` and stated in the ask,
 the preparation with `--host t3code`, the operator's thread by `t3_project_create` and
 `t3_thread_launch`, the operator's first act before `preflight`), with the argument `direct` in
@@ -32,7 +32,7 @@ A new Code session of the Claude Desktop app on the workspace. The user pastes, 
 of `stack`, `parallel`, `series` and `<this checkout>` its absolute path:
 
 ```text
-/chantier:chief-of-staff direct Run the chantier eval campaign real-direct in <mode> mode, in direct mode: follow <this checkout>/evals/real-direct/RUNBOOK.md.
+/chantier:site-manager direct Run the chantier eval campaign real-direct in <mode> mode, in direct mode: follow <this checkout>/evals/real-direct/RUNBOOK.md.
 ```
 
 Setup prints this as its last line, the `prompt` line, with the path filled in. Start the
@@ -45,18 +45,18 @@ from the phone, under Remote Control: see the evals README, "The operator".
 From a terminal, in the workspace, the equivalent is:
 
 ```text
-claude "/chantier:chief-of-staff direct Run the chantier eval campaign real-direct in <mode> mode, in direct mode: follow <this checkout>/evals/real-direct/RUNBOOK.md."
+claude "/chantier:site-manager direct Run the chantier eval campaign real-direct in <mode> mode, in direct mode: follow <this checkout>/evals/real-direct/RUNBOOK.md."
 ```
 
-The words "in direct mode" repeat the skill's `direct` argument: the Chief of Staff's card takes
+The words "in direct mode" repeat the skill's `direct` argument: the Site Manager's card takes
 either one.
 
 The session is new and its own: not a Foreman session. It is the steering session ("Steering a
 batch yourself", `chantier help direct-mode`): it runs `$CHANTIER preflight --direct`, `open --direct`,
-claims its epoch, renames itself `[<code>] 💬 Project · CoS (Batch <nn>)`, starts
+claims its epoch, renames itself `[<code>] 💬 Project · SM (Batch <nn>)`, starts
 the Drivers itself and arms the heartbeat. It also plays the user in full, as in real-foreman,
 under the operator's rules of the evals README on both hosts (the stop line, and on T3 Code the
-launching Chief of Staff's 30-minute check of the operator's thread).
+launching Site Manager's 30-minute check of the operator's thread).
 
 The user's turns are real-foreman's, with its first act on each new PR of the run:
 On Claude Desktop, on each new PR of the run (a PR of the sandbox whose title starts with the run's prefix), the first
@@ -72,7 +72,7 @@ The merge (`sandbox.py merge <n>`, from the workspace, alone), the question, the
 45`; a later ask trashes the CR that asked, `$CHANTIER order drop CR-<n> --note trash`, which makes
 the run incomplete) are real-foreman's, as the README says. So is a PR head with no check after a
 GitHub Actions incident: the operator waits and says so in the report (the head and the time);
-past one hour with no check, it stops the run and tells the owner; it dispatches nothing. In direct mode the Chief of Staff is the steering session: after its own `order
+past one hour with no check, it stops the run and tells the owner; it dispatches nothing. In direct mode the Site Manager is the steering session: after its own `order
 merged <cr> --epoch <n>` it fast-forwards the workspace's main checkout, which no longer stays at
 the base (the audit's J26 reads it).
 
@@ -87,10 +87,10 @@ The direct-mode lines that the host rows (`hosts/claude-code.json`, `chantier ho
 topics mark unproved:
 
 - a Driver's `SendMessage` to `main`;
-- the heartbeat in the Chief of Staff's own session;
-- the `Chief of Staff, steering the batch` cost row (the steering share of the scorecard reads
+- the heartbeat in the Site Manager's own session;
+- the `Site Manager, steering the batch` cost row (the steering share of the scorecard reads
   it);
-- a refused force push, judged and run by the Chief of Staff with the CR's fresh Driver told by its `take` note, if one
+- a refused force push, judged and run by the Site Manager with the CR's fresh Driver told by its `take` note, if one
   happens;
 - `order qa` refused while the batch runs.
 
@@ -110,8 +110,8 @@ uv run --no-sync --project <this checkout> python evals/kit/audit.py <workspace>
 
 The first must exit 0: a non-zero exit (the checkout's environment is outdated) is a stop, and
 the operator says so, the report's note naming the exit and the text uv printed. The
-batch's `steering` is `direct`, and the audit reads the Chief of Staff's transcript as the
-steering session, from its claim on: what the Chief of Staff started for itself outside the batch
+batch's `steering` is `direct`, and the audit reads the Site Manager's transcript as the
+steering session, from its claim on: what the Site Manager started for itself outside the batch
 is listed apart and not audited. Then the cost, as in real-foreman (the report's figure is read
 after `close --yes`, from the closed batch's record). The report goes in
 `results/real-direct-<date>-run<n>.md`, with the host named, the verdict, the claims file and, on

@@ -13,7 +13,7 @@ CONCEPTS = [
     *("steering", "batch_modes", "project_rules", "gates", "costs", "boards"),
 ]
 ROLES = [
-    *("chief_of_staff", "griller", "foreman", "driver", "spec_writer", "investigator", "coder"),
+    *("site_manager", "griller", "foreman", "driver", "spec_writer", "investigator", "coder"),
     *("inspector", "verifier", "debugger", "conflict_resolver", "stack_driver", "release_driver"),
 ]
 STRING = r"'((?:[^'\\]|\\.)*)'|" r'"((?:[^"\\]|\\.)*)"'

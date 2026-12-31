@@ -61,7 +61,7 @@ def refused(git_dir: Path) -> bool:
 def stopped_text(entry: dict[str, Any]) -> str:
     return (
         f"the planning sync is stopped: {entry.get('text') or 'unknown'}; "
-        f"for the Chief of Staff: restart: {START}"
+        f"for the Site Manager: restart: {START}"
     )
 
 
@@ -80,11 +80,11 @@ def _refusal(command: str, git_dir: Path) -> str:
     if server is None:
         return (
             f"{command}: the planning sync is not running: nothing written; "
-            f"for the Chief of Staff: {START}"
+            f"for the Site Manager: {START}"
         )
     return (
         f"{command}: the planning sync is not running: {older_text(server)}: nothing written; "
-        f"for the Chief of Staff: {_then(server)}"
+        f"for the Site Manager: {_then(server)}"
     )
 
 
@@ -117,7 +117,7 @@ def _offline(entry: dict[str, Any]) -> str:
 def _conflict(entry: dict[str, Any]) -> str:
     files = files_shown(list((entry.get("conflict") or {}).get("files") or []))
     return (
-        f"planning sync: conflict with the remote on {files}: for the Chief of Staff: integrate by "
+        f"planning sync: conflict with the remote on {files}: for the Site Manager: integrate by "
         "rebase in the surface's checkout, resolve each file to your best guess or ask the "
         "user; the planning sync pushes once integrated"
     )
@@ -137,7 +137,7 @@ def _blocked(entry: dict[str, Any]) -> str:
     if reason in COUNTED and failure.get("since") and cycles:
         unit = "cycle" if cycles == 1 else "cycles"
         head += f" since {clock.local_hhmm(failure['since'])}, {cycles} {unit}"
-    return f"{head}: {entry.get('text')}; for the Chief of Staff: {way}"
+    return f"{head}: {entry.get('text')}; for the Site Manager: {way}"
 
 
 def state_line(entry: dict[str, Any], older: dict[str, Any] | None = None) -> str:
@@ -157,16 +157,16 @@ def state_line(entry: dict[str, Any], older: dict[str, Any] | None = None) -> st
     if kind == "stopped":
         return (
             f"planning sync: stopped: {entry.get('text') or 'unknown'}; {REFUSED}; "
-            f"for the Chief of Staff: restart: {START}"
+            f"for the Site Manager: restart: {START}"
         )
     if kind in lines:
         return lines[kind](entry)
     if older is not None:
         return (
             f"planning sync: not running: {older_text(older)}; {REFUSED}; "
-            f"for the Chief of Staff: {_then(older)}"
+            f"for the Site Manager: {_then(older)}"
         )
-    return f"planning sync: not running: {REFUSED}; for the Chief of Staff: {START}"
+    return f"planning sync: not running: {REFUSED}; for the Site Manager: {START}"
 
 
 def pending_why(entry: dict[str, Any]) -> str | None:

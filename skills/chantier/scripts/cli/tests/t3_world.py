@@ -88,7 +88,7 @@ def t3_world(
 ) -> T3World:
     """Two CRs: the first's Driver is a task `agents set` ties to it; the second's Driver is a
     task the Foreman's thread started that the record ties to nothing. The steering thread, the
-    tied Driver and the Chief of Staff run on the Claude provider; the store is written."""
+    tied Driver and the Site Manager run on the Claude provider; the store is written."""
     projects, data = tmp_path / "claude-projects", tmp_path / "t3"
     monkeypatch.setenv("CHANTIER_CLAUDE_PROJECTS", str(projects))
     monkeypatch.setenv("CHANTIER_T3CODE_DATA", str(data))

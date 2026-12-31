@@ -30,8 +30,8 @@ def watch_lines(repo: Repo, d: BatchRecord) -> list[str]:
     `batch_prs.followed_batch` tells), then the watcher's: this session's pull command when it
     runs, one line per watcher of another session (its end wakes that session, not this one), the
     board's version when it is not this CLI's. When none of this session runs, `status` ends with
-    `not_running_line`'s line, if it has one for this session: the Foreman's, or the Chief of
-    Staff's (after the seat, when none is recorded or it cannot be told); none while another
+    `not_running_line`'s line, if it has one for this session: the Foreman's, or the Site
+    Manager's (after the seat, when none is recorded or it cannot be told); none while another
     session holds the seat."""
     followed = d.status == "running" or (d.status == "paused" and batch_prs.to_read(d))
     lines = forge_lines(repo, d) if followed else []
@@ -42,7 +42,7 @@ def watch_lines(repo: Repo, d: BatchRecord) -> list[str]:
         if why := unsubscribed(repo):
             lines.append(
                 f"watch: this session's watcher runs but is not subscribed to the forge reader "
-                f"({why}); for the Chief of Staff: stop the stray server if one runs, run board "
+                f"({why}); for the Site Manager: stop the stray server if one runs, run board "
                 f"--restart, then start the watcher again; {pull}"
             )
         else:
@@ -76,7 +76,7 @@ def unsubscribed(repo: Repo) -> str | None:
 
 def foreman_line(repo: Repo, d: BatchRecord) -> str | None:
     """In the session of a running or paused batch in Foreman mode that is not the Foreman's
-    (the Chief of Staff's): whether the Foreman's session holds a watcher of the project."""
+    (the Site Manager's): whether the Foreman's session holds a watcher of the project."""
     if d.status not in ("running", "paused") or not d.foreman_transcript:
         return None
     if d.steering == "direct":  # no Foreman's watcher in direct mode
@@ -95,7 +95,7 @@ def board_lines(repo: Repo) -> list[str]:
         return [c] if (c := foreign_build_clause(repo)) else []
     return [
         f"board: chantier {found} serves this surface, this is chantier {__version__}: it "
-        "serves the watcher as that version; for the Chief of Staff: tell the user once to "
+        "serves the watcher as that version; for the Site Manager: tell the user once to "
         "restart it"
     ]
 

@@ -212,7 +212,7 @@ def idle_words(crs: Sequence[str], since: str) -> str:
 
 def overdue_words(crs: Sequence[CrEntry], since: str) -> str:
     """`stack overdue: <crs> (<PRs>) ready since <HH:MM>` (local time): the same words for
-    `status` and the Chief of Staff's watcher."""
+    `status` and the Site Manager's watcher."""
     return f"stack overdue: {_named(crs)} ready since {clock.local_hhmm(since)}"
 
 

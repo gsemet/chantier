@@ -27,12 +27,12 @@ class ForemanFacts:
 
 
 def _title_lines(repo: Repo, d: BatchRecord, foreman: str) -> list[str]:
-    """The brief file's titles; in direct mode the reader may be the Chief of Staff steering the
+    """The brief file's titles; in direct mode the reader may be the Site Manager steering the
     batch or about to start a Foreman, so both are labelled."""
     if d.steering != "direct":
         return [f"session title: {foreman}"]
     return [
-        f"session title (the Chief of Staff, steering): {chief_title(repo)}",
+        f"session title (the Site Manager, steering): {chief_title(repo)}",
         f"session title (a Foreman you start): {foreman}",
     ]
 
@@ -53,7 +53,7 @@ def _lines(repo: Repo, batch: str, d: BatchRecord, epoch: int) -> list[str]:
 
 
 def foreman_facts(repo: Repo, batch: str, d: BatchRecord, epoch: int | None) -> ForemanFacts:
-    """The first line takes the number on the `epoch:` line and the Chief of Staff's session from
+    """The first line takes the number on the `epoch:` line and the Site Manager's session from
     the seat (no seat: the line names none); the prompt holds only the title of the Foreman one
     starts."""
     number = epoch if epoch is not None else d.foreman_epoch

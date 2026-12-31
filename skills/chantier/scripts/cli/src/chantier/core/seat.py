@@ -1,4 +1,4 @@
-"""The repository's Chief of Staff seat (`seat.json`)."""
+"""The repository's Site Manager seat (`seat.json`)."""
 
 from __future__ import annotations
 

@@ -162,7 +162,7 @@ RULES_LINE = (
 
 
 def steering_who(d: BatchRecord) -> str:
-    return "the Chief of Staff" if d.steering == "direct" else "the Foreman"
+    return "the Site Manager" if d.steering == "direct" else "the Foreman"
 
 
 def start_lines(role: str, unit: str, lease: tuple[int, str], run: str, batch: str) -> list[str]:

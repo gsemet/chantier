@@ -53,7 +53,7 @@ def foreman_uuid(d: BatchRecord) -> list[str]:
     return uuids
 
 
-OWN_CHIEF = "Chief of Staff's own subagents"
+OWN_CHIEF = "Site Manager's own subagents"
 
 
 OWN_FOREMAN = "Foreman's own subagents"
@@ -61,7 +61,7 @@ OWN_FOREMAN = "Foreman's own subagents"
 
 def _transcripts(d: BatchRecord) -> str:
     if d.steering == "direct":
-        return "steering transcripts (the Chief of Staff's)"
+        return "steering transcripts (the Site Manager's)"
     return "Foreman transcripts"
 
 
@@ -70,7 +70,7 @@ def _scope(
 ) -> Scope:
     windows = steering_windows(d, uuid)
     return Scope(
-        "chief-of-staff" if steering else "foreman",
+        "site-manager" if steering else "foreman",
         allow_empty=allow_empty,
         split=steering,
         prices=prices,
@@ -80,10 +80,10 @@ def _scope(
 
 
 def _mark(got: list[dict[str, Any]], steering: bool, drivers: list[str]) -> list[dict[str, Any]]:
-    """A steering session's rows: the Chief of Staff's grill and specifications on their own
+    """A steering session's rows: the Site Manager's grill and specifications on their own
     line, and its own subagents (any agent with no parent the log ties to no unit) marked."""
     if steering:
-        got[0]["type"] = "chief-of-staff"
+        got[0]["type"] = "site-manager"
         got = without_specification_agents(got)  # grill and specifications: their own line
     for r in got:
         if r["agent"] != "main" and "parent" in r and not r["parent"] and r["agent"] not in drivers:
@@ -100,7 +100,7 @@ def _read(  # noqa: PLR0913, PLR0917 - the transcript, then what `cost_rows` rea
     several: bool,
 ) -> list[dict[str, Any]]:
     """The rows of one steering transcript of a Claude Code or Copilot stint."""
-    steering = uuid in chief_sessions(d)  # a Chief of Staff's own steering window
+    steering = uuid in chief_sessions(d)  # a Site Manager's own steering window
     if claim_host(d, uuid) == "copilot":
         got = copilot_session_costs(uuid)  # no timestamps: the whole session
     else:

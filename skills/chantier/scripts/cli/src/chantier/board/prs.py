@@ -24,7 +24,7 @@ from chantier.core.repo import Repo
 from chantier.forge import journal
 
 TTL_S = 10.0
-MERGED_NOT_RECORDED = "merged on the forge, not recorded yet: tell the Chief of Staff"
+MERGED_NOT_RECORDED = "merged on the forge, not recorded yet: tell the Site Manager"
 DONE = ("merged", "closed")
 WORDS = {
     "draft": "draft",

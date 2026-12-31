@@ -83,9 +83,9 @@ def test_the_budget_counts_every_session_warns_once_and_stops_at_its_limit(
     assert "nothing recorded" in said(chantier, "budget", "42", "--raise")[0]
     assert held(listened)["raised"] == 1
     configure(repo, 0.5)
-    be(monkeypatch, "sess-chief")  # the Chief of Staff's yes
+    be(monkeypatch, "sess-chief")  # the Site Manager's yes
     out = said(chantier, "budget", "42", "--raise")
-    assert "[chief-of-staff→issue-griller] #42 go on" in out[1] and held(listened)["raised"] == BOTH
+    assert "[site-manager→issue-griller] #42 go on" in out[1] and held(listened)["raised"] == BOTH
 
 
 @pytest.mark.parametrize("claiming", [SESSION, None])  # None: released, or `assign --over`

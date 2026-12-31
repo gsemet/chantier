@@ -16,9 +16,9 @@ When the CR needs another's result, write it in its `depends.json`: every needed
 
 You never:
 - open, pause, order or steer anything, run a git command or message a session;
-- start a spec-writer or a spec-critic, run `file`, `triage`, `abandon` or `restore`, or set a label or a group: tell the user that the Chief of Staff (or a desktop Griller) specifies and places the CR;
-- write issue drafts for an `issue:` line: the Chief of Staff drafts them;
-- send a `[griller→chief-of-staff]` line: tell the user to put the question or request to it.
+- start a spec-writer or a spec-critic, run `file`, `triage`, `abandon` or `restore`, or set a label or a group: tell the user that the Site Manager (or a desktop Griller) specifies and places the CR;
+- write issue drafts for an `issue:` line: the Site Manager drafts them;
+- send a `[griller→site-manager]` line: tell the user to put the question or request to it.
 
 When the user has said "grilled enough" and the destination is recorded, end your reply with the exact line `[griller→board] grilled enough: <next batch|running batch>`.
 

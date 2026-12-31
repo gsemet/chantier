@@ -37,7 +37,7 @@ from chantier.forge.watch_lines import Ended
 from chantier.forge.watch_reads import Rules
 
 KINDS = 5  # then the "still watching" line
-FM, COS = "fm-1", "cos-1"
+FM, SM = "fm-1", "sm-1"
 BATCH = "batch-01"
 MERGED = {
     "type": "merged@1",
@@ -185,7 +185,7 @@ def test_the_foremans_watcher_starts_no_server_and_ends_at_once_with_no_server(
 
 
 @pytest.mark.parametrize("status", ["running", "paused"])
-@pytest.mark.parametrize("session", [FM, COS])
+@pytest.mark.parametrize("session", [FM, SM])
 def test_the_not_running_line_and_the_status_line_name_the_foremans_watcher(
     repo: Path, monkeypatch: pytest.MonkeyPatch, status: str, session: str
 ) -> None:
@@ -200,7 +200,9 @@ def test_the_not_running_line_and_the_status_line_name_the_foremans_watcher(
             f"watch: not running: for the Foreman, start in the background: {command}"
         ]
         return
-    assert autostart.not_running_line(found)[0].startswith("watch: not running: for the Chief")
+    assert autostart.not_running_line(found)[0].startswith(
+        "watch: not running: for the Site Manager"
+    )
     d = autostart.open_record(found)
     assert d is not None
     assert "foreman watch: not running" in status_watch_lines(found, d)
@@ -223,7 +225,7 @@ def test_a_direct_batch_never_records_a_foremans_watcher(
     write_batch(repo, "running", paused_crs("open"), FM, steering)
     found = Repo.find()
     line = autostart.not_running_line(found)[0]
-    assert line.startswith("watch: not running: for the Chief") == (steering == "direct")
+    assert line.startswith("watch: not running: for the Site Manager") == (steering == "direct")
     assert (autostart.foreman_batch(found) is None) == (steering == "direct")
 
 

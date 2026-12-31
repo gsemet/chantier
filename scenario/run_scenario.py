@@ -2,10 +2,10 @@
 """Global scenario: one whole chantier batch, end to end, through the real CLI.
 
 A scripted Foreman reads the batch's state and does what its card leaves it (fills the slots,
-asks the Chief of Staff, merges what the user allowed, cleans up, pauses); scripted
+asks the Site Manager, merges what the user allowed, cleans up, pauses); scripted
 Drivers create their worktree, commit, rebase, push and open their PRs against a bare origin and
 a fake `gh` (or `glab`), and use the CLI for its record (`round`, `gate`, `ship`, `handback`).
-The Chief of Staff steers with `chantier order`. Nothing calls a model: the scripted agents prove
+The Site Manager steers with `chantier order`. Nothing calls a model: the scripted agents prove
 the frame, and the checks are on what the CLI refuses, records and reports.
 
     just scenario [--unit NAME]... [--forge github|gitlab] [--jobs N] [--keep] [--verbose]
@@ -392,7 +392,7 @@ class World:
                     "CHANTIER_SKILL_DIR": str(SKILL), "FAKE_GH_STATE": str(self.gh_state),
                     "CHANTIER_CLAUDE_PROJECTS": str(root / "claude-projects"),
                     "CLAUDE_CODE_ENTRYPOINT": "claude-desktop", "CHANTIER_HOST": "claude",
-                    "CLAUDE_CODE_SESSION_ID": "uuid-chief",  # the Chief of Staff's session
+                    "CLAUDE_CODE_SESSION_ID": "uuid-chief",  # the Site Manager's session
                     # a board's API: it looks every 1 s, holds a long-poll 6 s, ticks and waits for a hello 5 s
                     "CHANTIER_API_TEST_TIMES": "1:6:5:5",
                     # the user's profiles (`chantier login`): this world's own, never the maintainer's
@@ -1271,8 +1271,8 @@ def scenario(w: World) -> None:
           out[0].startswith("topic lease:") and "claim lost" in "\n".join(out)
           and bool(wanted) and all(ln in out for ln in wanted), str(out[:3]))
 
-    section("2. The Chief of Staff opens the batch and starts the Foreman")
-    note("\n## 2. The Chief of Staff opens the batch and starts the Foreman")
+    section("2. The Site Manager opens the batch and starts the Foreman")
+    note("\n## 2. The Site Manager opens the batch and starts the Foreman")
     items = [prepare_cr(w, title) for title in
              ("Fix login timeout", "Add CSV export", "Dark mode", "Audit log")]
     code, _ = w.chantier("open", "Fix login", *FROM_AGENTS_MD, expect=1)
@@ -1465,7 +1465,7 @@ def scenario(w: World) -> None:
     _, listed = w.chantier("asks")
     check("`judge --record` records the printed ask with the sentence, shown in `status` and "
           "`asks`",
-          recorded[0].startswith("[foreman→chief-of-staff] ask A-")
+          recorded[0].startswith("[foreman→site-manager] ask A-")
           and mine["text"] == judged[0].removeprefix("ask: ") + " | note: scenario: one sentence"
           and any(ln.endswith(" asks unread: `chantier asks`") for ln in shown)
           and any(ln.startswith(f"{mine['id']}: ") for ln in listed), str(recorded))
@@ -1475,7 +1475,7 @@ def scenario(w: World) -> None:
           code == 2 and "`status`" in w.last_stderr, w.last_stderr)
     fm.turn()
     check("hand-back frees a slot: CR-103 taken", fm.started[-1] == "CR-103")
-    check("the Chief of Staff is told CR-101 is ready with its PR",
+    check("the Site Manager is told CR-101 is ready with its PR",
           fm.asked[-1] == f"ready-to-merge CR-101 {pr101}")
     fm.turn()
     check("a second turn with nothing new does nothing", fm.started[-1] == "CR-103"
@@ -1492,7 +1492,7 @@ def scenario(w: World) -> None:
     driver_round(w, "CR-102", "export.py", "def export():\n    return 'id,name\\n'\n")
     w.ready("CR-102", w.cr("CR-102")["pr"])
     fm.turn()
-    check("a second ready CR goes to the Chief of Staff",
+    check("a second ready CR goes to the Site Manager",
           fm.asked[-1].startswith(f"ready-to-merge CR-102 {PR_LINK[ARGS.forge]}"))
     check("no conflict, no ask: merge-tree ran for CR-102 against CR-101, no `conflict` ask and "
           "no `early conflict:` note",
@@ -1506,7 +1506,7 @@ def scenario(w: World) -> None:
     note("\n## 5. Steering: the user drops CR-103, adds an item, changes CR-101")
     _, out = w.chantier("order", "drop", "CR-103", "--note", "trash")
     check("`chantier order` prints the message with an order id, and what it did",
-          out[0] == "[chief-of-staff→foreman] order O-1: drop CR-103 6-trash"
+          out[0] == "[site-manager→foreman] order O-1: drop CR-103 6-trash"
           and "live" in out[1], str(out))
     # Windows finds a process by its command line only, so the sleeper names its worktree
     wt103 = w.cr("CR-103")["worktree"]
@@ -2518,7 +2518,7 @@ def board_prs(w: World, port: int, link: Link, project: str, ids: tuple[str, str
     got, by = untouched("a second read", rows)
     check("a PR merged on the forge and not in the record says so, with the branch it went into",
           by[one]["state"] == "merged" and by[one]["merged_into"]["branch"] == "main"
-          and by[one]["disagrees"] == "merged on the forge, not recorded yet: tell the Chief of Staff"
+          and by[one]["disagrees"] == "merged on the forge, not recorded yet: tell the Site Manager"
           and not got["all_done"], str(by[one]))
     check("a conflicting PR, a draft and a PR with no check run yet are told apart; a check the "
           "forge has not computed is `being checked`, never `none`",
@@ -2534,7 +2534,7 @@ def board_prs(w: World, port: int, link: Link, project: str, ids: tuple[str, str
           str(journal_entries()))
     rows()
     check("a second read of the same merge writes no second line", len(journal_entries()) == 1)
-    check("`status` prints the `forge saw merged` line for the Chief of Staff",
+    check("`status` prints the `forge saw merged` line for the Site Manager",
           signal_lines("status") == [wanted], str(w.last_out))
     orders = w.batch()["orders"]
     check("the Foreman's heartbeat `status --refresh --batch --epoch` prints it too and the "
@@ -2693,7 +2693,7 @@ def forge_hub(w: World) -> None:
                 f'--project "{(sw.surface / "projects" / project).resolve().as_posix()}"')
 
     cli_form = cli_of("demo")
-    not_running = "watch: not running: for the Chief of Staff, start in the background: "
+    not_running = "watch: not running: for the Site Manager, start in the background: "
 
     def no_watcher(n: int) -> str:
         # the scenario's host is Claude Code: the printed watcher runs in its streaming form
@@ -2702,7 +2702,7 @@ def forge_hub(w: World) -> None:
 
     def cursor(n: int, project: str = "demo") -> str:
         name = a_batch if project == "demo" else b_batch
-        return ("watch: " + f"{name} still running: for the Chief of Staff, start again in the "
+        return ("watch: " + f"{name} still running: for the Site Manager, start again in the "
                 f"background now: {cli_of(project)} watch --after {n} --stream")
 
     def write(project: str, text: str) -> int:
@@ -2897,7 +2897,7 @@ def forge_hub(w: World) -> None:
               and not any(x.startswith("watch: not running") for x in out), f"{batch('demo')['status']} {out}")
         check("a board write on A", write("demo", "Rescan idea one") == 200)
         got = ended(wa)
-        told = ("board wrote (new): " in (got or [""])[0] and "for the Chief of Staff: tell the user, "
+        told = ("board wrote (new): " in (got or [""])[0] and "for the Site Manager: tell the user, "
                 "act on nothing" in got[0])
         check("A's watcher, its batch paused, ends on the board's line, with the restart of its batch",
               len(got) == 2 and told and got[1] == cursor(base + 6), str(got))
@@ -3120,7 +3120,7 @@ def forge_hub(w: World) -> None:
         check("`inbox --read all` marks them read", out == ["inbox: 2 read; nothing unread"], str(out))
         sw.chantier("order", "merged", f1, "--epoch", 1, "--batch", c_batch, project="third", env=fm)
         _, out = sw.chantier("status", "--batch", c_batch, project="third", expect=None)
-        check("the Chief of Staff's `status` shows the merge recorded by the Foreman, no merged line "
+        check("the Site Manager's `status` shows the merge recorded by the Foreman, no merged line "
               "left to record, and `foreman watch: running`",
               next(x for x in batch("third")["crs"] if x["id"] == f1)["status"] == "merged"
               and "foreman watch: running" in out and not any(x.startswith("forge saw merged") for x in out),
@@ -3148,7 +3148,7 @@ def forge_hub(w: World) -> None:
               any(x.startswith("not delivered: no watcher subscribed") for x in out)
               and last["type"] == "msg@1" and last["audience"] == ["session:uuid-fm-2"], str(out))
         # 14. a stack left overdue (CR-554): two CRs ready with a PR, no stack driver, their ready
-        # hand-backs 31 minutes old; the Chief of Staff's watcher tells it once, the Foreman's none
+        # hand-backs 31 minutes old; the Site Manager's watcher tells it once, the Foreman's none
         fourth = sw.surface / "projects" / "fourth"
         fourth.mkdir(parents=True)
         (fourth / "checkout.yml").write_text("repo: ../../../code2\nworktrees: ../../../wt4\n")
@@ -3182,14 +3182,14 @@ def forge_hub(w: World) -> None:
         started(wf4)
         got = block(ws4)
         late = [x for x in got if x.startswith("watch: stack overdue: ")]
-        check("the Chief of Staff's watcher tells the stack overdue in one block, for the Foreman",
-              len(late) == 1 and late[0].endswith("; for the Chief of Staff: tell the Foreman that a "
+        check("the Site Manager's watcher tells the stack overdue in one block, for the Foreman",
+              len(late) == 1 and late[0].endswith("; for the Site Manager: tell the Foreman that a "
                                                   "`take stack` is due; ask the owner nothing")
               and f"{s[0]}, {s[1]} ({url(950)}, {url(951)})" in late[0] and ws4.p.poll() is None, str(got))
         idle = [x for x in got if x.startswith("watch: slot idle since ")]
-        check("the same block tells the slot idle, once: the third CR takeable, for the Chief of Staff, "
+        check("the same block tells the slot idle, once: the third CR takeable, for the Site Manager, "
               "beside the stack overdue",
-              len(idle) == 1 and idle[0].endswith(f": {s[2]} takeable; for the Chief of Staff: tell the "
+              len(idle) == 1 and idle[0].endswith(f": {s[2]} takeable; for the Site Manager: tell the "
                                                   "Foreman to take them now (`next --epoch`), or to record "
                                                   "the dependency first (`order after`; `order hold` only "
                                                   "on the user's word); ask the owner nothing"), str(got))
@@ -3202,7 +3202,7 @@ def forge_hub(w: World) -> None:
         check("the Foreman's watcher prints no stack overdue and no slot idle line",
               not any("stack overdue" in x or "slot idle" in x for x in heard) and wf4.p.poll() is None, str(heard))
         _, out = sw.chantier("status", "--batch", s_batch, project="fourth", expect=None)
-        words = late[0].removeprefix("watch: ").split("; for the Chief of Staff:")[0] if late else "?"
+        words = late[0].removeprefix("watch: ").split("; for the Site Manager:")[0] if late else "?"
         check("`status` prints the same words", words in out, str(out))
     finally:
         surface_kill(sw)
@@ -3320,10 +3320,10 @@ def restart_board(w: World) -> None:
 
 def seatless_griller(w: World) -> None:
     """CR-618: an isolated Griller's seatless watcher starts the surface's server with no seat, its
-    writer publishes what the Griller files, and a Chief of Staff's watcher takes the server over,
+    writer publishes what the Griller files, and a Site Manager's watcher takes the server over,
     with no commit lost; the Griller's watcher tells it and links on."""
     from chantier.procs import alive as proc_alive
-    note("\n## 16d1c2. An isolated Griller's seatless watcher, then a Chief of Staff's take-over")
+    note("\n## 16d1c2. An isolated Griller's seatless watcher, then a Site Manager's take-over")
     sw = SurfaceWorld(w.root / "seatless")
     sw.root.mkdir()
     sw.build()
@@ -3404,7 +3404,7 @@ def seatless_griller(w: World) -> None:
         told = []
         while (x := mine.line()) is not None:
             told.append(x)
-            if x.startswith("watch: a Chief of Staff's session took over"):
+            if x.startswith("watch: a Site Manager's session took over"):
                 break
         check("the seatless watcher tells the take-over and links on",
               any(f"took over the Chantier Board of demo (PID {new}); still watching" in x
@@ -4297,7 +4297,7 @@ def outside_poller(w: World) -> None:
         check("the watcher ends and prints the `tracker saw` line",
               watcher.p.poll() is not None
               and f'tracker saw commented on {link} ({folders_text}): "keep the old column order"; '
-              "for the Chief of Staff: tell the user in one line, record nothing" in got, str(got))
+              "for the Site Manager: tell the user in one line, record nothing" in got, str(got))
     finally:
         if watcher is not None:
             watcher.stop()
@@ -4738,7 +4738,7 @@ def remote_board(w: World) -> None:
     w.chantier("file", "Board inbox item")
     w.start(*items, "--direct", "--slots", 2, *FROM_AGENTS_MD)
     w.env["CHANTIER_BATCH"] = w.name
-    w.chantier("seat", "take", "s-1", "--env", "remote", "--title", "[Remote] 💬 Proj · CoS",
+    w.chantier("seat", "take", "s-1", "--env", "remote", "--title", "[Remote] 💬 Proj · SM",
                "--link", "link-s1")
     w.chantier("foreman", "set", "uuid-chief", "--epoch", 1)
     w.chantier("foreman", "transcript", "uuid-chief", "--epoch", 1)
@@ -4750,7 +4750,7 @@ def remote_board(w: World) -> None:
     driver_round(w, one, "board1.py", "N = 1\n")
     w.chantier("handback", two, "blocked", "question: which colour?")
     slug = "".join(ch if ch.isalnum() else "-" for ch in str(w.work.resolve()))
-    chief = w.root / "claude-projects" / slug / "uuid-chief.jsonl"  # the Chief of Staff's transcript
+    chief = w.root / "claude-projects" / slug / "uuid-chief.jsonl"  # the Site Manager's transcript
     chief.parent.mkdir(parents=True, exist_ok=True)
     chief.write_text(json.dumps({"type": "assistant", "timestamp": datetime.now(timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%S.000Z"), "message": {"id": "c1", "stop_reason": "end_turn", "model": "claude-sonnet-5-5", "usage": {
@@ -5241,15 +5241,15 @@ def live_once(w: World, working: str) -> None:
 
 
 def seat_handover(w: World) -> None:
-    """Two Chief of Staff sessions on one repository: the seat, the refused take-over, the
+    """Two Site Manager sessions on one repository: the seat, the refused take-over, the
     take-over on purpose, and the new session steering the same direct batch."""
-    note("\n## 16b. The seat and the hand-over between two Chief of Staff sessions")
+    note("\n## 16b. The seat and the hand-over between two Site Manager sessions")
     b_env = {"CLAUDE_CODE_SESSION_ID": "uuid-chief-b"}
     _, item = prepare_cr(w, "Seat work")
     w.reset()
     w.start(item, "--direct", "--slots", 1, *FROM_AGENTS_MD)
     w.env["CHANTIER_BATCH"] = w.name
-    w.chantier("seat", "take", "sess-a", "--env", "remote", "--title", "[Remote] 💬 Proj · CoS",
+    w.chantier("seat", "take", "sess-a", "--env", "remote", "--title", "[Remote] 💬 Proj · SM",
                "--link", "link-a")
     seat = json.loads((w.state / "seat.json").read_text(encoding="utf-8"))
     check("`seat take` writes one file with the session, transcript, env, title and link, no date",
@@ -5263,7 +5263,7 @@ def seat_handover(w: World) -> None:
           w.last_stderr)
     w.chantier("seat", "take", "sess-b", "--over", "sess-a", "--env", "remote", env=b_env)
     d = w.batch()
-    check("`seat take --over` hands the seat and the batch's Chief of Staff transcript over, "
+    check("`seat take --over` hands the seat and the batch's Site Manager transcript over, "
           "keeping the earlier one",
           d["chief_transcript"] == "uuid-chief-b"
           and d["chief_transcripts"] == ["uuid-chief", "uuid-chief-b"], str(d))
@@ -5282,18 +5282,18 @@ def seat_handover(w: World) -> None:
     call = json.dumps({"type": "assistant", "timestamp": now, "message": {
         "id": "seat", "stop_reason": "end_turn", "model": "claude-sonnet-5-5", "usage": {
             "input_tokens": 10, "output_tokens": 100, "cache_read_input_tokens": 0}}}) + "\n"
-    for name in ("uuid-chief", "uuid-chief-b"):  # each Chief of Staff session has its own file
+    for name in ("uuid-chief", "uuid-chief-b"):  # each Site Manager session has its own file
         if not (projects / f"{name}.jsonl").is_file():
             (projects / f"{name}.jsonl").write_text(call, encoding="utf-8")
     code, _ = w.chantier("cost")
-    check("`cost` prices two Chief of Staff sessions, blocked by neither's file", code == 0,
+    check("`cost` prices two Site Manager sessions, blocked by neither's file", code == 0,
           w.last_stderr)
     code, _ = drop_then_cancel(w, w.batch()["crs"][0]["id"], 1, env=b_env)
-    check("the automatic pause at the last cancel prices two Chief of Staff sessions, blocked by "
+    check("the automatic pause at the last cancel prices two Site Manager sessions, blocked by "
           "neither's file", code == 0 and w.batch()["status"] == "paused"
           and not w.batch()["summary"][0].startswith("Spent: unknown"), w.last_stderr)
     code, _ = w.chantier("close", "--batch", w.name, "--yes", env=b_env)
-    check("`close` prices two Chief of Staff sessions, blocked by neither's file", code == 0,
+    check("`close` prices two Site Manager sessions, blocked by neither's file", code == 0,
           w.last_stderr)
     w.chantier("seat", "leave", "sess-b", env=b_env)
     _, out = w.chantier("seat", "get")
@@ -5348,9 +5348,9 @@ def handover_return(w: World) -> None:
 
 
 def direct_batch(w: World) -> None:
-    """A batch steered by the Chief of Staff itself, from `open` to `close`, priced with one steering
-    row and a Chief of Staff line that leaves the steering window out; then a Foreman takes it over."""
-    note("\n## 16. Direct mode: the Chief of Staff steers the batch")
+    """A batch steered by the Site Manager itself, from `open` to `close`, priced with one steering
+    row and a Site Manager line that leaves the steering window out; then a Foreman takes it over."""
+    note("\n## 16. Direct mode: the Site Manager steers the batch")
     slug = "".join(ch if ch.isalnum() else "-" for ch in str(w.work.resolve()))
     chief = w.root / "claude-projects" / slug / "uuid-chief.jsonl"
     kept = chief.read_text(encoding="utf-8") if chief.is_file() else None
@@ -5390,7 +5390,7 @@ def direct_batch(w: World) -> None:
     w.reset()
     code, out = w.chantier("open", item, "--direct", *FROM_AGENTS_MD, env={"CLAUDE_CODE_SESSION_ID": ""},
                            expect=2)
-    check("`open --direct` needs the Chief of Staff's own session id", code == 2
+    check("`open --direct` needs the Site Manager's own session id", code == 2
           and "session id" in w.last_stderr, w.last_stderr)
     w.start(item, "--direct", "--slots", 1, *FROM_AGENTS_MD)
     w.env["CHANTIER_BATCH"] = w.name
@@ -5401,8 +5401,8 @@ def direct_batch(w: World) -> None:
           str(w.last_out))
     _, out = w.chantier("status")
     check("`status` and STATUS.md show who steers and the shape",
-          " steering direct (the Chief of Staff) shape parallel " in out[0]
-          and "steered by the Chief of Staff (direct mode) · independent PRs (parallel)" in
+          " steering direct (the Site Manager) shape parallel " in out[0]
+          and "steered by the Site Manager (direct mode) · independent PRs (parallel)" in
           (w.folder() / "STATUS.md").read_text(encoding="utf-8")
           and json.loads((w.folder() / "STATUS.json").read_text(encoding="utf-8"))["steering"]
           == "direct", str(out))
@@ -5537,7 +5537,7 @@ def direct_batch(w: World) -> None:
     fm = Foreman(w, epoch=1)
     fm.turn()
     cr = w.batch()["crs"][0]["id"]
-    check("the Chief of Staff, as steering session, starts the Driver as a Foreman does",
+    check("the Site Manager, as steering session, starts the Driver as a Foreman does",
           fm.started == [cr] and w.cr(cr)["status"] == "working", str(fm.started))
     sub.mkdir(parents=True, exist_ok=True)
 
@@ -5588,25 +5588,25 @@ def direct_batch(w: World) -> None:
           str(w.batch()["status"]))
     _, out = w.chantier("cost")
     cost_out = out
-    ROW, STEER, GRILL, WHOLE = ("Chief of Staff, steering the batch: ",
-                                "Chief of Staff, steering the batch (outside the budget): ",
-                                "Chief of Staff, grill and specifications with the user (outside the budget): ",
-                                "Chief of Staff, whole session: ")
+    ROW, STEER, GRILL, WHOLE = ("Site Manager, steering the batch: ",
+                                "Site Manager, steering the batch (outside the budget): ",
+                                "Site Manager, grill and specifications with the user (outside the budget): ",
+                                "Site Manager, whole session: ")
     lines = [ln for ln in out if ln.startswith(("Foreman", ROW, "Driver"))]
     printed = [int(a.replace(".", "")) for ln in lines for a in re.findall(r"\$(\d+\.\d{3}) \(", ln)]
-    check("`cost` shows one 'Chief of Staff, steering the batch' row without the grill turns, no "
+    check("`cost` shows one 'Site Manager, steering the batch' row without the grill turns, no "
           "'Foreman' row, and the lines add up",
-          [ln.split(":")[0] for ln in lines] == ["Chief of Staff, steering the batch", "Driver cr-driver"]
+          [ln.split(":")[0] for ln in lines] == ["Site Manager, steering the batch", "Driver cr-driver"]
           and "(3 calls," in lines[0] and "(3 calls," in lines[1]
           and out[0].split()[1] == f"${sum(printed) / 1000:.3f}"
-          and not any("Chief of Staff (steering)" in ln for ln in out), str(out))
+          and not any("Site Manager (steering)" in ln for ln in out), str(out))
     steering = money(out, ROW)
-    one = steering / 3  # a call of the Chief of Staff's transcript
+    one = steering / 3  # a call of the Site Manager's transcript
     a, b, whole = money(out, STEER), money(out, GRILL), money(out, WHOLE)
     paren = re.search(r"\(\$(\d+\.\d{2}) of it in the batch's spend\)",
                       next(ln for ln in out if ln.startswith(WHOLE)))
     inside = float(paren.group(1)) if paren else -1.0
-    check("the Chief of Staff's lines add up: the steering row's three calls (one of them names and reads a specification: steering), one steering call "
+    check("the Site Manager's lines add up: the steering row's three calls (one of them names and reads a specification: steering), one steering call "
           "before the claim, the two grill and specification turns (the repeated call priced once), "
           "and the whole session holds the steering window and names the part in the batch's spend",
           abs(a - one) <= 0.02 and abs(b - 2 * one) <= 0.02
@@ -5621,22 +5621,22 @@ def direct_batch(w: World) -> None:
           "2 compactions since the batch opened" in next(ln for ln in out if ln.startswith(WHOLE)),
           str(out))
     _, by_cr = w.chantier("cost", "--by", "cr")
-    check("`cost --by cr` names the steering role by the mode: the Chief of Staff, no 'foreman:'",
-          by_cr[1].startswith("Chief of Staff, steering the batch, and its own subagents: $")
+    check("`cost --by cr` names the steering role by the mode: the Site Manager, no 'foreman:'",
+          by_cr[1].startswith("Site Manager, steering the batch, and its own subagents: $")
           and not any(ln.startswith("foreman:") for ln in by_cr), str(by_cr))
     _, out = w.chantier("cost", "--summary")
     check("the summary splits the steering under its own name", out[1].startswith(
-          "Chief of Staff, steering the batch $") and "Foreman" not in out[1]
+          "Site Manager, steering the batch $") and "Foreman" not in out[1]
           and any(ln.startswith(GRILL) for ln in out), str(out))
     # no line that starts with "Driver" names the steering session; its figure is the steering row's
-    named = ("chief-of-staff", "Chief of Staff", "Foreman")
+    named = ("site-manager", "Site Manager", "Foreman")
     _, pause_summary = w.chantier("cost", "--summary")
     status_md = (w.folder() / "STATUS.md").read_text(encoding="utf-8").splitlines()
     every = out + cost_out + w.batch()["summary"] + status_md + pause_summary
     check("a direct batch: no line that starts with `Driver` names the steering session, in `cost`, "
           "`cost --summary`, the pause summary and STATUS.md's Cost; the steering figure is the row's",
           not any(re.match(r"(- )?Driver", ln) and any(n in ln for n in named) for ln in every)
-          and abs(float(re.match(r"Chief of Staff, steering the batch \$(\d+\.\d\d)", out[1])[1])
+          and abs(float(re.match(r"Site Manager, steering the batch \$(\d+\.\d\d)", out[1])[1])
                   - steering) <= 0.006, str(every))
     # the spec-writer and spec-critic transcripts on the grill line are pytest's (test_cost_reading.py)
     # a subagent no Driver owns is the steering session's own: its own line, not a Driver's
@@ -5646,7 +5646,7 @@ def direct_batch(w: World) -> None:
         json.dumps({"agentType": "Explore"}), encoding="utf-8")
     _, out = w.chantier("cost")
     check("`cost` puts a subagent the steering session ran itself on its own line, not on a Driver",
-          any(ln.startswith("Chief of Staff's own subagents") and "(2 calls," in ln for ln in out)
+          any(ln.startswith("Site Manager's own subagents") and "(2 calls," in ln for ln in out)
           and not any(ln.startswith("Driver") and "Explore" in ln for ln in out), str(out))
     own.unlink()
     own.with_suffix("").with_suffix(".meta.json").unlink()
@@ -5677,7 +5677,7 @@ def direct_batch(w: World) -> None:
     check("with no seat recorded, that `take` ends with the `watch: not running` line that says to "
           "take the seat first, not indented, after the Driver's start lines",
           bool(fm.facts) and fm.facts[-1].startswith(
-              "watch: not running: for the Chief of Staff, take the seat first (")
+              "watch: not running: for the Site Manager, take the seat first (")
           and " seat take <session id>), then start in the background: " in fm.facts[-1]
           and " watch --after " in fm.facts[-1] and "--batch" not in fm.facts[-1]
           and sum(x.startswith("watch: not running") for x in fm.facts) == 1, str(fm.facts[-3:]))
@@ -5693,12 +5693,12 @@ def direct_batch(w: World) -> None:
         fm.turn()
     check("the reopened direct batch pauses again", fm.paused and w.batch()["status"] == "paused",
           str(w.batch()["status"]))
-    os.utime(chief, None)  # the Chief of Staff's own session is written by the very call that closes
+    os.utime(chief, None)  # the Site Manager's own session is written by the very call that closes
     driver_kept = driver.read_text(encoding="utf-8")
     hold_agent(w, cr, "agent-1")  # `order merged` cleared it: the Driver still runs
     runs(driver, driver_kept)  # a Driver with a step under way is not
     code, _ = w.chantier("close", "--batch", w.name, "--yes", expect=2)
-    check("`close` still sees a Driver that runs, on a direct batch, and not the Chief of Staff's "
+    check("`close` still sees a Driver that runs, on a direct batch, and not the Site Manager's "
           "own transcript, which ends on a tool call", "transcript uuid-chief agent-agent-1 "
           "still runs" in w.last_stderr and "transcript uuid-chief still" not in w.last_stderr
           and "transcript uuid-chief cannot" not in w.last_stderr, w.last_stderr)
@@ -5706,7 +5706,7 @@ def direct_batch(w: World) -> None:
     os.utime(chief, None)
     clear_agents(w)
     code, out = w.chantier("close", "--batch", w.name, "--yes")
-    check("`close` is not blocked by the Chief of Staff's own fresh transcript", code == 0
+    check("`close` is not blocked by the Site Manager's own fresh transcript", code == 0
           and not (w.folder() / "batch.json").exists(), str(out))
 
     # a Foreman takes the batch over: the steering switches, the old epoch is refused
@@ -5739,18 +5739,18 @@ def direct_batch(w: World) -> None:
     w.chantier("order", "add", "--note", str(extra_after))
     check("a batch steered by a Foreman takes added work", len(w.batch()["crs"]) == 3)
     _, out = w.chantier("cost")
-    labels = [ln.split(":")[0] for ln in out if ln.startswith(("Foreman:", "Chief of Staff, steering the batch:"))]
+    labels = [ln.split(":")[0] for ln in out if ln.startswith(("Foreman:", "Site Manager, steering the batch:"))]
     check("each steering session is priced under its own name", labels == [
-        "Chief of Staff, steering the batch", "Foreman"] or labels == [
-        "Foreman", "Chief of Staff, steering the batch"],
+        "Site Manager, steering the batch", "Foreman"] or labels == [
+        "Foreman", "Site Manager, steering the batch"],
           str(out))
     _, by_cr = w.chantier("cost", "--by", "cr")
     check("`cost --by cr` of a taken-over direct batch names both steering sessions",
-          any(ln.startswith("Chief of Staff, steering the batch, and the Foreman, with their own "
+          any(ln.startswith("Site Manager, steering the batch, and the Foreman, with their own "
                             "subagents: $") for ln in by_cr)
           and not any(ln.startswith("foreman:") for ln in by_cr), str(by_cr))
 
-    # the Chief of Staff takes the batch back from the Foreman: direct again, both stints priced
+    # the Site Manager takes the batch back from the Foreman: direct again, both stints priced
     now_dt = datetime.now(timezone.utc)
     later_stamp = (now_dt + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")  # after claim 3
     chief.write_text(msg("c-out", at(-30)) + msg("c-s1", at(10)) + msg("c-s2", later_stamp),
@@ -5762,7 +5762,7 @@ def direct_batch(w: World) -> None:
     d = w.batch()
     steering_events = [json.loads(e) for e in (w.folder() / "events.jsonl").read_text(
         encoding="utf-8").splitlines() if json.loads(e).get("kind") == "steering"]
-    check("the Chief of Staff's claim of the next number makes the Foreman batch direct again, says "
+    check("the Site Manager's claim of the next number makes the Foreman batch direct again, says "
           "so, logs a second steering event, and records the returning transcript as a claim",
           d["steering"] == "direct" and any(ln.startswith("steering direct:") for ln in out)
           and [e["steering"] for e in steering_events] == ["foreman", "direct"]
@@ -5771,14 +5771,14 @@ def direct_batch(w: World) -> None:
     w.chantier("status", "--refresh", "--epoch", 2, expect=3)
     check("the replaced Foreman's number is refused", True)
     _, out = w.chantier("status")
-    check("`status` and STATUS.md say direct again", " steering direct (the Chief of Staff) " in out[0]
+    check("`status` and STATUS.md say direct again", " steering direct (the Site Manager) " in out[0]
           and "direct mode" in (w.folder() / "STATUS.md").read_text(encoding="utf-8"), str(out))
     _, out = w.chantier("cost")
-    own = next(ln for ln in out if ln.startswith("Chief of Staff, steering the batch: "))
+    own = next(ln for ln in out if ln.startswith("Site Manager, steering the batch: "))
     old = next(ln for ln in out if ln.startswith("Foreman: "))
     outside = [ln for ln in out if ln.startswith(
-        "Chief of Staff, steering the batch (outside the budget)")]
-    check("`cost` prices the Chief of Staff's two windows in the batch's spend and the Foreman's "
+        "Site Manager, steering the batch (outside the budget)")]
+    check("`cost` prices the Site Manager's two windows in the batch's spend and the Foreman's "
           "window between them; only the call before the first claim is outside the budget",
           "(2 calls," in own and "(1 calls," in old
           and len(outside) == 1 and "(1 calls)" in outside[0], str(out))
@@ -5870,7 +5870,7 @@ def foreman_in_a_worktree(w: World) -> None:
     fm = Foreman(w, epoch=1)
     check("in a linked worktree the worktree check stops", fm.worktree_check("local_wt", linked) is False)
     d = w.batch()
-    check("no epoch claimed, no CR taken, and the Chief of Staff hears it",
+    check("no epoch claimed, no CR taken, and the Site Manager hears it",
           not d.get("foreman") and all(c["status"] == "queued" for c in d["crs"])
           and not fm.started and len(fm.asked) == 1 and fm.asked[0].startswith("blocked "),
           str(fm.asked))
@@ -6111,13 +6111,13 @@ def unpriced_model(w: World, main: Path, name: str) -> None:
     code, out = w.chantier("cost", "--batch", name)
     check("a `prices:` entry in chantier.yaml prices the call: no `at least`, the total grows by the "
           "expected amount", code == 0 and out[0].startswith(f"{name}: $")
-          and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Chief of Staff"))
+          and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Site Manager"))
           and abs(float(re.search(r"\$(\d+\.\d{3}) over", out[0])[1]) - total - 0.003) <= 0.0011
           and f"over {calls + 1} model calls" in out[0], str(out))
     main.write_text(before + MYSTERY_CALL + DATED_CALL)
     code, out = w.chantier("cost", "--batch", name)
     check("a dated id (mystery-model-20270101) is priced by the same entry",
-          code == 0 and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Chief of Staff"))
+          code == 0 and "at least" not in "\n".join(ln for ln in out if not ln.startswith("Site Manager"))
           and abs(float(re.search(r"\$(\d+\.\d{3}) over", out[0])[1]) - total - 0.006) <= 0.0016
           and f"over {calls + 2} model calls" in out[0], str(out))
     _, out = w.chantier("playbook")
@@ -6599,7 +6599,7 @@ def close_refusals(w: World) -> None:
                             for x in out)
           and not any(str(w.root) in x for x in out if x.startswith("Spent:")), out)
     state.write_text(base)
-    # the Chief of Staff's own session writes all the time and never blocks its own close
+    # the Site Manager's own session writes all the time and never blocks its own close
     os.utime(main.with_name("uuid-chief.jsonl"), None)
 
 
@@ -6794,12 +6794,12 @@ def close_batch(w: World) -> None:
     check("the index does not list `batches` among the merged CRs, nor count it",
           not any("batches" in str(e.get("path")) for e in index["merged"])
           and index["merged_total"] == len(cr_archives), str(index["merged_total"]))
-    # the Chief of Staff removes it on the same word, with git
+    # the Site Manager removes it on the same word, with git
     for left in (dropped, merged_left):
         w.sh("git", "worktree", "remove", "--force", left["worktree"])
         w.sh("git", "branch", "-D", left["branch"])
     check("the dropped CR's and the merged CR's leftover worktrees and branches are gone by the "
-          "Chief of Staff's hands",
+          "Site Manager's hands",
           not any(Path(c["worktree"]).exists() or w.sh("git", "branch", "--list", c["branch"])
                   for c in (dropped, merged_left)))
     board = (w.state / "STATUS.md").read_text(encoding="utf-8")
@@ -7309,7 +7309,7 @@ def rails(w: World) -> None:
     data = w.batch()
     state.write_text(json.dumps({**data, "spent_usd": 2}))
     fm.turn()
-    check("the Foreman asks the Chief of Staff for budget",
+    check("the Foreman asks the Site Manager for budget",
           fm.asked[-1].startswith("budget ") and w.cr(two)["status"] == "queued", str(fm.asked))
     w.chantier("order", "budget", "--note", "10")
     fm.turn()
@@ -7895,7 +7895,7 @@ def driver_liveness(w: World) -> None:
           "ask line", code == 0 and w.cr(two)["status"] == "blocked"
           and w.cr(two)["blocked_reason"].startswith("context:")
           and any("restarts a fresh Driver" in ln for ln in out)
-          and not any("asks the Chief of Staff" in ln for ln in out), str(out))
+          and not any("asks the Site Manager" in ln for ln in out), str(out))
     rounds = w.cr(two)["round"]
     w.chantier("agents", "set", two, "-", "--epoch", 1)
     code, _ = w.chantier("take", two, "--note", "resume: context", "--epoch", 1)
@@ -7909,7 +7909,7 @@ def driver_liveness(w: World) -> None:
           code == 0 and w.cr(two)["status"] == "blocked"
           and w.cr(two)["blocked_reason"].startswith("context: closing:")
           and any("for the closing step" in ln for ln in out)
-          and not any("out of context" in ln or "asks the Chief of Staff" in ln for ln in out),
+          and not any("out of context" in ln or "asks the Site Manager" in ln for ln in out),
           str(out))
     rounds = w.cr(two)["round"]
     w.chantier("agents", "set", two, "-", "--epoch", 1)
@@ -10337,7 +10337,7 @@ def early_conflict(w: World) -> None:
     code, out = w.chantier("order", "mode", "--note", "stack")
     code2, _ = w.chantier("take", "stack", "--epoch", 1)
     order = [c["id"] for c in sorted(w.batch()["crs"], key=lambda c: c["order"])]
-    check("the Chief of Staff's `order mode --note stack` gives a stack with the earlier ready CR "
+    check("the Site Manager's `order mode --note stack` gives a stack with the earlier ready CR "
           "at the bottom",
           code == 0 and code2 == 0 and w.batch()["mode"] == "stack" and order == [first, second]
           and f"order: {first} → {second}" in out[-1], str(out) + str(order))
@@ -10440,7 +10440,7 @@ def release(w: World) -> None:
           code == 2 and out[0].startswith("no approval"), str(out))
     w.chantier("handback", rel, "blocked", f"approval: {tag}")
     fm.turn()
-    check("the Chief of Staff gets the approval to ask", fm.asked[-1].startswith(f"blocked {rel} approval:"))
+    check("the Site Manager gets the approval to ask", fm.asked[-1].startswith(f"blocked {rel} approval:"))
     code, _ = w.chantier("order", "approve", work, "--note", tag, expect=1)
     check("only the release CR takes an approval", code == 1)
     w.chantier("order", "approve", rel, "--note", tag)
@@ -10484,7 +10484,7 @@ def release(w: World) -> None:
           code == 2 and "the user merges it" in out[0], str(out))
     w.chantier("order", "grant", rel, "--note", "fixes=on")
     fm.turn()
-    check("a merge the forge refuses goes to the Chief of Staff, the fix stays ready",
+    check("a merge the forge refuses goes to the Site Manager, the fix stays ready",
           fm.asked[-1].startswith(f"refused {fix_id}") and w.cr(fix_id)["status"] == "ready",
           fm.asked[-1])
     w.gh(merge_refused=False)
@@ -11312,7 +11312,7 @@ def qa_on_head(w: World) -> None:
     shown = out[1].removeprefix("QA folder: ").split(";")[0]
     folder = w.work / shown
     check("`order qa` makes its work folder in the inbox, with the request, and names it",
-          out[0] == f"[chief-of-staff→foreman] order O-2: qa {shown} try the export on a phone"
+          out[0] == f"[site-manager→foreman] order O-2: qa {shown} try the export on a phone"
           and "/1-inbox/qa-" in folder.as_posix()
           and "phone" in (folder / "intake/request.md").read_text(encoding="utf-8"), str(out))
     qa_prompt, qa_brief = brief_start(w, out)
@@ -11414,7 +11414,7 @@ def changes_tree(w: World) -> None:
 
 
 def depends_on(item: Path, *slugs: str, raw: str | None = None) -> None:
-    """The Chief of Staff's `depends.json`, in the CR's folder."""
+    """The Site Manager's `depends.json`, in the CR's folder."""
     (item / "depends.json").write_text(raw if raw is not None else json.dumps({"after": list(slugs)}),
                                        encoding="utf-8")
 
@@ -12262,7 +12262,7 @@ def dependencies(w: World) -> None:
     check("the order that respects it is taken", code == 0)
     _, out = w.chantier("order", "after", y, "--note", "-")
     check("`order after` with `-` frees a queued CR; it is logged and printed for the Foreman",
-          "after" not in w.cr(y) and out[0].startswith("[chief-of-staff→foreman] order O-1: after")
+          "after" not in w.cr(y) and out[0].startswith("[site-manager→foreman] order O-1: after")
           and w.batch()["orders"][-1]["kind"] == "after" and len(w.batch()["crs"]) == 2
           and any(f"base {w.cr(x)['branch']}" in ln for ln in w.chantier("handoff", y)[1]), str(out))
     _, out = w.chantier("order", "after", y, "--note", x)
@@ -12281,12 +12281,12 @@ def dependencies(w: World) -> None:
     x_slug = re.sub(r"^\d+-", "", Path(w.cr(x)["path"]).name)
     _, out = w.chantier("order", "after", y, "--remove", x)
     check("`order after --remove` takes one wait out, and keeps the rest",
-          "after" not in w.cr(y) and out[0].startswith(f"[chief-of-staff→foreman] order O-3: after {y} -"),
+          "after" not in w.cr(y) and out[0].startswith(f"[site-manager→foreman] order O-3: after {y} -"),
           str(out))
     _, out = w.chantier("order", "after", y, "--add", x_slug)
     check("`order after --add` adds a wait named by its folder slug",
           w.cr(y).get("after") == [x]
-          and out[0].startswith(f"[chief-of-staff→foreman] order O-4: after {y} {x}"), str(out))
+          and out[0].startswith(f"[site-manager→foreman] order O-4: after {y} {x}"), str(out))
     w.chantier("take", x, "--epoch", 0)
     code, _ = w.chantier("order", "after", x, "--note", "-", expect=2)
     check("`order after` refuses a CR that is not queued", code == 2 and "queued" in w.last_stderr,
@@ -12446,7 +12446,7 @@ def lost_messages(w: World) -> None:
     check("status counts the asks unread", any("asks unread" in ln for ln in out), str(out))
     _, out = w.chantier("asks", "refused", one, "the", "host", "said", "no")
     check("the Foreman's own ask is recorded and printed, with its id",
-          re.fullmatch(rf"\[foreman→chief-of-staff\] ask A-\d+: refused {one} the host said no",
+          re.fullmatch(rf"\[foreman→site-manager\] ask A-\d+: refused {one} the host said no",
                        out[0]), str(out))
     _, out = w.chantier("asks")
     check("`asks` gives every ask still unread, sent or not",
@@ -12476,7 +12476,7 @@ def ask_supersedes(w: World, one: str, three: str) -> None:
     _, out = w.chantier("asks", "ready-to-merge", one, "https://x/pr/1", "gaps:", "b")
     second = ask_id(out)
     check("a second readiness ask prints its line first, then the superseded one",
-          re.fullmatch(r"\[foreman→chief-of-staff\] ask A-\d+: ready-to-merge .*", out[0])
+          re.fullmatch(r"\[foreman→site-manager\] ask A-\d+: ready-to-merge .*", out[0])
           and out[1:] == [f"{first} superseded by {second} (marked read)"], str(out))
     check("`asks` lists the second readiness ask and not the first", unread() == [second], str(unread()))
     events = [json.loads(ln) for ln in (w.folder() / "events.jsonl").read_text("utf-8").splitlines()]
@@ -12544,7 +12544,7 @@ def fake_transcripts(w: World, d: dict) -> None:
         (user("a wake") if i % 3 == 0 else user(result))
         + msg(f"f{i}", "claude-sonnet-5-5", 300, **({"timestamp": opening} if i == 0 else {}))
         for i in range(30)))
-    chief = main.with_name("uuid-chief.jsonl")  # the Chief of Staff: an earlier subject, then now
+    chief = main.with_name("uuid-chief.jsonl")  # the Site Manager: an earlier subject, then now
     chief.write_text(earlier + msg("c1", "claude-sonnet-5-5", 300))
     (sub / "agent-earlier.jsonl").write_text(earlier)  # the session's earlier batch costs nothing
     for c in d["crs"]:
@@ -12758,7 +12758,7 @@ def surface_writer(tmp: Path) -> None:
               until(lambda: plansync_line("seat").startswith("planning sync: conflict")
                     and "sync-conflict@1" in events()),
               f"{plansync_line('seat')} {events()}")
-        # the scripted Chief of Staff's resolution: a resolved file, then the rebase continues
+        # the scripted Site Manager's resolution: a resolved file, then the rebase continues
         w.sh("git", "fetch", "--quiet", "origin", cwd=w.surface)
         rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=w.surface, capture_output=True,
                                 text=True, encoding="utf-8")
@@ -12768,7 +12768,7 @@ def surface_writer(tmp: Path) -> None:
             check("the scripted `git rebase origin/main` stops on the conflict", False,
                   f"exit {rebase.returncode}: {rebase.stderr.strip() or rebase.stdout.strip()}")
         else:
-            target.write_text("# resolved by the Chief of Staff\n")
+            target.write_text("# resolved by the Site Manager\n")
             w.sh("git", "add", rel, cwd=w.surface)
             resolved = subprocess.run(["git", "-c", "core.editor=true", "rebase", "--continue"],
                                       cwd=w.surface, capture_output=True, text=True,
@@ -12783,7 +12783,7 @@ def surface_writer(tmp: Path) -> None:
                        for x in map(json.loads, lines))
 
         if resolved is not None and resolved.returncode == 0:
-            check("the Chief of Staff's resolution is pushed by the planning sync, `seat` is `synced`",
+            check("the Site Manager's resolution is pushed by the planning sync, `seat` is `synced`",
                   until(lambda: pushed() == head()
                         and plansync_line("seat").startswith("planning sync: synced"), 60)
                   and resumed_after_conflict(),
@@ -12866,7 +12866,7 @@ def surface_config_page(w: SurfaceWorld, coder_line: Callable[..., str]) -> None
                     f'--project "{(w.surface / "projects" / "demo").resolve().as_posix()}"')
 
         def cursor(n: int) -> str:
-            return (f"watch: {w.name} still running: for the Chief of Staff, start again in the "
+            return (f"watch: {w.name} still running: for the Site Manager, start again in the "
                     f"background now: {cli_form} watch --after {n} --stream")
 
         watch = BoardProc(w, "--project", "demo", "watch", cwd=w.surface, env=quick)
@@ -13082,8 +13082,8 @@ def external_surface(tmp: Path) -> None:
     _, out = w.chantier("status", project="demo")
     check("`status --project demo` holds the other batch of the surface: project, batch, state, "
           "steering and its Drivers",
-          f"other batches on this surface: other {other_batch} running, steering direct (the Chief of "
-          "Staff), 0 Drivers" in out, str(out))
+          f"other batches on this surface: other {other_batch} running, steering direct (the Site "
+          "Manager), 0 Drivers" in out, str(out))
     code, out = w.chantier("preflight", project="other")
     check("`preflight --project other` holds a P14 line naming demo's batch and still passes",
           code == 0 and any(ln.startswith("P14 ok") and f"demo {w.name} running" in ln for ln in out)
@@ -13541,7 +13541,7 @@ def gitlab_ship_merge(w: World) -> None:
     w.ready(cr, pr)
     fm.turn()
     check(
-        "the Chief of Staff is told the CR is ready, with its merge request",
+        "the Site Manager is told the CR is ready, with its merge request",
         bool(fm.asked) and fm.asked[-1] == f"ready-to-merge {cr} {pr}",
         str(fm.asked),
     )

@@ -13,7 +13,7 @@ Each question has a recommendation marked as one, a way to keep the current valu
 1. **Models.** First ask which roles change: the printed roles, grouped by what they are for so the question fits the host's option limit; the user may name any role; the recommendation is "none, keep the defaults". Then, for each role named, its ordered list of models on this host, the first preferred; the next is taken only when the one before is not offered, refused as unavailable or unknown, or refused for a limit ([concepts](concepts.md), "Starting an agent"). The recommendation for a role is the list `playbook` prints for it. `inherit` stands alone, on T3 Code only. A list may hold `newest-<family>` (`newest-opus`): the family's newest model, and the user's yes, by family, to the newer ones. Then its effort (`low`, `medium`, `high`, `xhigh`, `max`), only on a host whose `effort-at-start` row allows one (`$CHANTIER host effort-at-start`): the recommendation is the value `playbook` prints for the role, or "the host's default" when it prints none.
 2. **Context size.** `playbook`'s `context:` line names `context.autocompact` and `context.maximum`: ask whether to change them, and say with the question: "On Claude Code this value acts only through your own Driver agent's file; the plugin's Drivers carry the shipped value."
 3. **Which projects**, only with an external planning surface and something to change, once: this project (the recommendation), or all the surface's projects.
-4. **Not asked**: the batch limits, timing, prices, `ci`, `long_gate`, a role's agent, skills, tools and escalation, and any other host than this one. Say where they are set (the board's Configuration page, or the Chief of Staff) when the user asks. `issues.owner` and `issues.every` (`help issues`) are not asked either: they are set in `chantier.yaml` only.
+4. **Not asked**: the batch limits, timing, prices, `ci`, `long_gate`, a role's agent, skills, tools and escalation, and any other host than this one. Say where they are set (the board's Configuration page, or the Site Manager) when the user asks. `issues.owner` and `issues.every` (`help issues`) are not asked either: they are set in `chantier.yaml` only.
 
 ## 3. Restate, then ask for the yes
 
@@ -21,7 +21,7 @@ One restatement of every change: for each key, the value in effect now, the new 
 
 ## 4. Write
 
-By your own file tools, as the Chief of Staff does on the user's word ([config](topics/config.md)):
+By your own file tools, as the Site Manager does on the user's word ([config](topics/config.md)):
 
 - The file: with an external planning surface, `projects/<name>/chantier.yaml` of the surface (the folder `--project` names), the file the board's Configuration page writes, or, for all the surface's projects (question 3), the surface root's `chantier.yaml`, by the same rules; else the code repository's root `chantier.yaml`. Each of these is `chantier.yml` when that is the one present, never both. Create it with the changed keys only when it does not exist.
 - The keys: `hosts.<host>.roles.<role>.model` for a role's list (one model, or `[<first>, <next>]`) and `hosts.<host>.roles.<role>.effort` for an effort, `<host>` being the host `playbook`'s first line names. A value the user takes back to inherited is written `default`, never empty, never quoted.

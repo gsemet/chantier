@@ -34,6 +34,7 @@ from chantier.core.records import (
 )
 from chantier.core.repo import RECORDS, Repo, read_keyed
 from chantier.core.seat import read_seat
+from chantier.core.steering import shown_actor
 from chantier.lifecycle.backlog import next_batch
 from chantier.lifecycle.stages import stage_layout
 from chantier.plugin_files import recorded_timing
@@ -93,6 +94,7 @@ def _events(events: list[EventRecord]) -> list[dict[str, Any]]:
     out = []
     for e in shown:
         data = e.to_data()
+        data["actor"] = shown_actor(e.actor)
         out.append({k: data[k] for k in EVENT_KEYS if data.get(k) is not None})
     return out
 

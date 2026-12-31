@@ -187,7 +187,7 @@ class OrderRecord(Record):
 
 
 class AskRecord(Record):
-    """What the Foreman had to tell the Chief of Staff."""
+    """What the Foreman had to tell the Site Manager."""
 
     id: str
     text: str = ""
@@ -268,7 +268,7 @@ class EventRecord(Record):
 
 
 class SeatRecord(Record):
-    """`seat.json`: the Chief of Staff session of the repository."""
+    """`seat.json`: the Site Manager session of the repository."""
 
     session: str | None = None
     transcript: str | None = None
@@ -359,7 +359,7 @@ LIVE = {"working"}
 
 
 def chief_sessions(d: BatchRecord) -> list[str]:
-    """Every session that was the batch's Chief of Staff, the current one last; an old batch has
+    """Every session that was the batch's Site Manager, the current one last; an old batch has
     only `chief_transcript`."""
     return list(d.chief_transcripts or ([d.chief_transcript] if d.chief_transcript else []))
 

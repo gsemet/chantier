@@ -16,14 +16,14 @@ the same in both.
 
 | Session | In-project | External |
 | --- | --- | --- |
-| Chief of Staff | the project's main checkout, default branch | the surface's checkout, its default branch; one session per project |
-| Griller | the main checkout; or a never-merged worktree, files sent to the Chief of Staff | the surface's checkout; or a never-merged surface worktree, files sent to the Chief of Staff |
+| Site Manager | the project's main checkout, default branch | the surface's checkout, its default branch; one session per project |
+| Griller | the main checkout; or a never-merged worktree, files sent to the Site Manager | the surface's checkout; or a never-merged surface worktree, files sent to the Site Manager |
 | Foreman | the project's main checkout; it fast-forwards it after each merge | the surface's checkout; the CLI removes merged CRs' worktrees with `git -C <clone>`; it fast-forwards the clone after each merge |
 | Driver, workers | the CR's worktree of the project | the CR's worktree of the project, under `checkout.yml`'s `worktrees` |
 
 The surface's planning sync runs in the Chantier Board (`chantier board`), on one machine per surface:
-it is the only process that commits and pushes the plan. Only the project's code gets worktrees. The surface is never worked in a worktree by the Chief of
-Staff or the Foreman.
+it is the only process that commits and pushes the plan. Only the project's code gets worktrees. The surface is never worked in a worktree by the Site
+Manager or the Foreman.
 
 ## The planning surface
 
@@ -41,7 +41,7 @@ A git repository of its own, with one folder per project:
 It is an isolated, multi-user workspace for a very small active team (2 to 4 people) working
 around one subject. It works like an Obsidian vault with obsidian-git: the Chantier Board's
 planning sync commits, rebases and pushes the plan, within 5 minutes of a change
-([below](#the-surfaces-planning-sync)). Chantier does not coordinate several Chiefs of Staff's work
+([below](#the-surfaces-planning-sync)). Chantier does not coordinate several Site Managers's work
 beyond that: two machines, each with its planning sync, meet as two git clones.
 
 - `checkout.yml` has two keys, `repo:` and `worktrees:`, paths relative to `projects/<name>/`
@@ -63,10 +63,10 @@ The project's `AGENTS.md` may hold one optional line in its `chantier` section:
 - planning: https://github.com/<you>/<surface>, projects/<name>
 ```
 
-The Chief of Staff reads it: a session started in the project that finds it, with no checkout of
+The Site Manager reads it: a session started in the project that finds it, with no checkout of
 the surface, says "this project plans in the surface at …" and plans nothing in the project.
-`chantier init` in the surface prints the line and never writes it: you write it, or the Chief of
-Staff does on your yes.
+`chantier init` in the surface prints the line and never writes it: you write it, or the Site
+Manager does on your yes.
 
 The CLI reads it too, in this form only (a URL, then `projects/<name>`), when a command is run
 without `--project`:
@@ -102,15 +102,15 @@ Griller's inbox and backlog, kept on this machine unpublished.
   with `intake/`, `evidence/`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`,
   `delivery.md` and `STATUS.md`, and the retained prototype or mock (`prototypes/NN-<idea>/`, zipped if
   it is big); no `work/`, no logs. A project that ignores `.agents/changes/`
-  gets the PR as it is and the Chief of Staff asks you.
+  gets the PR as it is and the Site Manager asks you.
 
 ## Grillers
 
 A Griller writes prototypes, plans and other artifacts cleanly in the CR's folder, in every mode,
 never in the host's scratchpad. Its writes are published by the planning sync, as every session's. In a
-never-merged worktree it commits nothing: its files go to the Chief of Staff, who places them in
+never-merged worktree it commits nothing: its files go to the Site Manager, who places them in
 the planning folder. If the surface's rules rank above the cards, they can say so: "a session in a
-worktree of the surface sends its files to the Chief of Staff."
+worktree of the surface sends its files to the Site Manager."
 
 ## The surface's planning sync
 
@@ -127,14 +127,14 @@ equivalent of Vercel Board). It runs in the Chantier Board, as long as the serve
   **Sync now**) asks for a cycle at once.
 - **stops with the server:** after one final cycle, up to 30 s, that commits and pushes what is
   pending.
-- **hands a conflict to the Chief of Staff:** a rebase that conflicts is left for the Chief of
-  Staff to resolve; the planning sync pushes once it is done. It never commits a file git holds
+- **hands a conflict to the Site Manager:** a rebase that conflicts is left for the Site
+  Manager to resolve; the planning sync pushes once it is done. It never commits a file git holds
   unmerged: it is `blocked (unmerged)` until the file is resolved and added (a file it does not
   publish: added, then unstaged with `git restore --staged`).
 - **writes nothing with no server running:** every command that writes in the surface is
   refused, with the way to start the board. Two exceptions: `init`, which creates what is missing
   of a project's files and stage folders and says they are not published; and an isolated Griller (no planning sync, no
-  live Chief of Staff on this machine) files, triages and grills with `--unpublished`, which
+  live Site Manager on this machine) files, triages and grills with `--unpublished`, which
   writes the inbox and the backlog only, kept on this machine; a server started later commits and
   pushes the same files.
 
@@ -149,14 +149,14 @@ the sessions to pull or push by hand, or an autosync of the surface's own is run
 Start the board from the surface's root with
 `uvx --from git+https://github.com/gsemet/chantier@v<version> chantier board` (the version the
 surface's planners use). The board serves and runs the planning sync until you stop it; you guarantee it
-is running while you work. A Chief of Staff session that starts later reuses it (`board already running
+is running while you work. A Site Manager session that starts later reuses it (`board already running
 at`), and its leaving does not stop it. A session running another chantier version is refused
 with the board's version, PID and stop command, as today ([`chantier-web.md`](chantier-web.md), "When
 it stops"): keep the surface's pinned version on the planners' release.
 
 ## Two sessions on one surface
 
-Several Chief of Staff sessions may work one surface on one machine (two projects, two batches).
+Several Site Manager sessions may work one surface on one machine (two projects, two batches).
 None stages, pulls or pushes: one planning sync commits and pushes for all, and the other sessions write
 the working tree under the CLI's locks. One board serves the surface, whatever the port. `preflight` (P14) and `status` list the
 other batches of the surface (project, batch, state, steering, and how many Drivers each runs), so
@@ -166,7 +166,7 @@ sessions. Only the projects of the same surface are seen.
 ## Outside contributors
 
 They submit a CR, into `1-inbox` or a priority of `2-backlog`, only by a pull request on the
-surface. You review and merge it on the forge; the Chief of Staff reads the CR like any other.
+surface. You review and merge it on the forge; the Site Manager reads the CR like any other.
 
 A PR or MR merged on the project without chantier is archived on your word ("archive <link>") as
 `5-archives/<YYMMDD-HHMM>-outside-<number>-<slug>/`, with `intake/request.md` and `delivery.md`. In
@@ -175,9 +175,9 @@ covers the inbox and the backlog only).
 
 ## Remote
 
-Proved 2026-11-20: a session the Chief of Staff starts from remote with no `cwd` and no preset
+Proved 2026-11-20: a session the Site Manager starts from remote with no `cwd` and no preset
 lands in its own main checkout. A session you create from the remote client lands in a worktree
-(batch-06), which blocks planning on the default branch. So start the Chief of Staff locally
+(batch-06), which blocks planning on the default branch. So start the Site Manager locally
 (desktop, no worktree), then put it in remote (Remote Control): its batches stay direct with no
 argument, a forced `foreman` starts the Foreman in its own folder, and on your word it starts a
 Griller the same way. See the
@@ -228,7 +228,7 @@ nothing, only from the clone to a surface, and does not rewrite the links inside
 
 ## Setting one up
 
-1. Start the Chief of Staff in the surface and say `init`, with the project's name and its
+1. Start the Site Manager in the surface and say `init`, with the project's name and its
    repository's URL. It runs `chantier init --project <surface>/projects/<name> --remote <url>`,
    which creates `projects/<name>/` with `project.md`, `checkout.yml`, `chantier.yaml` and the
    stage folders. Run again, it completes what is missing and overwrites nothing. With no

@@ -49,7 +49,7 @@ def link_of(place: Place, number: int | str) -> str:
 
 def audience(repo: Repo, issue_link: str) -> list[str]:
     """Whom the line of a comment on `issue_link` is for: the session of the issue's Griller,
-    while its claim is live and its watcher runs, else the project (its Chief of Staff)."""
+    while its claim is live and its watcher runs, else the project (its Site Manager)."""
     held = issue_claims.entry(repo, issue_link.rstrip("/").rsplit("/", 1)[-1]) or {}
     listening_now = lock.watchers(repo.git_dir, project_name(repo))
     if issue_claims.live(held) and held["session"] in listening_now:

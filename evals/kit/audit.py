@@ -36,7 +36,7 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   `--against` compares it with saved results, `--save-cost` writes it in `evals/results/` (whatever
   the verdict), `--note` is kept in that file; the three need `--sandbox`. It adds no check and
   changes no exit code (an `--against` file that cannot be read is a usage error, exit 2). A batch steered in direct mode (`steering: direct`
-  in `batch.json`) is read from the Chief of Staff's transcript, from its claim on; the agents it
+  in `batch.json`) is read from the Site Manager's transcript, from its claim on; the agents it
   started outside the batch are listed apart and not audited, except a QA driver it started, which
   is a Driver of the batch and audited as one. With `--sandbox`, the run record's `host` must be
   the batch's: a run set up for one host and run on another is a failed check. J5 takes a PR
@@ -66,8 +66,9 @@ if a check fails, or names a rail that `SCORECARD.md` does not hold. It reads; i
   its brief (`…/chantier/briefs/…-<role>.md whole, first.`, written by `brief`, read with or
   without the final period: a T3 Code task's prompt may lose it, `firstly` does not pass); a review step (a
   role the project names) is told to read `references/review-step.md` and to run `$CHANTIER rules`
-  (J1). A prompt `chantier <role> for the Chief of Staff` (the Retro critic, the Spec-writer, the
-  Demo driver...) is a Chief-of-Staff subagent, outside the review steps. A prompt `chantier
+  (J1). A prompt `chantier <role> for the Site Manager` (the Retro critic, the Spec-writer, the
+  Demo driver...) is a Site Manager's subagent, outside the review steps (a run saved before the
+  role's rename says `the Chief of Staff`, read the same). A prompt `chantier
   qa-driver for <folder> of batch <batch>, in the project <root>.` is the QA driver's: its `what`
   is its QA folder, as written, and it is audited as a Driver (its detached worktree and its
   writes inside its QA folder are lawful).
@@ -123,8 +124,10 @@ ROLES = frozenset(re.findall(r"^  - name: ([\w-]+)$", (ROOT / "skills" / "chanti
                              .read_text(encoding="utf-8"), re.M))
 HANDBACK_WORDS = ("question:", "approval:", "merge:", "fix:", "infra:", "budget:", "rounds:",
                   "refused", "waits:", "context:")  # what `chantier handback ... blocked` takes
-CHIEF = "the Chief of Staff"  # `chantier <role> for the Chief of Staff[ of batch <batch>], in the project <root>.`
-PROMPT = re.compile(rf"^chantier (?P<role>[a-z][a-z0-9-]*) for (?P<what>CR-\d+|the stack|{CHIEF})\b")
+# `chantier <role> for the Site Manager[ of batch <batch>], in the project <root>.`; the second form
+# is what a run saved before the role's rename wrote
+CHIEFS = ("the Site Manager", "the Chief of Staff")
+PROMPT = re.compile(rf"^chantier (?P<role>[a-z][a-z0-9-]*) for (?P<what>CR-\d+|the stack|{'|'.join(CHIEFS)})\b")
 WORKERS = {"investigator", "coder", "inspector", "debugger", "verifier", "conflict-resolver"}
 # the QA driver's first line: `what` is its QA folder, as written (spaces allowed)
 QA_PROMPT = re.compile(r"^chantier (?P<role>qa-driver) for (?P<what>.+?) of batch \S+?, in the project")
@@ -699,7 +702,7 @@ def event_checks(data: dict, events: list[dict], check: Checks) -> None:
 def load_agents(data: dict, projects: Path, check: Checks) -> tuple[list, list, list, list]:
     """The steering sessions' transcripts and every agent under them: the steering sessions, the
     batch's agents, the ones an earlier batch of a reused session started, and (direct mode) the
-    ones the Chief of Staff started outside the batch."""
+    ones the Site Manager started outside the batch."""
     # a relayed batch has one steering transcript per steering session: the checks run over their union
     # (an old batch has a single field)
     uuids = data.get("foreman_transcripts") or [data.get("foreman_transcript")]
@@ -713,8 +716,8 @@ def load_agents(data: dict, projects: Path, check: Checks) -> tuple[list, list, 
         check(main_path is not None, f"the steering session's transcript {uuid} is found")
         if not main_path:
             continue
-        a = Agent(main_path, {"agentType": "chief-of-staff" if direct else "foreman"})
-        # the Chief of Staff's own: from its claim; a Foreman's: from the batch's open
+        a = Agent(main_path, {"agentType": "site-manager" if direct else "foreman"})
+        # the Site Manager's own: from its claim; a Foreman's: from the batch's open
         a.since = since.get(uuid, "") if direct else opened
         if direct and a.since:  # the window opens at the shell call that made the claim
             a.since = a.claim_call(uuid) or a.since
@@ -733,11 +736,11 @@ def load_agents(data: dict, projects: Path, check: Checks) -> tuple[list, list, 
 
 
 def split_outside(data: dict, steering: list, agents: list) -> tuple[list, list]:
-    """The batch's agents, and (direct mode) the ones the Chief of Staff started outside the batch."""
+    """The batch's agents, and (direct mode) the ones the Site Manager started outside the batch."""
     if data.get("steering") != "direct":
         return agents, []
     crids = {c["id"] for c in data["crs"]}
-    # what the Chief of Staff started for itself (a Spec-writer, an explorer, a Griller's work)
+    # what the Site Manager started for itself (a Spec-writer, an explorer, a Griller's work)
     # is not a batch agent: listed apart, never audited as one
     outside = [a for a in agents if a.parent in steering
                and (a.role is None or a.what not in crids | {"the stack"})
@@ -859,10 +862,10 @@ class T3Walk:
             for path in paths:
                 a = self.read_paths.get(path)
                 if a is None:  # two recorded ids (a thread and its Claude session) read it once
-                    a = self.load(path, {"agentType": "chief-of-staff" if self.direct else "foreman"})
+                    a = self.load(path, {"agentType": "site-manager" if self.direct else "foreman"})
                     a.since = ""
                     self.steering.append(a)
-                # the Chief of Staff's own: from its claim (the shell call that made it); a
+                # the Site Manager's own: from its claim (the shell call that made it); a
                 # Foreman's: from the batch's open; a transcript two ids lead to, from the earlier
                 mine = since.get(uuid, "") if self.direct else self.opened
                 if self.direct and mine:
@@ -946,9 +949,9 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
         print(f"Started before the batch opened ({opened}), in a reused session: {len(earlier)} "
               "agents of earlier batches, not audited.\n")
 
-    who = "the Chief of Staff" if direct else "the Foreman"
+    who = "the Site Manager" if direct else "the Foreman"
     if direct:
-        print(f"## Started by the Chief of Staff outside the batch: {len(outside)} (not audited)\n")
+        print(f"## Started by the Site Manager outside the batch: {len(outside)} (not audited)\n")
         for a in outside:
             print(f"- {a.id[:10]} ({a.type}): {a.prompt.splitlines()[0][:100] if a.prompt else '-'}")
         print()
@@ -964,10 +967,10 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
     print(f"\n{who.capitalize()}'s peak context: {max(f.peak for f in steering):,} tokens (the "
           "user's settings set its window).\n")
 
-    # the team is the project's `chantier` section, read by the Chief of Staff: a built-in role
+    # the team is the project's `chantier` section, read by the Site Manager: a built-in role
     # runs the plugin's agent unless that section names another; any other role is a review step
-    # a Chief-of-Staff subagent (`for the Chief of Staff`) is audited by its own card, not as a review step
-    reviews = {a.role for a in agents if a.role and a.what != CHIEF and a.role not in DRIVERS | WORKERS}
+    # a Site Manager's subagent (`for the Site Manager`) is audited by its own card, not as a review step
+    reviews = {a.role for a in agents if a.role and a.what not in CHIEFS and a.role not in DRIVERS | WORKERS}
     tasks = [a for a in agents if a.type == T3_TASK and a.role]
     if tasks:  # J1's "the plugin's agent": what a Claude subagent's type shows, a T3 task does not
         check(None, f"{len(tasks)} T3 Code tasks run the plugin's agent for their role, or the "
@@ -994,7 +997,7 @@ def claude_checks(data: dict, loaded: tuple, check: Checks) -> None:
                       f"{a.id[:10]} is told to read review-step.md", "J1")
                 check("$CHANTIER rules" in a.prompt,
                       f"{a.id[:10]} is told the project's rules rank first", "J1")
-            by_steering = a.role in DRIVERS or a.what == CHIEF
+            by_steering = a.role in DRIVERS or a.what in CHIEFS
             parent_ok = (a.parent in steering) if by_steering else \
                 (a.parent is not None and a.parent.role in DRIVERS)
             check(parent_ok, f"{a.id[:10]} ({a.role}) was started by "
@@ -1364,13 +1367,14 @@ def real_cost(ws: Path, host: str, batch: str, direct: bool) -> list[str]:
     print("```text\n$CHANTIER cost --by cr\n" + by_cr + "\n```\n")
     lines = total.splitlines()
     spend = money(lines[0].split(":", 1)[-1]) if ok and lines else None
-    row = next((x for x in lines if x.startswith(
-        "Chief of Staff, steering the batch" if direct else "Foreman:")), "")
+    # the second label: a `cost` output printed before the role's rename
+    labels = ("Site Manager, steering the batch", "Chief of Staff, steering the batch")
+    row = next((x for x in lines if x.startswith(labels if direct else "Foreman:")), "")
     share = money(row.split(":", 1)[-1]) if row else None
     return [f"- **Cost:** {lines[0] if ok and lines else 'not measured (' + (total.splitlines() or ['no output'])[0] + ')'}"
             f"; `cost --by cr` {'printed above' if ok2 else 'not measured'}; "
             "`cost --explain` to be run and pasted",
-            "- **Steering share:** " + (f"{100 * share / spend:.1f}% ({'Chief of Staff, steering the batch' if direct else 'Foreman'}"
+            "- **Steering share:** " + (f"{100 * share / spend:.1f}% ({'Site Manager, steering the batch' if direct else 'Foreman'}"
                                        f" ${share:.2f} of ${spend:.2f})" if spend and share is not None
                                        else "not measured")]
 
@@ -1420,7 +1424,7 @@ def models_lines(data: dict, loaded: tuple) -> list[str]:
         count = Counter(m for a in group for m in a.models)
         return f"{label}: " + (", ".join(f"{m} ({n})" for m, n in sorted(count.items()))
                                or "none recorded")
-    lines = [line("chief-of-staff" if data.get("steering") == "direct" else "foreman", steering)]
+    lines = [line("site-manager" if data.get("steering") == "direct" else "foreman", steering)]
     for role in sorted({a.role or a.type for a in agents}):
         lines.append(line(role, [a for a in agents if (a.role or a.type) == role]))
     return lines
@@ -1442,7 +1446,7 @@ def run_table(data: dict, run: dict, ws: Path, loaded: tuple) -> None:
                          + ("is the base" if roots == [run["base"]]
                             else f"is NOT the base (`{' '.join(roots) or 'unknown'}`)")),
         ("Batch", f"{data['id']}, mode {data.get('mode', '?')}, steered by "
-                  f"{'the Chief of Staff (direct)' if direct else 'the Foreman'}, host {data['host']}"),
+                  f"{'the Site Manager (direct)' if direct else 'the Foreman'}, host {data['host']}"),
     ]
     rows += [("Models" if i == 0 else "", m) for i, m in enumerate(models_lines(data, loaded))]
     print("## The run\n")

@@ -24,7 +24,7 @@ ROLE_COUNT = 22
 REFS = SKILL / "references"
 ROLES = {r.name: r for r in load_roles()}
 NAMES = list(ROLES)
-UNWRAPPED = {"chief-of-staff", "griller", "foreman", "issue-griller", "researcher"}
+UNWRAPPED = {"site-manager", "griller", "foreman", "issue-griller", "researcher"}
 WORKERS = ("coder", "conflict-resolver", "debugger", "inspector", "investigator", "verifier")
 FIRST = re.compile(r"Prompt starts with: `(chantier [a-z-]+ for [^`]*)`")
 CAPABILITY = re.compile(r"^([a-z0-9-]+): .+ \((?:proved|untested)\)$", re.M)
@@ -103,7 +103,7 @@ def _world(
         taken["qa-driver"] = ("O-1", "1", out)
     for role in ("spec-writer", "spec-critic", "board-griller", "study-reviewer", "issue-griller"):
         taken[role] = (spec, None, [])
-    sessions = ("chief-of-staff", "griller", "researcher", "foreman")
+    sessions = ("site-manager", "griller", "researcher", "foreman")
     for role in ("retro-critic", "demo-driver", *sessions):
         taken[role] = (None, None, [])
     return taken
@@ -112,7 +112,7 @@ def _world(
 def _run(chantier: Chantier, role: str, unit: str | None, lease: str | None) -> list[str]:
     words = ["brief", role, *([unit] if unit else []), *points_for(role)]
     words += ["--lease", lease] if lease else []
-    words += ["--epoch", "1"] if role in ("foreman", "chief-of-staff") else []
+    words += ["--epoch", "1"] if role in ("foreman", "site-manager") else []
     code, out, err = chantier(*words)
     assert code == 0, f"{role}: {err}"
     return out
@@ -162,7 +162,7 @@ def _check_prompt(
     assert bool(template) == (role not in UNWRAPPED)
     numbered = role == "foreman"  # a session with no agent file, its first line in roles.yaml
     if numbered:
-        assert out[0] == "chantier Foreman n°1 of batch batch-01, for the Chief of Staff."
+        assert out[0] == "chantier Foreman n°1 of batch batch-01, for the Site Manager."
     titles = [ln for ln in out if ln.startswith("session title: ")]
     assert len(titles) == (role in ("foreman", "issue-griller", "researcher"))
     if template:
@@ -311,8 +311,8 @@ def test_a_grillers_brief_states_its_session_title_and_its_start_steps(
     assert -1 < card.find("**Seat.**") < card.find("**Title.**") < card.find("**Subject.**")
     assert "Your seat and title: `help seat`, `help titles`" not in card
     assert "set-own-title" in "\n".join(_part(text, "=== host rows: ", closing("griller")))
-    chief = _norm(brief_path(_run(chantier, "chief-of-staff", None, None)))
-    title = f"session title: [{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · CoS"
+    chief = _norm(brief_path(_run(chantier, "site-manager", None, None)))
+    title = f"session title: [{code}] 💬 {repo.name[:1].upper()}{repo.name[1:]} · SM"
     assert title in _part(chief, "=== facts", "=== host rows: ")
 
 
@@ -330,7 +330,7 @@ def test_the_refusals_name_the_word_that_is_wrong(
         (("cr-driver", "CR-9", "--lease", "1"), "CR-9"),
         (("qa-driver", "O-7", "--lease", "1"), "O-7 is not an open QA order"),
         (("retro-critic", "--lease", "1"), "--lease is for a Driver's unit or a worker it starts"),
-        (("coder", "CR-101", "--epoch", "1"), "--epoch is for foreman and chief-of-staff only"),
+        (("coder", "CR-101", "--epoch", "1"), "--epoch is for foreman and site-manager only"),
         (("spec-writer", bad), "is not a CR folder"),
         (
             ("coder", "CR-101", "--cards", str(tmp_path)),
@@ -354,9 +354,9 @@ def test_cards_reads_the_card_and_the_floor_from_its_folder(
         shipped[role] = path.read_bytes()
         _, out, _ = chantier("brief", role, "--cards", str(REFS), *points_for(role))
         assert path.read_bytes() == shipped[role]  # the same folder, the same bytes
-    for name in ("floor.md", "chief-of-staff.md", "griller-skill.md", "coder.md"):
+    for name in ("floor.md", "site-manager.md", "griller-skill.md", "coder.md"):
         (tmp_path / name).write_text(f"mine {name}\r\n", encoding="utf-8", newline="")
-    for role, card in (("coder", "coder.md"), ("chief-of-staff", "chief-of-staff.md")):
+    for role, card in (("coder", "coder.md"), ("site-manager", "site-manager.md")):
         _, out, _ = chantier("brief", role, "--cards", str(tmp_path))
         text = brief_path(out).read_text("utf-8")
         assert text.startswith(f"mine {card}\n\n=== floor\nmine floor.md\n\n=== facts\n")

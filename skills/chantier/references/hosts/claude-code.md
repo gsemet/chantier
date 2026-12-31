@@ -1,6 +1,6 @@
 # Claude Code: the allow rules
 
-What P10 checks and what the Chief of Staff offers. How a rule matches:
+What P10 checks and what the Site Manager offers. How a rule matches:
 `$CHANTIER host allow-rules`. The broad rules and what stays refused: `help host-allow-broad`,
 `help host-refused`.
 
@@ -26,7 +26,7 @@ PowerShell 7 `&&`, `||`), and a Bash allow rule does not match past a leading as
 | `Bash(git -C * push -u origin chantier/*)` and `PowerShell(…)` | the same with `git -C <worktree>` | as above | documented |
 | `Bash(git push --force-with-lease -u origin chantier/*)` and `PowerShell(…)` | a Driver's push after a rebase, and the stack driver's restack, one command per branch | a lease-protected force push of any `chantier/` branch; a Driver pushes only its own CR's branch (floor rule 2); the rule's `*` does not enforce that, the card does | documented |
 | `Bash(git -C * push --force-with-lease -u origin chantier/*)` and `PowerShell(…)` | the same from outside the worktree | as above, in any repository the `-C` path names; a Driver pushes only its own CR's branch (floor rule 2); the rule's `*` does not enforce that, the card does | documented; refused with the rule set in place: the rule does not prevent the refusal |
-| `Bash(git push --force-with-lease=chantier/* origin *chantier/*)` and `PowerShell(…)` | the steering session's route (the Foreman's, then the Chief of Staff's) for a refused force push: `git push --force-with-lease=<branch>:<expected> <remote> <sha>:refs/heads/<branch>` | as above | documented |
+| `Bash(git push --force-with-lease=chantier/* origin *chantier/*)` and `PowerShell(…)` | the steering session's route (the Foreman's, then the Site Manager's) for a refused force push: `git push --force-with-lease=<branch>:<expected> <remote> <sha>:refs/heads/<branch>` | as above | documented |
 | `Bash(git -C * push --force-with-lease=chantier/* origin *chantier/*)` and `PowerShell(…)` | the steering session's route when its directory is not the main checkout, always with a planning surface (the project's clone that `take` names): `git -C <checkout> push --force-with-lease=<branch>:<expected> <remote> <sha>:refs/heads/<branch>` | a lease-protected force push of any `chantier/` branch, in any repository the `-C` path names; the steering session pushes only a branch the check ties to this batch (`help refused-push-judgement`); the rule's `*` does not enforce that, the card does | documented |
 | `Bash(git -C * rebase origin/*)` and `PowerShell(…)` | the Driver's rebase onto the base: `git -C <worktree> rebase <remote>/<branch>`, a CR on the default branch, and the GitLab fold onto the remote branch | a local rebase of the branch checked out (nothing is pushed by it) onto a branch of the remote or a `chantier/` branch; the trailing `*` matches any further text, so a flag added after the base passes too (`--exec` / `-x` runs any command: the cards forbid it, the rule does not enforce it); any repository the `-C` path names, and the middle `*` matches any text before ` rebase `, so a command that holds the word `rebase` as a later argument matches too | documented; unproved (a subagent); refused with no rule set |
 | `Bash(git -C * rebase chantier/*)` and `PowerShell(…)` | the same onto the bare `chantier/` branch of the CR under it in a series or a stack | a local rebase of the branch checked out (nothing is pushed by it) onto a branch of the remote or a `chantier/` branch; the trailing `*` matches any further text, so a flag added after the base passes too (`--exec` / `-x` runs any command: the cards forbid it, the rule does not enforce it); any repository the `-C` path names, and the middle `*` matches any text before ` rebase `, so a command that holds the word `rebase` as a later argument matches too | documented; unproved (a subagent); refused with no rule set |
@@ -50,7 +50,7 @@ PowerShell 7 `&&`, `||`), and a Bash allow rule does not match past a leading as
 | `Bash(gh pr ready*)` and `PowerShell(…)` | a PR turned ready, or back to draft (`--undo`) | a PR turned ready, or back to draft | documented |
 | `Bash(gh pr checks*)` and `PowerShell(…)` | a Driver reads its CI | read-only | documented |
 | `Bash(gh pr view*)` and `PowerShell(…)` | a Driver or the steering session reads a PR | read-only | documented |
-| `Bash(gh pr close*)` and `PowerShell(…)` | the Chief of Staff's drop of a CR to the trash closes its PR (`order drop`, `cancel`) | closing any PR `gh` can reach | documented |
+| `Bash(gh pr close*)` and `PowerShell(…)` | the Site Manager's drop of a CR to the trash closes its PR (`order drop`, `cancel`) | closing any PR `gh` can reach | documented |
 | `Bash(gh pr reopen*)` and `PowerShell(…)` | a restored CR's PR reopens | reopening any PR `gh` can reach | documented |
 | `Bash(gh stack*)` and `PowerShell(…)` | the stack on the forge, only when `gh extension list` names `gh-stack` | any operation of the extension | unproved |
 | `Bash(glab mr create*)` and `PowerShell(…)` | a Driver opens its MR on GitLab (`glab mr create --draft`) | any MR on any project `glab` can reach | documented |

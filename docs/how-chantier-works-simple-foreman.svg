@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 844" width="1000" height="844" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>How chantier works (simple, Foreman mode)</title>
-  <desc>A CR is a change request: an idea, a bug, a feature, an intent. In Foreman mode a nested Foreman session steers each batch. You talk to one Chief of Staff, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Chief of Staff starts one Foreman session per batch of changes; the Foreman starts Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. When you ask for a retro at a batch's pause, the Foreman starts a read-only retro critic, which checks the retro's points and drops by default. The Foreman runs the model configured for it, Sonnet 5.6 by default at effort medium (Copilot takes no effort). An optional Griller, another session of yours, grills and specifies the backlog beside the Chief of Staff.</desc>
+  <desc>A CR is a change request: an idea, a bug, a feature, an intent. In Foreman mode a nested Foreman session steers each batch. You talk to one Site Manager, which reads the project's AGENTS.md: your rules and your gates; its Spec-writer writes the specification, on your word, and on an impactful CR a Spec critic checks it and never edits it. On your go the Site Manager starts one Foreman session per batch of changes; the Foreman starts Drivers; the CR driver runs short workers, any of which can be your own agent: Investigator, Coder, Inspector, which reads the diff before the commit, Verifier, which runs it at the pushed head, and Debugger; both the CR driver and the stack driver can run the conflict resolver. When you ask for a retro at a batch's pause, the Foreman starts a read-only retro critic, which checks the retro's points and drops by default. The Foreman runs the model configured for it, Sonnet 5.6 by default at effort medium (Copilot takes no effort). An optional Griller, another session of yours, grills and specifies the backlog beside the Site Manager.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -41,10 +41,10 @@
   <path d="M276,204 a24,20 0 0 1 48,0 z" fill="#1e3a8a"/>
   <line x1="330" y1="180" x2="386" y2="180" stroke="#334155" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
 
-  <!-- Chief of Staff -->
+  <!-- Site Manager -->
   <rect x="390" y="132" width="440" height="96" rx="12" fill="#1e3a8a"/>
-  <text x="610" y="165" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text>
-  <text x="610" y="188" font-size="14" fill="#bfdbfe" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">/chantier:chief-of-staff · desk or foreman</text>
+  <text x="610" y="165" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager</text>
+  <text x="610" y="188" font-size="14" fill="#bfdbfe" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">/chantier:site-manager · desk or foreman</text>
   <text x="610" y="212" font-size="15.5" fill="#dbeafe" text-anchor="middle">your session · stays free to talk while the batch runs</text>
 
   <!-- Spec critic: checks an impactful CR's spec, never edits it -->
@@ -53,7 +53,7 @@
   <g font-size="12" fill="#475569" text-anchor="middle"><text x="917" y="113">checks impactful specs,</text><text x="917" y="127">never edits them</text></g>
   <line x1="917" y1="136" x2="917" y2="138" stroke="#334155" stroke-width="1.6"/>
 
-  <!-- Spec-writer: the Chief of Staff's agent -->
+  <!-- Spec-writer: the Site Manager's agent -->
   <rect x="852" y="140" width="130" height="80" rx="9" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1.5"/>
   <text x="917" y="162" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">✍️ Spec-writer</text>
   <g font-size="12" fill="#475569" text-anchor="middle"><text x="917" y="181">writes the spec,</text><text x="917" y="196">in the background,</text><text x="917" y="211">on your word</text></g>
@@ -68,7 +68,7 @@
   <g font-size="13" fill="#475569"><text x="96" y="296">another session of yours ·</text><text x="96" y="313">grills and specifies the backlog ·</text></g>
   <text x="96" y="330" font-size="12.5" fill="#475569" font-family="ui-monospace, Menlo, monospace">/chantier:griller</text>
 
-  <!-- Chief of Staff ⇄ Foreman -->
+  <!-- Site Manager ⇄ Foreman -->
   <line x1="560" y1="230" x2="560" y2="382" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow-orange)"/>
   <line x1="660" y1="384" x2="660" y2="232" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow-orange)"/>
   <text x="550" y="310" font-size="14.5" fill="#9a3412" text-anchor="end">📋 <tspan font-family="ui-monospace, Menlo, monospace">orders</tspan></text>

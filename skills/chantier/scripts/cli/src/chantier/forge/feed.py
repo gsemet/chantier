@@ -199,7 +199,7 @@ class Board:
 
 
 def passed_on(repo: Repo, entry: dict[str, Any], started: bool = False) -> list[str]:
-    """The lines of the board's start that the Chief of Staff passes on, which a board started
+    """The lines of the board's start that the Site Manager passes on, which a board started
     detached cannot print itself: its exposure beyond this machine, or the local network it did
     not find, then its file watch's mode and, when this run `started` the board, the progress
     link."""

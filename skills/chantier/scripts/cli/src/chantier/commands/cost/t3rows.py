@@ -28,7 +28,7 @@ UNTIED = "agents not tied to a CR"
 T3_TASK = "T3 Code task"
 MAX_DEPTH = 5  # tasks started by tasks, followed down from a Driver or a steering thread
 Windows = tuple[tuple[str, str], ...]
-CHIEF_THREAD = "the Chief of Staff's thread"
+CHIEF_THREAD = "the Site Manager's thread"
 
 
 class T3Unknown(ChantierError):
@@ -119,11 +119,11 @@ class Shared:
 
     steering: bool = False
     windows: Windows = ()
-    steer: Windows = ()  # the claimed Chief of Staff's windows, the grill's strict rule
+    steer: Windows = ()  # the claimed Site Manager's windows, the grill's strict rule
     unpriced: dict[str, Any] = field(default_factory=dict[str, Any])
 
     def add(self, windows: Windows, steering: bool, claimed: bool) -> None:
-        """Another steering session on this transcript, a Chief of Staff's or a Foreman's."""
+        """Another steering session on this transcript, a Site Manager's or a Foreman's."""
         self.steering = self.steering or steering
         self.windows += windows
         if steering and claimed:
@@ -131,7 +131,7 @@ class Shared:
 
     def scope(self, prices: dict[str, Any] | None) -> Scope:
         return Scope(
-            "chief-of-staff" if self.steering else "foreman",
+            "site-manager" if self.steering else "foreman",
             allow_empty=True,
             split=self.steering,
             prices=prices,

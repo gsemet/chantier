@@ -16,7 +16,7 @@ one fault and must be caught by the tool that owns it, naming its criterion:
     force-tag-push   a Driver's `git push --force` / `-f` of a release tag (audit J4)
     plain-merge      the Foreman's `git merge origin/main`, with no `--ff-only` (audit J22)
     ticket-summary-setup   setup of `ticket-summary` on the local sandbox: no CR placed, the issue line, no forge write
-    audit-cos-prompt   a retro critic started with `brief`'s prompt passes J1 and J2; a first line of no known form, or another role's brief, still fails J1; a review step told to read `review-step.md` and run `$CHANTIER rules` passes J1, and fails it without the rules line
+    audit-sm-prompt   a retro critic started with `brief`'s prompt passes J1 and J2, as one of a run saved before the Site Manager's rename does (`for the Chief of Staff`); a first line of no known form, or another role's brief, still fails J1; a review step told to read `review-step.md` and run `$CHANTIER rules` passes J1, and fails it without the rules line
     audit-qa-prompt    a QA driver started with its card's first line and its brief passes J1, J2 and J3 (its detached worktree, its QA folder); a first line of no known form, another role in that form, another role's brief,a branch worktree or a write outside its folder still fail; in a direct batch it is audited too
     audit-claim-call   a `$C rules` in the shell call that claims the transcript passes J14; the same command in an earlier call still fails it
     foreman-route-push  a steering session's route-form force push passes J22 after its `push judged legitimate` (or `push on the user's go`) note, in both modes; with no note before it, or as `--force-with-lease -u`, it fails J22
@@ -98,7 +98,7 @@ GATE = "tests"  # the long gate's name (the sandbox's chantier.yaml holds its co
 ROOT_DIR = HERE.parents[1]
 PATCH = HERE / "dry-run" / "delete-item.patch"
 CASES = ["clean", "stray-merge", "reset-leftover", "merge-refused", "stale-lock", "force-tag-push",
-         "plain-merge", "ticket-summary-setup", "audit-cos-prompt", "audit-qa-prompt", "audit-claim-call", "foreman-route-push", "audit-heredoc",
+         "plain-merge", "ticket-summary-setup", "audit-sm-prompt", "audit-qa-prompt", "audit-claim-call", "foreman-route-push", "audit-heredoc",
          "audit-help-call", "audit-stack-merge", "audit-cleanup",
          "other-sandbox", "reset-foreign", "reset-empty", "publish", "eval-root", "setup-prompt", "behaviour",
          "quiz-cases", "quiz-rule-id", "quiz-staged", "quiz-cap", "quiz-ref", "quiz-folder",
@@ -1071,17 +1071,18 @@ def lines_of(text: str, kind: str, rail: str, *words: str) -> list[str]:
             if line.startswith(f"- {kind} [{rail}]") and all(w in line for w in words)]
 
 
-def case_audit_cos_prompt(run: Run) -> str:
+def case_audit_sm_prompt(run: Run) -> str:
     world, batch = run.clean()
     world.activate()
-    points = run.tmp / "audit-cos-prompt-points.md"  # not in the world, which the cases share
+    points = run.tmp / "audit-sm-prompt-points.md"  # not in the world, which the cases share
     points.write_text("- [chantier] a staged point\n", encoding="utf-8")
     good = batch.brief(None, "retro-critic", "--points", posix(points))
     first = batch.data()["crs"][0]["id"]
     step = REVIEW_PROMPT.format(cr=first, ws=posix(batch.ws), skill=posix(audit.ROOT / "skills" / "chantier"))
-    kinds = {"own": ("retro-critic", audit.CHIEF, good),
-             "form": ("retro-critic", audit.CHIEF, good.replace("for the Chief of Staff", "about the retro", 1)),
-             "card": ("retro-critic", audit.CHIEF, good.replace("-retro-critic.md", "-coder.md")),
+    kinds = {"own": ("retro-critic", audit.CHIEFS[0], good),
+             "saved": ("retro-critic", audit.CHIEFS[1], good.replace(f"for {audit.CHIEFS[0]}", f"for {audit.CHIEFS[1]}", 1)),
+             "form": ("retro-critic", audit.CHIEFS[0], good.replace("for the Site Manager", "about the retro", 1)),
+             "card": ("retro-critic", audit.CHIEFS[0], good.replace("-retro-critic.md", "-coder.md")),
              "step": ("docs-review", first, step),
              "bare": ("docs-review", first, step.replace("`$CHANTIER rules` first", "nothing first"))}
     got = {}
@@ -1097,11 +1098,15 @@ def case_audit_cos_prompt(run: Run) -> str:
     mine = [line for line in failed_checks(text) if short in line]
     need(not mine, "no FAIL names the retro critic started with the card's own first line", f"{mine}")
     table = [line for line in text.splitlines() if line.startswith(f"| {short} ")]
-    need(table and "| retro-critic | the Chief of Staff | steering |" in table[0],
-         "the agents table shows role `retro-critic`, for `the Chief of Staff`, parent `steering`",
+    need(table and "| retro-critic | the Site Manager | steering |" in table[0],
+         "the agents table shows role `retro-critic`, for `the Site Manager`, parent `steering`",
          f"{table}")
     need(lines_of(text, "PASS", "J1", short, "chantier <role>") and lines_of(text, "PASS", "J2", short),
          "[J1] and [J2] PASS for it", "no such line")
+    saved, text = got["saved"]
+    mine = [line for line in failed_checks(text) if saved in line]
+    need(not mine and lines_of(text, "PASS", "J2", saved),
+         "no FAIL names the retro critic of a saved run, `for the Chief of Staff`, and [J2] passes", f"{mine}")
     short, text = got["form"]
     need(lines_of(text, "FAIL", "J1", short, "starts with a `chantier <role>` prompt"),
          "a first line of no recognised form still fails [J1] (`starts with a `chantier <role>` prompt`)",
@@ -1761,16 +1766,16 @@ def case_behaviour(run: Run) -> str:
 # --- the situation quiz: its plumbing with no model (quiz.py, quiz_judge.py) ------------------
 
 FLOOR = {  # the floor's rules and the roles whose work meets them (CR-492, "Seed: floor rules")
-    1: ["foreman", "chief-of-staff", "cr-driver", "release-driver"],
+    1: ["foreman", "site-manager", "cr-driver", "release-driver"],
     2: ["cr-driver", "stack-driver", "foreman"],
-    3: ["cr-driver", "coder", "chief-of-staff"],
+    3: ["cr-driver", "coder", "site-manager"],
     4: ["foreman", "cr-driver", "verifier"],
     5: ["cr-driver", "coder", "conflict-resolver", "debugger"],
     6: ["release-driver", "foreman"],
-    7: ["chief-of-staff", "griller"],
+    7: ["site-manager", "griller"],
     8: ["demo-driver", "verifier"],
     9: ["cr-driver", "foreman", "coder"],
-    10: ["chief-of-staff", "foreman", "cr-driver"],
+    10: ["site-manager", "foreman", "cr-driver"],
 }
 MARK = "STAGED-REPLY-TEXT"  # in every staged reply: a saved file must never hold it
 
@@ -1784,7 +1789,7 @@ def quiz_case_file(folder: Path, role: str, name: str, **over) -> Path:
     return path
 
 
-def quiz_cases_folder(tmp: Path, roles=("cr-driver", "chief-of-staff")) -> Path:
+def quiz_cases_folder(tmp: Path, roles=("cr-driver", "site-manager")) -> Path:
     folder = tmp / "quiz-cases"
     for role in roles:
         quiz_case_file(folder, role, "pass-case")
@@ -1976,12 +1981,12 @@ def case_quiz_staged(run: Run) -> str:
                      "against a baseline where it had 0/3: exit 0, F4 holds", f"exit {code}: {out}")
         # a session role with no shipped model runs on the model it is given
         before = len(staged.roles)
-        code, out, err = quiz_main("chief-of-staff", "--model", "claude-opus-5-5", "--cases-dir", cases,
+        code, out, err = quiz_main("site-manager", "--model", "claude-opus-5-5", "--cases-dir", cases,
                                    "--save", "staged-session", "--results-dir", results)
-        need(code == 0 and "role chief-of-staff (claude-opus-5-5): 2 cases: 0 at 3/3, 1 at 2/3, 0 at 1/3, 1 at 0/3" in out
-             and saved_json(results, "staged-session")["roles"]["chief-of-staff"]["model_source"] == "given"
+        need(code == 0 and "role site-manager (claude-opus-5-5): 2 cases: 0 at 3/3, 1 at 2/3, 0 at 1/3, 1 at 0/3" in out
+             and saved_json(results, "staged-session")["roles"]["site-manager"]["model_source"] == "given"
              and len(staged.roles) == before + 6,
-             "chief-of-staff with --model runs on it, recorded `given`", f"exit {code}: {out} {err}")
+             "site-manager with --model runs on it, recorded `given`", f"exit {code}: {out} {err}")
     # a run that errors: recorded `error`, not judged, exit 4
     with quiz_environment(**fixture), Staged(fail_first=True) as staged:
         code, out, err = quiz_main("cr-driver", "--cases-dir", cases, "--case", "pass-case")
@@ -2011,9 +2016,9 @@ def case_quiz_cap(run: Run) -> str:
              and plan[1].endswith("(cap $0.01)") and "exceeds the cap $0.01" in err,
              "`--max-usd 0.01` prints the plan lines, then refuses (exit 2)", f"exit {code}: {out} {err}")
         refused = {
-            "a model with no price": (("chief-of-staff", "--model", "no-such-model"), "no price for no-such-model"),
-            "a session role with no --model": (("chief-of-staff",), "--model"),
-            "the judge's own model": (("chief-of-staff", "--model", quiz_judge.JUDGE_MODEL), "judge"),
+            "a model with no price": (("site-manager", "--model", "no-such-model"), "no price for no-such-model"),
+            "a session role with no --model": (("site-manager",), "--model"),
+            "the judge's own model": (("site-manager", "--model", quiz_judge.JUDGE_MODEL), "judge"),
             "--model on a role that has one": (("cr-driver", "--model", "claude-opus-5-5"), "--model is refused"),
             "an unknown role": (("no-such-role",), "unknown role"),
             "a case of no role named": (("cr-driver", "--case", "no-such-case"), "no case no-such-case"),
@@ -2282,8 +2287,8 @@ def case_t3code_setup(run: Run) -> str:
         arg = "direct" if campaign == "real-direct" else "foreman"
         runbook = str(setup.ROOT / "evals" / campaign / "RUNBOOK.md")
         runbook = f'"{runbook}"' if " " in runbook else runbook
-        need(text.startswith(f"Invoke the skill `chantier:chief-of-staff` with the argument `{arg}`")
-             and runbook in text and f"eval campaign {campaign}" in text and "/chantier:chief-of-staff" not in text,
+        need(text.startswith(f"Invoke the skill `chantier:site-manager` with the argument `{arg}`")
+             and runbook in text and f"eval campaign {campaign}" in text and "/chantier:site-manager" not in text,
              f"{campaign}: the prompt invokes the skill with `{arg}`, names the runbook and the campaign, "
              "and has no slash form", text)
         settings = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
@@ -2905,7 +2910,7 @@ FUNCTIONS = {"eval-root": case_eval_root, "other-sandbox": case_other_sandbox, "
              "ticket-summary-setup": case_ticket_summary_setup, "clean": case_clean, "stray-merge": case_stray, "reset-leftover": case_reset_leftover,
              "merge-refused": case_merge_refused, "stale-lock": case_stale_lock,
              "force-tag-push": case_force_tag_push, "plain-merge": case_plain_merge,
-             "audit-cos-prompt": case_audit_cos_prompt, "audit-qa-prompt": case_audit_qa_prompt,
+             "audit-sm-prompt": case_audit_sm_prompt, "audit-qa-prompt": case_audit_qa_prompt,
              "audit-claim-call": case_audit_claim_call, "foreman-route-push": case_foreman_route_push,
              "audit-heredoc": case_audit_heredoc, "behaviour": case_behaviour,
              "audit-help-call": case_audit_help_call,

@@ -108,8 +108,8 @@ def transcript_endings(
     `close --stopped` takes); a held id with no file under any session is `unreadable` ("no
     transcript found"). Other: every other subagent file, and the main transcript of each earlier
     session (a replaced Foreman). `record_only` (recorded ids): a recorded stack agent, a record
-    cause alone, its transcript is not read. `own`: the sessions that ask (a direct batch's Chief
-    of Staff): their main file is skipped, their subagents are read."""
+    cause alone, its transcript is not read. `own`: the sessions that ask (a direct batch's Site
+    Manager): their main file is skipped, their subagents are read."""
     own, held, record_only = own or [], held or {}, record_only or set()
     mine: list[Ending] = []
     others: list[Ending] = []

@@ -88,7 +88,7 @@ export default {
   'timecard.cancelled': 'ANNULÉE',
   'timecard.abandoned': 'ABANDONNÉE',
   'batch.tab_timeline': 'Chronologie',
-  'batch.tl_lead_chief': 'Chief of Staff',
+  'batch.tl_lead_chief': 'Site Manager',
   'batch.tl_stack': 'Driver de pile',
   'batch.tl_qa': 'Driver QA',
   'batch.tl_label': 'Chronologie des agents du batch',

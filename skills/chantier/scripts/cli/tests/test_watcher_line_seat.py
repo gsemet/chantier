@@ -38,7 +38,7 @@ from chantier.plugin_files import cli_command
 
 ME, OTHER = "s-me", "s-other"
 VAR = "CLAUDE_CODE_SESSION_ID"
-CHIEF = "watch: not running: for the Chief of Staff, "
+CHIEF = "watch: not running: for the Site Manager, "
 UUID = "5f0c2d4e-1111-2222-3333-444455556666"
 HEX = "0123456789abcdef0123456789abcdef"
 
@@ -65,7 +65,7 @@ def test_the_line_by_the_seat(
     host(monkeypatch)
     monkeypatch.setenv(VAR, "" if name == "no-session-key" else ME)
     if said == "foreman":
-        monkeypatch.setenv(VAR, OTHER)  # the batch's Chief of Staff, else the claim goes direct
+        monkeypatch.setenv(VAR, OTHER)  # the batch's Site Manager, else the claim goes direct
         open_batch(repo, chantier, monkeypatch, "Alpha", seat=False)
         assert chantier("foreman", "set", "s-foreman", "--epoch", 1)[0] == 0
         monkeypatch.setenv(VAR, ME)

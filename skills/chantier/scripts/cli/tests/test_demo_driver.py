@@ -60,7 +60,7 @@ def test_the_demo_drivers_brief_holds_the_card_the_facts_and_the_cr_drivers_mode
     assert code == 0, err
     assert (
         prompt_of(out)[0]
-        == f"chantier demo-driver for the Chief of Staff, in the project {repo.as_posix()}."
+        == f"chantier demo-driver for the Site Manager, in the project {repo.as_posix()}."
     )
     text = _norm(brief_path(out))
     card = (SKILL / "references" / "demo-driver.md").read_text("utf-8").replace("\r\n", "\n")
@@ -141,7 +141,7 @@ def test_the_demo_driver_stops_what_it_started_with_the_hosts_means_on_each_host
         for r in json.loads(file.read_text("utf-8"))["rows"]
         if r["capability"] == "stop-own-background-task"
     )
-    assert {"demo-driver", "chief-of-staff"} <= set(row["roles"])
+    assert {"demo-driver", "site-manager"} <= set(row["roles"])
 
 
 # the project's `chantier` section: a `demo:` line is no review step, another name still is
@@ -257,7 +257,7 @@ def test_the_record_and_the_demo_file_follow_the_cr_to_its_archive(
     assert len(list((changes(repo)).rglob("20261201-1000-demo.md"))) == 1
 
 
-# the demo (CR-654): the Chief of Staff's offers and record, and the Demo driver's rules
+# the demo (CR-654): the Site Manager's offers and record, and the Demo driver's rules
 DEMO = {
     "topics/demo.md": [
         "It never starts an implementation: no commit, push, PR, or write in a CR's worktree.",

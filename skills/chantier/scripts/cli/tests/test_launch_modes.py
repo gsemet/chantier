@@ -99,7 +99,7 @@ def test_one_launch_two_modes_one_text(tmp_path: Path, monkeypatch: pytest.Monke
     assert shlex.split(command_for(p, git=False, repo=mine) or "") == uvx
 
 
-SIX_SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status")
+SIX_SKILLS = ("chantier", "configure", "griller", "researcher", "site-manager", "status")
 
 LAUNCH_PARAGRAPH_PHRASES = (
     "once at the session's start",
@@ -109,7 +109,7 @@ LAUNCH_PARAGRAPH_PHRASES = (
     "elsewhere never.",
     "`<plugin root>` is the folder two above the real path of this file's folder, absolute, "
     "with forward slashes, quoted, the same path as P10's rule holds",
-    "Only the steering session (Chief of Staff or Foreman) first runs the command with `--sync` "
+    "Only the steering session (Site Manager or Foreman) first runs the command with `--sync` "
     "in place of `--print`, never at a reload",
     "a Griller, a Researcher, `status`, `configure` and the router run `--print` only",
     "On `sync pending: held by <holders>`, go on unsynced, read `sync-checkout.md`",
@@ -238,7 +238,7 @@ def test_the_cards_and_hosts_state_the_exception_the_row_and_the_for_you_item() 
         assert phrase in notes, phrase
 
 
-def test_the_restart_topic_tells_the_chief_of_staff_to_pass_on_a_foreign_build() -> None:
+def test_the_restart_topic_tells_the_site_manager_to_pass_on_a_foreign_build() -> None:
     """The foreign-build lines bring one offer of the restart."""
     text = _flat(SKILL / "references" / "topics" / "board-restart.md")
     assert (

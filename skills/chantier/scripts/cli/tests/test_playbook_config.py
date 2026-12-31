@@ -64,7 +64,7 @@ def test_with_no_chantier_yaml_playbook_prints_the_plugin_agents(
     prompts = sorted(ln for ln in out if " prompt, first line: " in ln)
     assert len(prompts) == len(PROMPTERS)  # the critics, the spec-writer, the Demo driver
     for who, line in zip(PROMPTERS, prompts, strict=True):
-        assert line.startswith(f"{who} prompt, first line: chantier {who} for the Chief of Staff, ")
+        assert line.startswith(f"{who} prompt, first line: chantier {who} for the Site Manager, ")
         assert "in the project " in line and "proj" in line and line.endswith(".")
     assert chantier("playbook", "--host", "copilot")[1][-1] == ESCALATE_COPILOT
     for role in ("stack-driver", "release-driver"):
@@ -87,7 +87,7 @@ def test_with_no_chantier_yaml_open_records_nothing_and_take_prints_no_team(
         ln for ln in out if " prompt, first line: " in ln
     ]  # the Foreman's: the retro critic's only
     assert len(prompts) == 1 and prompts[0].startswith(
-        "retro-critic prompt, first line: chantier retro-critic for the Chief of Staff, "
+        "retro-critic prompt, first line: chantier retro-critic for the Site Manager, "
     )
 
 
@@ -385,7 +385,7 @@ def world(
         (
             "agent: mine\n",
             "Grill line: spec-writer starts as your agent mine, so its spend is counted with the "
-            "Chief of Staff's steering, not on the grill line",
+            "Site Manager's steering, not on the grill line",
         ),
         ("model: sonnet\n", None),  # the plugin's own agent, another model: its type is kept
     ],

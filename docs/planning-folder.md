@@ -36,14 +36,14 @@ your acceptance (`order accept`) moves it to `3-done` as **done**, neither merge
 with a `delivery.md`, and the findings you keep become inbox items. An inbox, backlog or
 `3-ready` item whose grill answered it goes straight to `5-archives` with your justification
 (`triage --done`), with no batch. `order drop` names where a
-CR goes, and you say it (the Chief of Staff asks when you have not): `6-trash/` (cancelled; it
+CR goes, and you say it (the Site Manager asks when you have not): `6-trash/` (cancelled; it
 does not return to the backlog by itself), `3-ready/` (the next batch) or `2-backlog/P1`..`P4`
 (postponed or handed off); never the inbox. Whatever the destination, the CR keeps its work, its worktree, its
 branch and its PR; only the trash closes the PR, the others keep it as a draft. A CR moved to the backlog or the next batch keeps its
 number, in `<number>-<slug>/`, and a `formerly.json` records where it came from. A batch has no name, only a
 number, and `--batch` takes it (`4` or `batch-04`). One batch at a time, from `open` to your `close`: new work joins it
 through the Foreman (in direct mode, once it is paused). Its CRs run in one of three [modes](../README.md#batch-modes), `open --mode parallel|series|stack`
-(the Chief of Staff asks you for the shape, parallel being `open`'s default). While a CR runs, the team writes its notes, gate logs and PR body in the CR's own
+(the Site Manager asks you for the shape, parallel being `open`'s default). While a CR runs, the team writes its notes, gate logs and PR body in the CR's own
 `work/` folder.
 
 External layout, beside it:
@@ -90,7 +90,7 @@ verbal request), its labels and its group, with a checksum of the Markdown files
 (`intake/*.md`, `01-intent.md`, `02-answers.md`, `03-change-spec.md`, `delivery.md`) so that a late
 summary can be told. An agent writes it, never the CLI: the agent that edits a CR's Markdown runs
 `chantier summary lint <folder>`, which lists the gaps and the command for each, and closes them
-with `chantier summary set`; the Chief of Staff closes what is left. It is published with the CR
+with `chantier summary set`; the Site Manager closes what is left. It is published with the CR
 (it is not ignored by git), so every device sees it, and the board reads it instead of the
 Markdown. A late summary blocks nothing, and the STATUS files read the same with or without it.
 
@@ -106,7 +106,7 @@ then one line per finding, errors first. Exit 0 when there is no error (gaps pas
 `just validate` calls it and keeps no validation of its own.
 
 The agents own the worktrees as they own git: a CR's Driver creates its worktree and branch
-(named by chantier, next to the repository), the CLI removes a merged or done CR's when the batch's last CR ends (a done CR's with commits of its own is kept) (a leftover it cannot remove is kept and named, and `close` names it), and the Chief of Staff
+(named by chantier, next to the repository), the CLI removes a merged or done CR's when the batch's last CR ends (a done CR's with commits of its own is kept) (a leftover it cannot remove is kept and named, and `close` names it), and the Site Manager
 removes a dropped CR's only on your word. When every CR has ended (merged, done, cancelled or abandoned), the batch is
 **paused** (`chantier pause`), not closed: its cost to date is computed and shown, and the
 steering session stays idle. Several CRs can be added to a paused batch, which stays paused until the first one starts, then runs
@@ -116,10 +116,10 @@ cause, while anything still runs (a CR not ended, an open order, a stack agent, 
 transcript shows it still runs or cannot be read; one that stopped without handing back, its transcript gone or unreadable included, passes on your word (`close --stopped <name>`, not while its unit holds a live lease for an unreadable one), and
 the batch's record keeps it, with no path when a transcript could not be read; on Copilot, until `copilot-close-end-event` lands, and on T3 Code, a held agent runs while its lease is live, and the current Foreman while its heartbeat is under 10 minutes old; the session's other subagents and replaced Foremans are listed, not a block); on a batch set running again it names what runs. Once nothing runs, it prices the final cost and shows it with
 what goes (the batch's own files, the dropped CRs' worktrees and branches) and what moves to `5-archives`; if it cannot price it (no
-priced call, no Foreman transcript recorded) it refuses, naming the cause, and the Chief of Staff
+priced call, no Foreman transcript recorded) it refuses, naming the cause, and the Site Manager
 reports it to you, on every host (on T3 Code, a steering thread it cannot read too); only on your
 yes to closing with the cost unknown, `close --unpriced` shows what goes and `close --unpriced
---yes` closes it, the record keeping `closed_unpriced` and the cause beside a null cost (so too a `close` stopped by a subagent's `.meta.json` that cannot be read; where only the Chief of Staff's session holds it, the cost is kept and that line is unknown). On your yes, `chantier close --yes` moves each merged CR (and an abandoned release) to `5-archives`, writes the batch's record (`5-archives/batches/batch-NN.json`) and its Markdown, retro included (`batch-NN.md`), keeps in each CR of the record its `order` and its `after` list (the CRs it waited for), its kind, when it ended, when its PR was first opened and, for a release, its version, and its `times` (its state periods, dated rounds, verdict time and each Driver run with its steps' kinds and starts: times and words of a fixed list only, no note, agent or path; left out when the batch has no events, empty for a CR never taken; the record's `schema` stays 1), deletes the batch's other files and removes the rest with git;
+--yes` closes it, the record keeping `closed_unpriced` and the cause beside a null cost (so too a `close` stopped by a subagent's `.meta.json` that cannot be read; where only the Site Manager's session holds it, the cost is kept and that line is unknown). On your yes, `chantier close --yes` moves each merged CR (and an abandoned release) to `5-archives`, writes the batch's record (`5-archives/batches/batch-NN.json`) and its Markdown, retro included (`batch-NN.md`), keeps in each CR of the record its `order` and its `after` list (the CRs it waited for), its kind, when it ended, when its PR was first opened and, for a release, its version, and its `times` (its state periods, dated rounds, verdict time and each Driver run with its steps' kinds and starts: times and words of a fixed list only, no note, agent or path; left out when the batch has no events, empty for a CR never taken; the record's `schema` stays 1), deletes the batch's other files and removes the rest with git;
 without a yes, everything stays. Close last: those files hold the exit report and the event log.
 
 ## The event journal
@@ -164,7 +164,7 @@ checks an audience value's form, never what it names.
 | `config@1` | the board's Configuration page | yes |
 | `newest@1` | `brief`, when a `newest-<family>` entry starts on a newer model than the last one recorded for its host (none on Claude Code) | when `wakes`: true for a newer model, false for the first record of a family, which is told to no one |
 | `board@1` | the board's backlog writes and its Griller's turns (action `grill`) | when `wakes`: true for `new`, `move`, `edit` and `running-batch` |
-| `arrived@1` | the planning sync (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Chief of Staff's) | yes |
+| `arrived@1` | the planning sync (a pull brought a CR into the inbox or the backlog), `file` and `triage` (run by a session that is not the Site Manager's) | yes |
 | `issue@1` | an outside poller, through `chantier journal add`, only for an issue a CR's `issue:` line names | when `wakes` (default true) |
 | `issue-comment@1` | the forge reader, for a [listening project](configuring-a-project.md#listening-to-github-issues) | yes |
 | `msg@1` | a Driver, through `chantier msg steering` | when `wakes`: true for `anomaly` and `blocked` |

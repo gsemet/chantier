@@ -1,6 +1,6 @@
 """A batch's idle slots over time, from its `events.jsonl`: the stretches where a slot stood free
 while a CR could have been taken (`status.words.takeable`'s rule, replayed). Pure: it reads no
-file, no forge and no git; `retro draft` and the Chief of Staff's watcher (the alarm's start) read
+file, no forge and no git; `retro draft` and the Site Manager's watcher (the alarm's start) read
 it.
 
 A moment counts when the batch is running, the slots series (`slot_series.series`) shows a slot

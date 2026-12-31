@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-SKILLS = ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status")
+SKILLS = ("chantier", "configure", "griller", "researcher", "site-manager", "status")
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 
 

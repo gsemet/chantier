@@ -245,7 +245,7 @@ def test_a_config_line_ends_the_watcher_and_is_told_in_its_form(
     ended = next(((t, r) for t in range(60) if (r := w.poll(float(t)))), None)
     w.close()
     assert ended == (int(QUIET), EVENTS)
-    again = "still running: for the Chief of Staff, start again in the background now: "
+    again = "still running: for the Site Manager, start again in the background now: "
     last = f"watch: batch-01 {again}{watch_command(found, 1)}"
     assert w.lines(EVENTS) == [text, last]
 

@@ -41,7 +41,7 @@ export default {
   'postit.open': 'Ouvrir le dossier',
   'postit.modified': 'modifié',
   'postit.selected': 'sélectionné',
-  'postit.dest_tip': 'Marquée pour ce batch : elle le rejoint quand le Chief of Staff l’ordonne',
+  'postit.dest_tip': 'Marquée pour ce batch : elle le rejoint quand le Site Manager l’ordonne',
   'postit.raw': 'Brut : pas encore grillé',
   'postit.grill': 'En grill : des réponses, pas de spec',
   'postit.spec': 'Spécifié : la spec est écrite',
@@ -76,17 +76,17 @@ export default {
   'journal.button.one': '✎ {n} écriture depuis ton dernier « rescan »',
   'journal.heading': 'Écrit par le Chantier Board dans le dossier',
   'journal.nothing': 'rien',
-  'journal.rescan': 'J’ai dit « rescan » au CoS',
+  'journal.rescan': 'J’ai dit « rescan » au SM',
   'journal.close': 'Fermer',
   'journal.said': 'Le compte repart de zéro.',
   'journal.what':
     'Ce que ça compte : les changements faits depuis Chantier Web (par exemple déplacements, nouvelles idées, labels, groupes) depuis la dernière fois que tu as appuyé sur le bouton ci-dessous. Chacun est déjà enregistré dans le dossier de planification sur cette machine.',
   'journal.why':
-    'Pourquoi le dire au Chief of Staff : le Chantier Board ne lui envoie jamais de message. Une session Chief of Staff dont le watcher (ou le chemin de lecture) tourne apprend ces changements toute seule ; une session qui ne fait tourner ni l’un ni l’autre ne les connaît pas.',
+    'Pourquoi le dire au Site Manager : le Chantier Board ne lui envoie jamais de message. Une session Site Manager dont le watcher (ou le chemin de lecture) tourne apprend ces changements toute seule ; une session qui ne fait tourner ni l’un ni l’autre ne les connaît pas.',
   'journal.todo':
-    'Quoi faire : tape « rescan » dans le chat du Chief of Staff ; il relit le backlog et dit ce qui a bougé. Puis appuie sur le bouton ci-dessous pour recompter à partir de zéro.',
+    'Quoi faire : tape « rescan » dans le chat du Site Manager ; il relit le backlog et dit ce qui a bougé. Puis appuie sur le bouton ci-dessous pour recompter à partir de zéro.',
   'journal.tip':
-    'Changements enregistrés par Chantier Web depuis ton dernier « rescan » : ouvre pour les voir et savoir quoi dire au Chief of Staff.',
+    'Changements enregistrés par Chantier Web depuis ton dernier « rescan » : ouvre pour les voir et savoir quoi dire au Site Manager.',
 
   'new.button': '+ Nouveau',
   'new.title': 'Une nouvelle idée',

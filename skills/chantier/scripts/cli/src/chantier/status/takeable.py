@@ -5,7 +5,7 @@ its replay over time (`core/idle_slots.py`): one `Track` per CR, fed event by ev
 The grounds, in the table's order: an `order return` of a CR the user had taken over, a round
 granted after the latest blocked hand-back, a wait cleared after it, an `order unhold` of a CR held
 while working, a `context:` end (a second end of the same kind with nothing new since the first is a
-question to the Chief of Staff, not a take). A CR still handed over is never cleared."""
+question to the Site Manager, not a take). A CR still handed over is never cleared."""
 
 from __future__ import annotations
 

@@ -30,8 +30,12 @@ const byCost = (a, b) => costOf(b) - costOf(a);
 // The Driver type without a `<plugin>:` prefix.
 export const driverName = (type) => String(type ?? '').replace(/^[^:]*:/, '');
 
-// The steering session's name: the label up to its first comma.
-export const steeringName = (label) => String(label ?? '').split(',')[0];
+// The steering session's name: the label up to its first comma. A receipt written before the
+// rename holds the role's old name: it is shown under the new one, never rewritten.
+export const steeringName = (label) =>
+  String(label ?? '')
+    .split(',')[0]
+    .replace('Chief of Staff', 'Site Manager');
 
 // The chosen closed record; with none chosen (or an unknown id, or the live batch's), the running
 // batch, else the newest closed record, as { live, rec }; null with neither.
@@ -78,7 +82,7 @@ function restOf(total, sum, receipt) {
 
 const unpricedOf = (...parts) => Object.assign({}, ...parts.map((p) => p?.unpriced ?? {}));
 
-// The Outside-the-budget cell: the grill and the specifications, the Chief of Staff's
+// The Outside-the-budget cell: the grill and the specifications, the Site Manager's
 // steering outside its claim windows.
 function outsideOf(receipt, figures) {
   if (figures !== 'figures') return { kind: 'none' };

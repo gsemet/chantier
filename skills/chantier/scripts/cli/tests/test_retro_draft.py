@@ -278,7 +278,7 @@ def test_a_missing_or_stale_epoch_is_refused(
 RETRO_ON_YES = [
     (
         "foreman.md",
-        "Only on `[chief-of-staff→foreman] retro <batch>` (the user's yes)",
+        "Only on `[site-manager→foreman] retro <batch>` (the user's yes)",
         "retro draft",
     ),
     ("topics/release-end.md", "facts only, no proposed fix", "retro.md"),

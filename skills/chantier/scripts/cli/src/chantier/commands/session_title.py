@@ -27,10 +27,10 @@ def _of_batch(batch: str) -> str:
 
 
 def chief_title(repo: Repo, env: str | None = None) -> str:
-    """The Chief of Staff's: it names the open or paused batch only when it steers it (direct)."""
+    """The Site Manager's: it names the open or paused batch only when it steers it (direct)."""
     steered = (b for b in repo.batch_ids() if read_batch(repo, b).steering == "direct")
     batch = next(steered, None)
-    return session_title(repo, "💬", "CoS" + (_of_batch(batch) if batch else ""), env)
+    return session_title(repo, "💬", "SM" + (_of_batch(batch) if batch else ""), env)
 
 
 def foreman_title(repo: Repo, batch: str) -> str:

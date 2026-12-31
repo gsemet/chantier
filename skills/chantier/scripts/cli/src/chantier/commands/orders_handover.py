@@ -337,4 +337,4 @@ def told(repo: Repo, d: BatchRecord, kind: str, c: CrEntry, oid: str) -> list[st
     tell(repo, d, c.id, kind, text)
     if delivered(repo, steering_of(d)[1]):
         return []
-    return [NOT_DELIVERED, f"send by hand: [chief-of-staff→foreman] order {oid}: {kind} {c.id}"]
+    return [NOT_DELIVERED, f"send by hand: [site-manager→foreman] order {oid}: {kind} {c.id}"]

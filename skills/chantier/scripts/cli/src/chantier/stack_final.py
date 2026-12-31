@@ -32,7 +32,7 @@ from chantier.status.words import parked_reason, takeable, unheld, waits, waits_
 NOT_DUE = "delivery final, not due"
 TOPIC = "stack-final"
 SEND_ONLY = (
-    "send it only on the user's word or a `deliver by` time; the Chief of Staff will not ask "
+    "send it only on the user's word or a `deliver by` time; the Site Manager will not ask "
     f"for a merge on it otherwise (`help {TOPIC}`)"
 )
 

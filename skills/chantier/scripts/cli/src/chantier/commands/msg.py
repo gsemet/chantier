@@ -1,5 +1,5 @@
-"""`msg` and `inbox`: a Driver tells the batch's steering session (its Foreman, or the Chief of
-Staff in direct mode) through the project's journal and that session's watcher, and the steering
+"""`msg` and `inbox`: a Driver tells the batch's steering session (its Foreman, or the Site
+Manager in direct mode) through the project's journal and that session's watcher, and the steering
 session lists the batch's messages it has not marked read. `msg` appends one `msg@1` line through
 the one append function, after the batch's record is saved (both take the planning folder's lock,
 so the two steps are not nested); `inbox --read` keeps its marks in the batch's own
@@ -53,7 +53,7 @@ def _text(words: list[str]) -> str:
 
 def steering_of(d: BatchRecord) -> tuple[str, str]:
     """The batch's steering word (`direct` or `foreman`) and its session's key ("" when no
-    steering session recorded its transcript). In direct mode the Chief of Staff's transcript is
+    steering session recorded its transcript). In direct mode the Site Manager's transcript is
     the recorded Foreman transcript (`seat.py`), else its own."""
     if d.steering == "direct":
         return "direct", autostart.kept(d.foreman_transcript or d.chief_transcript)
@@ -108,7 +108,7 @@ def msg(args: argparse.Namespace) -> tuple[list[str], int] | list[str]:
         record, batch = b.record, b.id
     word, key = steering_of(record)
     seq = tell(repo, record, unit, kind, text)
-    whom = "the Chief of Staff (direct)" if word == "direct" else f"the Foreman ({batch})"
+    whom = "the Site Manager (direct)" if word == "direct" else f"the Foreman ({batch})"
     head = f"msg: seq {seq} {kind} from {unit} to {whom}"
     if not delivered(repo, key):
         return [head, NOT_DELIVERED], EXIT_PRECONDITION

@@ -22,7 +22,7 @@ from chantier.plansync.record import read
 
 AT = "2026-11-20T10:30:00Z"
 HHMM = clock.local_hhmm(AT)
-NOT_RUNNING = f"planning sync: not running: {lines.REFUSED}; for the Chief of Staff: "
+NOT_RUNNING = f"planning sync: not running: {lines.REFUSED}; for the Site Manager: "
 START = lines.START
 
 
@@ -47,13 +47,13 @@ def entry(kind: str, **more: Any) -> dict[str, Any]:
         (
             entry("conflict", conflict={"files": ["a", "b", "c", "d", "e"]}),
             "planning sync: conflict with the remote on a, b, c and 2 more: "
-            "for the Chief of Staff: "
+            "for the Site Manager: "
             "integrate by rebase in the surface's checkout, resolve each file to your best guess "
             "or ask the user; the planning sync pushes once integrated",
         ),
         (
             entry("blocked", reason="staged", text="x.md"),
-            "planning sync: blocked (staged): x.md; for the Chief of Staff: ",
+            "planning sync: blocked (staged): x.md; for the Site Manager: ",
         ),
         ({"state": "off"}, NOT_RUNNING + START),
     ],
@@ -101,7 +101,7 @@ def test_a_failed_step_says_since_when_and_how_many_cycles(
     reason: str, failure: dict[str, Any] | None, head: str
 ) -> None:
     line = lines.state_line(entry("blocked", reason=reason, text="boom", failure=failure))
-    assert line.startswith(head) and "; for the Chief of Staff: " in line
+    assert line.startswith(head) and "; for the Site Manager: " in line
 
 
 def test_the_not_pushed_note_is_for_the_states_that_hold_a_commit_back() -> None:
@@ -127,7 +127,7 @@ def test_an_older_board_with_no_writer_is_named_in_the_off_line(
     line = lines.state_line(read(git_dir), lines.older_board(git_dir))
     assert line.startswith(
         f"planning sync: not running: chantier board 0.0.1 (PID {os.getpid()}) serves this surface "
-        f"with no planning sync; {lines.REFUSED}; for the Chief of Staff: ask the user to stop it ("
+        f"with no planning sync; {lines.REFUSED}; for the Site Manager: ask the user to stop it ("
     )
     assert line.endswith(f"), then {START}")
 

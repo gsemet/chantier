@@ -1,6 +1,6 @@
 ---
 name: chantier-qa-driver
-description: 'Uses the project''s head as its user would and leaves its findings in a work folder. Started by the steering session (the Foreman, or the Chief of Staff in direct mode). Prompt starts with: `chantier qa-driver for <folder> of batch <batch>, in the project <root>.`'
+description: 'Uses the project''s head as its user would and leaves its findings in a work folder. Started by the steering session (the Foreman, or the Site Manager in direct mode). Prompt starts with: `chantier qa-driver for <folder> of batch <batch>, in the project <root>.`'
 model: [Claude Sonnet 5.6, claude-sonnet-5.6]
 model-policy: required
 tools: ["execute", "read", "edit", "search", "read_agent", "write_agent", "list_agents"]

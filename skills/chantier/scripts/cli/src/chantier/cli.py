@@ -255,7 +255,7 @@ def _tail(lines: list[str]) -> int:
 
 def cut(lines: list[str]) -> list[str]:
     """Past `MAX_LINES`, the output is cut from the end, but a last `next:` line and a last
-    `watch: not running:` line (the Chief of Staff's trigger) stay last."""
+    `watch: not running:` line (the Site Manager's trigger) stay last."""
     if len(lines) <= MAX_LINES:
         return lines
     if tail := _tail(lines):

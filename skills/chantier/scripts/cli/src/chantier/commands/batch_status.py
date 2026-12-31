@@ -90,7 +90,7 @@ def _refresh(repo: Repo, batch: str, epoch: int | None) -> tuple[list[str], int,
     prev = None
     with (
         changes_lock(repo),
-        RenderedBatch(repo, batch, actor="foreman" if epoch is not None else "chief-of-staff") as b,
+        RenderedBatch(repo, batch, actor="foreman" if epoch is not None else "site-manager") as b,
     ):
         check_epoch(b, epoch)
         if epoch is not None:
@@ -100,7 +100,7 @@ def _refresh(repo: Repo, batch: str, epoch: int | None) -> tuple[list[str], int,
             b.log("heartbeat", None)
         data = b.record.model_copy(deep=True)
     lines = activity(repo, data)
-    actor = "foreman" if epoch is not None else "chief-of-staff"
+    actor = "foreman" if epoch is not None else "site-manager"
     try:
         total, floor = refresh_spend(repo, batch, data, actor)
     except ChantierError as e:
@@ -305,24 +305,24 @@ def _status(repo: Repo, args: argparse.Namespace) -> tuple[list[str], int]:
 
 
 def _issue_reminders(repo: Repo, d: BatchRecord) -> list[str]:
-    """The listened issues behind their CR: the Chief of Staff's, never the Foreman's."""
+    """The listened issues behind their CR: the Site Manager's, never the Foreman's."""
     return [] if records_foreman(d) else reminders(repo)
 
 
 def asks(args: argparse.Namespace) -> list[str]:
-    """The Chief of Staff reads what the Foreman had to tell it, sent or not, and marks what it
+    """The Site Manager reads what the Foreman had to tell it, sent or not, and marks what it
     heard. With `text`, the Foreman records an ask of its own and gets the line to send."""
     repo = Repo.find()
     text = " ".join(args.text)
     with RenderedBatch(
-        repo, resolve_batch(repo, args.batch), actor="foreman" if text else "chief-of-staff"
+        repo, resolve_batch(repo, args.batch), actor="foreman" if text else "site-manager"
     ) as b:
         check_epoch(b, args.epoch)
         if text:
             aid, old = record_ask(b, text, args.outside_stack)
             text = b.record.asks[-1].text
             return [
-                f"[foreman→chief-of-staff] ask {aid}: {text}",
+                f"[foreman→site-manager] ask {aid}: {text}",
                 *[f"{o} superseded by {aid} (marked read)" for o in old],
                 *not_due_line(b, aid),
             ]

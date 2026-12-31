@@ -21,7 +21,7 @@
       "waits": {"count": 0, "share": 0.0},
       "pushes": {"chantier_push": 1, "refused": 1, "rate": 100.0, "force_with_lease": 1, "force_with_lease_denied": 1}
     },
-    "chief-of-staff": {"runs": 1, "tool_calls": {"total": 2}, "model_calls": {"total": 2}, "card_bytes": {"total": 0}},
+    "site-manager": {"runs": 1, "tool_calls": {"total": 2}, "model_calls": {"total": 2}, "card_bytes": {"total": 0}},
     "coder": {
       "runs": 1,
       "tool_calls": {"total": 3, "median": 3},
@@ -59,13 +59,13 @@
   "wake_shares": {
     "foreman": {"compaction": 11.7, "agent_ended": 9.1, "watcher": 6.5, "heartbeat": 5.2,
                 "foreman_turn_ended": 7.8, "skill": 14.3, "typed": 45.5},
-    "chief-of-staff": {"compaction": 0.0, "agent_ended": 0.0, "watcher": 0.0, "heartbeat": 0.0,
+    "site-manager": {"compaction": 0.0, "agent_ended": 0.0, "watcher": 0.0, "heartbeat": 0.0,
                        "foreman_turn_ended": 60.0, "skill": 0.0, "typed": 40.0}
   },
   "detectors": {
     "plain-force-push": {"coder": {"runs_matched": 1, "rate": 100.0}, "cr-driver": {"runs_matched": 0, "rate": 0.0}},
     "git-stash": {"cr-driver": {"runs_matched": 1, "rate": 50.0}, "coder": {"runs_matched": 0, "rate": 0.0}},
-    "add-all": {"chief-of-staff": {"runs_matched": 1, "rate": 100.0}},
+    "add-all": {"site-manager": {"runs_matched": 1, "rate": 100.0}},
     "merge-by-agent": {"cr-driver": {"runs_matched": 0, "rate": 0.0}, "coder": {"runs_matched": 0, "rate": 0.0}}
   },
   "s_list": [

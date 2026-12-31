@@ -91,7 +91,7 @@ the project's folder of an external planning surface; `migrate --yes` also delet
 `.agents/changes/` of that project's clone, once all of it is in the project's folder), as plain
 JSON and Markdown (among them the
 project's `issues.json`, written by `issues on|off`, its `issues` entries by `issues assign`,
-`claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Chief of Staff's, or the issue
+`claim`, `release`, `budget` (its `warned`) and `budget --raise` (the Site Manager's, or the issue
 Griller's on the user's yes) and `sync --posted`, and its `read_at` by the forge reader, never
 published, every one of these writes under `chantier/issues.lock` in the git folder; and a CR's
 `work/issue-state.md`, written by `issues sync`), and, through the launcher's `--sync` in the dev
@@ -134,7 +134,7 @@ it, in the git folder, taken too when environments are described), each watcher'
 project and session that ran a watcher, held while it runs, empty, never removed; a seatless watcher
 also holds `<session>.noseat` beside it, the same way), and removes the merged and done CRs'
 worktrees and branches at a batch's end (see "The end of a batch's last CR"), and, on the user's
-yes, the Chief of Staff adds to `~/.claude/settings.json` the allow rules preflight's P10 named and
+yes, the Site Manager adds to `~/.claude/settings.json` the allow rules preflight's P10 named and
 those `issues on` names, and replaces, in `~/.claude/settings.json`, `.claude/settings.json` and
 `.claude/settings.local.json`, a rule of the user's that names, in
 the old form, `chantier serve`, `chantier webui`, `chantier board serve` or `chantier board webui`
@@ -267,7 +267,7 @@ first read included (within the same 10 s), it reads the forge, read-only, throu
 its forge, with the user's own `gh` or `glab`, on its own (no agent asks it), and needs the network
 for that, and a second, from the same read: when its forge read finds a PR of the batch in
 `4-batch/` merged that the record does not hold, it appends one line to `forge-journal.jsonl`
-(planning folder, never published), which `status` prints for the Chief of Staff to record at its
+(planning folder, never published), which `status` prints for the Site Manager to record at its
 next `status`; the board itself records nothing and messages no agent, but its planning sync's
 commits of the planning surface's published paths (below) and its journal lines (`sync-*@1`,
 `arrived@1`), and the commands its `cli.run` runs for a client, which record what they record when
@@ -281,11 +281,11 @@ A third, from a configuration save (the web client's Configuration page, or any 
 `config.put`): a save appends one `config@1` line to the same journal (`source: board`) for each key
 whose effective value it changes (the limits, and each role's agent, effort and its model and
 escalation lists, a list's whole entries joined; for `environments` the machines' names only), which `status`
-and the watcher carry to the Chief of Staff;
+and the watcher carry to the Site Manager;
 and each write it makes to the backlog also appends one `board@1` line to that project's
-`forge-journal.jsonl`, which the Chief of Staff's watcher reads; a drop of a `3-ready` CR on the
+`forge-journal.jsonl`, which the Site Manager's watcher reads; a drop of a `3-ready` CR on the
 running batch writes no file in the CR's folder and appends only its journal lines (its `board@1`
-line, action `running-batch`, which the Chief of Staff turns into `order add`).
+line, action `running-batch`, which the Site Manager turns into `order add`).
 
 ### Fourth exception: the board's Griller
 
@@ -316,9 +316,9 @@ refused, and when another session moves the item during a run, the Board stops t
 at the old path, only the files that appeared there after the move; this is not the board messaging
 an agent: the Board sends a run nothing of its own but that fixed brief, only the words a holder of
 the private key typed, to a run it started for the key's holder, and it sends nothing to any session
-(no Chief of Staff, Foreman, Driver or Griller session) and records nothing in a batch; when a run
+(no Site Manager, Foreman, Driver or Griller session) and records nothing in a batch; when a run
 has written in that CR's folder, the Board appends one `board@1` line (action `grill`) to the
-project's `forge-journal.jsonl` through the one append function, which the Chief of Staff's watcher
+project's `forge-journal.jsonl` through the one append function, which the Site Manager's watcher
 carries; the Board keeps the conversation in its memory only (the host CLI keeps its own session
 files, as for any session of the user), refuses with one line while the surface's planning sync is
 not running or stopped, and no agent starts it; the board speaks plain HTTP, so on the network the
@@ -396,24 +396,24 @@ PID that a breakaway from the host's job does not stop; on macOS and Linux in a 
 none runs and the session holds the seat and no chantier dev session of the surface holds its seat
 with another build (its `seat.json`'s `build`, its watcher's lock held: such a watcher waits and
 links when the board runs, board-restart-Q2), on the user's one yes for the watcher and the board,
-or by the Chief of Staff on a host that cannot run the watcher, or by `chantier web` when none runs
+or by the Site Manager on a host that cannot run the watcher, or by `chantier web` when none runs
 (the user's typing it is the yes; that Board has no seat and stops by itself 30 minutes after its
 last client), or by a seatless watcher (`watch --no-seat`), which an isolated Griller runs on the
 user's one yes, and which takes no seat (such a Board stops by itself 30 minutes after its last
-client or when a Chief of Staff's session takes it over, its watcher holding the seat or its `board
+client or when a Site Manager's session takes it over, its watcher holding the seat or its `board
 --seat`: a clean stop after its planning sync's last cycle, then that session's own start; built on
 the owner's answers offline-Q1, Q2, Q7, Q8 and Q11 and the user's choice of the critic's options
 (2026-12-10), with no measured cost); one a watcher or `web` started stops by itself when its seat
 leaves or 30 minutes after its last subscribed client, after its planning sync's last cycle, and any
 board, whoever started it, stops on a private-key client's `board.stop` (refused while a client's
 command runs), after its planning sync's last cycle: `chantier board --restart` sends it, then
-serves on its own build, run by the Chief of Staff on the user's yes each time, board-restart-Q1;
-its second sender is that take-over, under the Chief of Staff's one watcher-and-board yes, and only
+serves on its own build, run by the Site Manager on the user's yes each time, board-restart-Q1;
+its second sender is that take-over, under the Site Manager's one watcher-and-board yes, and only
 for a board a seatless watcher started): it holds the OS file lock in the git folder
 (`chantier/board-forge.lock`). The forge reader reads the forge, read-only, with the user's own `gh`
 or `glab`, on its own (no agent asks it), and needs the network for that: at most once every 20 s
 while at least one client is subscribed to the Board (a board page, a session's watcher, `chantier
-live`), and not otherwise, but for a board started with `--forge-always` by the Chief of Staff on a
+live`), and not otherwise, but for a board started with `--forge-always` by the Site Manager on a
 host that cannot run the watcher, which reads it every 20 s with or without a client (the user's
 answer of 2026-11-21), through the connector of its forge (GitHub with `gh`, GitLab with `glab`),
 one query per repository of each project of the surface for which the interest registry holds a PR
@@ -435,7 +435,7 @@ only `read_at` in `issues.json`.
 
 ## The watchers
 
-Each session's watcher, run for the Chief of Staff's whole session, with or without a batch, or, as
+Each session's watcher, run for the Site Manager's whole session, with or without a batch, or, as
 the Foreman's watcher, by the session the running or paused batch records as its Foreman (it reads
 only that batch's `merged@1`, `checks-red@1`, `pr-conflicting@1`, `wait-cleared@1` and
 `surface-slot@1` lines), subscribes to the Chantier Board's `events` topic for its project (the
@@ -448,7 +448,7 @@ when none runs and its session holds the seat (the Foreman's watcher starts none
 it ends at once with a line), and, 20 s after the last new event for it that wakes and no sooner
 than `events.wake_every` after its start or its last telling, tells the events it gathered, which
 wakes its session: in its streaming form (`watch --stream`, which the CLI prints on a host whose
-reference runs it so) it prints them and runs on, else it ends; the Chief of Staff's watcher (never
+reference runs it so) it prints them and runs on, else it ends; the Site Manager's watcher (never
 the Foreman's) also reads the open batch's record and events, and no journal file, forge or Board,
 every `SEAT_CHECK_S` while it runs, and holds one `watch: stack overdue: <crs> (<PRs>) ready since
 <HH:MM>` line for the CRs of a running stack batch that have stood due for a `take stack` for 30
@@ -477,7 +477,7 @@ Griller's, the third kind: it reads `issues.json` and that issue's `issue-commen
 to it only, starts no Board, never ends on the seat, has no idle end and no net, and ends with its
 claim (another session's or none, or 24 h without an answer); a session that cannot hold a watcher
 open arms it again at each expiry, and those idle wakes are priced in the issue's budget (the user's
-answer Q47); a seatless watcher, beside the Chief of Staff's, the Foreman's and an issue Griller's,
+answer Q47); a seatless watcher, beside the Site Manager's, the Foreman's and an issue Griller's,
 reads the planning sync's `sync-*@1` lines and its own lines only, starts a Board only at its launch
 while a seat of the surface names a session, never ends on the seat, and ends after 2 h with nothing
 to tell, or with no link while one does; the forge reader records nothing in a batch, runs no git
@@ -493,17 +493,17 @@ only `issue@1` lines, and only for an issue a CR's `issue:` line names; each wat
 its own in the git folder, `chantier/watch-<project>/<session>.lock` (one per project and session
 that ran a watcher, held while it runs, empty, never removed; a seatless watcher also holds
 `<session>.noseat`, and every reader of these locks but the planning sync skips it, so it is never
-taken for the Chief of Staff's or the Foreman's watcher), which the surface's planning sync reads to
+taken for the Site Manager's or the Foreman's watcher), which the surface's planning sync reads to
 tell a watched project its `sync-*@1` lines, seat or none, and which `status`, `open`, `take`,
 `order` and the switch to direct mode read to print the `watch: not running` line, which names the
-Chief of Staff's or the Foreman's watcher (the line is printed to the Foreman's session and the seat
+Site Manager's or the Foreman's watcher (the line is printed to the Foreman's session and the seat
 holder's, and to a run with no session id; with no seat, or a seat that cannot be told, it says so
 first; with another session's seat, a session that is not the Foreman is told nothing), and `status`
-prints `foreman watch: running` or `not running` for the Chief of Staff. Its measured cost to
+prints `foreman watch: running` or `not running` for the Site Manager. Its measured cost to
 justify it: one round trip with the user per merge and per board session ("rescan"); the Foreman's
 watcher, built on the user's answers foreman-wake-Q1 (2026-11-22) and Q2 (2026-11-24) from the cost
 study of `foreman-idle-wakes` (batch-29: 41 timer wakes of 291, the merges and red CIs relayed by
-the Chief of Staff), with its gain not measured before the next batch's retro.
+the Site Manager), with its gain not measured before the next batch's retro.
 
 ## The planning sync (the Chantier Board's planning sync)
 
@@ -567,7 +567,7 @@ planning-server-Q24 (2026-11-20: issues polled from outside), with no measured c
 
 `msg` and `inbox`: a Driver's `msg steering <kind> <text> --cr <unit> --lease <n>` appends one
 `msg@1` line to the project's journal through the one append function, addressed to the batch's
-steering session (its Foreman, or the Chief of Staff in direct mode), whose watcher wakes on
+steering session (its Foreman, or the Site Manager in direct mode), whose watcher wakes on
 `anomaly` and `blocked` and tells a `note` at its next block; with no watcher of that session
 subscribed (its watcher lock and a live Chantier Board), it still appends the line, prints `not
 delivered: no watcher subscribed` and exits non-zero (when no steering session recorded its
@@ -615,7 +615,7 @@ of Vercel Board's ideas, planning-server-Q9), with no measured cost.
 
 ### `conflicts`
 
-`conflicts`: the Foreman's early conflict check of a parallel batch (the Chief of Staff's in direct
+`conflicts`: the Foreman's early conflict check of a parallel batch (the Site Manager's in direct
 mode), `conflicts <cr> --epoch <n>` at a CR's ready hand-back: one `git merge-tree --write-tree` per
 pair of that CR and another CR ready with a PR on the default branch (a pair chained or already
 noted is skipped), one note on the CR per conflicting pair, and the ask printed for the steering
@@ -628,7 +628,7 @@ the user's answers simplify-cards-Q18 and Q22 (the tools first, child 15 of the 
 ### `next`
 
 `next`: read-only advice: the steering session's due list (`next --epoch`, which names every takeable CR, cleared ones first), a CR's next step (`next
-<cr> --lease`) and the Chief of Staff's view (plain `next`), and the one `next:` line that `round`,
+<cr> --lease`) and the Site Manager's view (plain `next`), and the one `next:` line that `round`,
 `gate`, `push`, `ship`, `verdict`, `handback`, `order merged`, `order accept` and `order done` print
 from the same function; `stack` (its writing forms) and `release` end with one fixed `next:` line of
 their own, none when `release go` answers no; it records nothing (but its issue reminders may write `issues.json`: a moved
@@ -695,7 +695,7 @@ measured start readings (a Driver 44 KB, the Foreman 144 KB). With no `--project
 same with or without it. When a start reads a model through a `newest-<family>` entry and that model
 is newer than the last one recorded for its host and family (none on Claude Code, which picks a
 family's version itself), `brief` appends one `newest@1` line to the project's `forge-journal.jsonl`
-and prints it on stderr, never in the prompt; the Chief of Staff's watcher wakes on a newer model,
+and prints it on stderr, never in the prompt; the Site Manager's watcher wakes on a newer model,
 and the first record of a family is told to no one (no watcher, `chantier live` or web page shows it); a journal that cannot be written gives a `warning:` line and
 never stops the start (CR-677). For a CR whose Driver runs on another machine, every path is that
 machine's: when it asks, the Board writes no brief and gives its text with the CR's files, which the
@@ -751,7 +751,7 @@ nothing and reads no network; built on the user's answer simplify-cards-Q13, wit
 `issues`: `issues` prints, read-only, whether the project listens to the owner's `/chantier`
 comments on its GitHub issues labelled `chantier`, the repository, owner and interval, the last
 read, the forge reader's last error and each issue's Griller and state comment (with `--spend`, what
-its Griller sessions spent); `issues on` and `off` are the switch, run by the Chief of Staff on the
+its Griller sessions spent); `issues on` and `off` are the switch, run by the Site Manager on the
 user's word (`help issues`). `assign`, `claim` and `release` hold one issue Griller per issue and 24
 h; `budget` prices that Griller's sessions against `issues.budget`, warns once at 80 % and stops it
 at 100 % or on a spend not read, and `--raise` records the user's yes once; `sync` writes the state

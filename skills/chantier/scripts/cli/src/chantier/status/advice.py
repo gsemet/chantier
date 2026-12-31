@@ -76,7 +76,7 @@ def _told_facts(repo: Repo, c: CrEntry, d: BatchRecord | None, none: Facts) -> F
 
 def to_whom(d: BatchRecord) -> str:
     """Who hears a hand-back: the steering session."""
-    return "the Chief of Staff" if d.steering == "direct" else "the Foreman"
+    return "the Site Manager" if d.steering == "direct" else "the Foreman"
 
 
 class _At(NamedTuple):

@@ -101,7 +101,7 @@ def test_a_drop_that_marks_nothing(
         assert status == OK and after.parent.name == "3-ready"
         assert written[-1]["action"] == "running-batch"
         assert "order add" in written[-1]["text"]
-        assert body["lines"] == [f"{slug}: the Chief of Staff adds it to {batch}"]
+        assert body["lines"] == [f"{slug}: the Site Manager adds it to {batch}"]
         if case == "group-ready":
             assert json.loads((after / "summary.json").read_text("utf-8")).get("group") == "g"
 
@@ -194,7 +194,7 @@ READY_LINE = "an-idea → 3-ready (specified)"
         ("edit", "a/b.md edited", "tell the user, act on nothing"),
     ],
 )
-def test_the_board_line_tells_the_chief_of_staff_what_to_do(
+def test_the_board_line_tells_the_site_manager_what_to_do(
     action: str, text: str, ends: str
 ) -> None:
     said = board_text({"action": action, "text": text})

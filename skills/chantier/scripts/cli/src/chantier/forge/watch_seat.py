@@ -110,7 +110,7 @@ def held_session(repo: Repo, session: str) -> str | None:
 
 def seat_named(repo: Repo) -> bool:
     """Whether a seat of the surface (this project's, in-project) names a session, alive or not:
-    another project's Chief of Staff serves the same surface. An unreadable one counts as naming
+    another project's Site Manager serves the same surface. An unreadable one counts as naming
     one."""
     if not repo.external:
         return _names(repo.changes)

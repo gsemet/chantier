@@ -1,21 +1,21 @@
 # chantier by use case: Foreman mode
 
 In Foreman mode a separate session, the **Foreman**, runs the batch: it starts the Drivers, hears
-them and reports to the Chief of Staff. It is the default, and the most dynamic mode:
+them and reports to the Site Manager. It is the default, and the most dynamic mode:
 
 - CRs join the batch while it runs (`order add`), and QA runs during it;
-- your Chief of Staff session stays free: you grill, file, triage and discuss there while the batch
+- your Site Manager session stays free: you grill, file, triage and discuss there while the batch
   runs.
 
 It runs in Claude Desktop (the Foreman is a nested session), in a Copilot agent session and in a T3 Code
 thread ([supported hosts](hosts.md)). With no
-argument, at the desktop (`/chantier:chief-of-staff`), or forced with
-`/chantier:chief-of-staff foreman` (or `/chantier:chief-of-staff factory`, which also keeps a batch
+argument, at the desktop (`/chantier:site-manager`), or forced with
+`/chantier:site-manager foreman` (or `/chantier:site-manager factory`, which also keeps a batch
 open; a batch word after either, as `parallel`, `series`, `stack`, `continuous-stack` or
 `final-stack`, names the next batch's mode), the plan
 names Foreman mode and why. Under Remote Control, or where a host cannot start a Foreman session,
 the mode with no argument is [direct](use-cases-direct.md); under Remote Control a forced `foreman`
-starts the Foreman in the Chief of Staff's folder, and where a host cannot start one it is refused
+starts the Foreman in the Site Manager's folder, and where a host cannot start one it is refused
 with the reason. The mode is yours to change before the go. The situations that do not depend on the steering (a new project, ready work, PR
 descriptions, your own agents, cost) are on the [common page](use-cases.md).
 
@@ -33,7 +33,7 @@ others go on. A CR that waits on something outside the batch (your trial or answ
 
 > "These three do not depend on each other: run them."
 
-Parallel is `open`'s default, but the Chief of Staff asks you for the shape at the opening and recommends one. Every CR starts from the default branch at once and its
+Parallel is `open`'s default, but the Site Manager asks you for the shape at the opening and recommends one. Every CR starts from the default branch at once and its
 PR is on the default branch. The first one ready to merge wins: you merge in the order things become ready to merge,
 unless you say otherwise. The Foreman hears each merge from its own watcher, so it records it and goes on without waiting for its next wake. After each merge you report, every PR still open is rebased onto the
 default branch and its checks run again, conflict or not. When two CRs edit the same lines, the
@@ -61,7 +61,7 @@ the CRs left out and why; say "ask as it goes" to go back.
 
 > "Add this change to the stack, below the release."
 
-The Chief of Staff first puts back to draft every PR that will sit above the new one, so the stack
+The Site Manager first puts back to draft every PR that will sit above the new one, so the stack
 cannot be merged while it changes, then adds the CR. Its PR is inserted at the place you named, the
 PRs above are restacked on it, the stack is updated on the forge and read back, and only then do the
 PRs above turn ready to merge again. A release PR stays above what it releases, and the notes of one that waits for the change are redone to name it.
@@ -73,7 +73,7 @@ The stack is not mergeable until the Foreman reports it ready to merge again.
 
 Asked for, `open --mode series`: the CRs have a precise order, the one you gave. Only the first
 starts. The next starts once the previous one is handed back ready, from the previous CR's pushed
-branch, and its PR is a draft. The Chief of Staff tells you which PR to merge next, the bottom one,
+branch, and its PR is a draft. The Site Manager tells you which PR to merge next, the bottom one,
 ready to merge on the default branch; the others are PRs in draft waiting on it (do not merge). After you say it is merged, the
 next one is rebased onto the default branch and turns ready to merge; if the previous one changes during
 review, the next is rebased on it. You can switch at any time:
@@ -88,7 +88,7 @@ to date.
 | You say | What happens |
 | --- | --- |
 | "Add the rate-limit item to tonight's batch." | the CR (already specified) joins the queue |
-| "Drop CR-104 export-csv, we'll do it later." | its Driver stops; its folder goes where you say (`order drop --note`): the trash (`6-trash/`, `status` shows it as `cancelled`), the next batch (`3-ready`) or the backlog (`P1` to `P4`), never the inbox; the Chief of Staff asks once when your word does not say; the CR keeps its work, and its branch and worktree stay until you close the batch and say yes; a second drop of it is refused ("already dropped") |
+| "Drop CR-104 export-csv, we'll do it later." | its Driver stops; its folder goes where you say (`order drop --note`): the trash (`6-trash/`, `status` shows it as `cancelled`), the next batch (`3-ready`) or the backlog (`P1` to `P4`), never the inbox; the Site Manager asks once when your word does not say; the CR keeps its work, and its branch and worktree stay until you close the batch and say yes; a second drop of it is refused ("already dropped") |
 | "Drop the release, we'll cut it later." | a release leaves as any CR does, but not while it works with its PR open, nor once it did something that cannot be undone; what you gave it lapses, it comes back only as a release, and CRs stacked on its unmerged changes are not merged until those are out |
 | "Abandon the release, it cannot finish." | on your own words only, for a release that did something irreversible: it ends in the batch as `abandoned`, what it did listed; its open PR is closed, its branch and worktree kept |
 | "Hold CR-105 for now." · "Put CR-105 back." | `order hold` keeps a live CR (working, queued, or ready in a stack) out of the order without leaving the batch, in every mode; its Driver stops, the CRs that wait with it wait too, and the batch stays open while one is held; `order unhold` puts it back on top (one held while working comes back `blocked`, to be taken again) |
@@ -96,7 +96,7 @@ to date.
 | "CR-103 goes first." | a note on the CR; the Foreman gives it the next free slot |
 | "For CR-102, keep the old API too." | a note on the CR; its Driver decides: next round, restart, or after the PR, and says which |
 | "Hold." · "Resume." | slots 0: no new CR starts (a hold); a number resumes |
-| (Two ready PRs of a parallel batch conflict.) | the Chief of Staff names the PRs and the files they both change, says each stays ready to merge on its own but merging one makes the other conflict, and offers the switch to a stack; your "Switch to a stack." below is the yes, and a no leaves the batch parallel |
+| (Two ready PRs of a parallel batch conflict.) | the Site Manager names the PRs and the files they both change, says each stays ready to merge on its own but merging one makes the other conflict, and offers the switch to a stack; your "Switch to a stack." below is the yes, and a no leaves the batch parallel |
 | "Switch to a stack." (or "to a series") | the batch changes mode at once (`order mode --note stack`, from parallel or series): the open PRs are stacked, the CRs to come join on top, the PRs above the bottom go to draft meanwhile; merged CRs never change |
 | "Switch to parallel." | the batch changes mode at once (`order mode --note parallel`): each open PR is rebased on main, its gate and CI run again, and it leaves draft once ready |
 | "Insert this change into the stack, below the release." | the PRs above it go back to draft at once, the CR joins and is ordered there; the stack is not mergeable until the Foreman reports it ready to merge again, and the notes of a release that waits for it name the change |
@@ -127,7 +127,7 @@ grown. A paused batch still blocks a new plan: new work joins it. A CR you send 
 
 > "Close the batch."
 
-Only on your word. The Chief of Staff runs the check: it refuses, naming the cause, while a CR is
+Only on your word. The Site Manager runs the check: it refuses, naming the cause, while a CR is
 not merged, done, cancelled or abandoned, an order is open, an agent of the batch still runs (one it recorded and still holds, or the current Foreman; one stopped without handing back, or whose transcript cannot be read, passes on your word; the session's other subagents and replaced Foremans are listed, not a block), or nothing at all
 can be priced. When it passes, you see the final cost and what goes, and you say yes. Then the
 batch's own files are deleted, each merged or done CR (and an abandoned release) moves to `5-archives`, and the dropped CRs' worktrees and branches are removed (an abandoned release keeps its own). Without your yes,
@@ -158,15 +158,15 @@ go there too. The version is the one you settled when you filed the release; if 
 the Release driver picks the best one and says why in the release PR. It never asks you.
 
 Your project describes how it releases, in `AGENTS.md` or a document it links: a tag, a release commit, heavy checks, notes
-edited by hand. chantier adds no procedure of its own; if yours is missing or unclear, the Chief
-of Staff asks you and offers to write the answer in the project. If it has no long check on the
-default branch's exact head before the version commit, the Chief of Staff asks whether to plan
+edited by hand. chantier adds no procedure of its own; if yours is missing or unclear, the Site
+Manager asks you and offers to write the answer in the project. If it has no long check on the
+default branch's exact head before the version commit, the Site Manager asks whether to plan
 one; your answer rules, chantier imposes no gate.
 
 A Release driver follows that procedure and stops before each irreversible action, as your
 procedure names them, until the release PR is merged and, where the procedure asks for a go, you
 approve it; it pushes the release branch and opens the release PR, images included, without
-stopping. If your procedure has no release PR, the Chief of Staff asks you, once the CRs it waits
+stopping. If your procedure has no release PR, the Site Manager asks you, once the CRs it waits
 for are merged, whether to run it. Release notes wait in the CR's folder from the start: you get a
 link and can edit them while the release runs.
 
@@ -184,7 +184,7 @@ that release's grant, alone, once every CR it waits for has ended and no open PR
 stack it stays a draft until then); an approval never lets it, and no grant lets it merge another
 CR's PR.
 
-When the batch pauses, the Chief of Staff offers a retrospective, which covers a release of the
+When the batch pauses, the Site Manager offers a retrospective, which covers a release of the
 batch too. It is written only on your yes, and adds to the batch's cost: each problem met with its
 long-term fix, one line each. You then pick the points to file. Each point is tagged for the
 project or for chantier: a picked project point becomes an inbox item, a picked chantier point a
@@ -194,7 +194,7 @@ draft issue on chantier's GitHub repository.
 
 > "I restarted the app." · "Resume."
 
-The Chief of Staff checks whether the Foreman is alive. If not, it tells you what it found and,
+The Site Manager checks whether the Foreman is alive. If not, it tells you what it found and,
 on your word, runs the preflight again and starts a new Foreman, which relaunches the Driver of
 every CR still in progress, from its recorded state and worktree. Uncommitted work in a worktree
 is kept. A CR whose old Driver's lease is not confirmed is taken again with `take --reclaim` once the
@@ -207,7 +207,7 @@ word.
 
 On your word, on a running or paused Foreman batch, whether its Foreman answers or not. A live
 Foreman stops its Drivers and itself; a Foreman that does not answer has its session stopped by
-you, or by the Chief of Staff on your yes on Claude Desktop, from the machine. The Chief of Staff
+you, or by the Site Manager on your yes on Claude Desktop, from the machine. The Site Manager
 checks that each old Driver has ended, then takes over the batch and restarts each of those CRs
 from its recorded state and worktree (a CR whose old Driver's lease is only not confirmed is taken
 with `take --reclaim` once that check is done; while the lease is live, only on your word). Nothing is lost: queued CRs stay queued, and the pull
@@ -217,6 +217,6 @@ batch can go back to Foreman mode on your word.
 ## On GitHub Copilot
 
 Everything above works in a Copilot agent session the same way, with two differences: the
-Foreman's heartbeat runs at the configured steering wake (four minutes by default) through `/every` (the Chief of Staff arms it, and asks
+Foreman's heartbeat runs at the configured steering wake (four minutes by default) through `/every` (the Site Manager arms it, and asks
 you to delete it when the batch is paused); and your own agents are named by their file in
 `.github/agents/` or `~/.copilot/agents/`.

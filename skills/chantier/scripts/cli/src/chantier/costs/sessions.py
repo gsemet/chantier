@@ -21,12 +21,12 @@ def _held(row: dict[str, Any]) -> int:
     return int(row["calls"] + sum(row["unpriced"].values()))
 
 
-WHOSE = {"foreman": "Foreman", "chief-of-staff": "Chief of Staff", "driver": "Driver"}
+WHOSE = {"foreman": "Foreman", "site-manager": "Site Manager", "driver": "Driver"}
 
 
 @dataclass(frozen=True)
 class Scope:
-    """How a transcript is read: `kind` (the Foreman or the Chief of Staff), whether a window
+    """How a transcript is read: `kind` (the Foreman or the Site Manager), whether a window
     without a call is allowed, whether the grill is split off, the prices, and the main
     transcript's steering window (see `usage`)."""
 
@@ -71,7 +71,7 @@ def session_costs(
 def _session_costs(main: Path, since: str, until: str, scope: Scope) -> list[dict[str, Any]]:
     kind, split, prices, steering = scope.kind, scope.split, scope.prices, scope.steering
     allow_empty = scope.allow_empty
-    label = kind.replace("-", " ").capitalize()
+    label = WHOSE.get(kind, kind.capitalize())
     if not main.is_file():
         raise ChantierError(
             f"{label} transcript not found: {main}",
@@ -110,9 +110,9 @@ def _session_costs(main: Path, since: str, until: str, scope: Scope) -> list[dic
 
 
 def without_specification_agents(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The Chief of Staff's subagents of type spec-writer or spec-critic (`spec-writer`,
+    """The Site Manager's subagents of type spec-writer or spec-critic (`spec-writer`,
     `chantier:spec-writer`, `chantier-spec-writer`, and the same for `spec-critic`) belong to no
-    batch: they stay on the Chief of Staff's own line. A named exception to the CLI knowing no
+    batch: they stay on the Site Manager's own line. A named exception to the CLI knowing no
     role: the cost code knows these two agent types, to put them on the grill line."""
     return [r for r in rows if not is_specification_agent(r)]
 
@@ -134,7 +134,7 @@ def idle_seconds(
     worker, a QA or a user's own one alike. Copilot: the session's `events.jsonl`, the only record
     the CLI reads, subagents included. A file's time is its modification time: many records carry
     no time of their own. None: a file that is not there, so the time is not measured. `own`: the
-    sessions that ask (every Chief of Staff session of a direct batch): a file of its own is written
+    sessions that ask (every Site Manager session of a direct batch): a file of its own is written
     by the very call that asks, so only the subagents count."""
     own = own or []
     found: list[tuple[str, float | None]] = []

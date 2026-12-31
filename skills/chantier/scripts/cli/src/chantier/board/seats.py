@@ -1,4 +1,4 @@
-"""The board's seats: the Chief of Staff sessions it serves, and when it stops."""
+"""The board's seats: the Site Manager sessions it serves, and when it stops."""
 
 from __future__ import annotations
 

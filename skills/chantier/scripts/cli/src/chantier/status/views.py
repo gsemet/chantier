@@ -208,7 +208,7 @@ def shown_title(store: PlanStore, recorded: str, folder: Path | None) -> str:
 
 
 def spec_state(store: PlanStore, folder: Path) -> str | None:
-    """The spec-writer's state, read from the folder: `specifying` while the Chief of Staff's
+    """The spec-writer's state, read from the folder: `specifying` while the Site Manager's
     `work/specifying` marker exists, `specified` once the specification exists without it."""
     rel = rel_in(store.root, folder)
     if store.exists(f"{rel}/work/specifying"):

@@ -72,7 +72,7 @@ def _state(world: World, status: str = "running", /, **tweak: Any) -> dict[str, 
         waits.file_text([_wait("w1", "answer", "Q backlog", None, T4)]), encoding="utf-8"
     )
     state = project_state("alpha", repo, True, None)
-    state["seat"] = {"title": "Chief of Staff - alpha", "env": "claude-code"}
+    state["seat"] = {"title": "Site Manager - alpha", "env": "claude-code"}
     return state
 
 
@@ -92,7 +92,7 @@ def test_the_four_kinds_come_from_the_record_and_the_planning_folder_newest_firs
     assert sorted(by) == ["approval", "blocked", "merge", "question"]
     questions = {e["cr"]: e for e in by["question"]}
     assert questions["CR-1"]["text"] == "Which way?"
-    assert questions["CR-1"]["session"] == "Chief of Staff - alpha"
+    assert questions["CR-1"]["session"] == "Site Manager - alpha"
     assert questions[None]["item"] == "idea" and questions[None]["text"] == "Q backlog"
     assert questions[None]["key"] == f"question:i:idea:w1:{T4}"
     (approval,) = by["approval"]

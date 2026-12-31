@@ -108,8 +108,8 @@ chantier's forge reader never reads an issue a CR's `issue:` line names (the `/c
 outside poller, your own program (a script, a cron job, a
 scheduled task, a service), asks chantier which issues are awaited, polls your tracker (Jira,
 GitHub, GitLab, any other) for them, and writes what it finds into the project's journal. A CR
-waits for an issue when its intent or specification names it on an `issue:` line. The Chief of
-Staff's watcher then tells you, in one line (`tracker saw ...`), and ends on it unless the poller
+waits for an issue when its intent or specification names it on an `issue:` line. The Site
+Manager's watcher then tells you, in one line (`tracker saw ...`), and ends on it unless the poller
 says the event wakes no one.
 
 The contract:

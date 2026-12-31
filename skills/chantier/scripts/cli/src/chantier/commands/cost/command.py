@@ -24,6 +24,7 @@ from chantier.core.batch import read_batch, resolve_batch
 from chantier.core.errors import ChantierError
 from chantier.core.records import BatchRecord
 from chantier.core.repo import Repo
+from chantier.core.steering import STEERING_TYPES
 from chantier.core.stints import stint_hosts
 from chantier.plugin_files import read_playbook
 from chantier.rails import SENT_PART, not_priced
@@ -36,14 +37,14 @@ Line = tuple[
 def _by_cr(repo: Repo, batch: str, rows: list[dict[str, Any]]) -> tuple[list[Line], dict[str, str]]:
     """A CR's Driver and its workers, and the Drivers' context notes."""
     groups = cost_groups(repo, batch, rows, "cr")
-    mains = [r.get("type") == "chief-of-staff" for r in rows if r["agent"] == "main"]
+    mains = [r.get("type") in STEERING_TYPES for r in rows if r["agent"] == "main"]
     # the group key stays "foreman"; only its printed label names who steered
     label = {
         "foreman": "foreman"
         if not any(mains)
-        else "Chief of Staff, steering the batch, and its own subagents"
+        else "Site Manager, steering the batch, and its own subagents"
         if all(mains)
-        else "Chief of Staff, steering the batch, and the Foreman, with their own subagents"
+        else "Site Manager, steering the batch, and the Foreman, with their own subagents"
     }
     lines: list[Line] = [
         (label.get(k, k), v[0], v[1], None, v[2])
@@ -117,8 +118,8 @@ def _grill_notes(repo: Repo, host: str) -> list[str]:
                 "a generic agent" if rec.get("start") == "generic" else f"your agent {rec['agent']}"
             )
             out.append(
-                f"Grill line: {role} starts as {who}, so its spend is counted with the Chief of "
-                "Staff's steering, not on the grill line"
+                f"Grill line: {role} starts as {who}, so its spend is counted with the Site "
+                "Manager's steering, not on the grill line"
             )
     return out
 
@@ -154,7 +155,7 @@ def batch_rows(repo: Repo, d: BatchRecord) -> list[dict[str, Any]]:
             "copilot": "$COPILOT_AGENT_SESSION_ID",
             "t3code": "$T3CODE_THREAD_ID",
         }.get(d.host, "$CLAUDE_CODE_SESSION_ID")
-        who = "Chief of Staff" if d.steering == "direct" else "Foreman"
+        who = "Site Manager" if d.steering == "direct" else "Foreman"
         what = "steering" if d.steering == "direct" else "Foreman"
         raise ChantierError(
             f"no {what} transcript recorded: the {who} runs "
@@ -207,4 +208,4 @@ def cost(args: argparse.Namespace) -> list[str]:
         out.append(chief_text(got["chief"]))
     if args.explain:
         out += _explain_notes(rows, repo, d)
-    return list(dict.fromkeys(out))  # a model the Chief of Staff shares gets one hint
+    return list(dict.fromkeys(out))  # a model the Site Manager shares gets one hint

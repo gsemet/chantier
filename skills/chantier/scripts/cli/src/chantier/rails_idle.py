@@ -50,7 +50,7 @@ def running(repo: Repo, d: BatchRecord) -> tuple[list[str], list[Ending], list[E
     under the steering sessions being one that cannot be read. The other transcripts (other
     subagents, a held Driver's own, the replaced Foremans' main ones) are returned apart, never a
     cause. The Foreman's session tree is all the CLI knows: a Driver run from another session of
-    the user's is not in it. The Chief of Staff's own session is not counted (its subagents are)."""
+    the user's is not in it. The Site Manager's own session is not counted (its subagents are)."""
     causes = [
         f"{c.id} is {c.status}, not merged, done or cancelled"
         for c in d.crs

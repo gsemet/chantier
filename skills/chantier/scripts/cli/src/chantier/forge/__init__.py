@@ -15,8 +15,8 @@ new event for it that wakes, and no sooner than `events.wake_every` after its st
 its session; or 2 h after its start with no such event; or when the project's seat is another
 session's. It runs with or without a batch. A watch run by the session that the running or paused
 batch records as its Foreman reads only that batch's merge, red-CI, conflict and wait-met lines,
-starts no server (the seat is the Chief of Staff's), and ends when the batch records another
-Foreman or closes, never on the seat. The Chief of Staff's watcher (never the Foreman's) also
+starts no server (the seat is the Site Manager's), and ends when the batch records another
+Foreman or closes, never on the seat. The Site Manager's watcher (never the Foreman's) also
 reads the open batch's record and events every 10 s and tells, once per CR and run, a stack
 overdue: a running stack batch's `take stack` due 30 minutes with no stack driver recorded
 (`watch_stack.py`, `stack_upkeep.overdue`), and a slot idle 20 minutes with a CR takeable
@@ -24,7 +24,7 @@ overdue: a running stack batch's `take stack` due 30 minutes with no stack drive
 watcher holds a lock of its own per project and session
 (`chantier/watch-<project>/<session>.lock`, `lock.py`); `status`, `open`, `take`, `order`
 and the switch to direct mode read it to print the `watch: not running` line
-(`autostart.py`, naming the Chief of Staff's or the Foreman's watcher) when no watcher of the
+(`autostart.py`, naming the Site Manager's or the Foreman's watcher) when no watcher of the
 session runs: to the Foreman's session and the seat holder's (and a run with no session key); with
 no seat, or a seat that cannot be told, it says so first; with another session's seat, a session
 that is not the Foreman is told nothing.

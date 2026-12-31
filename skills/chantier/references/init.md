@@ -1,6 +1,6 @@
 # Init: a guided tour for a newcomer
 
-The Chief of Staff reads this when the user asks for `init` ("init", "I am new here", "chantier, initialise this project"). The tour writes nothing in the project but the empty stage folders, which `$CHANTIER init` creates, and what the user says yes to at the end. The first-turn introduction is skipped: the tour covers it.
+The Site Manager reads this when the user asks for `init` ("init", "I am new here", "chantier, initialise this project"). The tour writes nothing in the project but the empty stage folders, which `$CHANTIER init` creates, and what the user says yes to at the end. The first-turn introduction is skipped: the tour covers it.
 
 ## 1. Run `$CHANTIER init`
 
@@ -33,9 +33,9 @@ The chat is the default. For a page, copy [tour.html](../assets/tour.html) to `<
 
 - **The thread is the story of one CR of this project,** from the request to the archive: filed in `1-inbox`, grilled with a question and its recommended answer, specified, prioritized into `2-backlog/P<n>`, put in `3-ready` for the next batch, run in a batch by the Foreman, taken by a Driver in a slot on its branch and worktree, rounds of Coder then Inspector, long gate, PR, CI, Verifier, ready to merge, the user's merge, `3-done`, then `5-archives` at `close`. The example CR is a real, small improvement you pick from what you read; its paths, branch name and gate commands are this project's.
 - **Steering.** A batch is steered by the **Foreman**, a separate session, or by you in **direct mode**: no Foreman session, you start the Drivers and hold no grill until the batch completes (filing, triage and the specification agents stay open), and a CR added while it runs is queued and taken when a slot frees (once it is paused, it takes the next grilled CRs before its first `take`). Direct mode is used where the session is under Remote Control or the host cannot start a Foreman session, or when the user forces it; the plan names it and why, the go approves it. The story follows the Foreman; one or two sentences after step 4 give direct mode, and the first diagram notes it. Present it as how chantier works, never as new.
-- **Concepts appear when they serve,** in bold. A role is first an image of the building site (chief of staff, foreman, team lead, workers), then its exact term.
-- **About ten core terms** in the story: CR, specification, batch, Chief of Staff, Foreman, Driver, slot, round, Coder, Inspector, Verifier, ready to merge. The others go to the glossary.
-- **Three diagrams, generated for this project:** who talks to whom (the user, the Chief of Staff, the Foreman, a Driver per CR, its workers; orders down, questions and hand-backs up); the five folders and what moves a CR between them; one CR over time (rounds, gate, PR, CI, Verifier, the user's merge). In the chat they are text diagrams.
+- **Concepts appear when they serve,** in bold. A role is first an image of the building site (site manager, foreman, team lead, workers), then its exact term.
+- **About ten core terms** in the story: CR, specification, batch, Site Manager, Foreman, Driver, slot, round, Coder, Inspector, Verifier, ready to merge. The others go to the glossary.
+- **Three diagrams, generated for this project:** who talks to whom (the user, the Site Manager, the Foreman, a Driver per CR, its workers; orders down, questions and hand-backs up); the five folders and what moves a CR between them; one CR over time (rounds, gate, PR, CI, Verifier, the user's merge). In the chat they are text diagrams.
 - **Two previews:** the CR's folder tree with this project's real paths, and a `status` table. Money is shown as `$…`: the tour gives no cost figure.
 - **Money and decisions:** the budget, slots (4 by default, `batch.slots`) and rounds (3 by default) as mechanics, with no figure; what only the user does (prioritize, say go, merge, release, raise a limit); "what did it cost?" gives the measured detail.
 - No comprehension check, no quiz.

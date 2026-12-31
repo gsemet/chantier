@@ -1,5 +1,5 @@
 """`chantier next`: read-only advice. With `--epoch`, the steering session's due list; with `<cr>`,
-that CR's next step; with neither, the Chief of Staff's view. It records nothing (its issue
+that CR's next step; with neither, the Site Manager's view. It records nothing (its issue
 reminders may write a moved CR's folder in `issues.json`, under that file's lock), renews no lease
 and reads no forge: the rails keep their refusals."""
 

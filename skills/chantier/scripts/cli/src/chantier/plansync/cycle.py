@@ -132,7 +132,7 @@ class PlanSync(Episode, Late, Pulled):
             self._failed(e)
 
     def _conflict_over(self) -> bool:
-        """Step 1: the Chief of Staff integrated: nothing in progress, HEAD on the default
+        """Step 1: the Site Manager integrated: nothing in progress, HEAD on the default
         branch, the recorded upstream an ancestor of HEAD."""
         c = self.record["conflict"] or {}
         if self.git.busy():

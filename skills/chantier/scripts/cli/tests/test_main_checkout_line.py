@@ -143,7 +143,7 @@ BEHIND_CASES: list[Any] = [
     ("merged", 1, None, "take CR-2", ["next: take CR-2"]),  # level or unreadable: as today
     ("merged", 1, "real", "nothing due: wait", ["next: nothing due: wait"]),  # no tracking ref
     ("done", 1, (3, "origin/main"), "take CR-2", ["next: take CR-2"]),
-    ("merged", None, (3, "origin/main"), "take CR-2", []),  # a Chief of Staff's order
+    ("merged", None, (3, "origin/main"), "take CR-2", []),  # a Site Manager's order
 ]
 
 

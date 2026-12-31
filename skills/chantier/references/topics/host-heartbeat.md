@@ -1,6 +1,6 @@
 # Claude Code: the heartbeat
 
-The Foreman (in direct mode the Chief of Staff, in its own session) runs the `/loop` skill in
+The Foreman (in direct mode the Site Manager, in its own session) runs the `/loop` skill in
 dynamic mode. The loop's prompt is the command `chantier status --refresh --batch <batch> --epoch
 <n>` alone, with no interval in it: a prompt ending in an interval makes `/loop` take its
 fixed-interval mode. Each wake is scheduled with `ScheduleWakeup`, the steering wake of the

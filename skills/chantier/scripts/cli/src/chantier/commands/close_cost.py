@@ -29,8 +29,8 @@ Cost = tuple[list[Rec], list[str], Rec | None, str | None, bool]
 
 
 def _unknown_cost(repo: Repo, d: BatchRecord, cause: str, passed_meta: bool = False) -> Cost:
-    """`--unpriced` on a final cost that cannot be priced: no row, the cause, and the Chief of
-    Staff's session with its public wording."""
+    """`--unpriced` on a final cost that cannot be priced: no row, the cause, and the Site
+    Manager's session with its public wording."""
     try:
         chief = chief_read(repo, d, public=True)
     except (OSError, ValueError) as e:
@@ -65,8 +65,8 @@ def close_cost(
 ) -> Cost:
     """The final cost of a `close`. Without `--unpriced`, a batch whose cost cannot be priced is
     refused, and a subagent's `.meta.json` that cannot be read stops the command. With it, either
-    one is the cost unknown, with a cause with no path or id; an unread `.meta.json` in the Chief
-    of Staff's session alone leaves the batch's cost known and that line unknown; and a batch
+    one is the cost unknown, with a cause with no path or id; an unread `.meta.json` in the Site
+    Manager's session alone leaves the batch's cost known and that line unknown; and a batch
     that can be priced, or has nothing to price, is refused. `declared`: the transcripts the
     user declared stopped; `args`: `close`'s own words, `--unpriced` and `--stopped`."""
     unpriced, stopped = args.unpriced, args.stopped or []
@@ -81,11 +81,11 @@ def close_cost(
         if meta is None or not unpriced:
             raise
         return _unknown_cost(repo, d, meta, True)
-    # where the declaration keeps no path, the Chief of Staff's cause keeps none either
+    # where the declaration keeps no path, the Site Manager's cause keeps none either
     public = unpriced or any(e.hides_path for e in declared)
     meta = None
     try:
-        chief = chief_read(repo, d, public=public)  # the Chief of Staff's transcripts, read once
+        chief = chief_read(repo, d, public=public)  # the Site Manager's transcripts, read once
     except (OSError, ValueError) as e:
         meta = meta_cause(e)
         if meta is None or not unpriced:

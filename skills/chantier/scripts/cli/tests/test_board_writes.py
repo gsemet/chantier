@@ -51,7 +51,7 @@ def test_a_published_write_with_no_writer_is_refused_and_changes_nothing(
     before = fingerprint(surface.project)
     code, out, err = chantier(*argv)
     assert code == EXIT_PRECONDITION, (out, err)
-    assert f"{row.command}: {REFUSED}: nothing written; for the Chief of Staff:" in err
+    assert f"{row.command}: {REFUSED}: nothing written; for the Site Manager:" in err
     # the `.gitignore` of the local files is no published write: written before the check
     assert unguarded(fingerprint(surface.project)) == unguarded(before)
 

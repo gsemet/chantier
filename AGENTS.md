@@ -66,7 +66,7 @@
   loads once merged into the main checkout.
 - Each chantier batch ends, before its release, with the cost eval: a `real-foreman` run in `stack`
   mode, on the host the batch ran on, on the frozen 5 CRs of `evals/kit/sandbox-crs/` (no new
-  campaign, so runs stay comparable). The Chief of Staff names it in the batch's plan and starts it
+  campaign, so runs stay comparable). The Site Manager names it in the batch's plan and starts it
   on the owner's go. The run's report holds the cost scorecard against run 8
   (`evals/results/cost-real-foreman-2026-12-03-run8.json`, the fixed reference) and, once there is
   one, against the previous batch's closing eval, with the targets of the batch's CRs; its JSON is

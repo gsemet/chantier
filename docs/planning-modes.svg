@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Planning modes: in-project and external</title>
-  <desc>Chantier plans in a planning folder, in one of two modes. In-project, the planning folder is .agents/changes/ in the project's repository: the Chief of Staff, the Foreman and the Griller run on the project's main checkout, on its default branch, and each CR's Driver and workers run in a worktree of the project. External, the planning folder is the changes folder of a project in a planning surface, a git repository of its own with one folder per project (project.md, checkout.yml, changes); the surface is always worked on its default branch, and the sessions run in the surface's checkout. The project's clone is used for git only: the Drivers' worktrees are created from it, under the worktrees folder that checkout.yml names. A running batch's own files and the detailed logs stay local. In a planning surface, the Chantier Board commits and pushes the plan. Archives are in the surface's 5-archives and, by the project's setting, in the CR's pull request. Remote: a session the Chief of Staff starts from remote with no cwd and no preset lands in its own main checkout (proved 2026-11-20), so the Chief of Staff starts locally and is then put in remote; from there its batches stay direct, a forced foreman starts the Foreman in its own folder, and Grillers start the same way. A session you create from the remote client lands in a worktree (batch-06). Outside contributors submit a CR by a pull request on the surface.</desc>
+  <desc>Chantier plans in a planning folder, in one of two modes. In-project, the planning folder is .agents/changes/ in the project's repository: the Site Manager, the Foreman and the Griller run on the project's main checkout, on its default branch, and each CR's Driver and workers run in a worktree of the project. External, the planning folder is the changes folder of a project in a planning surface, a git repository of its own with one folder per project (project.md, checkout.yml, changes); the surface is always worked on its default branch, and the sessions run in the surface's checkout. The project's clone is used for git only: the Drivers' worktrees are created from it, under the worktrees folder that checkout.yml names. A running batch's own files and the detailed logs stay local. In a planning surface, the Chantier Board commits and pushes the plan. Archives are in the surface's 5-archives and, by the project's setting, in the CR's pull request. Remote: a session the Site Manager starts from remote with no cwd and no preset lands in its own main checkout (proved 2026-11-20), so the Site Manager starts locally and is then put in remote; from there its batches stay direct, a forced foreman starts the Foreman in its own folder, and Grillers start the same way. A session you create from the remote client lands in a worktree (batch-06). Outside contributors submit a CR by a pull request on the surface.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -20,7 +20,7 @@
 
   <rect x="44" y="146" width="520" height="150" rx="10" fill="#eef2f7" stroke="#64748b" stroke-width="1.5"/>
   <text x="58" y="168" font-size="13.5" font-weight="700" fill="#0f172a">Project repository · main checkout · default branch</text>
-  <rect x="58" y="182" width="156" height="48" rx="9" fill="#1e3a8a"/><text x="136" y="203" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text><text x="136" y="220" font-size="11.5" fill="#bfdbfe" text-anchor="middle">+ Foreman</text>
+  <rect x="58" y="182" width="156" height="48" rx="9" fill="#1e3a8a"/><text x="136" y="203" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager</text><text x="136" y="220" font-size="11.5" fill="#bfdbfe" text-anchor="middle">+ Foreman</text>
   <rect x="226" y="182" width="136" height="48" rx="9" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="5 3"/><text x="294" y="203" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🔥 Griller</text><text x="294" y="220" font-size="11.5" fill="#475569" text-anchor="middle">optional</text>
   <rect x="374" y="182" width="176" height="48" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><text x="462" y="203" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">.agents/changes/</text><text x="462" y="220" font-size="11.5" fill="#475569" text-anchor="middle">the planning folder</text>
   <path d="M136,230 V243 H462 V232" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
@@ -35,8 +35,8 @@
   <text x="60" y="312" font-size="11.5" fill="#c2410c">starts</text>
 
   <text x="44" y="462" font-size="13.5" font-weight="700" fill="#0f172a">Remote (a start with no cwd, proved 2026-11-20)</text>
-  <text x="44" y="482" font-size="12.5" fill="#475569">A session started from remote with no cwd lands in the Chief of Staff's</text>
-  <text x="44" y="500" font-size="12.5" fill="#475569">own main checkout. So: start the Chief of Staff locally (desktop, no</text>
+  <text x="44" y="482" font-size="12.5" fill="#475569">A session started from remote with no cwd lands in the Site Manager's</text>
+  <text x="44" y="500" font-size="12.5" fill="#475569">own main checkout. So: start the Site Manager locally (desktop, no</text>
   <text x="44" y="518" font-size="12.5" fill="#475569">worktree), then put it in remote (Remote Control). Its batches stay</text>
   <text x="44" y="536" font-size="12.5" fill="#475569">direct; a forced foreman starts the Foreman in its own folder, and a</text>
   <text x="44" y="554" font-size="12.5" fill="#475569">Griller starts the same way.</text>
@@ -47,7 +47,7 @@
 
   <rect x="636" y="146" width="520" height="190" rx="10" fill="#eef2f7" stroke="#1e3a8a" stroke-width="1.5"/>
   <text x="650" y="168" font-size="13.5" font-weight="700" fill="#0f172a">Planning surface · its own git repository · always its default branch</text>
-  <rect x="650" y="182" width="156" height="48" rx="9" fill="#1e3a8a"/><text x="728" y="203" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Chief of Staff</text><text x="728" y="220" font-size="11.5" fill="#bfdbfe" text-anchor="middle">+ Foreman</text>
+  <rect x="650" y="182" width="156" height="48" rx="9" fill="#1e3a8a"/><text x="728" y="203" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">🤵 Site Manager</text><text x="728" y="220" font-size="11.5" fill="#bfdbfe" text-anchor="middle">+ Foreman</text>
   <rect x="818" y="182" width="136" height="48" rx="9" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="5 3"/><text x="886" y="203" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">🔥 Griller</text><text x="886" y="220" font-size="11.5" fill="#475569" text-anchor="middle">optional</text>
   <rect x="966" y="182" width="176" height="48" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><text x="1054" y="203" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">changes/</text><text x="1054" y="220" font-size="11.5" fill="#475569" text-anchor="middle">the planning folder</text>
   <path d="M728,230 V243 H1054 V232" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
@@ -82,7 +82,7 @@
   <rect x="24" y="596" width="1152" height="178" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
   <text x="44" y="626" font-size="16" font-weight="700" fill="#0f172a">Who runs where, in both modes</text>
   <g font-size="13" fill="#334155">
-    <text x="44" y="654"><tspan font-weight="700">On the default branch:</tspan> the Chief of Staff, the Foreman and the Griller. In-project, the project's main checkout; external, the surface's checkout.</text>
+    <text x="44" y="654"><tspan font-weight="700">On the default branch:</tspan> the Site Manager, the Foreman and the Griller. In-project, the project's main checkout; external, the surface's checkout.</text>
     <text x="44" y="676"><tspan font-weight="700">In a worktree:</tspan> only the project's code: each CR's Driver and workers. A Griller in a never-merged worktree commits nothing there.</text>
     <text x="44" y="698"><tspan font-weight="700">Outside contributors:</tspan> submit a CR into 1-inbox or 2-backlog only by a pull request on the surface; the maintainer reviews and merges it.</text>
     <text x="44" y="720"><tspan font-weight="700">Privacy:</tspan> a public surface exposes the requests, the grills, the reports and the evidence; you choose its visibility.</text>

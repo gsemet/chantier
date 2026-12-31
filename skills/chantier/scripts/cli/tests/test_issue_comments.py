@@ -181,6 +181,6 @@ def test_the_line_says_who_wrote_what_where_and_for_whom(
     ForgeReader(found).cycle(0.0)
     assert journal.event_text(lines(found)[0]) == (
         f'/chantier comment by owner on {URL}/issues/7 (no CR yet): "/chantier please"; '
-        "for the Chief of Staff: help issues"
+        "for the Site Manager: help issues"
     )
     assert issue_comments.audience(found, f"{URL}/issues/7") == ["project"]

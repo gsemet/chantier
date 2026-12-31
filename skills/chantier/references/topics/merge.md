@@ -8,4 +8,4 @@ On an `order merged <dependency>` (the user's or yours), every mode: each CR han
 - Stack: `help stack-merge`.
 A CR that owes the local run and holds no pass at its new head gets the same `take` with `; long gate: this CR runs <command> locally` added (`help local-gate`). Then, in every mode, the stack path included: `help main-checkout`.
 
-A Driver's line `[driver <cr>→foreman] … <cr> is merged: no Driver to hand it back …` is no anomaly, no ask: read its note (`log <cr>`). If it names work still needed on the default branch, send `[foreman→chief-of-staff] merged early <cr>: left undone: <the note>`; no `take`, no restart.
+A Driver's line `[driver <cr>→foreman] … <cr> is merged: no Driver to hand it back …` is no anomaly, no ask: read its note (`log <cr>`). If it names work still needed on the default branch, send `[foreman→site-manager] merged early <cr>: left undone: <the note>`; no `take`, no restart.

@@ -315,7 +315,7 @@ def test_skill_and_references_links_resolve() -> None:
 
 
 def test_six_skills_the_router_and_five_thin_ones_listed_by_copilot() -> None:
-    names = ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status")
+    names = ("chantier", "configure", "griller", "researcher", "site-manager", "status")
     for name in names:
         front, _ = _front(PLUGIN_ROOT / "skills" / name / "SKILL.md")
         assert front["name"] == name
@@ -326,7 +326,7 @@ def test_six_skills_the_router_and_five_thin_ones_listed_by_copilot() -> None:
         (PLUGIN_ROOT / ".github" / "plugin" / "plugin.json").read_text(encoding="utf-8")
     )
     assert copilot["skills"] == [f"./skills/{n}" for n in names]
-    front, _ = _front(PLUGIN_ROOT / "skills" / "chief-of-staff" / "SKILL.md")
+    front, _ = _front(PLUGIN_ROOT / "skills" / "site-manager" / "SKILL.md")
     assert front["argument-hint"] == (
         '"[foreman|direct|factory] [parallel|series|stack|continuous-stack|final-stack]"'
     )
@@ -391,7 +391,7 @@ def test_the_launcher_and_check_lines_are_one_text_with_their_p10_rules(
     )
     command = sync_check_command(Repo(project, project / ".git", {}))
     line = 'uv sync --locked --check --project "<plugin root>"'
-    for name in ("chantier", "chief-of-staff", "configure", "griller", "researcher", "status"):
+    for name in ("chantier", "site-manager", "configure", "griller", "researcher", "status"):
         text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         assert f"`{launcher_line(Path('<plugin root>'))} --print`" in text, name
     assert command == line.replace("<plugin root>", root.resolve().as_posix())

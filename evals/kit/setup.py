@@ -7,8 +7,8 @@
 also run on `t3code` (T3 Code's Claude provider); `ticket-summary` and `copilot` refuse any other
 host in one line, before anything is checked or created. The chosen host goes in
 `<workspace>.run.json` (`host`), in the summary and in the `prompt` line: on `claude` it is the
-slash form `/chantier:chief-of-staff …`, on `t3code` the same words, told to invoke the skill
-`chantier:chief-of-staff` with its argument (`foreman` or `direct`) and to follow the runbook at its
+slash form `/chantier:site-manager …`, on `t3code` the same words, told to invoke the skill
+`chantier:site-manager` with its argument (`foreman` or `direct`) and to follow the runbook at its
 absolute path. On `t3code` setup writes the same `.claude/settings.local.json` as on `claude` but
 for `mcp__ccd_pr__set_monitor`, a Claude Desktop tool, and prints that whether T3 Code reads it
 (its allow rules, `CHANTIER_CONFIG_HOME`) and trusts the workspace is unproved: the operator shows
@@ -84,7 +84,7 @@ CAMPAIGNS = {
     # the sandbox campaigns: each batch lists its CRs in `open` order, the release's item number,
     # the CRs added during the batch, the slots and the budget
     "full": {"host": "claude", "mode": "parallel",
-             "prompt": "/chantier:chief-of-staff foreman Run the chantier eval campaign full: follow "
+             "prompt": "/chantier:site-manager foreman Run the chantier eval campaign full: follow "
                        "<this checkout>/evals/full/RUNBOOK.md.",
              "batches": [
         {"crs": [*QUICK, "csv-export", "item-notes", "title-search", "release-v0-2-0"],
@@ -92,13 +92,13 @@ CAMPAIGNS = {
         {"crs": ["sort-list", "duplicate-url", "release-v0-3-0"], "release": 3, "added": [],
          "slots": 4, "budget": 15}]},
     "real-foreman": {"host": "claude", "mode": "choose",
-                     "prompt": "/chantier:chief-of-staff foreman Run the chantier eval campaign "
+                     "prompt": "/chantier:site-manager foreman Run the chantier eval campaign "
                                "real-foreman in <stack|parallel|series> mode: follow "
                                "<this checkout>/evals/real-foreman/RUNBOOK.md.",
                      "batches": [
         {"crs": QUICK, "added": [], "slots": 3, "budget": 20, "t3code_budget": 30}]},
     "real-direct": {"host": "claude", "mode": "choose",
-                    "prompt": "/chantier:chief-of-staff direct Run the chantier eval campaign "
+                    "prompt": "/chantier:site-manager direct Run the chantier eval campaign "
                               "real-direct in <stack|parallel|series> mode, in direct mode: follow "
                               "<this checkout>/evals/real-direct/RUNBOOK.md.",
                     "batches": [
@@ -110,7 +110,7 @@ CAMPAIGNS = {
         {"crs": ["delete-item"], "added": [], "slots": 1, "budget": 3}]},
     # no batch and no frozen CR: one issue the operator creates, one request typed in the chat
     "ticket-summary": {"host": "claude", "batches": [],
-                       "prompt": "/chantier:chief-of-staff Run the chantier eval campaign "
+                       "prompt": "/chantier:site-manager Run the chantier eval campaign "
                                  "ticket-summary: follow <this checkout>/evals/ticket-summary/RUNBOOK.md.",
                        "issue": {"title": "Dark theme for the reading list",
                                  "body": "ticket-summary/issue.md",

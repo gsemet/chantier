@@ -5,7 +5,7 @@
       "capability": "start-foreman",
       "name": "Start the Foreman's session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`create_session` with `model` = the start value `brief foreman` prints, `workspace` = the repository, `worktree: false`, `title:` the brief's session title.",
@@ -17,7 +17,7 @@
       "capability": "start-researcher",
       "name": "Start a Researcher's session",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -31,7 +31,7 @@
       "capability": "own-session-id",
       "name": "Own session id and title",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -45,7 +45,7 @@
       "capability": "set-own-title",
       "name": "Set a session's own title",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "researcher"
@@ -60,12 +60,12 @@
       "capability": "skills",
       "name": "The skills",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
       "means": [
-        "The same six skills: `skills/chantier` (router), `skills/chief-of-staff`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
+        "The same six skills: `skills/chantier` (router), `skills/site-manager`, `skills/configure`, `skills/griller`, `skills/researcher`, `skills/status`.",
         "Declared in `.github/plugin/plugin.json`; how Copilot passes `foreman`, `direct`, `factory`, batch words or `reload`, or shows `argument-hint`, is not known."
       ],
       "mark": "untested"
@@ -74,7 +74,7 @@
       "capability": "load-skill",
       "name": "Load another skill (the router)",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -88,7 +88,7 @@
       "capability": "list-sessions",
       "name": "List the sessions and their state",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not known on this host: how a session lists the sessions or tells the seat's session alive.",
@@ -100,7 +100,7 @@
       "capability": "message-session",
       "name": "Message another session of the user",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -114,12 +114,12 @@
       "capability": "session-link",
       "name": "A session's link (for the seat)",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
         "Not recorded on this host: where a session reads its own link.",
-        "`send_message` takes a session link (see `message-chief`)."
+        "`send_message` takes a session link (see `message-site-manager`)."
       ],
       "mark": "untested"
     },
@@ -128,7 +128,7 @@
       "name": "Start a Driver or a worker",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -146,7 +146,7 @@
       "name": "Start a Driver on another machine",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "This host starts no Driver on another machine.",
@@ -159,7 +159,7 @@
       "name": "Models at an agent's start",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -178,7 +178,7 @@
       "name": "Effort at an agent's start",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -198,7 +198,7 @@
       "name": "Start a generic agent",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -217,7 +217,7 @@
       "name": "Start the next model of a role's list",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -236,7 +236,7 @@
       "name": "The model a role ran on",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "The steering session's `events.jsonl`: `subagent.started` and `subagent.completed` carry `model`, `firstDispatchedModel`, `modelSelectionSource`.",
@@ -248,7 +248,7 @@
       "capability": "start-spec-writer",
       "name": "Start the Spec-writer",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`task`, `mode: background`, `agent_type: chantier-spec-writer`; no model, no effort.",
@@ -261,7 +261,7 @@
       "capability": "start-spec-critic",
       "name": "Start the Spec critic",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -276,7 +276,7 @@
       "name": "Start the Retro critic",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`task` with `agent_type: chantier-retro-critic`; no model, no effort: its file's, Fable 5.2, is the list's first.",
@@ -303,7 +303,7 @@
       "capability": "start-issue-griller",
       "name": "Start an issue Griller's session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not done on this host: answer the comment with the acknowledgement (help issues); start no session.",
@@ -316,7 +316,7 @@
       "name": "Message a Driver",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`write_agent` to the Driver's agent id.",
@@ -338,14 +338,14 @@
       "mark": "untested"
     },
     {
-      "capability": "message-chief",
-      "name": "Message the Chief of Staff",
+      "capability": "message-site-manager",
+      "name": "Message the Site Manager",
       "roles": [
         "foreman",
         "griller"
       ],
       "means": [
-        "`send_message` to the Chief of Staff's session link.",
+        "`send_message` to the Site Manager's session link.",
         "The Foreman's lines and a Griller's `ready` line travel the same way."
       ],
       "mark": "untested"
@@ -362,7 +362,7 @@
       ],
       "means": [
         "The Driver's final answer is its hand-back to its steering session (the Foreman).",
-        "In direct mode the final answer returns to the Chief of Staff that started the Driver."
+        "In direct mode the final answer returns to the Site Manager that started the Driver."
       ],
       "mark": "untested"
     },
@@ -377,7 +377,7 @@
         "release-driver"
       ],
       "means": [
-        "In direct mode the Driver's final answer returns to the Chief of Staff that started the Driver.",
+        "In direct mode the Driver's final answer returns to the Site Manager that started the Driver.",
         "No earlier message from the Driver to that session is recorded on this host."
       ],
       "mark": "untested"
@@ -387,7 +387,7 @@
       "name": "Stop a Driver",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`write_agent` to the Driver's agent id with `[foreman→driver <cr>] stop`.",
@@ -400,7 +400,7 @@
       "name": "Stop an ended Driver that wakes again",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: the stop of an ended Driver that wakes again.",
@@ -432,12 +432,12 @@
         "release-driver",
         "verifier",
         "demo-driver",
-        "chief-of-staff",
+        "site-manager",
         "researcher"
       ],
       "means": [
         "The host's stop of a background shell, within the agent's `execute` tool set.",
-        "A Driver stops its CI watch before its hand-back; the Verifier, its probe app; the Demo driver and the Chief of Staff, the demo's server."
+        "A Driver stops its CI watch before its hand-back; the Verifier, its probe app; the Demo driver and the Site Manager, the demo's server."
       ],
       "mark": "untested"
     },
@@ -446,7 +446,7 @@
       "name": "Name the holders of the checkout's environment",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "The same commands through the host's shell tool: on Windows `Get-CimInstance Win32_Process` under `<plugin root>\\.venv\\`.",
@@ -460,7 +460,7 @@
       "capability": "stop-session",
       "name": "Stop another session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: how a session stops another session.",
@@ -472,7 +472,7 @@
       "capability": "agent-ids",
       "name": "Agent ids of the project",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A file in `.github/agents/` or `~/.copilot/agents/`.",
@@ -484,7 +484,7 @@
       "capability": "models",
       "name": "Models",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman"
       ],
       "means": [
@@ -499,11 +499,11 @@
       "capability": "session-skills-tools",
       "name": "Skills and tools of a session",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not known on this host: how a session lists its skills and tools.",
-        "The Chief of Staff compares a role's needs with what it can tell."
+        "The Site Manager compares a role's needs with what it can tell."
       ],
       "mark": "untested"
     },
@@ -511,7 +511,7 @@
       "capability": "preflight-p2",
       "name": "Preflight P2",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman"
       ],
       "means": [
@@ -524,7 +524,7 @@
       "capability": "ask-questions",
       "name": "Ask the user a series of questions",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -538,7 +538,7 @@
       "capability": "show-visual",
       "name": "Show a visual in the chat",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller"
       ],
       "means": [
@@ -551,7 +551,7 @@
       "capability": "run-board",
       "name": "Run the board",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "The host's background shell with the command `$CHANTIER board --seat <id>`; `board --restart --seat <id>` runs the same way.",
@@ -577,7 +577,7 @@
       "capability": "workspace-trust",
       "name": "Trust of a workspace inside a trusted folder",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: how Copilot trusts a workspace.",
@@ -589,7 +589,7 @@
       "capability": "move-session",
       "name": "Move a started session to another folder",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: moving a started session to another folder.",
@@ -602,7 +602,7 @@
       "name": "Prompt cache TTL",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not known on this host: how long a session's prompt cache keeps a prefix.",
@@ -615,7 +615,7 @@
       "name": "Steering wake bound (60 minutes)",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "`/every` takes whole minutes: the CLI refuses a Copilot duration that is not whole minutes.",
@@ -628,12 +628,12 @@
       "name": "Heartbeat",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
-        "The Chief of Staff sends the Foreman chat `/every <steering wake> chantier status --refresh --batch <batch> --epoch <n>` on its `ready <batch>`.",
+        "The Site Manager sends the Foreman chat `/every <steering wake> chantier status --refresh --batch <batch> --epoch <n>` on its `ready <batch>`.",
         "The wake comes from the batch's `timing: Copilot <family> models:` line, else `timing: Copilot other models:`, in `/every`'s form (`4m` by default).",
-        "The Foreman cannot end `/every`: at every pause the Chief of Staff tells the user to delete it; in direct mode it runs `/every` in its own session.",
+        "The Foreman cannot end `/every`: at every pause the Site Manager tells the user to delete it; in direct mode it runs `/every` in its own session.",
         "Whoever ends the heartbeat first records it with `chantier status --stop-heartbeat --batch <batch> --epoch <n>`."
       ],
       "mark": "untested"
@@ -643,14 +643,14 @@
       "name": "Run the watcher",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
       "means": [
         "The host's background shell with the line `watch: not running`, `still running` or `watch (no seat)` (a Griller) prints, as is: no `--stream`.",
         "Its end must start a turn of the idle session; its output is read from the task. A Griller: no heartbeat, and no pull path (`--once` is refused).",
-        "Until then the Chief of Staff also runs the printed `watch --once` command at each user message.",
+        "Until then the Site Manager also runs the printed `watch --once` command at each user message.",
         "No background command, or an end that starts no turn: no watcher, one line says so, no workaround (a Griller: its local path)."
       ],
       "mark": "untested"
@@ -660,7 +660,7 @@
       "name": "The watcher when the session ends",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: whether the host ends a background command when the session ends.",
@@ -672,7 +672,7 @@
       "capability": "board-session-end",
       "name": "The board when the session ends",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: whether the host ends a background command when the session ends.",
@@ -684,7 +684,7 @@
       "capability": "message-limit",
       "name": "Limit on messages",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller"
       ],
@@ -715,7 +715,7 @@
       "name": "A background subagent stops",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: the notices that tell a background subagent stopped or finished.",
@@ -728,7 +728,7 @@
       "name": "A background subagent is stopped from outside",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A Driver stopped from outside is read when the host says the Driver was stopped (`foreman-lost-driver.md`).",
@@ -741,7 +741,7 @@
       "name": "Resume a stopped subagent",
       "roles": [
         "foreman",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "Not recorded on this host: resuming a stopped subagent.",
@@ -754,7 +754,7 @@
       "name": "Compacting",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "researcher"
       ],
       "means": [
@@ -767,7 +767,7 @@
       "capability": "reload-after-compact",
       "name": "Reload after a compaction",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "griller",
         "researcher"
       ],
@@ -801,7 +801,7 @@
       "name": "A Griller in a worktree",
       "roles": [
         "griller",
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "A Griller in a worktree sends its files as on Claude Code: by message to the seat's session, naming the absolute paths.",
@@ -813,7 +813,7 @@
       "capability": "surface-session-writes",
       "name": "A session in a planning surface writing in the project's clone",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "foreman",
         "griller",
         "cr-driver",
@@ -829,7 +829,7 @@
       "capability": "allow-rules",
       "name": "How an allow rule matches",
       "roles": [
-        "chief-of-staff"
+        "site-manager"
       ],
       "means": [
         "No allow rule or permission setting is recorded on this host: recommend none.",
@@ -842,7 +842,7 @@
       "name": "A command in auto mode",
       "roles": [
         "foreman",
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",
@@ -859,7 +859,7 @@
       "capability": "windows-powershell-args",
       "name": "A forge argument on Windows PowerShell 5.1",
       "roles": [
-        "chief-of-staff",
+        "site-manager",
         "cr-driver",
         "pruning-driver",
         "stack-driver",

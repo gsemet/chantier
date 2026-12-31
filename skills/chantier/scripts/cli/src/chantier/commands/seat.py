@@ -144,13 +144,13 @@ def _transcript(repo: Repo, b: RenderedBatch, args: argparse.Namespace) -> list[
     watch: list[str] = []
     chief = b.record.chief_transcript
     if b.record.steering == "direct" and chief and value != chief:
-        b.record.steering = "foreman"  # a Foreman took the batch over from the Chief of Staff
+        b.record.steering = "foreman"  # a Foreman took the batch over from the Site Manager
         b.log("steering", None, steering="foreman", transcript=value)
     elif b.record.steering == "foreman" and chief and value == chief:
-        b.record.steering = "direct"  # the Chief of Staff took the batch over from its Foreman
+        b.record.steering = "direct"  # the Site Manager took the batch over from its Foreman
         b.log("steering", None, steering="direct", transcript=value)
         n = b.record.foreman_epoch
-        out.append(f"steering direct: the Chief of Staff steers {b.id} as Foreman n°{n}")
+        out.append(f"steering direct: the Site Manager steers {b.id} as Foreman n°{n}")
         watch = not_running_line(repo)
     b.log("foreman-transcript", None, transcript=value)
     return out + _batch_link(repo) + watch
@@ -198,10 +198,10 @@ def _record_transcript(repo: Repo, transcript: str) -> list[str]:
     """The batch's files exist until `close`: it is the (single) non-closed batch."""
     lines = []
     for batch_id in repo.batch_ids():
-        with RenderedBatch(repo, batch_id, actor="chief-of-staff") as b:
+        with RenderedBatch(repo, batch_id, actor="site-manager") as b:
             if transcript != b.record.chief_transcript:
                 _set_chief(b, transcript)
-                lines.append(f"{b.id}: Chief of Staff transcript {transcript}")
+                lines.append(f"{b.id}: Site Manager transcript {transcript}")
     return lines
 
 
@@ -287,7 +287,7 @@ def _take(repo: Repo, path: Path, args: argparse.Namespace) -> list[str]:
 
 
 def seat(args: argparse.Namespace) -> list[str]:
-    """The repository's Chief of Staff session: it records a session and refuses a silent
+    """The repository's Site Manager session: it records a session and refuses a silent
     take-over; who may take it is the cards' to say."""
     repo = Repo.find()
     path = repo.changes / "seat.json"

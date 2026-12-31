@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji">
   <title>Batch modes: parallel, series and stack</title>
-  <desc>A batch has one of three modes. Parallel, the default: every CR starts from the default branch at once and every PR is on the default branch; the first one ready to merge wins and the user merges in the order things become ready to merge; after each merge, every PR still open is rebased onto the default branch and checked again. Series: the CRs have a precise order; the next CR starts once the previous one is handed back, from the previous CR&#x27;s pushed branch, and its PR is a draft; once the previous one is merged, the next one is rebased onto the default branch and turns ready to merge; the Chief of Staff guides the user merge by merge; on request a series switches to a stack. Stack: parallel with a stack driver; every CR starts at once, the PRs go each on the previous one and the stack driver makes one native stack on the forge as soon as two PRs are handed back ready, and the CRs started afterwards are built on it; the user merges it in one action from the top PR or one PR at a time from the bottom, each release above the CRs it waits for. A change inserted into a stack ready to merge: the PRs above go back to draft, insert, restack, update the stack on the forge, verify, then the PRs turn ready to merge.</desc>
+  <desc>A batch has one of three modes. Parallel, the default: every CR starts from the default branch at once and every PR is on the default branch; the first one ready to merge wins and the user merges in the order things become ready to merge; after each merge, every PR still open is rebased onto the default branch and checked again. Series: the CRs have a precise order; the next CR starts once the previous one is handed back, from the previous CR&#x27;s pushed branch, and its PR is a draft; once the previous one is merged, the next one is rebased onto the default branch and turns ready to merge; the Site Manager guides the user merge by merge; on request a series switches to a stack. Stack: parallel with a stack driver; every CR starts at once, the PRs go each on the previous one and the stack driver makes one native stack on the forge as soon as two PRs are handed back ready, and the CRs started afterwards are built on it; the user merges it in one action from the top PR or one PR at a time from the bottom, each release above the CRs it waits for. A change inserted into a stack ready to merge: the PRs above go back to draft, insert, restack, update the stack on the forge, verify, then the PRs turn ready to merge.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -15,7 +15,7 @@
   <rect x="24" y="100" width="1152" height="232" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
   <text x="44" y="130" font-size="20" fill="#0f172a" font-weight="700">Parallel</text>
   <text x="148.0" y="130" font-size="14" fill="#475569">(open's default)</text>
-  <text x="44" y="158" font-size="12.5" fill="#0f172a" font-weight="700">Ask: the Chief of Staff asks you.</text>
+  <text x="44" y="158" font-size="12.5" fill="#0f172a" font-weight="700">Ask: the Site Manager asks you.</text>
   <text x="44" y="180" font-size="12.5" fill="#334155">Every CR starts at once,</text>
   <text x="44" y="197" font-size="12.5" fill="#334155">from the default branch.</text>
   <text x="44" y="214" font-size="12.5" fill="#334155">The first one ready to merge wins: you</text>
@@ -65,7 +65,7 @@
   <text x="44" y="483" font-size="12.5" fill="#334155">branch, as a draft. After the</text>
   <text x="44" y="500" font-size="12.5" fill="#334155">previous one merges, it is</text>
   <text x="44" y="517" font-size="12.5" fill="#334155">rebased on main and turns</text>
-  <text x="44" y="534" font-size="12.5" fill="#334155">ready to merge. The Chief of Staff</text>
+  <text x="44" y="534" font-size="12.5" fill="#334155">ready to merge. The Site Manager</text>
   <text x="44" y="551" font-size="12.5" fill="#334155">guides you merge by merge.</text>
   <line x1="296" y1="392" x2="1150" y2="392" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="1150" y="386" font-size="11.5" fill="#475569" text-anchor="end">time</text>

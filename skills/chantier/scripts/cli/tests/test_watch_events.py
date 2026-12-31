@@ -1,4 +1,4 @@
-"""What the Chief of Staff's watcher hears of the board: the board's and the roles' `config@1`
+"""What the Site Manager's watcher hears of the board: the board's and the roles' `config@1`
 lines, which wake it or not, the end on another session's seat, the pull path and the lines never
 deduplicated. No test sleeps: the end is driven with an injected monotonic time."""
 
@@ -108,13 +108,13 @@ def test_a_watcher_ends_twenty_seconds_after_the_last_line_that_wakes(
     assert not any(e["type"] == "newest@1" and not e["wakes"] for e in w.events)  # a record alone
     if end is not None:
         name = "batch-01" if status != "none" else f"{found.root.name} (no batch)"
-        text = "still running: for the Chief of Staff, start again in the background now: "
+        text = "still running: for the Site Manager, start again in the background now: "
         out = w.lines(EVENTS)
         assert out[-1] == f"watch: {name} {text}{watch_command(found, w.cursor)}"
         assert len(out) == len(w.events) + 1
         boards = sum(1 for x in lines if x["type"] == "board@1")
         assert sum(1 for x in out if x.startswith("board wrote")) == boards
-        if CONFLICT in lines:  # the Chief of Staff's watcher tells it by its type's text
+        if CONFLICT in lines:  # the Site Manager's watcher tells it by its type's text
             assert conflict_text(CONFLICT) in out
 
 
@@ -228,7 +228,7 @@ def test_the_board_and_config_lines_are_never_duplicates_and_status_holds_none(
         "config changed on the board: hosts.claude-code.roles.coder.model inherited -> b; "
     )
     assert journal.event_text(board_line(True) | {"action": "edit"}) == (
-        "board wrote (edit): x: priority P2 -> P1; for the Chief of Staff: tell the user, "
+        "board wrote (edit): x: priority P2 -> P1; for the Site Manager: tell the user, "
         "act on nothing"
     )
 
@@ -243,7 +243,7 @@ def test_an_issue_line_is_told_by_the_pull_path_and_status_holds_none(
     assert journal.append(found, [issue_line(True) | {"text": "other words"}], "poller") == []
     told = (
         'tracker saw commented on https://acme.atlassian.net/browse/PAY-12 (1-inbox/export): "keep '
-        'the old order"; for the Chief of Staff: tell the user in one line, record nothing'
+        'the old order"; for the Site Manager: tell the user in one line, record nothing'
     )
     assert journal.event_text(issue_line(True)) == told
     out = chantier("watch", "--once", "--after", "0")[1]
@@ -284,8 +284,7 @@ def test_an_arrived_line_is_told_in_one_sentence_and_wakes(
     found = Repo.find()
     (written,) = journal.append(found, [line], "plansync")
     assert (
-        watch_lines.told(written)
-        == text + "; for the Chief of Staff: tell the user, act on nothing"
+        watch_lines.told(written) == text + "; for the Site Manager: tell the user, act on nothing"
     )
     assert journal.waking(written)
 

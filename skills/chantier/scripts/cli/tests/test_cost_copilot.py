@@ -20,9 +20,9 @@ from chantier.costs import copilot as costs
 FAKE_USAGE = PLUGIN_ROOT / "scenario" / "fake_session_usage.py"
 NOT_MEASURED = "unknown: not measured on this host"
 CHIEF = [
-    f"Chief of Staff, steering the batch (outside the budget): {NOT_MEASURED}",
-    f"Chief of Staff, grill and specifications with the user (outside the budget): {NOT_MEASURED}",
-    f"Chief of Staff, whole session: {NOT_MEASURED}; compactions: not measured on this host",
+    f"Site Manager, steering the batch (outside the budget): {NOT_MEASURED}",
+    f"Site Manager, grill and specifications with the user (outside the budget): {NOT_MEASURED}",
+    f"Site Manager, whole session: {NOT_MEASURED}; compactions: not measured on this host",
 ]
 
 
@@ -120,7 +120,7 @@ def test_copilot_cost_lists_the_foreman_then_each_agent_type_and_attributes_by_c
         "Agent coder: $0.375 (2 calls, 20%)",
         "Orchestration (Foreman + CR Drivers): not measured (no parent link on this host)",
         *CHIEF,
-        "Chief of Staff (outside the budget): not measured on this host",
+        "Site Manager (outside the budget): not measured on this host",
     ]
     assert "$0.00" not in "\n".join(out[-3:])
     code, out, _ = chantier("cost", "--explain", "--batch", "batch-01")

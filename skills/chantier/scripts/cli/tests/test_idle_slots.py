@@ -1,5 +1,5 @@
 """The idle slots of a batch, replayed from its events (`core/idle_slots`): prepared event lists,
-no repository. `retro draft` prints them, the Chief of Staff's watcher times the open one."""
+no repository. `retro draft` prints them, the Site Manager's watcher times the open one."""
 
 from __future__ import annotations
 

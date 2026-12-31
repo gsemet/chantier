@@ -7,7 +7,7 @@ line for the Foreman, one per Driver type and one per worker type (or by CR), an
 to the total. `chantier cost --explain` adds what explains each figure: the agents, the calls, the
 model, the shares of cost in cache reads, cache writes and output, the calls made after the cache
 expired and the Drivers restarted. The reports show them as a table with two shares: orchestration
-(steering and the CR Drivers' own work over the batch's spend) and the Chief of Staff's (grill and
+(steering and the CR Drivers' own work over the batch's spend) and the Site Manager's (grill and
 steering outside the budget over the total), the figures as printed. The board shows both on the
 receipt, the Costs page and Home, each with its change in points since the previous closed batch. On Claude, chantier
 prices the transcripts with its own rates for the models the host offers; on Copilot, it reads
@@ -18,8 +18,8 @@ transcripts of the Claude provider's threads, found through T3 Code's store (ope
 and prices them as on Claude; a thread of another provider, or one the store does not name, is
 `unknown` with its cause, and a Driver thread the record ties to no CR is on the line
 `agents not tied to a CR`, each CR's figure then a floor. In direct mode the steering is one
-`Chief of Staff, steering the batch` line, counted in the batch's spend and budget as a Foreman's is; the
-Chief of Staff's grill and specifications with you (its spec-writer's and spec critic's calls included), and the rest of its session, stay apart on their own lines (a part that
+`Site Manager, steering the batch` line, counted in the batch's spend and budget as a Foreman's is; the
+Site Manager's grill and specifications with you (its spec-writer's and spec critic's calls included), and the rest of its session, stay apart on their own lines (a part that
 cannot be measured says `unknown`, and the compactions are counted, not priced). A missing
 transcript is an error, never a guess. The calls of a model with no price are counted and
 named, the figure is a floor (`at least`), and you add the price under `prices:` in
@@ -39,10 +39,10 @@ orchestration share, the spend outside the batch and the cost notes.
 
 ![A status report of a done batch, with its cost tables](status-report-done.png)
 
-You get the cost without asking: the Chief of Staff adds a CR's line when it tells you the CR is
+You get the cost without asking: the Site Manager adds a CR's line when it tells you the CR is
 ready to merge or merged, and the batch's `STATUS.md` (its exit report) ends with the total, the budget,
 the split between Foreman, Drivers alone and workers alone, the costliest CRs and the Foreman's
-wakes and context (`chantier cost --summary`). The Chief of Staff's own session is priced apart:
+wakes and context (`chantier cost --summary`). The Site Manager's own session is priced apart:
 its line shows two figures (since the batch opened, the whole session) and its context size; the whole-session figure covers the whole session and,
 in a direct batch, names its part in the batch's spend; and
 it is never in the batch's spend nor in its budget.

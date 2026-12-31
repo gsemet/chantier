@@ -12,4 +12,4 @@ The host refuses the command (`chantier push`, or the `git rebase` before it), y
 3. `handback <cr> blocked waits: push <branch> <expected remote sha> <local sha>` (the remote head you expect, from `git ls-remote`, and your head); for a rebase, `waits: rebase <branch> <base>`.
 4. Send the line `handback` printed and end: no other push, no other way, no wait in your turn.
 
-The steering session runs the plain `git push --force-with-lease`, then the Chief of Staff if the host refuses it there, then the user is asked once; in direct mode: you, the Chief of Staff, the user. The stack driver sends one line per refused branch, `[stack→foreman] push <branch> <expected remote sha> <local sha>`, and waits for each result as a note. The answer: `help refused-push-answer`.
+The steering session runs the plain `git push --force-with-lease`, then the Site Manager if the host refuses it there, then the user is asked once; in direct mode: you, the Site Manager, the user. The stack driver sends one line per refused branch, `[stack→foreman] push <branch> <expected remote sha> <local sha>`, and waits for each result as a note. The answer: `help refused-push-answer`.

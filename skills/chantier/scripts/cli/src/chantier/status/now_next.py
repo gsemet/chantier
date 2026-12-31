@@ -39,7 +39,7 @@ def _apart_now_next(d: BatchRecord, c: CrEntry) -> tuple[str, str] | None:  # no
         out = "queued, out of the order" if c.status == "queued" else f"out of the slots{where}"
         return (
             f"Held by the user (order {c.held}): {out}.",
-            "The user's `order unhold`, through the Chief of Staff.",
+            "The user's `order unhold`, through the Site Manager.",
         )
     if handover_words.returned(c):
         return (
@@ -72,7 +72,7 @@ def now_next(repo: Repo, d: BatchRecord, c: CrEntry, waiting: list[str]) -> tupl
     if c.status == "blocked":
         return (
             c.blocked_reason or "Blocked.",
-            "The user's answer, through the Chief of Staff.",
+            "The user's answer, through the Site Manager.",
         )
     if c.status == "ready":
         return notify(repo, d, c, pr)

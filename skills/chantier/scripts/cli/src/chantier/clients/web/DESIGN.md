@@ -515,7 +515,7 @@ legend and the Stack / Series / Parallel switch sit in the title row, built by
 - Both pills show `cursor: help`.
 - On a live batch, each word of the Stack / Series / Parallel switch carries a tooltip on the legend
   pill's pattern (hover, focus, focus-within; `cursor: help`). The tooltip is anchored at the
-  word's right edge, so it stays within the screen. It says how to ask the Chief of Staff to switch
+  word's right edge, so it stays within the screen. It says how to ask the Site Manager to switch
   (`mode.switch_to`), or "This batch's mode." (`mode.current`). There is none on a closed batch. A
   click does nothing.
 - No new colour, size or token.
@@ -654,7 +654,7 @@ A study with a PR has no Coder: its rounds read "Study" here and "study" on its 
   to the "now" line, with 44px of air after it. The view opens on "now" the first time it is drawn in
   a page load, and a live redraw keeps the place; a "now" chip shows while the line is out of view
   and brings it back.
-- The lead (the Foreman, or the Chief of Staff in direct mode) is the first lane, in the accent: a solid
+- The lead (the Foreman, or the Site Manager in direct mode) is the first lane, in the accent: a solid
   line while a group of agents runs, dotted between two groups, with the `returned/started` count.
 - One lane per CR taken, then the stack driver and the QA drivers. A lane's colour is one of six pairs
   (`--lane-N` ink, `--lane-N-tint` fill, cycling in lane order), read as `currentColor` through the
@@ -1024,7 +1024,7 @@ computed from the closed batch records and apart from the drawing: the views com
   `--queued-bar` for "not split", `--accent-light` dashed and `--state-merged` for held and merged.
 - The Spending tab holds, between "Spend per batch" and the ranking, "Orchestration share of the
   spend": one `--accent` line, one point per batch, from the share each closed record holds (the
-  Foreman plus the CR Drivers, never computed again from the split; the Chief of Staff's is not in
+  Foreman plus the CR Drivers, never computed again from the split; the Site Manager's is not in
   it, but a direct batch has no Foreman and counts the steering done inside the batch instead). The headline is the share over the whole range and the sub-line "Foreman + CR Drivers" then
   the coverage. A figure over several records (the headline, a point of "All projects") is the mean
   of their percentages weighted by cost, to the whole percent, half up. A floor reads "at least
@@ -1180,7 +1180,7 @@ or an unfold keeps the place: the page's scroll, the swiped column (`.tri`'s sid
 column's own scroll come back where they were, through the redraw rule ("A redraw keeps the place");
 Triage adds no rule of its own for it.
 
-The journal panel opens on three lines (what the count is, why the Chief of Staff may not know of
+The journal panel opens on three lines (what the count is, why the Site Manager may not know of
 those writes, what to type), then the list; the button carries a one-sentence tooltip. No new colour,
 size or token.
 
@@ -1264,7 +1264,7 @@ page shows. Tokens only, no new one.
 
 ## The cost shares and their trend
 
-The Orchestration and Chief of Staff shares of a batch's total show on the Costs receipt (a group
+The Orchestration and Site Manager shares of a batch's total show on the Costs receipt (a group
 before Steering), at the top of the Costs page (two tiles in `.kpis.shares`) and on Home's batch
 block (two cells after the four small figures). They do not show on the Batch page. The server
 computes the figures and the trend (`cost_receipt.shares`, `cost_trend`); `model/shares.js` only

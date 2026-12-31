@@ -22,7 +22,7 @@ from chantier.roles_data import KINDS, WRITES, load_roles
 
 CHECK = load_script("roles_check", PLUGIN_ROOT / "scripts" / "roles_check.py")
 AGREE = "roles: 22 roles, 17 wrappers on 2 hosts agree"
-STEERING = ("chief-of-staff", "griller", "foreman", "issue-griller", "researcher")
+STEERING = ("site-manager", "griller", "foreman", "issue-griller", "researcher")
 ROLE_COUNT = 22
 CLAUDE, COPILOT = "agents/coder.md", "com.github.copilot/agents/chantier-coder.agent.md"
 DATA = "skills/chantier/roles.yaml"
@@ -60,7 +60,7 @@ def _prepared(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     for rel in ("agents", "com.github.copilot/agents", "skills/chantier/references"):
         shutil.copytree(PLUGIN_ROOT / rel, root / rel)
-    for rel in (DATA, "skills/chief-of-staff/SKILL.md", "skills/griller/SKILL.md"):
+    for rel in (DATA, "skills/site-manager/SKILL.md", "skills/griller/SKILL.md"):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PLUGIN_ROOT / rel, root / rel)
     return root

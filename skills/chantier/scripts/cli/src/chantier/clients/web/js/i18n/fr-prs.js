@@ -43,7 +43,7 @@ export default {
   'pv.merged_ago': 'fusionnée il y a {age}',
   'pv.closed_ago': 'fermée il y a {age}',
   'pv.merged_not_recorded':
-    'fusionnée sur la forge, pas encore enregistrée : dites-le au Chief of Staff',
+    'fusionnée sur la forge, pas encore enregistrée : dites-le au Site Manager',
   'pv.dis.draft': 'prête dans le registre, brouillon sur la forge',
   'pv.dis.closed': 'prête dans le registre, fermée sur la forge',
   'pv.dis.conflicting': 'prête dans le registre, en conflit sur la forge',

@@ -279,7 +279,7 @@ def _flat(path: Path) -> str:
 
 def test_the_cards_offer_the_restart_and_the_hosts_run_it() -> None:
     refs = SKILL / "references"
-    for name in ("chief-of-staff.md", "topics/board-restart.md"):
+    for name in ("site-manager.md", "topics/board-restart.md"):
         text = _flat(refs / name)
         assert "never stop or restart the board" not in text, name
         assert "serve --restart" in text or "Restart the board" in text, name

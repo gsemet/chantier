@@ -1,5 +1,5 @@
 """The watcher's reading of the open batch (`watch.py`): whether a batch is in flight, for its idle
-end, and, for the Chief of Staff's watcher only, whether the project listens to issues (no idle end
+end, and, for the Site Manager's watcher only, whether the project listens to issues (no idle end
 then) and a stack left overdue (`stack_upkeep.overdue`), told once per CR and run, and a slot
 left idle (`stack_upkeep.idle`), told once per episode and run, in any batch mode. It reads the
 record, the events and `issues.json` only: no git, no forge, no journal file, no server; it writes
@@ -31,7 +31,7 @@ class Look:
     def __init__(self) -> None:
         self.batch_at: float | None = None  # the last read of the batch
         self.in_flight = False  # a batch in flight at that read (`batch_prs.followed_batch`)
-        self.listening = False  # at that read, the Chief of Staff's watcher of a listening project
+        self.listening = False  # at that read, the Site Manager's watcher of a listening project
         self.flight_at: float | None = None  # the last moment it saw either
         self.told: set[str] = set()  # the CRs this run has told as overdue
         self.told_idle: set[str] = set()  # the episodes (their start) this run has told as idle
@@ -42,7 +42,7 @@ class Look:
 
     def read(self, repo: Repo, now: float, steering: bool) -> bool:
         """The batch in flight, read at most every `SEAT_CHECK_S`; the last moment it was seen.
-        For the Chief of Staff's watcher (`steering`), at the same read, whether the project
+        For the Site Manager's watcher (`steering`), at the same read, whether the project
         listens, and one line held for a stack overdue with a CR not told yet: True when it held
         one."""
         held = False

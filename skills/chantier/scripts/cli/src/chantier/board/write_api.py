@@ -2,7 +2,7 @@
 `file` and `triage` commands run (`lifecycle/backlog.py`, `summaries/edit.py`), one JSON answer
 `{"ok", "lines", "results", "journal"}` and the status of the CLI's exit code (400 usage, 409
 precondition or conflict, 500 otherwise). Each write adds one line to the journal, and one `board`
-line to the project's forge journal (`forge/journal.py`), which the Chief of Staff's watcher
+line to the project's forge journal (`forge/journal.py`), which the Site Manager's watcher
 reads."""
 
 from __future__ import annotations
@@ -164,7 +164,7 @@ def _to_running(
     repo: Repo, slug: str, folder: Path, batch: str | None, alone: bool
 ) -> tuple[list[str], str]:
     """A drop on the running batch: the mark for the open batch (a CR of the inbox or a priority
-    row, at any stage of its grill), a journal line only for a `3-ready` CR (the Chief of Staff's
+    row, at any stage of its grill), a journal line only for a `3-ready` CR (the Site Manager's
     `order add` joins it), the move to `3-ready` with no open batch. A single post-it leaves its
     group when a file changed."""
     before = backlog.column_of(repo, folder)
@@ -176,7 +176,7 @@ def _to_running(
         lines = [said]
     elif before == "3-ready":
         words = f"{slug} → running batch {batch} (in 3-ready: order add)"
-        return [f"{slug}: the Chief of Staff adds it to {batch}"], words
+        return [f"{slug}: the Site Manager adds it to {batch}"], words
     else:
         if running_batch.marked_for(repo.store, folder) == batch:
             return [], ""

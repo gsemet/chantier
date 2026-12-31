@@ -55,7 +55,7 @@ function roleRows(receipt) {
   }));
 }
 
-// The Chief of Staff's spend outside the budget: one row, the same in both views; unknown, never
+// The Site Manager's spend outside the budget: one row, the same in both views; unknown, never
 // $0.00, where it is not measured.
 function chiefRow(r) {
   const o = r.outside;

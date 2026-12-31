@@ -20,6 +20,7 @@ from chantier.core.lease_line import lease_line
 from chantier.core.records import BatchRecord, CrEntry, round_limit
 from chantier.core.releases import fix_apart, grant_of
 from chantier.core.repo import Repo
+from chantier.core.steering import shown_actor
 from chantier.forge import journal
 from chantier.lifecycle.stages import cr_directory
 from chantier.playbook.lines import ci_lines, team_lines, timing_lines
@@ -346,7 +347,7 @@ def log(args: argparse.Namespace) -> list[str]:
             if k not in {"t", "actor", "kind", "cr"} and v not in (None, "", [])
         }
         lines.append(
-            f"{e.t} {e.actor} {e.kind}"
+            f"{e.t} {shown_actor(e.actor)} {e.kind}"
             + (" " + " ".join(f"{k}={v}" for k, v in rest.items()) if rest else "")
         )
     return lines or [f"no event for {c.id}"]
