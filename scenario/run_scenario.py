@@ -5898,7 +5898,7 @@ def status_files(w: World) -> None:
     board = (w.state / "STATUS.md").read_text(encoding="utf-8")
     batch = (w.folder() / "STATUS.md").read_text(encoding="utf-8")
     check("the status cell gives the pastille, the state, the step and the round",
-          "🟢 ready to merge Notify 1/3" in board and "🟢 ready to merge Notify 1/3" in batch, board)
+          "🟢 ready to merge Notify 1/5" in board and "🟢 ready to merge Notify 1/5" in batch, board)
     index = json.loads((w.state / "STATUS.json").read_text(encoding="utf-8"))
     rows = [r for b in index["batches"] for r in b["crs"]]
     own = json.loads((w.folder() / "STATUS.json").read_text(encoding="utf-8"))["crs"]
@@ -12380,7 +12380,7 @@ def dependencies(w: World) -> None:
     w.chantier("handback", c2, "blocked", "waits: the stack driver")
     own = icon_is(w, c2, "🟠", "a CR blocked with `waits:`")
     check("`waits:` keeps severity red and its Next names the thing, not the user's answer",
-          own["severity"] == "red" and own["label"] == "🟠 blocked Waits 1/3"
+          own["severity"] == "red" and own["label"] == "🟠 blocked Waits 1/5"
           and "the stack driver" in own["next"] and "user's answer" not in own["next"], str(own))
     w.chantier("take", c2, "--note", "the stack driver landed", "--epoch", 0)
     w.chantier("handback", c2, "blocked", "question: which one?")
