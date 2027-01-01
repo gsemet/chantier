@@ -8,7 +8,7 @@
       "name": "chantier",
       "source": "./",
       "description": "The construction site for your Software Factory: a Site Manager, a Foreman and short-lived workers that ship one pull request per change request.",
-      "version": "0.20.0"
+      "version": "0.21.0"
     }
   ]
 }
